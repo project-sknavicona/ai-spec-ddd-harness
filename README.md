@@ -21,8 +21,8 @@
 
 | 資料 | 中身 |
 |---|---|
-| [spec-ddd-kit.md](spec-ddd-kit.md) | 仕様駆動＋ドメイン駆動の道具の骨子（K1〜K5）。仕様が正本、書く・確かめる・承認するの分離、道具での強制、長く保つための決まり、言いすぎない。 |
-| [aat-sft.md](aat-sft.md) | 構造の理論 AAT と、変化の理論 SFT の骨子（A1〜A5、S1〜S4、C1〜C4）。考え方だけを取り入れ、用語は引き継ぎません。 |
+| [docs/references/spec-ddd-kit.md](docs/references/spec-ddd-kit.md) | 仕様駆動＋ドメイン駆動の道具の骨子（K1〜K5）。仕様が正本、書く・確かめる・承認するの分離、道具での強制、長く保つための決まり、言いすぎない。 |
+| [docs/references/aat-sft.md](docs/references/aat-sft.md) | 構造の理論 AAT と、変化の理論 SFT の骨子（A1〜A5、S1〜S4、C1〜C4）。考え方だけを取り入れ、用語は引き継ぎません。 |
 | constitution（project-sknavicona/constitution） | 開発の原則（`principles/`）と、SSA の参考資料（`references/stellar-system-architecture.md`）。原則は、この設計より優先します。 |
 
 骨子と原則の各項目を、この設計のどこで実現するかは [docs/01-method.md](docs/01-method.md) の対応表にまとめました。
