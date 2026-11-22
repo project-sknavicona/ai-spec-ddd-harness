@@ -30,9 +30,29 @@ spec/
   acceptances.yaml              警告の受容（04 で説明）
   examinations/*.yaml           審査の記録（書いた本人でもできる確かめ。道具だけが書く）
   approvals/*.yaml              承認の記録（書いた人以外による確かめ。道具だけが書く）
+  detail/<ID>.md                AI の領域：人が決めたことから導いた詳細（審査・承認の対象外。下で説明）
 .sdh/
   visual/*.ndjson               AI の目視を固定したもの（03 で説明）
 ```
+
+## 人の領域と AI の領域
+
+`spec/detail/` は **AI の領域**、それ以外の `spec/` は **人の領域**です（01 の P7）。人の領域には人が決めたことだけを書き、審査か承認を受けます。AI の領域には、決めたことから導いた詳細を AI が書きます。審査・承認の対象にせず、人は聞きたいときに読みます。
+
+```markdown
+---
+format: sdh/detail@1
+derives_from:                 # この詳細が導かれた人の領域の要素と、書いた時点の指紋
+  - { id: FEAT-0012, blob: 3b18e512dba79e4c8300dd08aeb37f8e728b8dad }
+  - { id: INV-0001,  blob: 9f2c… }
+---
+# FEAT-0012 の詳細
+（画面の項目の並び、エラーの文言、処理の順番の細部など）
+```
+
+- `derives_from` は必須です。どの決定から導いたかが分からない詳細は置きません。
+- 人の領域の元のファイルが変わると、その詳細は古くなります（DETAIL-STALE。03）。
+- 詳細を書いていて、人が決めるべきことが見つかったら、ここには書かず、問いとして人に出します。
 
 ## ID の規則
 
@@ -64,6 +84,7 @@ contexts:
   - name: ordering
     title: 注文
     status: live
+    role: stellar-core        # 任意。SSA の役割：stellar-core（恒星）/ orbital（衛星）
     layers: [domain, application, infrastructure, presentation]
   - name: payment
     title: 決済
@@ -229,15 +250,27 @@ flows: [FLOW-*]
 code:
   include: [src/**]
   exclude: [src/legacy/**]
-  readers:                     # コードの読み方：望遠鏡（道具が機械で読む）か、目視（AI が読む）か
-    - { lang: go,   by: telescope }
-    - { lang: java, by: visual }
+  readers:                     # 言語ごとの読み方。望遠鏡（道具が機械で読む）が使える 5 言語は telescope
+    - { lang: go,         by: telescope }
+    - { lang: java,       by: telescope, encoding: utf-8 }
+    - { lang: typescript, by: telescope, tsconfig: tsconfig.json }
+    - { lang: python,     by: telescope }
+    - { lang: netcobol,   by: telescope, encoding: shift_jis, format: fixed,
+        copybook_paths: [src/cobol/copy] }
+  contexts:                    # コードの場所と、コンテキスト・層の対応
+    - { match: "src/ordering/domain/**",         context: ordering,   layer: domain }
+    - { match: "src/ordering/infrastructure/**", context: ordering,   layer: infrastructure }
+    - { match: "src/cobol/STL*.cbl",             context: settlement, layer: domain }
 out_of_field:                  # 視野外：理由と一緒に書く
   - item: 外部の決済代行の内部の端数処理
     reason: ソースが無く、観測できない
 ```
 
-`out_of_field` に書いたものは、出力の「主張しないこと」に必ず載ります。
+- `readers` の `by` は、`telescope`（望遠鏡）か `visual`（目視）です。望遠鏡が読めるのは Go・Java・TypeScript・Python・NetCOBOL の 5 言語です（03 の「望遠鏡が読む言語」）。それ以外の言語は `visual` にします。
+- `encoding` は、ソースの文字コードです。NetCOBOL や古い Java のソースは Shift_JIS のことが多いので、言語ごとに書けるようにします。既定は UTF-8 です。
+- `contexts` は、コードのどの場所がどのコンテキスト・層に属するかの対応です。言語によって部品の単位（パッケージ・モジュール・プログラム）が違うので、場所で対応させます。どの対応にも当てはまらないコードは、部品内のずれの法則で判定できないので、未観測（理由：コンテキストの対応が無い）として出します。
+- NetCOBOL のように型の無い言語では、仕様の集約の名前とコードの名前を照らすために、命名の決まりを `code.names` に書きます（例：`{ lang: netcobol, aggregate: Order, program: "ORD*" }`）。書かなければ、名前の照らし合わせ（MODEL-CODE-NAME）は未観測になります。
+- `out_of_field` に書いたものは、出力の「主張しないこと」に必ず載ります。
 
 ## 法則：laws.yaml
 
@@ -258,6 +291,10 @@ laws:
 ```
 
 `question` は、違反が見つかったときに設計者に返す問いです（01 の P6）。省略すると、道具が法則の種類ごとの決まった問いを付けます。
+
+`subject` と `object` は、コンテキストの名前のほかに、`context-map.yaml` の `role` でも選べます（例：`subject: { role: orbital }`）。
+
+**SSA の法則の雛形**：SSA（constitution の StellarSystemArchitecture）を採る案件のために、恒星・衛星の原則を法則にした `laws.yaml` の雛形を配ります（06 の Q7 の 4 つ）。道具には組み込まず、案件が雛形を取り込んだときだけ確かめます。`role` を書かない案件、雛形を取り込まない案件には影響しません。4 つすべてを上の閉じた書き方で表せるかは、作る順番の段 3 で確かめます。表せないものは、書き方を足すか、AI レビュアーの観点に回します。
 
 ## 北極星：polestars.yaml
 
