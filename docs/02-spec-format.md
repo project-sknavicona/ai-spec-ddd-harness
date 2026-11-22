@@ -1,0 +1,304 @@
+# 2. 仕様の形式
+
+## 結論
+
+- 仕様は `spec/` に、YAML（機械が読む部分）と Markdown（人が読む説明・設計判断）で置きます。
+- 中身は 3 段（戦略設計 → 戦術設計 → 機能仕様）に、**流れ**・**視野**・**法則**・**北極星**・**観測記録**を足したものです。
+- 仕様の要素にはすべて ID を付け、ID は消さず再利用しません。
+- この文書の例は、通販の「注文・決済・精算」の 3 つのコンテキストで通します。
+
+## ファイルの置き方
+
+```
+spec/
+  harness.yaml                  道具の設定（形式の版、道具の最低版、除外するパス）
+  field.yaml                    視野：判定で見るコンテキスト・法則・コード（人が審査する）
+  strategic/
+    context-map.yaml            コンテキストとその関係、コンテキスト間の変換
+    glossary.yaml               業務の言葉
+    quality.yaml                品質の目標
+  contexts/<ctx>/
+    model.yaml                  集約・不変条件・値オブジェクト・イベント・方針
+  flows/FLOW-*.yaml             流れ：コンテキストをまたぐ業務の道筋
+  features/FEAT-*.yaml          機能仕様：要求と受入基準
+  laws.yaml                     この案件だけの法則
+  polestars.yaml                北極星：真似てよいコード
+  operations.yaml               運用（監視・バックアップ・保持期間など）
+  observations/OBS-*.yaml       観測記録：運用で分かったこと
+  changes/CHG-*.yaml            変更要求：稼働中の仕様を変えるとき
+  decisions/ADR-*.md            設計判断の記録
+  acceptances.yaml              警告の受容（04 で説明）
+  examinations/*.yaml           審査の記録（書いた本人でもできる確かめ。道具だけが書く）
+  approvals/*.yaml              承認の記録（書いた人以外による確かめ。道具だけが書く）
+.sdh/
+  visual/*.ndjson               AI の目視を固定したもの（03 で説明）
+```
+
+## ID の規則
+
+- 形は `<種類>-<4 桁以上の番号>` です（例：`FEAT-0012`、`CHG-0003`）。コンテキスト・集約・値オブジェクトは、ID の代わりに英字の名前を使い、名前を変えるときは旧名を `renamed_from` に残します。
+- 受入基準の ID は、機能仕様の ID の後ろに番号を付けます（例：`AC-0012-03`）。テストはこの ID を名前かコメントに書き、道具はそれで仕様とテストを結び付けます。
+- 廃止するときは消さずに `status: deprecated` にし、後継を `replaced_by` に書きます。
+- 道具が新しいファイルのひな型を作るとき、そのひな型はそのままで `sdh check` を通る形にします（空の項目が必須で、作った直後にエラーになる、ということを起こさないため）。
+
+## 状態
+
+仕様の要素はすべて `status` を持ちます。
+
+| status | 意味 | 変え方 |
+|---|---|---|
+| draft | 書いている途中 | 自由に直してよい |
+| approved | 審査か承認を受けた・実装前または実装中 | 直すと審査・承認が失効し、確かめ直す |
+| live | 本番で動いている | 変更要求（CHG）を通してしか変えない |
+| deprecated | 廃止 | 消さない |
+
+## 戦略設計
+
+### context-map.yaml
+
+コンテキスト、その関係、関係ごとの変換を書きます。**変換**とは、あるコンテキストの値を別のコンテキストの値に移すときの決まりです（例：注文の金額を決済の金額にするとき、端数をどう扱うか）。
+
+```yaml
+format: sdh/context-map@1
+contexts:
+  - name: ordering
+    title: 注文
+    status: live
+    layers: [domain, application, infrastructure, presentation]
+  - name: payment
+    title: 決済
+    status: live
+  - name: settlement
+    title: 精算
+    status: live
+relations:
+  - id: REL-0001
+    upstream: ordering        # 上流：言葉や値を決める側
+    downstream: payment       # 下流：受け取る側
+    pattern: customer-supplier
+    carries: [Money]          # この関係を通る値オブジェクト
+    translations:
+      - id: TR-0001
+        value: Money
+        source: raw            # raw：端数処理前の値から計算し直す / upstream：上流で丸めた値を受け取る
+        from: { rounding: half_up, applied_at: per_line }
+        to:   { rounding: half_up, applied_at: per_total }
+        rationale: 決済代行は合計額しか受け付けないため
+  - id: REL-0002
+    upstream: payment
+    downstream: settlement
+    pattern: anticorruption-layer
+    carries: [Money]
+    translations:
+      - id: TR-0002
+        value: Money
+        source: raw
+        from: { rounding: half_up, applied_at: per_total }
+        to:   { rounding: floor,   applied_at: per_total }
+        rationale: 精算先の会計システムの規約
+```
+
+### glossary.yaml
+
+業務の言葉を、コンテキストごとに書きます。同じ言葉がコンテキストによって違う意味になるときは、両方を書いて違いを明示します。
+
+```yaml
+format: sdh/glossary@1
+terms:
+  - term: 金額
+    code_name: Money
+    meanings:
+      - context: ordering
+        definition: 明細ごとに税込みで計算した額の合計
+      - context: settlement
+        definition: 会計システムに計上する額。1 円未満は切り捨て
+```
+
+### quality.yaml
+
+品質の目標を、測れる形で書きます（応答時間、可用性、データの保持期間など）。各目標に `measured_by` で、何で測るかを書きます。測る手段が無い目標は、道具が「未観測」として出します。
+
+## 戦術設計：contexts/\<ctx\>/model.yaml
+
+```yaml
+format: sdh/model@1
+context: ordering
+value_objects:
+  - name: Money
+    convention:              # 値の規約：通しのずれ・経路のずれの検査が読む
+      unit: JPY
+      scale: 0
+      rounding: half_up
+      applied_at: per_line
+aggregates:
+  - name: Order
+    root: Order
+    states: [draft, confirmed, cancelled]
+    invariants:
+      - id: INV-0001
+        statement: 確定した注文の明細は変えられない
+        rationale: 決済の承認額と食い違わないようにするため
+    commands:
+      - name: confirm
+        emits: [OrderConfirmed]
+events:
+  - name: OrderConfirmed
+    version: 1               # 公開の契約には版を付ける
+    published: true
+policies:
+  - id: POL-0001
+    name: CouponDiscount
+    statement: クーポンは、税の計算と決済の承認の前に、割引として合成する
+    order: { before: [TaxCalculation, PaymentAuthorization] }
+    rationale: 税額と承認額が割引後の額で揃うようにするため
+```
+
+- 不変条件・方針には `rationale`（理由）が必須です。
+- `convention`（値の規約）は、単位・桁・端数処理・端数を処理する時点・暦・時刻の帯・書式などです。通しのずれ・経路のずれの検査はこれを読みます。
+
+## 流れ：flows/FLOW-*.yaml
+
+**流れ**は、業務の値がコンテキストをまたいで進む道筋です。通しのずれの検査は、流れごとに端から端までを通して確かめます。2 者ずつ比べるだけでは、通したときに生じるずれが見えないからです。
+
+```yaml
+format: sdh/flow@1
+id: FLOW-0001
+title: 注文から精算まで
+status: live
+carries: Money
+steps:
+  - context: ordering
+    produces: OrderConfirmed
+  - context: payment
+    via: REL-0001
+  - context: settlement
+    via: REL-0002
+end_to_end:                   # 通しの約束：端から端まで通して守る約束
+  - id: E2E-0001
+    statement: 精算額は、注文の明細の税込み額の合計と一致する
+    tolerance: 0
+    rationale: 顧客への請求額と会計の計上額を一致させるため
+```
+
+`end_to_end`（**通しの約束**）が、流れ全体で守るべき約束です。各ステップの規約と変換をつないでこの約束が成り立たなければ、通しのずれです（03 で説明）。
+
+## 機能仕様：features/FEAT-*.yaml
+
+要求は EARS（「〜とき、システムは〜しなければならない」の型）で書き、受入基準は Given/When/Then（前提・操作・結果）で書きます。
+
+```yaml
+format: sdh/feature@1
+id: FEAT-0012
+title: クーポンによる割引
+status: draft
+requirements:
+  - id: REQ-0012-01
+    ears: 利用者が有効なクーポンを適用したとき、システムは税の計算の前に割引を合成しなければならない
+    rationale: 税額を割引後の額で計算する法令上の要請
+    touches:                  # 触れる仕様の要素（ピンぼけの検査が読む）
+      context: ordering
+      elements: [Order, POL-0001]
+      flows: [FLOW-0001]
+acceptance:
+  - id: AC-0012-01
+    requirement: REQ-0012-01
+    given: 1,000 円の明細 1 件と、10% 割引のクーポンがある
+    when: クーポンを適用して注文を確定する
+    then: 税込み額は 990 円で、決済の承認額も 990 円である
+```
+
+### ピンぼけ
+
+要求の `touches` は、その要求がどこに触れるかの宣言です。道具は次のとき「ピンぼけ（SPEC-BLUR）」と警告します。何を作るかがぼやけていて、実装の選択肢が広く開いている状態です。
+
+- `touches` が無い、またはコンテキストしか書いていない
+- 値オブジェクトに触れるのに、その値が通る流れを書いていない
+- 処理の順序に関わる語（「前に」「後に」「〜してから」）があるのに、`order` を持つ方針を参照していない
+
+警告は禁止ではありません。ピンぼけのまま進めるときは、理由を書いて受け容れます（04 の「警告の受容」）。
+
+## 視野：field.yaml
+
+道具が判定で見る範囲です。視野の外のことは何も言いません。デベロッパーが審査し、戦術設計の承認でヒューマンレビュアーが確かめ直します。
+
+```yaml
+format: sdh/field@1
+contexts: [ordering, payment, settlement]
+laws: [builtin/*, project/*]
+flows: [FLOW-*]
+code:
+  include: [src/**]
+  exclude: [src/legacy/**]
+  readers:                     # コードの読み方：望遠鏡（道具が機械で読む）か、目視（AI が読む）か
+    - { lang: go,   by: telescope }
+    - { lang: java, by: visual }
+out_of_field:                  # 視野外：理由と一緒に書く
+  - item: 外部の決済代行の内部の端数処理
+    reason: ソースが無く、観測できない
+```
+
+`out_of_field` に書いたものは、出力の「主張しないこと」に必ず載ります。
+
+## 法則：laws.yaml
+
+道具が持つ組み込みの法則（03 で一覧）に加えて、案件だけの法則を、閉じた小さな書き方で宣言します。書き方を閉じるのは、同じ入力なら同じ結果を保つためです（任意のプログラムは書かせません）。
+
+```yaml
+format: sdh/laws@1
+laws:
+  - id: LAW-0001
+    title: 精算は注文を直接呼ばない
+    forbid:
+      kind: relation
+      subject: { context: settlement }
+      predicate: depends_on
+      object: { context: ordering }
+    rationale: 精算は決済を通して金額を受け取るため
+    question: 精算が注文の情報を必要とした理由は何ですか。決済を通して受け取れない事情がありますか
+```
+
+`question` は、違反が見つかったときに設計者に返す問いです（01 の P6）。省略すると、道具が法則の種類ごとの決まった問いを付けます。
+
+## 北極星：polestars.yaml
+
+型ごとに、迷ったときに目指す、真似てよいコードを登録します。実装の skill は、書き始める前に北極星を読みます。道具は、北極星そのものが法則に違反していないかを毎回確かめます。
+
+```yaml
+format: sdh/polestars@1
+polestars:
+  - pattern: aggregate
+    path: src/ordering/domain/order.go
+  - pattern: anticorruption-layer
+    path: src/settlement/infrastructure/payment_acl.go
+```
+
+## 観測記録・変更要求・設計判断
+
+### observations/OBS-*.yaml
+
+運用で分かったことを、出典と一緒に記録します（障害、問い合わせ、計測の結果）。どの仕様の要素に関わるかを `relates_to` に書きます。
+
+### changes/CHG-*.yaml
+
+稼働中（live）の仕様を変えるときに使います。
+
+```yaml
+format: sdh/change@1
+id: CHG-0003
+title: 精算の端数処理を注文と揃える
+sources: [OBS-0007]           # 出典：観測記録か課題。必須
+kind: modify                  # add / modify / shrink / remove
+affects: [TR-0002, FLOW-0001] # 必須。空なら check がエラー
+rationale: 月次で 1 円の差が出ており、照合の手作業が発生している
+```
+
+`shrink`（縮小）と `remove`（削除）も、追加と同じ手順と承認で扱います。
+
+### decisions/ADR-*.md
+
+設計判断を、背景・選んだもの・選ばなかったもの・結果の形で書きます。法則の例外を認めるときは、例外の宣言から ADR を参照します。
+
+## 形式の版
+
+- 各ファイルの先頭の `format: sdh/<種類>@<版>` で形式の版を示します。
+- 形式を変えるときは版を上げ、旧い版から新しい版へ移す手順を道具に入れます（`sdh migrate`）。
