@@ -1,0 +1,6 @@
+format: sdh/context-map@1
+contexts:
+  - { name: ordering,   status: live, layers: [domain, infrastructure] }
+  - { name: payment,    status: live, layers: [domain, infrastructure] }
+  - { name: settlement, status: live, layers: [domain, infrastructure] }
+  - { name: billing,    status: live, layers: [domain, infrastructure] }

@@ -1,0 +1,19 @@
+# SSA（constitution の StellarSystemArchitecture）を採る案件のための、laws.yaml の雛形（06 の Q7）。
+# 使い方：spec/laws.yaml の laws に、この中の法則を写す。ID が案件の法則と重なるときは番号を振り直す。
+# context-map.yaml のコンテキストに role（stellar-core / orbital）を書いておくこと。
+#
+# 閉じた書き方で表せたのは ORBIT-NO-REVERSE だけ。残りの 3 つは表せないので、AI レビュアー（domain-reviewer）が見る（06 の Q10）。
+#   ORBIT-NO-FINALITY         「状態を確定させるコマンド」を観測事実として区別できない
+#   ORBIT-NO-MULTI-AGGREGATE  「1 つのコマンドが触れる集約の数」を数える書き方が無い
+#   CORE-SINGLE               関係が同期か非同期かを、仕様に書く項目が無い
+format: sdh/laws@1
+laws:
+  - id: LAW-0901
+    title: 衛星は恒星の内部（ドメイン層）に直接依存しない（ORBIT-NO-REVERSE）
+    forbid:
+      kind: relation
+      subject: { role: orbital }
+      predicate: depends_on
+      object: { role: stellar-core, layer: domain }
+    rationale: P-ARC-04「依存の方向は一方向に固定する」。恒星の内部は、公開の契約を通して使う
+    question: 衛星が恒星の内部に直接頼る理由は何ですか。恒星が公開している契約を通して受け取れますか

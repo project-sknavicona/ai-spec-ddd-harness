@@ -1,0 +1,10 @@
+format: sdh/field@1
+contexts: [ordering]
+laws: [SPEC-*, LAYER-DIRECTION, VISUAL-STALE]
+code:
+  include: [src/**]
+  readers:
+    - { lang: csharp, by: visual, extensions: [.cs] }
+  contexts:
+    - { match: "src/ordering/domain/**",         context: ordering, layer: domain }
+    - { match: "src/ordering/infrastructure/**", context: ordering, layer: infrastructure }

@@ -1,0 +1,130 @@
+{
+  "verdict": "fail",
+  "field": {
+    "examined": false,
+    "approved": false,
+    "digest": "sha256:fa20d201cd67ee0e15fad32ad925d4f531282c0be7985afe17b0a286e31190e6",
+    "contexts": [
+      "billing",
+      "ordering",
+      "payment",
+      "settlement"
+    ]
+  },
+  "findings": [
+    {
+      "law": "LAYER-DIRECTION",
+      "gap": "inner-gap",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "ドメイン層の src/cobol/BIL001.cbl が、infrastructure 層の src/cobol/BIL900.cbl に依存しています",
+      "question": "ドメイン層がこの部品に頼る理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか",
+      "facts": [
+        "F-77cb40386e9cfa70"
+      ],
+      "trace": [
+        "src/cobol/BIL001.cbl:6"
+      ]
+    },
+    {
+      "law": "LAYER-DIRECTION",
+      "gap": "inner-gap",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "ドメイン層の src/java/com/shop/ordering/domain が、infrastructure 層の src/java/com/shop/ordering/infrastructure に依存しています",
+      "question": "ドメイン層がこの部品に頼る理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか",
+      "facts": [
+        "F-11f20e6050894481"
+      ],
+      "trace": [
+        "src/java/com/shop/ordering/domain/Order.java:4"
+      ]
+    },
+    {
+      "law": "LAYER-DIRECTION",
+      "gap": "inner-gap",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "ドメイン層の src/py/settlement/domain/settlement.py が、infrastructure 層の src/py/settlement/infrastructure/ledger.py に依存しています",
+      "question": "ドメイン層がこの部品に頼る理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか",
+      "facts": [
+        "F-884bd1bb5a53b316"
+      ],
+      "trace": [
+        "src/py/settlement/domain/settlement.py:3"
+      ]
+    },
+    {
+      "law": "LAYER-DIRECTION",
+      "gap": "inner-gap",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "ドメイン層の src/ts/payment/domain/payment.ts が、infrastructure 層の src/ts/payment/infrastructure/gateway.ts に依存しています",
+      "question": "ドメイン層がこの部品に頼る理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか",
+      "facts": [
+        "F-cdd9ad6e5353f801"
+      ],
+      "trace": [
+        "src/ts/payment/domain/payment.ts:1"
+      ]
+    },
+    {
+      "law": "SPEC-BLUR",
+      "gap": "spec",
+      "severity": "warning",
+      "degree": 1,
+      "strength": "verified",
+      "message": "REQ-0001-01：どの集約・方針・流れに触れるかが書かれていません（touches が無いか、コンテキストだけ）",
+      "question": "この要求は、どのコンテキストの、どの集約か方針に触れますか。どの順で処理しますか",
+      "facts": [],
+      "trace": [
+        "spec/features/FEAT-0001.yaml:6"
+      ]
+    }
+  ],
+  "unobserved": [
+    {
+      "what": "src/java/com/shop/ordering/domain/Order.java の実行時の結び付き",
+      "reason": "リフレクションや DI（@Autowired）で、つながる部品がソースから決まらない"
+    },
+    {
+      "what": "src/ts/payment/domain/payment.ts:8 の import(…)",
+      "reason": "読み込む先が変数で、ソースから決まらない"
+    },
+    {
+      "what": "src/py/settlement/domain/settlement.py:8 の import_module",
+      "reason": "読み込む先が変数で、ソースから決まらない"
+    },
+    {
+      "what": "src/cobol/BIL001.cbl:7 の CALL WS-PROG",
+      "reason": "呼び出す先を変数で渡していて、ソースから決まらない"
+    },
+    {
+      "what": "src/cobol/BIL001.cbl:9 の COPY NOSUCH",
+      "reason": "登録集が copybook_paths に見つからない"
+    },
+    {
+      "what": "billing の値オブジェクト Amount とコードの名前の照らし合わせ（MODEL-CODE-NAME）",
+      "reason": "型の無い言語（NetCOBOL）の命名の決まりが field.yaml の code.names に無い"
+    },
+    {
+      "what": "稼働中の仕様の変更（SPEC-LIVE-CHANGE）",
+      "reason": "比べる基点が無い（sdh check --base <基点> で確かめる）"
+    },
+    {
+      "what": "法則 CONTRACT-VERSION",
+      "reason": "この版の sdh（0.1.0）では未実装"
+    }
+  ],
+  "assumptions": [],
+  "non_claims": [
+    "振る舞いが正しいこと",
+    "テストの中身が受入基準と合っていること",
+    "目視に漏れが無いこと",
+    "AI の領域が人の領域と意味の上で食い違っていないこと"
+  ]
+}

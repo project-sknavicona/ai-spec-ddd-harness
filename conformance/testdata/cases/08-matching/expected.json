@@ -1,0 +1,112 @@
+{
+  "verdict": "fail",
+  "field": {
+    "examined": false,
+    "approved": false,
+    "digest": "sha256:f66bea78d7081e8159d9d3d7da22c27658a8f9dac42ffcac4a6cf234fb0b4e58",
+    "contexts": [
+      "ordering",
+      "payment",
+      "settlement"
+    ]
+  },
+  "findings": [
+    {
+      "law": "FLOW-PAIR",
+      "gap": "path-gap",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "TR-0001 の from（applied_at: per_total）が、ordering の Money の規約（applied_at: per_line）と違います",
+      "question": "変換の宣言と、モデルの規約のどちらが正しいですか。モデルの規約を変えたなら、変換も直しますか",
+      "facts": [
+        "F-8514af92a172d9d5",
+        "F-dfd87e3a93ec35d9"
+      ],
+      "trace": [
+        "spec/strategic/context-map.yaml:13",
+        "spec/contexts/ordering/model.yaml:4"
+      ]
+    },
+    {
+      "law": "FLOW-THROUGH",
+      "gap": "path-gap",
+      "severity": "error",
+      "degree": 4,
+      "strength": "verified",
+      "message": "FLOW-0001 の通しの約束 E2E-0001（ずれ 0 以内）が破れます。ordering が 200、settlement が 201 です",
+      "question": "settlement の端数処理を ordering と揃えない理由はありますか。揃えないなら、通しの約束の許容差を見直しますか",
+      "counterexample": {
+        "lines": [
+          100.0001,
+          100.4999
+        ],
+        "ordering": 200,
+        "payment": 201,
+        "settlement": 201
+      },
+      "facts": [
+        "F-87024b3d4c29bbe9",
+        "F-a12c427e2e7c9246",
+        "F-b9eeb4b5a9704fca",
+        "F-d478cd19f373b318",
+        "F-dfd87e3a93ec35d9"
+      ],
+      "trace": [
+        "spec/flows/FLOW-0001.yaml:2",
+        "spec/flows/FLOW-0001.yaml:13"
+      ]
+    },
+    {
+      "law": "FLOW-UNTRANSLATED",
+      "gap": "path-gap",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "FLOW-0001 の payment → settlement で、Money の規約（rounding: half_up → rounding: floor）が変わるのに、関係 REL-0002 に変換がありません",
+      "question": "payment と settlement で Money の規約が違うのは意図したものですか。意図したなら、どう移すかを変換に書けますか",
+      "facts": [
+        "F-87024b3d4c29bbe9",
+        "F-a12c427e2e7c9246",
+        "F-b9eeb4b5a9704fca",
+        "F-d478cd19f373b318"
+      ],
+      "trace": [
+        "spec/flows/FLOW-0001.yaml:2",
+        "spec/strategic/context-map.yaml:15"
+      ]
+    },
+    {
+      "law": "ROUTE-DECL",
+      "gap": "route-gap",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "関係 REL-0001 に、Money の変換 TR-0001 と TR-0009 が、互いに違う内容で宣言されています",
+      "question": "どちらの変換が正しいですか。使い分けがあるなら、関係を分けて宣言できますか",
+      "facts": [
+        "F-8514af92a172d9d5",
+        "F-c70be766d9bef16b"
+      ],
+      "trace": [
+        "spec/strategic/context-map.yaml:13",
+        "spec/strategic/context-map.yaml:14"
+      ]
+    }
+  ],
+  "unobserved": [
+    {
+      "what": "稼働中の仕様の変更（SPEC-LIVE-CHANGE）",
+      "reason": "比べる基点が無い（sdh check --base <基点> で確かめる）"
+    }
+  ],
+  "assumptions": [
+    "流れの宣言に漏れが無い"
+  ],
+  "non_claims": [
+    "振る舞いが正しいこと",
+    "テストの中身が受入基準と合っていること",
+    "目視に漏れが無いこと",
+    "AI の領域が人の領域と意味の上で食い違っていないこと"
+  ]
+}

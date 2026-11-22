@@ -1,0 +1,92 @@
+{
+  "verdict": "fail",
+  "field": {
+    "examined": false,
+    "approved": false,
+    "digest": "sha256:6f8da9352dbb9e7110d69a0f6f14d680eb38a770afbd2c357d70adef215ad326",
+    "contexts": [
+      "ordering",
+      "payment"
+    ]
+  },
+  "findings": [
+    {
+      "law": "SPEC-ID",
+      "gap": "spec",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "ID \"REQ-0013-01\" の番号が、機能仕様 FEAT-0012 の番号と揃っていません",
+      "question": "参照先の名前か ID を変えましたか。重複しているなら、どちらが正しい要素ですか",
+      "facts": [],
+      "trace": [
+        "spec/features/FEAT-0012.yaml:6"
+      ]
+    },
+    {
+      "law": "SPEC-ID",
+      "gap": "spec",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "要求 \"REQ-0012-09\" は、この機能仕様にありません",
+      "question": "参照先の名前か ID を変えましたか。重複しているなら、どちらが正しい要素ですか",
+      "facts": [],
+      "trace": [
+        "spec/features/FEAT-0012.yaml:10"
+      ]
+    },
+    {
+      "law": "SPEC-ID",
+      "gap": "spec",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "ID \"REL-0001\" が重複しています（最初は spec/strategic/context-map.yaml:8）",
+      "question": "参照先の名前か ID を変えましたか。重複しているなら、どちらが正しい要素ですか",
+      "facts": [],
+      "trace": [
+        "spec/strategic/context-map.yaml:12"
+      ]
+    },
+    {
+      "law": "SPEC-ID",
+      "gap": "spec",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "ID \"TR-12\" の形が違います（REL-<4 桁以上の番号>）",
+      "question": "参照先の名前か ID を変えましたか。重複しているなら、どちらが正しい要素ですか",
+      "facts": [],
+      "trace": [
+        "spec/strategic/context-map.yaml:16"
+      ]
+    },
+    {
+      "law": "SPEC-BLUR",
+      "gap": "spec",
+      "severity": "warning",
+      "degree": 1,
+      "strength": "verified",
+      "message": "REQ-0013-01：どの集約・方針・流れに触れるかが書かれていません（touches が無いか、コンテキストだけ）",
+      "question": "この要求は、どのコンテキストの、どの集約か方針に触れますか。どの順で処理しますか",
+      "facts": [],
+      "trace": [
+        "spec/features/FEAT-0012.yaml:6"
+      ]
+    }
+  ],
+  "unobserved": [
+    {
+      "what": "稼働中の仕様の変更（SPEC-LIVE-CHANGE）",
+      "reason": "比べる基点が無い（sdh check --base <基点> で確かめる）"
+    }
+  ],
+  "assumptions": [],
+  "non_claims": [
+    "振る舞いが正しいこと",
+    "テストの中身が受入基準と合っていること",
+    "目視に漏れが無いこと",
+    "AI の領域が人の領域と意味の上で食い違っていないこと"
+  ]
+}

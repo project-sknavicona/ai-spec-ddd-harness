@@ -1,0 +1,30 @@
+format: sdh/model@1
+context: ordering
+value_objects:
+  - name: Money
+    convention:
+      unit: JPY
+      scale: 0
+      rounding: half_up
+      applied_at: per_line
+aggregates:
+  - name: Order
+    root: Order
+    states: [draft, confirmed, cancelled]
+    invariants:
+      - id: INV-0001
+        statement: 確定した注文の明細は変えられない
+        rationale: 決済の承認額と食い違わないようにするため
+    commands:
+      - name: confirm
+        emits: [OrderConfirmed]
+events:
+  - name: OrderConfirmed
+    version: 1
+    published: true
+policies:
+  - id: POL-0001
+    name: CouponDiscount
+    statement: クーポンは、税の計算と決済の承認の前に、割引として合成する
+    order: { before: [TaxCalculation, PaymentAuthorization] }
+    rationale: 税額と承認額が割引後の額で揃うようにするため

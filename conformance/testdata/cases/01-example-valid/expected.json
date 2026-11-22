@@ -1,0 +1,84 @@
+{
+  "verdict": "fail",
+  "field": {
+    "examined": false,
+    "approved": false,
+    "digest": "sha256:5e2ae2c7885e884f6956b78650f64621fdb9bcec6a572d18d38c8dea5effb311",
+    "contexts": [
+      "ordering",
+      "payment",
+      "settlement"
+    ]
+  },
+  "findings": [
+    {
+      "law": "FLOW-THROUGH",
+      "gap": "path-gap",
+      "severity": "error",
+      "degree": 5,
+      "strength": "verified",
+      "message": "FLOW-0001 の通しの約束 E2E-0001（ずれ 0 以内）が破れます。ordering が 101、settlement が 100 です",
+      "question": "settlement の端数処理を ordering と揃えない理由はありますか。揃えないなら、通しの約束の許容差を見直しますか",
+      "counterexample": {
+        "lines": [
+          100.5
+        ],
+        "ordering": 101,
+        "payment": 101,
+        "settlement": 100
+      },
+      "facts": [
+        "F-87024b3d4c29bbe9",
+        "F-a12c427e2e7c9246",
+        "F-b9eeb4b5a9704fca",
+        "F-d478cd19f373b318",
+        "F-dfd87e3a93ec35d9"
+      ],
+      "trace": [
+        "spec/flows/FLOW-0001.yaml:2",
+        "spec/flows/FLOW-0001.yaml:14"
+      ]
+    },
+    {
+      "law": "MODEL-CODE-NAME",
+      "gap": "inner-gap",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "値オブジェクト Money に当たる型（またはプログラム）が、ordering のコードにありません",
+      "question": "Money はコードで別の名前になっていますか。仕様とコードのどちらの名前に揃えますか",
+      "facts": [],
+      "trace": [
+        "spec/contexts/ordering/model.yaml:4"
+      ]
+    }
+  ],
+  "unobserved": [
+    {
+      "what": "payment の集約・値オブジェクトとコードの名前の照らし合わせ（MODEL-CODE-NAME）",
+      "reason": "payment のコードを望遠鏡で読めていない（視野に無い、または読み方が未実装）"
+    },
+    {
+      "what": "settlement の集約・値オブジェクトとコードの名前の照らし合わせ（MODEL-CODE-NAME）",
+      "reason": "settlement のコードを望遠鏡で読めていない（視野に無い、または読み方が未実装）"
+    },
+    {
+      "what": "稼働中の仕様の変更（SPEC-LIVE-CHANGE）",
+      "reason": "比べる基点が無い（sdh check --base <基点> で確かめる）"
+    },
+    {
+      "what": "法則 CONTRACT-VERSION",
+      "reason": "この版の sdh（0.1.0）では未実装"
+    }
+  ],
+  "assumptions": [
+    "流れの宣言に漏れが無い"
+  ],
+  "non_claims": [
+    "振る舞いが正しいこと",
+    "テストの中身が受入基準と合っていること",
+    "目視に漏れが無いこと",
+    "AI の領域が人の領域と意味の上で食い違っていないこと",
+    "視野外：外部の決済代行の内部の端数処理（ソースが無く、観測できない）"
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "verdict": "fail",
+  "field": {
+    "examined": false,
+    "approved": false,
+    "digest": "sha256:6f8da9352dbb9e7110d69a0f6f14d680eb38a770afbd2c357d70adef215ad326",
+    "contexts": [
+      "ordering",
+      "payment"
+    ]
+  },
+  "findings": [
+    {
+      "law": "SPEC-ID",
+      "gap": "spec",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "コンテキスト \"shipping\" は context-map.yaml にありません",
+      "question": "参照先の名前か ID を変えましたか。重複しているなら、どちらが正しい要素ですか",
+      "facts": [],
+      "trace": [
+        "spec/features/FEAT-0001.yaml:6"
+      ]
+    },
+    {
+      "law": "SPEC-ID",
+      "gap": "spec",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "流れ \"FLOW-0009\" はありません",
+      "question": "参照先の名前か ID を変えましたか。重複しているなら、どちらが正しい要素ですか",
+      "facts": [],
+      "trace": [
+        "spec/features/FEAT-0001.yaml:6"
+      ]
+    },
+    {
+      "law": "SPEC-ID",
+      "gap": "spec",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "要素 \"Shipment\" は仕様にありません",
+      "question": "参照先の名前か ID を変えましたか。重複しているなら、どちらが正しい要素ですか",
+      "facts": [],
+      "trace": [
+        "spec/features/FEAT-0001.yaml:6"
+      ]
+    },
+    {
+      "law": "SPEC-ID",
+      "gap": "spec",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "関係 REL-0001 は payment → ordering を結んでいません（ordering → payment です）",
+      "question": "参照先の名前か ID を変えましたか。重複しているなら、どちらが正しい要素ですか",
+      "facts": [],
+      "trace": [
+        "spec/flows/FLOW-0001.yaml"
+      ]
+    },
+    {
+      "law": "SPEC-ID",
+      "gap": "spec",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "コンテキスト \"shipping\" は context-map.yaml にありません",
+      "question": "参照先の名前か ID を変えましたか。重複しているなら、どちらが正しい要素ですか",
+      "facts": [],
+      "trace": [
+        "spec/strategic/context-map.yaml:14"
+      ]
+    },
+    {
+      "law": "SPEC-SCHEMA",
+      "gap": "spec",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "role \"planet\" は使えません（使えるのは stellar-core・orbital）",
+      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式の版を上げる提案をしますか",
+      "facts": [],
+      "trace": [
+        "spec/strategic/context-map.yaml:3"
+      ]
+    }
+  ],
+  "unobserved": [
+    {
+      "what": "稼働中の仕様の変更（SPEC-LIVE-CHANGE）",
+      "reason": "比べる基点が無い（sdh check --base <基点> で確かめる）"
+    }
+  ],
+  "assumptions": [],
+  "non_claims": [
+    "振る舞いが正しいこと",
+    "テストの中身が受入基準と合っていること",
+    "目視に漏れが無いこと",
+    "AI の領域が人の領域と意味の上で食い違っていないこと"
+  ]
+}

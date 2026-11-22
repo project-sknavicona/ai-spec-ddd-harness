@@ -1,0 +1,7 @@
+format: sdh/flow@2
+id: FLOW-0001
+status: live
+carries: Money
+colour: red
+steps:
+  - context: ordering

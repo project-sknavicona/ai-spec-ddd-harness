@@ -1,0 +1,10 @@
+format: sdh/model@1
+context: ordering
+value_objects:
+  - name: Money
+aggregates:
+  - name: Order
+    invariants:
+      - id: INV-0001
+        statement: 確定した注文の明細は変えられない
+        rationale: ""

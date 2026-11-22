@@ -1,0 +1,8 @@
+# 審査・承認・受容の記録と、受領証と、ワークフローのファイルは、所有者のレビューを必須にする（04 の「誰が審査・承認できるか」の 3）。
+# 案件のリポジトリの .github/CODEOWNERS に写し、枝の保護で「所有者のレビューを必須」にする。@owner は案件の所有者に置き換える。
+/spec/approvals/        @owner
+/spec/examinations/     @owner
+/spec/acceptances.yaml  @owner
+/.sdh/attest/           @owner
+/.github/workflows/     @owner
+/.github/CODEOWNERS     @owner

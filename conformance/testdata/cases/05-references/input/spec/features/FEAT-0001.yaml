@@ -1,0 +1,18 @@
+format: sdh/feature@1
+id: FEAT-0001
+title: 配送
+status: draft
+requirements:
+  - id: REQ-0001-01
+    ears: 注文が確定したとき、システムは配送を手配しなければならない
+    rationale: 顧客に商品を届けるため
+    touches:
+      context: shipping
+      elements: [Shipment]
+      flows: [FLOW-0009]
+acceptance:
+  - id: AC-0001-01
+    requirement: REQ-0001-01
+    given: 確定した注文がある
+    when: 配送を手配する
+    then: 配送の依頼が作られる

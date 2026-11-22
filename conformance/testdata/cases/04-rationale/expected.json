@@ -1,0 +1,53 @@
+{
+  "verdict": "fail",
+  "field": {
+    "examined": false,
+    "approved": false,
+    "digest": "sha256:6f8da9352dbb9e7110d69a0f6f14d680eb38a770afbd2c357d70adef215ad326",
+    "contexts": [
+      "ordering",
+      "payment"
+    ]
+  },
+  "findings": [
+    {
+      "law": "SPEC-RATIONALE",
+      "gap": "spec",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "aggregates[0].invariants[0]：理由（rationale）がありません",
+      "question": "なぜそう決めたのですか。理由が分からなくなると、30 年後に誰も変えられなくなります",
+      "facts": [],
+      "trace": [
+        "spec/contexts/ordering/model.yaml:8"
+      ]
+    },
+    {
+      "law": "SPEC-RATIONALE",
+      "gap": "spec",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "relations[0].translations[0]：理由（rationale）がありません",
+      "question": "なぜそう決めたのですか。理由が分からなくなると、30 年後に誰も変えられなくなります",
+      "facts": [],
+      "trace": [
+        "spec/strategic/context-map.yaml:14"
+      ]
+    }
+  ],
+  "unobserved": [
+    {
+      "what": "稼働中の仕様の変更（SPEC-LIVE-CHANGE）",
+      "reason": "比べる基点が無い（sdh check --base <基点> で確かめる）"
+    }
+  ],
+  "assumptions": [],
+  "non_claims": [
+    "振る舞いが正しいこと",
+    "テストの中身が受入基準と合っていること",
+    "目視に漏れが無いこと",
+    "AI の領域が人の領域と意味の上で食い違っていないこと"
+  ]
+}

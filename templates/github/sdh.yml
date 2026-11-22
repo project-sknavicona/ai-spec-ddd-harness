@@ -1,0 +1,35 @@
+# sdh の CI（最後の砦）。案件のリポジトリの .github/workflows/sdh.yml に写して使う。
+# 判定はすべて sdh が行い、このファイルには判定を書かない。ほかの CI へ移すときは、下の 3 つの sdh のコマンドを呼ぶだけでよい（04 の「CI とホスティング」）。
+name: sdh
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  sdh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # 審査・承認の記録と、書いた人を履歴から確かめるため、全履歴を取る
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+
+      # 道具の版は、プラグインの版と揃えて固定する（spec/harness.yaml の min_tool_version 以上）
+      - name: sdh を入れる
+        run: go install github.com/project-sknavicona/ai-spec-ddd-harness/cmd/sdh@v0.1.0
+
+      - name: 検査（sdh check）
+        run: sdh check
+
+      - name: 審査・承認の記録（承認した人と書いた人が別か）
+        run: sdh ci signoffs
+
+      - name: テストの受領証の照合（一部を再実行）
+        run: sdh recheck --n 10

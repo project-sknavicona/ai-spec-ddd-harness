@@ -1,0 +1,22 @@
+format: sdh/field@1
+contexts: [ordering, payment, settlement, billing]
+laws: [builtin/*]
+code:
+  include: [src/**, test/**, tsconfig.json]
+  readers:
+    - { lang: go,         by: telescope }
+    - { lang: java,       by: telescope }
+    - { lang: typescript, by: telescope, tsconfig: tsconfig.json }
+    - { lang: python,     by: telescope }
+    - { lang: netcobol,   by: telescope, encoding: shift_jis, format: fixed, copybook_paths: [src/cobol/copy] }
+  contexts:
+    - { match: "src/java/com/shop/ordering/domain/**",         context: ordering,   layer: domain }
+    - { match: "src/java/com/shop/ordering/infrastructure/**", context: ordering,   layer: infrastructure }
+    - { match: "src/ts/payment/domain/**",                     context: payment,    layer: domain }
+    - { match: "src/ts/payment/infrastructure/**",             context: payment,    layer: infrastructure }
+    - { match: "src/py/settlement/domain/**",                  context: settlement, layer: domain }
+    - { match: "src/py/settlement/infrastructure/**",          context: settlement, layer: infrastructure }
+    - { match: "src/cobol/BIL0*.cbl",                          context: billing,    layer: domain }
+    - { match: "src/cobol/BIL9*.cbl",                          context: billing,    layer: infrastructure }
+  names:
+    - { lang: netcobol, aggregate: Invoice, program: "BIL0*" }

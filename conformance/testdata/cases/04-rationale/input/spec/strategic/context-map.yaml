@@ -1,0 +1,18 @@
+format: sdh/context-map@1
+contexts:
+  - name: ordering
+    status: live
+  - name: payment
+    status: live
+relations:
+  - id: REL-0001
+    upstream: ordering
+    downstream: payment
+    pattern: customer-supplier
+    carries: [Money]
+    translations:
+      - id: TR-0001
+        value: Money
+        source: raw
+        from: { rounding: half_up }
+        to:   { rounding: floor }

@@ -1,0 +1,9 @@
+format: sdh/flow@1
+id: FLOW-0001
+title: 決済から注文へ
+status: draft
+carries: Money
+steps:
+  - context: payment
+  - context: ordering
+    via: REL-0001

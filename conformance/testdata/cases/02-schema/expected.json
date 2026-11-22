@@ -1,0 +1,79 @@
+{
+  "verdict": "fail",
+  "field": {
+    "examined": false,
+    "approved": false,
+    "digest": "sha256:6f8da9352dbb9e7110d69a0f6f14d680eb38a770afbd2c357d70adef215ad326",
+    "contexts": [
+      "ordering",
+      "payment"
+    ]
+  },
+  "findings": [
+    {
+      "law": "SPEC-SCHEMA",
+      "gap": "spec",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "ファイルの先頭：必須の項目 \"title\" がありません",
+      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式の版を上げる提案をしますか",
+      "facts": [],
+      "trace": [
+        "spec/flows/FLOW-0001.yaml:1"
+      ]
+    },
+    {
+      "law": "SPEC-SCHEMA",
+      "gap": "spec",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "形式の版 \"sdh/flow@2\" は、この版の道具では読めません（読めるのは \"sdh/flow@1\"）。`sdh migrate` で移します",
+      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式の版を上げる提案をしますか",
+      "facts": [],
+      "trace": [
+        "spec/flows/FLOW-0001.yaml:1"
+      ]
+    },
+    {
+      "law": "SPEC-SCHEMA",
+      "gap": "spec",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "ファイルの先頭：知らない項目 \"colour\" です",
+      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式の版を上げる提案をしますか",
+      "facts": [],
+      "trace": [
+        "spec/flows/FLOW-0001.yaml:5"
+      ]
+    },
+    {
+      "law": "SPEC-SCHEMA",
+      "gap": "spec",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "決まった置き場所でない YAML です。検査されません（置き場所は 02 の「ファイルの置き方」）",
+      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式の版を上げる提案をしますか",
+      "facts": [],
+      "trace": [
+        "spec/misc/notes.yaml"
+      ]
+    }
+  ],
+  "unobserved": [
+    {
+      "what": "稼働中の仕様の変更（SPEC-LIVE-CHANGE）",
+      "reason": "比べる基点が無い（sdh check --base <基点> で確かめる）"
+    }
+  ],
+  "assumptions": [],
+  "non_claims": [
+    "振る舞いが正しいこと",
+    "テストの中身が受入基準と合っていること",
+    "目視に漏れが無いこと",
+    "AI の領域が人の領域と意味の上で食い違っていないこと"
+  ]
+}

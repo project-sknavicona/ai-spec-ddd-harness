@@ -1,0 +1,6 @@
+format: sdh/model@1
+context: billing
+value_objects:
+  - name: Amount
+aggregates:
+  - name: Invoice

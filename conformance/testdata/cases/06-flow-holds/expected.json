@@ -1,0 +1,30 @@
+{
+  "verdict": "pass_with_boundary",
+  "field": {
+    "examined": false,
+    "approved": false,
+    "digest": "sha256:f66bea78d7081e8159d9d3d7da22c27658a8f9dac42ffcac4a6cf234fb0b4e58",
+    "contexts": [
+      "ordering",
+      "payment",
+      "settlement"
+    ]
+  },
+  "findings": [],
+  "unobserved": [
+    {
+      "what": "稼働中の仕様の変更（SPEC-LIVE-CHANGE）",
+      "reason": "比べる基点が無い（sdh check --base <基点> で確かめる）"
+    }
+  ],
+  "assumptions": [
+    "流れの宣言に漏れが無い",
+    "FLOW-0001 の E2E-0001（FLOW-THROUGH）は、境目の値 55 組と、種 42・明細 1〜20 件・0.01〜1,000,000・2000 通り で試し、反例なし"
+  ],
+  "non_claims": [
+    "振る舞いが正しいこと",
+    "テストの中身が受入基準と合っていること",
+    "目視に漏れが無いこと",
+    "AI の領域が人の領域と意味の上で食い違っていないこと"
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "verdict": "fail",
+  "field": {
+    "examined": false,
+    "approved": false,
+    "digest": "sha256:f66bea78d7081e8159d9d3d7da22c27658a8f9dac42ffcac4a6cf234fb0b4e58",
+    "contexts": [
+      "ordering",
+      "payment",
+      "settlement"
+    ]
+  },
+  "findings": [
+    {
+      "law": "ROUTE-CONSISTENT",
+      "gap": "route-gap",
+      "severity": "error",
+      "degree": 5,
+      "strength": "verified",
+      "message": "ordering から settlement への Money は、通る道によって結果が変わります（ordering→payment→settlement で 100、ordering→settlement で 101）",
+      "question": "settlement が Money の値を受け取る道は、どれが正しいですか。道ごとに結果が違ってよい理由はありますか",
+      "counterexample": {
+        "lines": [
+          100.5
+        ],
+        "paths": [
+          {
+            "route": "ordering→payment→settlement",
+            "value": 100
+          },
+          {
+            "route": "ordering→settlement",
+            "value": 101
+          }
+        ]
+      },
+      "facts": [
+        "F-a12c427e2e7c9246",
+        "F-b9eeb4b5a9704fca",
+        "F-dfd87e3a93ec35d9"
+      ],
+      "trace": [
+        "spec/strategic/context-map.yaml:7",
+        "spec/strategic/context-map.yaml:14",
+        "spec/strategic/context-map.yaml:21"
+      ]
+    }
+  ],
+  "unobserved": [
+    {
+      "what": "稼働中の仕様の変更（SPEC-LIVE-CHANGE）",
+      "reason": "比べる基点が無い（sdh check --base <基点> で確かめる）"
+    }
+  ],
+  "assumptions": [
+    "流れの宣言に漏れが無い"
+  ],
+  "non_claims": [
+    "振る舞いが正しいこと",
+    "テストの中身が受入基準と合っていること",
+    "目視に漏れが無いこと",
+    "AI の領域が人の領域と意味の上で食い違っていないこと"
+  ]
+}

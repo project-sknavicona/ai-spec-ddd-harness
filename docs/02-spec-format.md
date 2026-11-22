@@ -203,6 +203,9 @@ end_to_end:                   # 通しの約束：端から端まで通して守
 
 `end_to_end`（**通しの約束**）が、流れ全体で守るべき約束です。各ステップの規約と変換をつないでこの約束が成り立たなければ、通しのずれです（03 で説明）。
 
+- 2 番目以降のステップには `via`（前のステップから来る関係）が必須です。その関係は、前のステップのコンテキストを上流、このステップのコンテキストを下流に結んでいなければなりません。
+- 反例の探索の範囲を既定（03）から変えるときは、任意の `search` に書きます：`seed`（種）・`min_lines`・`max_lines`（明細の件数）・`min_value`・`max_value`（金額）・`trials`（組の数）。
+
 ## 機能仕様：features/FEAT-*.yaml
 
 要求は EARS（「〜とき、システムは〜しなければならない」の型）で書き、受入基準は Given/When/Then（前提・操作・結果）で書きます。
@@ -266,10 +269,10 @@ out_of_field:                  # 視野外：理由と一緒に書く
     reason: ソースが無く、観測できない
 ```
 
-- `readers` の `by` は、`telescope`（望遠鏡）か `visual`（目視）です。望遠鏡が読めるのは Go・Java・TypeScript・Python・NetCOBOL の 5 言語です（03 の「望遠鏡が読む言語」）。それ以外の言語は `visual` にします。
+- `readers` の `by` は、`telescope`（望遠鏡）か `visual`（目視）です。望遠鏡が読めるのは Go・Java・TypeScript・Python・NetCOBOL の 5 言語です（03 の「望遠鏡が読む言語」）。それ以外の言語は `visual` にし、そのファイルの拡張子を `extensions` に書きます（例：`{ lang: csharp, by: visual, extensions: [.cs] }`）。
 - `encoding` は、ソースの文字コードです。NetCOBOL や古い Java のソースは Shift_JIS のことが多いので、言語ごとに書けるようにします。既定は UTF-8 です。
 - `contexts` は、コードのどの場所がどのコンテキスト・層に属するかの対応です。言語によって部品の単位（パッケージ・モジュール・プログラム）が違うので、場所で対応させます。どの対応にも当てはまらないコードは、部品内のずれの法則で判定できないので、未観測（理由：コンテキストの対応が無い）として出します。
-- NetCOBOL のように型の無い言語では、仕様の集約の名前とコードの名前を照らすために、命名の決まりを `code.names` に書きます（例：`{ lang: netcobol, aggregate: Order, program: "ORD*" }`）。書かなければ、名前の照らし合わせ（MODEL-CODE-NAME）は未観測になります。
+- NetCOBOL のように型の無い言語では、仕様の集約・値オブジェクトの名前とコードの名前を照らすために、命名の決まりを `code.names` に書きます（例：`{ lang: netcobol, aggregate: Order, program: "ORD*" }`、値オブジェクトなら `value_object:`）。`program` はプログラムの名前（PROGRAM-ID）のパターンで、大文字と小文字は区別しません。書かなければ、名前の照らし合わせ（MODEL-CODE-NAME）は未観測になります。
 - `out_of_field` に書いたものは、出力の「主張しないこと」に必ず載ります。
 
 ## 法則：laws.yaml
@@ -292,9 +295,12 @@ laws:
 
 `question` は、違反が見つかったときに設計者に返す問いです（01 の P6）。省略すると、道具が法則の種類ごとの決まった問いを付けます。
 
-`subject` と `object` は、コンテキストの名前のほかに、`context-map.yaml` の `role` でも選べます（例：`subject: { role: orbital }`）。
+`subject` と `object` は、コンテキストの名前のほかに、`context-map.yaml` の `role` と、層（`layer`）でも選べます（例：`subject: { role: orbital }`）。
 
-**SSA の法則の雛形**：SSA（constitution の StellarSystemArchitecture）を採る案件のために、恒星・衛星の原則を法則にした `laws.yaml` の雛形を配ります（06 の Q7 の 4 つ）。道具には組み込まず、案件が雛形を取り込んだときだけ確かめます。`role` を書かない案件、雛形を取り込まない案件には影響しません。4 つすべてを上の閉じた書き方で表せるかは、作る順番の段 3 で確かめます。表せないものは、書き方を足すか、AI レビュアーの観点に回します。
+- 法則は、仕様の観測事実とコードの観測事実の両方に当てはめます。たとえば上の LAW-0001 は、`context-map.yaml` に精算から注文への関係を宣言しても、コードで精算のパッケージが注文のパッケージを import しても、違反になります。
+- `object` は、依存（`relation`）のように行き先がある観測事実で使います。行き先の無い種類（`component` など）は、`subject` だけで選びます。
+
+**SSA の法則の雛形**：SSA（constitution の StellarSystemArchitecture）を採る案件のために、恒星・衛星の原則を法則にした `laws.yaml` の雛形を配ります（06 の Q7 の 4 つ）。道具には組み込まず、案件が雛形を取り込んだときだけ確かめます。`role` を書かない案件、雛形を取り込まない案件には影響しません。雛形は `templates/ssa-laws.yaml` です。段 3 で確かめた結果、今の閉じた書き方で表せたのは ORBIT-NO-REVERSE（恒星のドメイン層を「内部」とみなす近似）だけでした。残りの 3 つは、仕様の形式を広げず、AI レビュアー（domain-reviewer）の観点に回します（06 の Q10）。形式を広げると、SSA を採らない案件にも重さが及ぶからです。
 
 ## 北極星：polestars.yaml
 
@@ -315,6 +321,15 @@ polestars:
 
 運用で分かったことを、出典と一緒に記録します（障害、問い合わせ、計測の結果）。どの仕様の要素に関わるかを `relates_to` に書きます。
 
+```yaml
+format: sdh/observation@1
+id: OBS-0007
+title: 月次の精算で 1 円の差が出る
+source: 問い合わせ 2026-10-31（経理）   # 出典。必須
+relates_to: [TR-0002, FLOW-0001]
+note: 10 月は 3 件。いずれも端数が .5 ちょうどの明細を含む
+```
+
 ### changes/CHG-*.yaml
 
 稼働中（live）の仕様を変えるときに使います。
@@ -334,6 +349,25 @@ rationale: 月次で 1 円の差が出ており、照合の手作業が発生し
 ### decisions/ADR-*.md
 
 設計判断を、背景・選んだもの・選ばなかったもの・結果の形で書きます。法則の例外を認めるときは、例外の宣言から ADR を参照します。
+
+## 閉じた語彙
+
+次の項目は、決まった値しか書けません。広げるときは形式の版を上げます。
+
+| 項目 | 使える値 |
+|---|---|
+| `status` | draft・approved・live・deprecated |
+| コンテキストの `role` | stellar-core・orbital |
+| 関係の `pattern` | customer-supplier・conformist・anticorruption-layer・open-host-service・published-language・shared-kernel・partnership・separate-ways |
+| 変換の `source` | raw・upstream |
+| 視野の `readers` の `by` | telescope・visual（telescope のときの `lang` は go・java・typescript・python・netcobol） |
+| 視野の `readers` の `encoding` | utf-8・shift_jis・euc-jp |
+| NetCOBOL の `format` | fixed・free |
+| 変更要求の `kind` | add・modify・shrink・remove |
+| 法則の `forbid` の `kind` | 03 の観測事実の種類 |
+| 法則の `subject`・`object` の選び方 | context・role・layer |
+
+`spec/` の中で、決まった置き場所（「ファイルの置き方」）以外に置いた YAML は、検査されないまま残るのを防ぐため、SPEC-SCHEMA のエラーにします。形をまだ決めていない `quality.yaml`・`operations.yaml`・`acceptances.yaml` は、形を検査せず、未観測として出します。
 
 ## 形式の版
 

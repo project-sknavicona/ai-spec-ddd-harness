@@ -1,0 +1,75 @@
+{
+  "verdict": "fail",
+  "field": {
+    "examined": false,
+    "approved": false,
+    "digest": "sha256:8d3d90d4e1ebea561157c73359811c660c146f50a495028222572dcb67404330",
+    "contexts": [
+      "ordering"
+    ]
+  },
+  "findings": [
+    {
+      "law": "LAYER-DIRECTION",
+      "gap": "inner-gap",
+      "severity": "error",
+      "degree": 1,
+      "strength": "visual",
+      "message": "ドメイン層の src/ordering/domain/Order.cs が、infrastructure 層の src/ordering/infrastructure/OrderDao.cs に依存しています",
+      "question": "ドメイン層がこの部品に頼る理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか",
+      "facts": [
+        "F-298720d72cc0d888"
+      ],
+      "trace": [
+        "src/ordering/domain/Order.cs:3"
+      ]
+    },
+    {
+      "law": "VISUAL-STALE",
+      "gap": "visual",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "目視の形か出典が違います：evidence の source か digest が無い",
+      "question": "この目視を書き直しますか。出典のファイルが消えたなら、目視も消しますか",
+      "facts": [],
+      "trace": [
+        ".sdh/visual/2026-11-22-ordering.ndjson:3"
+      ]
+    },
+    {
+      "law": "VISUAL-STALE",
+      "gap": "visual",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "目視の形か出典が違います：出典のファイル src/missing.cs が無い",
+      "question": "この目視を書き直しますか。出典のファイルが消えたなら、目視も消しますか",
+      "facts": [],
+      "trace": [
+        ".sdh/visual/2026-11-22-ordering.ndjson:4"
+      ]
+    }
+  ],
+  "unobserved": [
+    {
+      "what": "src/ordering/domain/Coupon.cs",
+      "reason": "目視が無い（読み方が目視の言語）。sdh visual plan で、目視をする部分が分かる"
+    },
+    {
+      "what": "src/ordering/infrastructure/OrderDao.cs の目視（1 件）",
+      "reason": "目視が古い（目視の後に出典のファイルが変わった）。sdh visual plan で、目視をやり直す部分が分かる"
+    },
+    {
+      "what": "稼働中の仕様の変更（SPEC-LIVE-CHANGE）",
+      "reason": "比べる基点が無い（sdh check --base <基点> で確かめる）"
+    }
+  ],
+  "assumptions": [],
+  "non_claims": [
+    "振る舞いが正しいこと",
+    "テストの中身が受入基準と合っていること",
+    "目視に漏れが無いこと",
+    "AI の領域が人の領域と意味の上で食い違っていないこと"
+  ]
+}

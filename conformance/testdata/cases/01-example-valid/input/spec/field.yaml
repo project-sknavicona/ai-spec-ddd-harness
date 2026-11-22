@@ -1,0 +1,13 @@
+format: sdh/field@1
+contexts: [ordering, payment, settlement]
+laws: [builtin/*, project/*]
+flows: [FLOW-*]
+code:
+  include: [src/**]
+  readers:
+    - { lang: go, by: telescope }
+  contexts:
+    - { match: "src/ordering/domain/**", context: ordering, layer: domain }
+out_of_field:
+  - item: 外部の決済代行の内部の端数処理
+    reason: ソースが無く、観測できない

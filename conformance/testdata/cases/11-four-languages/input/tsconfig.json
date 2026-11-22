@@ -1,0 +1,7 @@
+{
+  // パスの別名
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": { "@pay/*": ["src/ts/payment/*"], },
+  },
+}

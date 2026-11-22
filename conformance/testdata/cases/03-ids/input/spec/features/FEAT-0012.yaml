@@ -1,0 +1,14 @@
+format: sdh/feature@1
+id: FEAT-0012
+title: クーポンによる割引
+status: draft
+requirements:
+  - id: REQ-0013-01
+    ears: 利用者がクーポンを適用したとき、システムは割引しなければならない
+    rationale: 販促のため
+acceptance:
+  - id: AC-0012-01
+    requirement: REQ-0012-09
+    given: クーポンがある
+    when: 適用する
+    then: 割引される

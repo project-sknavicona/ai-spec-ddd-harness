@@ -1,0 +1,33 @@
+{
+  "verdict": "pass_with_boundary",
+  "field": {
+    "examined": false,
+    "approved": false,
+    "digest": "sha256:f66bea78d7081e8159d9d3d7da22c27658a8f9dac42ffcac4a6cf234fb0b4e58",
+    "contexts": [
+      "ordering",
+      "payment",
+      "settlement"
+    ]
+  },
+  "findings": [],
+  "unobserved": [
+    {
+      "what": "FLOW-0001 の計算（FLOW-THROUGH）",
+      "reason": "単位が JPY から USD に変わる（単位の換算は、この版では計算できない）"
+    },
+    {
+      "what": "稼働中の仕様の変更（SPEC-LIVE-CHANGE）",
+      "reason": "比べる基点が無い（sdh check --base <基点> で確かめる）"
+    }
+  ],
+  "assumptions": [
+    "流れの宣言に漏れが無い"
+  ],
+  "non_claims": [
+    "振る舞いが正しいこと",
+    "テストの中身が受入基準と合っていること",
+    "目視に漏れが無いこと",
+    "AI の領域が人の領域と意味の上で食い違っていないこと"
+  ]
+}

@@ -1,0 +1,165 @@
+{
+  "verdict": "fail",
+  "field": {
+    "examined": false,
+    "approved": false,
+    "digest": "sha256:45d95a6c837d30d4536085fb536cb527c904a30896a5fa7d37b134e8b8c7352e",
+    "contexts": [
+      "ordering",
+      "payment"
+    ]
+  },
+  "findings": [
+    {
+      "law": "AC-TEST",
+      "gap": "inner-gap",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "受入基準 AC-0001-02 を確かめるテストがありません（FEAT-0001 は live）",
+      "question": "AC-0001-02 を自動のテストで確かめられますか。確かめられないなら、確かめられる形に受入基準を書き直せますか",
+      "facts": [],
+      "trace": [
+        "spec/features/FEAT-0001.yaml:15"
+      ]
+    },
+    {
+      "law": "CONTEXT-BOUNDARY",
+      "gap": "inner-gap",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "src/ordering/domain（ordering）が src/payment/domain（payment）に依存していますが、ordering から payment への関係が宣言されていません",
+      "question": "ordering が payment を必要とする理由は何ですか。関係として宣言しますか、それとも既にある関係を通して受け取れますか",
+      "facts": [
+        "F-e4b7c02120717fb4"
+      ],
+      "trace": [
+        "src/ordering/domain/order.go:7"
+      ]
+    },
+    {
+      "law": "LAW-0001",
+      "gap": "inner-gap",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "LAW-0001「衛星は恒星のドメイン層に直接頼らない」に反しています：src/payment/application → src/ordering/domain（コード）",
+      "question": "「衛星は恒星のドメイン層に直接頼らない」に反してよい理由はありますか。あるなら、例外として ADR に残しますか",
+      "facts": [
+        "F-ce3c412093afe0fd"
+      ],
+      "trace": [
+        "src/payment/application/service.go:3",
+        "spec/laws.yaml:3"
+      ]
+    },
+    {
+      "law": "LAYER-DIRECTION",
+      "gap": "inner-gap",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "ドメイン層の src/ordering/domain が、infrastructure 層の src/ordering/infrastructure に依存しています",
+      "question": "ドメイン層がこの部品に頼る理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか",
+      "facts": [
+        "F-84bf7a887cbd83a9"
+      ],
+      "trace": [
+        "src/ordering/domain/order.go:6"
+      ]
+    },
+    {
+      "law": "MODEL-CODE-NAME",
+      "gap": "inner-gap",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "集約 Coupon に当たる型（またはプログラム）が、ordering のコードにありません",
+      "question": "Coupon はコードで別の名前になっていますか。仕様とコードのどちらの名前に揃えますか",
+      "facts": [],
+      "trace": [
+        "spec/contexts/ordering/model.yaml:5"
+      ]
+    },
+    {
+      "law": "POLESTAR-CLEAN",
+      "gap": "inner-gap",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "北極星（aggregate）の src/ordering/domain/order.go が LAYER-DIRECTION に違反しています：ドメイン層の src/ordering/domain が、infrastructure 層の src/ordering/infrastructure に依存しています",
+      "question": "このコードを手本として真似させてよいですか。北極星を直しますか、それとも登録を外しますか",
+      "facts": [
+        "F-84bf7a887cbd83a9"
+      ],
+      "trace": [
+        "src/ordering/domain/order.go:6"
+      ]
+    },
+    {
+      "law": "POLESTAR-CLEAN",
+      "gap": "inner-gap",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "北極星（aggregate）の src/ordering/domain/order.go が CONTEXT-BOUNDARY に違反しています：src/ordering/domain（ordering）が src/payment/domain（payment）に依存していますが、ordering から payment への関係が宣言されていません",
+      "question": "このコードを手本として真似させてよいですか。北極星を直しますか、それとも登録を外しますか",
+      "facts": [
+        "F-e4b7c02120717fb4"
+      ],
+      "trace": [
+        "src/ordering/domain/order.go:7"
+      ]
+    },
+    {
+      "law": "AC-TEST",
+      "gap": "inner-gap",
+      "severity": "warning",
+      "degree": 1,
+      "strength": "verified",
+      "message": "テスト TestAC_0009_01_Removed が、仕様に無い受入基準 AC-0009-01 を指しています",
+      "question": "AC-0009-01 は消えたか、番号が変わりましたか。テストの ID を直しますか",
+      "facts": [
+        "F-ecdc4e3770cbf289"
+      ],
+      "trace": [
+        "test/acceptance/order_test.go:9"
+      ]
+    },
+    {
+      "law": "SPEC-BLUR",
+      "gap": "spec",
+      "severity": "warning",
+      "degree": 1,
+      "strength": "verified",
+      "message": "REQ-0001-01：どの集約・方針・流れに触れるかが書かれていません（touches が無いか、コンテキストだけ）",
+      "question": "この要求は、どのコンテキストの、どの集約か方針に触れますか。どの順で処理しますか",
+      "facts": [],
+      "trace": [
+        "spec/features/FEAT-0001.yaml:6"
+      ]
+    }
+  ],
+  "unobserved": [
+    {
+      "what": "src/tools の Go のコード（1 ファイル）",
+      "reason": "コンテキストの対応が無い（field.yaml の code.contexts）"
+    },
+    {
+      "what": "稼働中の仕様の変更（SPEC-LIVE-CHANGE）",
+      "reason": "比べる基点が無い（sdh check --base <基点> で確かめる）"
+    },
+    {
+      "what": "法則 CONTRACT-VERSION",
+      "reason": "この版の sdh（0.1.0）では未実装"
+    }
+  ],
+  "assumptions": [],
+  "non_claims": [
+    "振る舞いが正しいこと",
+    "テストの中身が受入基準と合っていること",
+    "目視に漏れが無いこと",
+    "AI の領域が人の領域と意味の上で食い違っていないこと"
+  ]
+}

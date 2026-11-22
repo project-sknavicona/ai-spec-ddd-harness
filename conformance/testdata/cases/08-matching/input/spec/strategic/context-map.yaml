@@ -1,0 +1,19 @@
+format: sdh/context-map@1
+contexts:
+  - { name: ordering, status: live }
+  - { name: payment, status: live }
+  - { name: settlement, status: live }
+relations:
+  - id: REL-0001
+    upstream: ordering
+    downstream: payment
+    pattern: customer-supplier
+    carries: [Money]
+    translations:
+      - { id: TR-0001, value: Money, source: raw, from: { applied_at: per_total }, to: { applied_at: per_total }, rationale: 決済代行は合計額しか受け付けない }
+      - { id: TR-0009, value: Money, source: upstream, from: { applied_at: per_line }, to: { applied_at: per_total }, rationale: 別の担当者が書いた }
+  - id: REL-0002
+    upstream: payment
+    downstream: settlement
+    pattern: anticorruption-layer
+    carries: [Money]

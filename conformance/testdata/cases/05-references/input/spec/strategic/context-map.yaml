@@ -1,0 +1,17 @@
+format: sdh/context-map@1
+contexts:
+  - name: ordering
+    status: live
+    role: planet
+  - name: payment
+    status: live
+relations:
+  - id: REL-0001
+    upstream: ordering
+    downstream: payment
+    pattern: customer-supplier
+    carries: [Money]
+  - id: REL-0002
+    upstream: payment
+    downstream: shipping
+    pattern: customer-supplier

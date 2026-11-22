@@ -1,0 +1,4 @@
+format: sdh/model@1
+context: ordering
+value_objects:
+  - name: Money
