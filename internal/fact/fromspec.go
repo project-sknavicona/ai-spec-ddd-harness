@@ -96,7 +96,7 @@ func (b *builder) models() {
 			}
 		}
 		for _, e := range m.Value.Events {
-			b.add("capability", "contract", ctx+"."+e.Name, "is_event", map[string]any{"version": e.Version, "published": e.Published, "context": ctx}, b.namePos("event", e.Name, m.Path))
+			b.add("capability", "contract", ctx+"."+e.Name, "is_event", map[string]any{"version": e.Version, "published": e.Published, "context": ctx, "fields": fieldList(e.Fields)}, b.namePos("event", e.Name, m.Path))
 		}
 		for _, p := range m.Value.Policies {
 			v := map[string]any{"id": p.ID, "name": p.Name, "context": ctx}
@@ -129,4 +129,12 @@ func (b *builder) features() {
 			b.add("trace", "spec", a.ID, "accepts", map[string]any{"requirement": a.Requirement, "feature": f.Value.ID}, b.idPos(a.ID, f.Path))
 		}
 	}
+}
+
+func fieldList(fs []spec.EventField) []string {
+	out := make([]string, 0, len(fs))
+	for _, f := range fs {
+		out = append(out, f.Name+":"+f.Type)
+	}
+	return out
 }

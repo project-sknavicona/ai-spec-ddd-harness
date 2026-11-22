@@ -60,7 +60,7 @@ func Implemented() []Law {
 		flowThrough{}, routeConsistent{},
 		layerDirection{}, contextBoundary{}, modelCodeName{}, acTest{},
 		visualStale{}, signoffStale{},
-		specLiveChange{}, specBlur{}, detailLaw{id: "DETAIL-REF"}, detailLaw{id: "DETAIL-STALE"},
+		specLiveChange{}, specBlur{}, contractVersion{}, detailLaw{id: "DETAIL-REF"}, detailLaw{id: "DETAIL-STALE"},
 	}
 }
 

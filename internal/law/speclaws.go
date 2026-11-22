@@ -345,3 +345,78 @@ func posFileOf(s *spec.Spec, el string) string {
 	}
 	return ""
 }
+
+// ---- CONTRACT-VERSION ----
+
+type contractVersion struct{}
+
+func (contractVersion) ID() string { return "CONTRACT-VERSION" }
+
+// Check は、基点と比べて、公開するイベントの中身（fields）が変わったのに版（version）が上がっていないかを見る。
+// コードの中のイベントの形との照合は行わない（仕様の中の宣言どうしを比べる）。
+func (contractVersion) Check(in Input) Result {
+	var res Result
+	if in.Base == nil {
+		res.Unobserved = append(res.Unobserved, report.Unobserved{
+			What:   "公開の契約の版（CONTRACT-VERSION）",
+			Reason: "比べる基点が無い（sdh check --base <基点> で確かめる）",
+		})
+		return res
+	}
+	type ev struct {
+		e   spec.Event
+		pos string
+	}
+	collect := func(s *spec.Spec) map[string]ev {
+		out := map[string]ev{}
+		for _, m := range s.Models {
+			for _, e := range m.Value.Events {
+				p := m.Path
+				if np, ok := s.NamePos["event:"+e.Name]; ok && np.File == m.Path {
+					p = np.String()
+				}
+				out[m.Value.Context+"."+e.Name] = ev{e, p}
+			}
+		}
+		return out
+	}
+	before, after := collect(in.Base), collect(in.Spec)
+	keys := make([]string, 0, len(before))
+	for k := range before {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	for _, k := range keys {
+		b, a := before[k], after[k]
+		if !b.e.Published || a.e.Name == "" || !a.e.Published {
+			continue // 消えた・公開をやめたイベントは、稼働中なら SPEC-LIVE-CHANGE が見る
+		}
+		changed := canon(fieldsOf(b.e)) != canon(fieldsOf(a.e))
+		switch {
+		case a.e.Version < b.e.Version:
+			res.Findings = append(res.Findings, report.Finding{
+				Law: "CONTRACT-VERSION", Gap: report.GapSpec, Severity: report.SeverityError, Degree: 1, Strength: report.StrengthVerified,
+				Message:  fmt.Sprintf("公開するイベント %s の版が %d から %d に下がっています", k, b.e.Version, a.e.Version),
+				Question: "版を下げた理由は何ですか。受け取る側は、同じ版で中身が違うものを受け取ることになりませんか",
+				Trace:    []string{a.pos},
+			})
+		case changed && a.e.Version == b.e.Version:
+			res.Findings = append(res.Findings, report.Finding{
+				Law: "CONTRACT-VERSION", Gap: report.GapSpec, Severity: report.SeverityError, Degree: 1, Strength: report.StrengthVerified,
+				Message:  fmt.Sprintf("公開するイベント %s の中身（fields）が変わったのに、版が %d のままです", k, a.e.Version),
+				Question: "版を上げますか。受け取る側が古い版のまま受け取れるよう、古い版も残しますか",
+				Trace:    []string{a.pos},
+			})
+		}
+	}
+	return res
+}
+
+func fieldsOf(e spec.Event) []string {
+	out := make([]string, 0, len(e.Fields))
+	for _, f := range e.Fields {
+		out = append(out, f.Name+":"+f.Type)
+	}
+	sort.Strings(out)
+	return out
+}

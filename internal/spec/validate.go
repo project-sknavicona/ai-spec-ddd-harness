@@ -250,6 +250,22 @@ func (v *validator) models(ctx map[string]Context) map[string]bool {
 		for _, pol := range m.Value.Policies {
 			v.expectID(pol.ID, "POL", "", v.idPos(pol.ID, m.Path))
 		}
+		for _, e := range m.Value.Events {
+			ep := v.namePos("event", e.Name, m.Path)
+			if e.Published && len(e.Fields) == 0 {
+				v.add("SPEC-SCHEMA", ep, "公開するイベント %s には、中身（fields）が必要です。公開の契約の版を確かめるため（CONTRACT-VERSION）", e.Name)
+			}
+			if e.Published && e.Version < 1 {
+				v.add("SPEC-SCHEMA", ep, "公開するイベント %s には、1 以上の版（version）が必要です", e.Name)
+			}
+			names := map[string]bool{}
+			for _, f := range e.Fields {
+				if names[f.Name] {
+					v.add("SPEC-ID", ep, "イベント %s の項目 %q が重複しています", e.Name, f.Name)
+				}
+				names[f.Name] = true
+			}
+		}
 	}
 	return vos
 }

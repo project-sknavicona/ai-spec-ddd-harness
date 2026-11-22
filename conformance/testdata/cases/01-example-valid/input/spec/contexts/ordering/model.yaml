@@ -22,6 +22,9 @@ events:
   - name: OrderConfirmed
     version: 1
     published: true
+    fields:
+      - { name: order_id, type: string }
+      - { name: amount,   type: Money }
 policies:
   - id: POL-0001
     name: CouponDiscount

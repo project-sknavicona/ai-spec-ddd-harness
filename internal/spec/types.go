@@ -146,9 +146,15 @@ type Command struct {
 }
 
 type Event struct {
-	Name      string `yaml:"name" sdh:"required"`
-	Version   int    `yaml:"version"`
-	Published bool   `yaml:"published"`
+	Name      string       `yaml:"name" sdh:"required"`
+	Version   int          `yaml:"version"`
+	Published bool         `yaml:"published"`
+	Fields    []EventField `yaml:"fields"` // 公開するイベントの中身（公開の契約）。published: true なら必須
+}
+
+type EventField struct {
+	Name string `yaml:"name" sdh:"required"`
+	Type string `yaml:"type" sdh:"required"`
 }
 
 type Policy struct {

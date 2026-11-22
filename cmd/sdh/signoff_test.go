@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -292,5 +293,43 @@ acceptance:
 	git(t, root, "commit", "-q", "-m", "forged")
 	if code, out := sdh(t, "", "recheck", "--root", root); code == 0 || !strings.Contains(out, "合いません") {
 		t.Fatalf("偽った受領証を見逃しました: %s", out)
+	}
+}
+
+// 公開の契約：中身を変えて版を上げないとエラー、版を上げれば通る。
+func TestContractVersion(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git がありません")
+	}
+	root := t.TempDir()
+	w := func(p, s string) {
+		p = filepath.Join(root, p)
+		os.MkdirAll(filepath.Dir(p), 0o755)
+		os.WriteFile(p, []byte(s), 0o644)
+	}
+	model := func(version int, fields string) string {
+		return fmt.Sprintf("format: sdh/model@1\ncontext: a\nevents:\n  - name: Done\n    version: %d\n    published: true\n    fields:\n%s", version, fields)
+	}
+	w("spec/harness.yaml", "format: sdh/harness@1\n")
+	w("spec/field.yaml", "format: sdh/field@1\ncontexts: [a]\nlaws: [SPEC-*, CONTRACT-VERSION]\n")
+	w("spec/strategic/context-map.yaml", "format: sdh/context-map@1\ncontexts:\n  - { name: a, status: draft }\n")
+	w("spec/contexts/a/model.yaml", model(1, "      - { name: id, type: string }\n"))
+	git(t, root, "init", "-q")
+	git(t, root, "config", "user.email", "dev@example.com")
+	git(t, root, "config", "user.name", "dev")
+	git(t, root, "add", ".")
+	git(t, root, "commit", "-q", "-m", "spec")
+
+	w("spec/contexts/a/model.yaml", model(1, "      - { name: id, type: string }\n      - { name: at, type: time }\n"))
+	if code, out := sdh(t, "", "check", "--root", root, "--base", "HEAD"); code == 0 || !strings.Contains(out, "CONTRACT-VERSION") {
+		t.Fatalf("版の付け忘れを見逃しました: %s", out)
+	}
+	w("spec/contexts/a/model.yaml", model(2, "      - { name: id, type: string }\n      - { name: at, type: time }\n"))
+	if code, out := sdh(t, "", "check", "--root", root, "--base", "HEAD"); code != 0 || strings.Contains(out, "CONTRACT-VERSION") {
+		t.Fatalf("版を上げたのにエラーです: %s", out)
+	}
+	w("spec/contexts/a/model.yaml", "format: sdh/model@1\ncontext: a\nevents:\n  - name: Done\n    version: 1\n    published: true\n")
+	if code, out := sdh(t, "", "check", "--root", root); code == 0 || !strings.Contains(out, "fields") {
+		t.Fatalf("中身の無い公開のイベントを見逃しました: %s", out)
 	}
 }

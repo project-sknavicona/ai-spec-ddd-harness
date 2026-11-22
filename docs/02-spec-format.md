@@ -166,6 +166,9 @@ events:
   - name: OrderConfirmed
     version: 1               # 公開の契約には版を付ける
     published: true
+    fields:                  # 公開の契約の中身。published: true なら必須
+      - { name: order_id, type: string }
+      - { name: amount,   type: Money }
 policies:
   - id: POL-0001
     name: CouponDiscount
@@ -175,6 +178,7 @@ policies:
 ```
 
 - 不変条件・方針には `rationale`（理由）が必須です。
+- 公開するイベント（`published: true`）には、1 以上の `version` と、中身の `fields`（項目の名前と型）が必須です。中身を変えたら版を上げます（CONTRACT-VERSION）。型は自由に書けます（道具は文字として比べるだけです）。
 - `convention`（値の規約）は、単位・桁・端数処理・端数を処理する時点・暦・時刻の帯・書式などです。通しのずれ・経路のずれの検査はこれを読みます。
 
 ## 流れ：flows/FLOW-*.yaml

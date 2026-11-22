@@ -151,8 +151,8 @@
       "reason": "比べる基点が無い（sdh check --base <基点> で確かめる）"
     },
     {
-      "what": "法則 CONTRACT-VERSION",
-      "reason": "この版の sdh（0.1.0）では未実装"
+      "what": "公開の契約の版（CONTRACT-VERSION）",
+      "reason": "比べる基点が無い（sdh check --base <基点> で確かめる）"
     }
   ],
   "assumptions": [],
