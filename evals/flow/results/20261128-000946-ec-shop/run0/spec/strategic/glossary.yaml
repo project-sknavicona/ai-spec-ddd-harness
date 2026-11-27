@@ -1,0 +1,51 @@
+format: sdh/glossary@1
+terms:
+  - term: 単価（税込）
+    code_name: UnitPrice
+    meanings:
+      - context: catalog
+        definition: 税抜きの値段に 1.1 を掛け、1 円未満を切り捨てた 1 点の値段（消費税は全商品 10%）。セール期間中（終了日時の分の終わりまで。日本時間で判定）は、税抜きのセールの値段から同じ計算をする
+      - context: cart
+        definition: 商品から受け取った単価（税込）。カートは丸め直さない
+  - term: 小計
+    code_name: LineSubtotal
+    meanings:
+      - context: cart
+        definition: 単価（税込）に数量を掛けた、カートの 1 行の金額
+  - term: 商品合計（税込）
+    code_name: ItemsTotal
+    meanings:
+      - context: cart
+        definition: 小計の合計。送料を含まない。送料無料の判定（5,500 円以上、ちょうども無料）に使う
+  - term: 送料
+    code_name: ShippingFee
+    meanings:
+      - context: cart
+        definition: 税込み 550 円。商品合計（税込）が 5,500 円以上なら 0 円。地域による違いは無い
+  - term: お支払い合計
+    code_name: PaymentTotal
+    meanings:
+      - context: cart
+        definition: 商品合計（税込）に送料を足した額
+      - context: order
+        definition: カートが計算したお支払い合計（送料込み）。注文で計算し直さず、受け付け画面にそのまま出す
+  - term: 数量の上限
+    code_name: QuantityLimit
+    meanings:
+      - context: cart
+        definition: 同じ商品の同じサイズは、在庫の数まで、かつ 5 点まで。すでにカートにある分も合わせて数える
+  - term: セール
+    code_name: Sale
+    meanings:
+      - context: catalog
+        definition: 開始日時から終了日時の分の終わりまで（日本時間）の間だけ使う、税抜きの特別な値段
+  - term: 在庫
+    code_name: Stock
+    meanings:
+      - context: catalog
+        definition: サイズごとの残りの数。0 のサイズは選べず、すべてのサイズが 0 なら売り切れ。注文を受け付けても減らさない
+  - term: 受け付け
+    code_name: OrderAccepted
+    meanings:
+      - context: order
+        definition: 注文の画面で「ご注文を受け付けました」とお支払い合計（送料込み）を知らせること。サーバーに保存はしない

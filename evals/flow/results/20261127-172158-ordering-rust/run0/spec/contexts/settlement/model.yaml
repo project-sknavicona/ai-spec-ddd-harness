@@ -1,0 +1,16 @@
+format: sdh/model@1
+context: settlement
+value_objects:
+  - name: Money
+    convention:
+      unit: JPY
+      scale: 0
+      rounding: floor
+      applied_at: per_total
+aggregates:
+  - name: Settlement
+    root: Settlement
+    invariants:
+      - id: INV-0004
+        statement: 精算額は、決済の承認額と同じである。Settlement は、元になった Authorization の ID を持つ（合計の 1 円未満の切り捨ては、整数の円には何も変えない）
+        rationale: "人から聞いた：会計システムの決まりで合計の 1 円未満を切り捨てる。人が決めた：決済の承認額をそのまま受け取る。手数料の差し引きは、人は決めておらず、AI が決めた：差し引かない"

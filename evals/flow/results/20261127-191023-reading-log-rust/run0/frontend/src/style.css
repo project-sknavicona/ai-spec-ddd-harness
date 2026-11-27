@@ -1,0 +1,33 @@
+:root { font-family: system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif; color: #222; background: #f5f5f2; }
+body { margin: 0; }
+.page { max-width: 720px; margin: 0 auto; padding: 16px; box-sizing: border-box; }
+.page-header h1 { margin: 8px 0 16px; font-size: 1.5rem; }
+h2 { margin: 16px 0 12px; font-size: 1.25rem; }
+.card { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 16px; margin: 12px 0; overflow-wrap: anywhere; }
+.form label { display: block; margin: 8px 0; }
+.form input { display: block; width: 100%; box-sizing: border-box; padding: 8px; margin-top: 4px; }
+.list { list-style: none; padding: 0; }
+.list-item { cursor: pointer; display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
+.muted { color: #666; }
+.error { background: #fdecea; color: #b3261e; border: 1px solid #f3b7b3; border-radius: 6px; padding: 8px 12px; }
+.empty { color: #555; padding: 16px 0; }
+button { padding: 8px 16px; border-radius: 6px; border: 1px solid #888; background: #fff; cursor: pointer; }
+button.danger { color: #b3261e; border-color: #b3261e; }
+@media (max-width: 640px) { .page { padding: 12px; } }
+.records { list-style: none; padding: 0; margin: 0 0 12px; }
+.records li { display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #eee; }
+.amount { font-variant-numeric: tabular-nums; }
+.reading { display: block; }
+.reading-head { display: flex; gap: 12px; align-items: center; }
+.badge { background: #e8f1fb; color: #1a56a0; border-radius: 999px; padding: 2px 10px; font-size: 0.85rem; }
+.reading h4 { margin: 12px 0 4px; font-size: 1rem; }
+.notes { margin: 0 0 8px; padding-left: 20px; }
+.inline-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin: 8px 0; }
+.inline-form label { flex: 1 1 200px; }
+.inline-form input { display: block; width: 100%; box-sizing: border-box; padding: 6px; margin-top: 4px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.stats dt { color: #666; font-size: 0.9rem; }
+.stats dd { margin: 4px 0 0; font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+.nav { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 8px; }
+.nav a { color: #1a56a0; text-decoration: none; padding: 6px 0; border-bottom: 2px solid transparent; }
+.nav a.router-link-exact-active { border-bottom-color: #1a56a0; font-weight: bold; }

@@ -1,0 +1,15 @@
+format: sdh/model@1
+context: app
+value_objects:
+  - name: Instant
+    convention:
+      timezone: Asia/Tokyo
+      format: "YYYY-MM-DDTHH:mm"
+aggregates:
+  - name: Clock
+    root: Clock
+    states: [real, overridden]
+    invariants:
+      - id: INV-0006
+        statement: 今の日時は日本時間で決める。URL の now（YYYY-MM-DDTHH:mm）があれば、それを使う。形式に合わない now は無視して実際の今を使う。now による差し替えは確認用（npm run dev）だけで有効で、公開用のビルドでは無効である
+        rationale: AI が決めた：人は、公開中は差し替えを使えなくする案でよいと答えた。形式に合わない now の扱いは技術の慣例で決めた

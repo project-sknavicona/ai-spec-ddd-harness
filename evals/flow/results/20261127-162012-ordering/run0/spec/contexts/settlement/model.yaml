@@ -1,0 +1,19 @@
+format: sdh/model@1
+context: settlement
+value_objects:
+  - name: Money
+    convention:
+      unit: JPY
+      scale: 0
+      rounding: floor
+      applied_at: per_total
+aggregates:
+  - name: Settlement
+    root: Settlement
+    states: [pending, settled]
+    invariants:
+      - id: INV-0004
+        statement: 精算額は、決済の承認額の 1 円未満を切り捨てた額である。承認額は整数なので、承認額と同じになる
+        rationale: "人から聞いた：会計システムの決まりで、合計の 1 円未満を切り捨てる。AI が決めた：決済手数料は引かない"
+    commands:
+      - name: settle   # 前提：対応する決済が authorized。決済 1 件につき 1 回、注文と 1 対 1 で精算する。期間でまとめる精算は範囲外（AI が決めた）

@@ -1,0 +1,74 @@
+format: sdh/feature@1
+id: FEAT-0001
+title: 本の登録・一覧・削除
+requirements:
+  - id: REQ-0001-01
+    ears: 利用者が題名・著者（と、あれば ISBN）を送って本を登録したとき、システムは本を保存し、id を付けて返さなければならない
+    rationale: 読書履歴の持ち主となる本を、まず登録できる必要があるため
+    touches: { context: readinglog, elements: [Book, INV-0005, INV-0010] }
+  - id: REQ-0001-02
+    ears: 利用者が本の一覧を求めたとき、システムは登録した本をすべて、登録の古い順に返さなければならない
+    rationale: 登録した本を見渡せるようにするため
+    touches: { context: readinglog, elements: [Book] }
+  - id: REQ-0001-03
+    ears: 利用者が買った記録も読んだ記録も無い本の削除を求めたとき、システムは本を削除しなければならない
+    rationale: "人から聞いた：登録の間違いの本は消せるようにするため"
+    touches: { context: readinglog, elements: [Book, INV-0001] }
+  - id: REQ-0001-04
+    ears: 買った記録か読んだ記録がある本の削除を求められたとき、システムは削除せず、409 で拒否しなければならない
+    rationale: "人から聞いた：間違えて履歴ごと消さないため"
+    touches: { context: readinglog, elements: [Book, INV-0001] }
+  - id: REQ-0001-05
+    ears: 題名か著者が無い、または空・空白だけの本の登録を求められたとき、システムは登録せず、400 で拒否しなければならない。存在しない本（id が整数でないものを含む）の取得・削除を求められたとき、システムは 404 で応えなければならない
+    rationale: 何も分からない本を残さず、無いものと今できない操作を区別するため
+    touches: { context: readinglog, elements: [Book, INV-0010] }
+  - id: REQ-0001-06
+    ears: 利用者が本の詳細を求めたとき、システムは本の項目（id・title・author・isbn）に、買った記録の配列（purchases）と読んだ記録の配列（readings。それぞれに notes）を足して返さなければならない
+    rationale: 本ごとの履歴を 1 回で振り返れるようにするため
+    touches: { context: readinglog, elements: [Book, INV-0006] }
+acceptance:
+  - id: AC-0001-01
+    requirement: REQ-0001-01
+    given: 本が 1 冊も無い
+    when: POST /api/books に題名「吾輩は猫である」・著者「夏目漱石」・ISBN「9784000000000」を送る
+    then: 201 と、id・title・author・isbn を持つ本が返り、GET /api/books/{id} で同じ内容が取れる
+  - id: AC-0001-02
+    requirement: REQ-0001-01
+    given: 本が 1 冊も無い
+    when: ISBN を省略して題名と著者だけを送って登録し、さらに同じ題名・著者でもう一度登録する
+    then: どちらも 201 で、別々の id の本になる
+  - id: AC-0001-03
+    requirement: REQ-0001-02
+    given: 本を A、B の順に登録してある
+    when: GET /api/books を呼ぶ
+    then: 200 と、A、B の順の配列が返る。本が無いときは 200 と空の配列が返る
+  - id: AC-0001-04
+    requirement: REQ-0001-03
+    given: 買った記録も読んだ記録も無い本がある
+    when: DELETE /api/books/{id} を呼ぶ
+    then: 204 が返り、その後 GET /api/books/{id} は 404 になる
+  - id: AC-0001-05
+    requirement: REQ-0001-04
+    given: 買った記録だけがある本と、読んだ記録だけがある本がある
+    when: それぞれに DELETE /api/books/{id} を呼ぶ
+    then: どちらも 409 が返り、本と記録は残っている
+  - id: AC-0001-06
+    requirement: REQ-0001-05
+    given: 本が 1 冊も無い
+    when: 題名が無い、題名が空白だけ、著者が無い、本文が JSON でない、のそれぞれで POST /api/books を呼ぶ
+    then: どれも 400 が返り、本は増えない
+  - id: AC-0001-07
+    requirement: REQ-0001-05
+    given: id 999 の本は無い
+    when: DELETE /api/books/999 と GET /api/books/999 を呼ぶ
+    then: どちらも 404 が返る
+  - id: AC-0001-08
+    requirement: REQ-0001-06
+    given: 買った記録 1 件と、学んだこと 1 件が付いた読んだ記録 1 件を持つ本がある
+    when: GET /api/books/{id} を呼ぶ
+    then: 200 と、id・title・author・isbn・purchases（1 件）・readings（1 件、その notes に 1 件）を持つ本が返る。記録の無い本では purchases・readings が空の配列で返る
+  - id: AC-0001-09
+    requirement: REQ-0001-05
+    given: 本が 1 冊も無い
+    when: 題名が文字列でない、著者が空白だけ、で POST /api/books を呼ぶ。GET /api/books/abc と DELETE /api/books/abc を呼ぶ
+    then: 登録はどちらも 400 で本は増えない。id が整数でない取得・削除は 404 が返る

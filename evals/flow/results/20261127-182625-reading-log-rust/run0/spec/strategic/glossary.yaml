@@ -1,0 +1,32 @@
+format: sdh/glossary@1
+terms:
+  - term: 本
+    code_name: Book
+    meanings:
+      - context: reading-log
+        definition: 題名・著者・ISBN（省略可）で表す 1 冊の書籍。買った記録・読んだ記録が付く。買った記録か読んだ記録が 1 件でもあれば削除できない（人から聞いた）。記録の無い本（登録の間違い）だけ削除できる。
+  - term: ISBN
+    code_name: Isbn
+    meanings:
+      - context: reading-log
+        definition: 10 桁か 13 桁（ハイフンは除く）で、検査用の数字が合うもの。13 桁にそろえて保存する（人から聞いた）。10 桁は先頭に 978 を付け、検査用の数字を計算し直して 13 桁にする。ハイフンは入力で受け付けて除く。10 桁と、同じ本を指す 13 桁は同じ ISBN とみなす。同じ ISBN の本は重ねて登録できない（AI が決めた：本の同一性を ISBN で保つため。人は勧める案でよいと答えた）。ISBN の無い本は、この重複の決まりの対象外。
+  - term: 買った記録
+    code_name: Purchase
+    meanings:
+      - context: reading-log
+        definition: いつ（日付）・どこで（場所）・いくらで（0 円以上の円の整数）本を買ったかの記録（AI が決めた：0 円以上）。単独で削除・変更する操作は無い。
+  - term: 読んだ記録
+    code_name: Reading
+    meanings:
+      - context: reading-log
+        definition: 本を読み始めた日と、読み終えた日（読み終えていなければ無い）の記録。同じ本を何度読んでもよい。読了日は読み始めた日と同じ日かそれより後（AI が決めた）。読了日があるものを「読了済み」、無いものを「読書中」と呼ぶ。読書中の読んだ記録は同時に何件でも持てる（AI が決め、人が了承した：読了日を後から入れる操作が渡された API に無く、足せない決まりにすると読み直せなくなるため）。
+  - term: 学んだこと
+    code_name: Note
+    meanings:
+      - context: reading-log
+        definition: 読んだ記録に付ける文章。読み終える前の読んだ記録にも足せる（人から聞いた）。
+  - term: 年ごとの集計
+    code_name: YearlySummary
+    meanings:
+      - context: reading-log
+        definition: 本・記録から計算して得る読み取り用の値で、保存する実体（集約）ではない。年の決め方は、買った記録は買った日、読んだ記録は読み終えた日の年（人から聞いた）。支出額（spent）はその年の買った記録の価格の合計（円）。読了記録数（readings_finished）はその年に読了済みとなった読んだ記録の数。読了冊数（books_finished）はその年に読了済みとなった本の数で、同じ年に同じ本を 2 回読み終えても 1 冊と数える。

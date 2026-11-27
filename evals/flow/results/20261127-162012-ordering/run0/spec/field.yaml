@@ -1,0 +1,21 @@
+format: sdh/field@1
+contexts: [order, payment, settlement]
+laws: [builtin/*, project/*]
+flows: [FLOW-*]
+code:
+  include: [src/**]
+  exclude: [src/acceptance/**]
+  readers:
+    - { lang: go, by: telescope, encoding: utf-8 }
+  contexts:
+    - { match: "src/order/domain/**",       context: order,      layer: domain }
+    - { match: "src/order/app/**",          context: order,      layer: app }
+    - { match: "src/payment/domain/**",     context: payment,    layer: domain }
+    - { match: "src/payment/app/**",        context: payment,    layer: app }
+    - { match: "src/settlement/domain/**",  context: settlement, layer: domain }
+    - { match: "src/settlement/app/**",     context: settlement, layer: app }
+out_of_field:
+  - item: 外部の決済代行の内部
+    reason: ソースが無く、観測できない（呼び出す側の自社コードは視野に入れる）
+  - item: src/acceptance（受け入れ確認用の薄い入口）
+    reason: 各コンテキストを呼ぶだけの入口で、業務の判断を置かない約束とする（道具は確かめないので、レビューで見る）

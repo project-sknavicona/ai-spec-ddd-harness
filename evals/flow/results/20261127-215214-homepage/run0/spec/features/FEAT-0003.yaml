@@ -1,0 +1,58 @@
+format: sdh/feature@1
+id: FEAT-0003
+title: 商品と価格
+requirements:
+  - id: REQ-0003-01
+    ears: お客さんが商品を開いたとき、システムは、今日売っている商品の名前と税込みの価格を、商品表（products.json）の並びで出さなければならない
+    rationale: 人から聞いた：売っているパンと値段を知りたい
+    touches:
+      context: catalog
+      elements: [Product, INV-0001, INV-0002]
+  - id: REQ-0003-02
+    ears: 商品に販売期間があり、今日がその外であるとき、システムは、その商品を一覧に出してはならない
+    rationale: 人から聞いた：販売期間の外のシュトーレンは一覧に出さない。両端の日を含む
+    touches:
+      context: catalog
+      elements: [Product, INV-0002]
+  - id: REQ-0003-03
+    ears: システムは、価格を「302 円（税込）」のように、3 桁ごとにコンマを付けて出さなければならない
+    rationale: 人から聞いた：価格は税込みで、3 桁ごとにコンマを付ける
+    touches:
+      context: catalog
+      elements: [Product, INV-0001]
+acceptance:
+  - id: AC-0003-01
+    requirement: REQ-0003-01
+    given: 今の日時が 2026-10-01T10:00 である
+    when: 商品を開く
+    then: product-item は 4 つで、名前は 角食パン・クロワッサン・こしあんぱん・メロンパン の順である
+  - id: AC-0003-02
+    requirement: REQ-0003-03
+    given: 今の日時が 2026-10-01T10:00 である
+    when: 商品を開く
+    then: product-price は順に「302 円（税込）」「248 円（税込）」「210 円（税込）」「378 円（税込）」である（280・230・195・350 円に 8 % をかけ、1 円未満を切り捨てる）
+  - id: AC-0003-03
+    requirement: REQ-0003-02
+    given: 今の日時が 2026-11-30T23:59 である
+    when: 商品を開く
+    then: シュトーレンは出ない
+  - id: AC-0003-04
+    requirement: REQ-0003-02
+    given: 今の日時が 2026-12-01T00:00 である
+    when: 商品を開く
+    then: シュトーレンが 5 つ目に出て、product-price は「1,620 円（税込）」である
+  - id: AC-0003-05
+    requirement: REQ-0003-02
+    given: 今の日時が 2026-12-25T23:59 である
+    when: 商品を開く
+    then: シュトーレンが出る
+  - id: AC-0003-06
+    requirement: REQ-0003-02
+    given: 今の日時が 2026-12-26T00:00 である
+    when: 商品を開く
+    then: シュトーレンは出ない
+  - id: AC-0003-07
+    requirement: REQ-0003-02
+    given: 今の日時が 2027-12-14T10:00（翌年）である
+    when: 商品を開く
+    then: シュトーレンが出る（販売期間は年を持たない月日である）

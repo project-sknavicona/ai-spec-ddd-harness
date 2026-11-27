@@ -1,0 +1,4 @@
+[
+  {"id": "web-build", "dir": "web", "cmd": ["sh", "-c", "npm install --no-audit --no-fund --loglevel=error && npm run build"], "timeout": 900},
+  {"id": "web-test", "dir": "web", "cmd": ["sh", "-c", "npx vitest run"], "timeout": 600}
+]

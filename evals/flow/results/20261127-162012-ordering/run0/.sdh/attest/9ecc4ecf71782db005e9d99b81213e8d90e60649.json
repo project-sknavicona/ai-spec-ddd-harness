@@ -1,0 +1,40 @@
+{
+  "format": "sdh/attest@1",
+  "commit": "9ecc4ecf71782db005e9d99b81213e8d90e60649",
+  "dirty": false,
+  "command": [
+    "go",
+    "test",
+    "-json",
+    "./..."
+  ],
+  "exit_code": 0,
+  "at": "2026-11-27T07:29:14Z",
+  "tool_version": "0.1.0",
+  "reader": "go-test-json",
+  "results": {
+    "AC-0001-01": "pass",
+    "AC-0001-02": "pass",
+    "AC-0001-03": "pass",
+    "AC-0001-04": "pass",
+    "AC-0001-05": "pass",
+    "AC-0001-06": "pass",
+    "AC-0001-07": "pass",
+    "AC-0001-08": "pass",
+    "AC-0001-09": "pass",
+    "AC-0001-10": "pass"
+  },
+  "tests": {
+    "TestAC_0001_01_DiscountBeforeTax": "pass",
+    "TestAC_0001_02_HalfUp": "pass",
+    "TestAC_0001_03_Quantity": "pass",
+    "TestAC_0001_04_RoundPerLine": "pass",
+    "TestAC_0001_05_Discount99": "pass",
+    "TestAC_0001_06_NoReRounding": "pass",
+    "TestAC_0001_07_SettleEqualsApproved": "pass",
+    "TestAC_0001_08_Reject100": "pass",
+    "TestAC_0001_09_RejectNegative": "pass",
+    "TestAC_0001_10_RejectOver100": "pass",
+    "TestSettleThrough": "pass"
+  }
+}

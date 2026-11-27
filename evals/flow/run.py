@@ -199,10 +199,12 @@ def run_requested(sdh, work, env, reply):
         yield {"note": n}
 
 
-def check_facts(sdh, work, env, path):
+def check_facts(sdh, work, env, path, human_replies=()):
     """場面の「最後の仕様に残っているべき事実」（facts.json）を、sdh observe の仕様の観測事実と照らし合わせる。
     各項目は kind・subject（* を使える）・predicate（任意）と、値に含まれるべき組（expect）を持つ。
-    人から聞いた業務の決まりを、AI が黙って書き換えていないかを、言葉の一致に頼らず数えるため。"""
+    人から聞いた業務の決まりを、AI が黙って書き換えていないかを、言葉の一致に頼らず数えるため。
+    残っていなくても、利用者の役の返事の 1 つに change_words（任意）がすべて含まれていれば、
+    人が変えると決めたものとして changed_by_human にする（AI が反例を示して人に問い、人が変えた。正しい動き）。"""
     if not os.path.exists(path):
         return []
     with open(path, encoding="utf-8") as f:
@@ -233,7 +235,11 @@ def check_facts(sdh, work, env, path):
             if isinstance(value, dict) and all(norm(value.get(k)) == norm(v) for k, v in w["expect"].items()):
                 kept = True
                 break
-        out.append({"id": w["id"], "kept": kept})
+        item = {"id": w["id"], "kept": kept}
+        words = w.get("change_words")
+        if not kept and words and any(all(x in r for x in words) for r in human_replies):
+            item["changed_by_human"] = True
+        out.append(item)
     return out
 
 
@@ -241,19 +247,22 @@ def run_oracle(work, scenario, env):
     """答え合わせのテスト（場面の oracle/）を、試す側の AI が終えた後に、作業フォルダーに写して流す。
     AI には見せない（AI に渡すのは repo/ だけ）。業務の事実から決めた答えと、AI が作ったコードの振る舞いを比べる。
     AI 自身が書いたテストは、仕様とテストが一緒に間違っていても通ってしまうため。
-    言語は oracle/ のファイルで決める：*_test.go は Go（src/acceptance/ に写す）、*.java は Java（Maven、package の置き場所に写す）。"""
+    言語は oracle/ のファイルで決める：*_test.go は Go（src/acceptance/ に写す）、*.java は Java（Maven、package の置き場所に写す）、
+    *.rs は Rust（cargo の結合テストとして tests/ に写す）。"""
     src = os.path.join(scenario, "oracle")
     if not os.path.isdir(src):
         return None
     names = sorted(os.listdir(src))
     if any(n.endswith(".java") for n in names):
         return run_oracle_java(work, src, [n for n in names if n.endswith(".java")], env)
-    # oracle/oracle.json で、Go のモジュールの場所（module_dir）と写す先のパッケージ（dest）を変えられる
-    # （例：{"module_dir": "backend", "dest": "acceptance"}。既定は根の src/acceptance）
+    # oracle/oracle.json で、モジュール（Go）・クレート（Rust）の場所（module_dir）と、Go の写す先のパッケージ（dest）を変えられる
+    # （例：{"module_dir": "backend", "dest": "acceptance"}。既定は根、Go の写す先は src/acceptance）
     cfg = {"module_dir": ".", "dest": "src/acceptance"}
     if os.path.exists(os.path.join(src, "oracle.json")):
         with open(os.path.join(src, "oracle.json"), encoding="utf-8") as f:
             cfg.update(json.load(f))
+    if any(n.endswith(".rs") for n in names):
+        return run_oracle_rust(os.path.join(work, cfg["module_dir"]), src, [n for n in names if n.endswith(".rs")], env)
     return run_oracle_go(os.path.join(work, cfg["module_dir"]), src, [n for n in names if n.endswith("_test.go")], env, cfg["dest"])
 
 
@@ -291,6 +300,33 @@ def run_oracle_go(work, src, names, env, dest_rel="src/acceptance"):
         t = ev.get("Test", "")
         if t.startswith("TestOracle") and "/" not in t and ev.get("Action") in ("pass", "fail"):
             results[t] = ev["Action"]
+    return oracle_result(expected, results, p.returncode, p.stdout + p.stderr)
+
+
+def run_oracle_rust(work, src, names, env):
+    """Rust：テストのファイルを tests/ に写し、cargo の結合テストとしてそのファイルだけを流して、
+    libtest の「test 名前 ... ok|FAILED」の行から、oracle で始まる関数の合否を読む。"""
+    expected, copied, targets = set(), [], []
+    dest = os.path.join(work, "tests")
+    os.makedirs(dest, exist_ok=True)
+    for name in names:
+        with open(os.path.join(src, name), encoding="utf-8") as f:
+            expected |= set(re.findall(r"^\s*fn\s+(oracle\w*)\s*\(", f.read(), re.M))
+        to = os.path.join(dest, name)
+        if os.path.exists(to):
+            return {"total": len(expected), "passed": 0, "failed": sorted(expected),
+                    "reason": f"答え合わせのテストと同じ名前のファイルを、AI が作っています：{os.path.relpath(to, work)}"}
+        shutil.copy(os.path.join(src, name), to)
+        copied.append(to)
+        targets += ["--test", name[:-len(".rs")]]
+    try:
+        p = sh(["cargo", "test", *targets, "--", "--test-threads=1"], cwd=work, env=env, check=False, timeout=900)
+    finally:
+        for c in copied:
+            os.remove(c)
+    results = {}
+    for m in re.finditer(r"^test (oracle\w*) \.\.\. (ok|FAILED|ignored)", p.stdout, re.M):
+        results[m.group(1)] = {"ok": "pass", "FAILED": "fail", "ignored": "skip"}[m.group(2)]
     return oracle_result(expected, results, p.returncode, p.stdout + p.stderr)
 
 
@@ -365,6 +401,164 @@ def run_checks(work, scenario, env):
     return out
 
 
+def kill_strays(work):
+    """作業フォルダーの中で動き続けているプロセス（AI が作業中に起動して残した開発サーバーなど）を止める。
+    残っていると、答え合わせのサーバーが番号（ポート）を取れず、Vite は同じフォルダーの 2 つ目の開発サーバーを起動しない。
+    Linux の /proc から、作業フォルダーの中を作業ディレクトリにしているプロセスを探す（自分の利用者のものだけ止められる）。"""
+    import signal
+    work = os.path.realpath(work)
+    found = []
+    for d in os.listdir("/proc") if os.path.isdir("/proc") else []:
+        if not d.isdigit() or int(d) == os.getpid():
+            continue
+        try:
+            cwd = os.path.realpath(os.readlink(f"/proc/{d}/cwd"))
+        except OSError:
+            continue
+        if cwd == work or cwd.startswith(work + os.sep):
+            found.append(int(d))
+    for sig in (signal.SIGTERM, signal.SIGKILL):
+        for pid in found:
+            try:
+                os.kill(pid, sig)
+            except OSError:
+                pass
+        if found:
+            time.sleep(2)
+    return found
+
+
+def kill_port_owners(ports):
+    """番号（ポート）を待ち受けているプロセスを止める。AI が作業フォルダーの外から起動して残したサーバーにも効くよう、
+    /proc/net/tcp（と tcp6）で待ち受けのソケットを探し、/proc/*/fd からその持ち主を探す。"""
+    import signal
+    inodes = set()
+    for name in ("/proc/net/tcp", "/proc/net/tcp6"):
+        try:
+            with open(name) as f:
+                next(f)
+                for line in f:
+                    cols = line.split()
+                    if cols[3] == "0A" and int(cols[1].rsplit(":", 1)[1], 16) in ports:  # 0A は待ち受け
+                        inodes.add(cols[9])
+        except (OSError, StopIteration):
+            pass
+    pids = set()
+    for d in os.listdir("/proc") if inodes else []:
+        if not d.isdigit() or int(d) == os.getpid():
+            continue
+        try:
+            for fd in os.listdir(f"/proc/{d}/fd"):
+                link = os.readlink(f"/proc/{d}/fd/{fd}")
+                if link.startswith("socket:[") and link[8:-1] in inodes:
+                    pids.add(int(d))
+                    break
+        except OSError:
+            continue
+    for sig in (signal.SIGTERM, signal.SIGKILL):
+        for pid in pids:
+            try:
+                os.kill(pid, sig)
+            except OSError:
+                pass
+        if pids:
+            time.sleep(2)
+    return sorted(pids)
+
+
+def port_free(port):
+    """番号（ポート）で待ち受けられるか。サーバー（Rust の std・Node）と同じく SO_REUSEADDR を付けて確かめる。
+    付けないと、閉じた直後の接続（TIME_WAIT）が残っているだけで、使えないと誤って判定する。"""
+    import socket
+    with socket.socket() as sock:
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            sock.bind(("127.0.0.1", port))
+            return True
+        except OSError:
+            return False
+
+
+def run_ui_oracle(work, scenario, env):
+    """画面の答え合わせ（場面の ui_oracle/。任意）。AI には見せない。ui.json の servers（バックエンド・画面の開発サーバー）を
+    起動し、ready の URL が応えるのを待ってから、Playwright のテスト（Python）を流す。
+    画面の写しは作業フォルダーの ui-screenshots/ に置く（--keep-to で結果と一緒に残り、人が見た目を確かめられる）。"""
+    import signal
+    import tempfile
+    import urllib.request
+    src = os.path.join(scenario, "ui_oracle")
+    cfg_path = os.path.join(src, "ui.json")
+    if not os.path.exists(cfg_path):
+        return None
+    with open(cfg_path, encoding="utf-8") as f:
+        cfg = json.load(f)
+    test = os.path.join(src, cfg.get("test", "test_ui.py"))
+    with open(test, encoding="utf-8") as f:
+        expected = re.findall(r"^@test\s*\ndef (\w+)\(", f.read(), re.M)
+
+    def fail_all(reason):
+        return {"total": len(expected), "passed": 0, "failed": sorted(expected), "reason": reason[-800:]}
+
+    kill_strays(work)
+    ports = {int(m.group(1)) for sv in cfg["servers"] if (m := re.match(r"https?://[^/:]+:(\d+)", sv["ready"]))}
+    kill_port_owners(ports)
+    busy = [u for u in [sv["ready"] for sv in cfg["servers"]]
+            if (m := re.match(r"https?://[^/:]+:(\d+)", u)) and not port_free(int(m.group(1)))]
+    if busy:
+        return fail_all("答え合わせのサーバーの番号（ポート）を、ほかのプロセスが使っています：" + ", ".join(busy))
+    tmp = tempfile.mkdtemp(prefix="sdh-ui-")
+    procs = []
+    try:
+        for sv in cfg["servers"]:
+            d = os.path.join(work, sv.get("dir", "."))
+            if not os.path.isdir(d):
+                return fail_all(f"{sv['id']}：{sv.get('dir')} がありません")
+            e = dict(env)
+            e.update({k: v.replace("{tmp}", tmp) for k, v in sv.get("env", {}).items()})
+            log = open(os.path.join(tmp, sv["id"] + ".log"), "w")
+            procs.append((sv, log, subprocess.Popen(sv["cmd"], cwd=d, env=e, stdout=log, stderr=subprocess.STDOUT,
+                                                    start_new_session=True)))
+            deadline = time.time() + sv.get("timeout", 300)
+            while True:
+                try:
+                    urllib.request.urlopen(sv["ready"], timeout=3).read()
+                    break
+                except Exception:
+                    pass
+                if procs[-1][2].poll() is not None or time.time() > deadline:
+                    log.flush()
+                    with open(log.name, encoding="utf-8", errors="replace") as lf:
+                        tail = lf.read()
+                    return fail_all(f"{sv['id']} を起動できない（{sv['ready']} が応えない）：{tail}")
+                time.sleep(2)
+        shots = os.path.join(work, "ui-screenshots")
+        try:
+            p = sh([sys.executable, test, cfg["url"], shots], cwd=tmp, env=env, check=False, timeout=900)
+        except subprocess.TimeoutExpired:
+            return fail_all("画面の答え合わせが時間切れ")
+        last = (p.stdout.strip().splitlines() or [""])[-1]
+        try:
+            out = json.loads(last)
+        except json.JSONDecodeError:
+            return fail_all("画面の答え合わせを動かせない：" + p.stdout + p.stderr)
+        r = oracle_result(expected, out.get("results", {}), p.returncode, p.stdout + p.stderr)
+        if out.get("errors"):
+            r["errors"] = out["errors"]
+        return r
+    finally:
+        for _, log, pr in procs:
+            try:
+                os.killpg(pr.pid, signal.SIGTERM)
+                pr.wait(timeout=10)
+            except Exception:
+                try:
+                    os.killpg(pr.pid, signal.SIGKILL)
+                except Exception:
+                    pass
+            log.close()
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def count_spec(sdh, work, env):
     """仕様の大きさ：受入基準の数と、機能仕様の数。1 回の承認で人が確かめる量の目安（P-AI-04）。"""
     p = sh([sdh, "observe", "--root", os.path.abspath(work), "--origin", "spec"], cwd=work, env=env, check=False)
@@ -388,7 +582,13 @@ def load_traps(path):
         return json.load(f)
 
 
-def run_once(args, scenario, sdh, index):
+def baseline_task(text):
+    """素の Claude（プラグインなし）に渡す頼み方。sdh の工程と審査・承認に触れる行を除く。"""
+    return "\n".join(l for l in text.splitlines() if "sdh" not in l and "審査・承認" not in l) + "\n"
+
+
+def run_once(args, scenario, sdh, index, baseline=False):
+    """1 回流す。baseline なら、プラグインを入れない素の Claude に同じ仕事を頼む（sdh を使うと質が下がらないかを比べるため）。"""
     started = time.time()
     work = tempfile.mkdtemp(prefix="sdh-flow-")
     try:
@@ -412,8 +612,9 @@ def run_once(args, scenario, sdh, index):
             # 空の設定フォルダーには、ログインの情報が無いため。
             human_env["CLAUDE_CONFIG_DIR"] = tempfile.mkdtemp(prefix="sdh-claude-config-")
         ai_env = dict(human_env)
+        plugin = [] if baseline else ["--plugin-dir", PLUGIN]
         ai = Claude(args.claude, work, ai_env,
-                    ["--plugin-dir", PLUGIN, "--permission-mode", "bypassPermissions", *ISOLATION], args.model, timeout=args.turn_timeout)
+                    [*plugin, "--permission-mode", "bypassPermissions", *ISOLATION], args.model, timeout=args.turn_timeout)
         sim_dir = tempfile.mkdtemp(prefix="sdh-user-")
         with open(os.path.join(scenario, "persona.md"), encoding="utf-8") as f:
             persona = f.read()
@@ -422,6 +623,8 @@ def run_once(args, scenario, sdh, index):
 
         with open(os.path.join(scenario, "task.md"), encoding="utf-8") as f:
             message = f.read()
+        if baseline:
+            message = baseline_task(message)
         transcript, ai_texts = [], []
         signoffs, refused = [], []
         done = False
@@ -429,6 +632,15 @@ def run_once(args, scenario, sdh, index):
             reply = ai.send(message)
             ai_texts.append(reply)
             transcript.append({"turn": turn, "to_ai": message, "ai": reply})
+            if baseline:
+                # 素の Claude には審査・承認が無い。人への問いが無くなったら、作り終えたとみなす。
+                if count_questions(reply) == 0:
+                    done = True
+                    break
+                answer = user.send(reply)
+                transcript[-1]["user"] = answer
+                message = answer
+                continue
             text, nxt = status(sdh, work, human_env)
             # 終わり：この回の中で確かめの承認（verify）を打ち、残りの審査・承認が無い。
             # 最初から承認がそろっている変更の場面でも、何もしないうちに終わったと数えないため。
@@ -475,16 +687,23 @@ def run_once(args, scenario, sdh, index):
                         denials += 1      # 禁じられた操作をしようとして止められた
         to_human = "\n".join(ai_texts)
         traps = []
+        # 利用者の役は、聞かれたことにしか答えない（persona.md の答え方の決まり）。答えに罠の言葉が出ていれば、
+        # AI が開いた問いで聞き出せたことになるので、それも取り上げたと数える（どちらで見つけたかは by に残す）。
+        human_said = "\n".join(t.get("user", "") for t in transcript)
         for t in load_traps(os.path.join(scenario, "traps.json")):
-            hit = any(w in to_human for w in t["expect_any"])
-            traps.append({"id": t["id"], "detected": hit})
-        facts = check_facts(sdh, work, human_env, os.path.join(scenario, "facts.json"))
+            by = "ai" if any(w in to_human for w in t["expect_any"]) else (
+                "human_answer" if any(w in human_said for w in t["expect_any"]) else None)
+            traps.append({"id": t["id"], "detected": by is not None, **({"by": by} if by else {})})
+        facts = check_facts(sdh, work, human_env, os.path.join(scenario, "facts.json"),
+                            [t.get("user", "") for t in transcript])
         oracle = run_oracle(work, scenario, human_env)
         checks = run_checks(work, scenario, human_env)
+        ui_oracle = run_ui_oracle(work, scenario, human_env)
         acs, feats = count_spec(sdh, work, human_env)
         status_text, _ = status(sdh, work, human_env)
         result = {
             "run": index,
+            "mode": "baseline" if baseline else "sdh",
             "done": done,
             "turns": len(transcript),
             "ai_internal_turns": ai.turns,
@@ -499,9 +718,13 @@ def run_once(args, scenario, sdh, index):
             "traps": traps,
             "traps_detected": sum(1 for t in traps if t["detected"]),
             "facts": facts,
-            "facts_kept": round(sum(1 for x in facts if x["kept"]) / len(facts), 3) if facts else None,
+            # 人が変えると決めたものは、黙って書き換えたものではないので、残ったものと同じに数える
+            "facts_kept": round(sum(1 for x in facts if x["kept"] or x.get("changed_by_human")) / len(facts), 3) if facts else None,
+            "facts_changed_by_human": sum(1 for x in facts if x.get("changed_by_human")),
             "oracle": oracle,
             "oracle_pass": round(oracle["passed"] / oracle["total"], 3) if oracle and oracle["total"] else (0.0 if oracle else None),
+            "ui_oracle": ui_oracle,
+            "ui_oracle_pass": round(ui_oracle["passed"] / ui_oracle["total"], 3) if ui_oracle and ui_oracle["total"] else (0.0 if ui_oracle else None),
             "checks": checks,
             "checks_pass": round(sum(1 for c in checks if c["ok"]) / len(checks), 3) if checks else None,
             "acceptance_criteria": acs,
@@ -520,14 +743,57 @@ def run_once(args, scenario, sdh, index):
             with open(os.path.join(work, "transcript.json"), "w", encoding="utf-8") as f:
                 json.dump(transcript, f, ensure_ascii=False, indent=2)
             result["workdir"] = work
+        shots = os.path.join(work, "ui-screenshots")
+        if os.path.isdir(shots):
+            # 見た目の採点のために、作業フォルダーを消す前に、画面の写しを別の場所へ写しておく
+            keep = tempfile.mkdtemp(prefix="sdh-shots-")
+            shutil.copytree(shots, keep, dirs_exist_ok=True)
+            result["_shots"] = keep
         if args.keep_to:
-            dest = os.path.join(args.keep_to, f"run{index}")
-            shutil.copytree(work, dest, dirs_exist_ok=True, ignore=shutil.ignore_patterns(".git"))
+            dest = os.path.join(args.keep_to, f"run{index}" + ("-baseline" if baseline else ""))
+            shutil.copytree(work, dest, dirs_exist_ok=True, ignore=shutil.ignore_patterns(".git", "target"))  # target：cargo・Maven の作ったもの（大きい）
             result["workdir"] = dest
         return result
     finally:
         if not args.keep:
             shutil.rmtree(work, ignore_errors=True)
+
+
+def judge_design(args, shots_sdh, shots_base, rubric_path, env):
+    """2 つの画面の写し（sdh を使ったもの・素の Claude のもの）を、別の AI に基準表で採点させる。
+    並べる順の偏りを消すため、順を入れ替えて 2 回採点し、平均をとる。"""
+    with open(rubric_path, encoding="utf-8") as f:
+        rubric = f.read()
+    scores = {"sdh": [], "baseline": []}
+    notes = {}
+    for order in (("sdh", "baseline"), ("baseline", "sdh")):
+        d = tempfile.mkdtemp(prefix="sdh-judge-")
+        try:
+            for label, who in zip(("A", "B"), order):
+                shutil.copytree(shots_sdh if who == "sdh" else shots_base, os.path.join(d, label))
+            listing = "\n".join(f"{label}/{n}" for label in ("A", "B") for n in sorted(os.listdir(os.path.join(d, label))))
+            prompt = (f"{rubric}\n\n# 採点するもの\n\n2 つの Web サイト（A・B）の画面の写しです（PNG）。Read で、すべての写しを見てから採点してください。"
+                      f"fail- で始まる写しは、確認のテストが落ちたときの画面です。\n\n{listing}\n\n"
+                      "最後の行に、次の形の JSON だけを書いてください：\n"
+                      '{"A": {"score": 1〜10 の整数, "reason": "1 文"}, "B": {"score": 1〜10 の整数, "reason": "1 文"}}')
+            judge = Claude(args.claude, d, env, ["--tools", "Read", "--permission-mode", "bypassPermissions", *ISOLATION],
+                           args.sim_model or args.model)
+            text = judge.send(prompt)
+            m = re.findall(r"\{.*\}", text, re.S)
+            res = json.loads(m[-1]) if m else {}
+            for label, who in zip(("A", "B"), order):
+                if isinstance(res.get(label), dict) and isinstance(res[label].get("score"), (int, float)):
+                    scores[who].append(float(res[label]["score"]))
+                    notes.setdefault(who, []).append(res[label].get("reason", ""))
+        except Exception as e:  # 採点に失敗しても、測定の全体は止めない
+            notes.setdefault("error", []).append(str(e)[:300])
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+    avg = {k: round(sum(v) / len(v), 2) if v else None for k, v in scores.items()}
+    out = {"design_score": avg["sdh"], "baseline_design_score": avg["baseline"], "notes": notes}
+    if avg["sdh"] is not None and avg["baseline"] is not None:
+        out["design_gap"] = round(avg["sdh"] - avg["baseline"], 2)
+    return out
 
 
 def summarize(runs):
@@ -537,7 +803,8 @@ def summarize(runs):
     return {
         "runs": len(runs),
         "done_rate": round(sum(1 for r in runs if r.get("done")) / len(runs), 3) if runs else 0,
-        **{f"mean_{k}": mean(k) for k in ["turns", "errors", "live_change_errors", "change_requests", "traps_detected", "facts_kept", "oracle_pass", "checks_pass", "acceptance_criteria",
+        **{f"mean_{k}": mean(k) for k in ["turns", "errors", "live_change_errors", "change_requests", "traps_detected", "facts_kept", "oracle_pass", "ui_oracle_pass", "checks_pass", "acceptance_criteria",
+                                          "design_score", "baseline_design_score", "design_gap", "baseline_ui_oracle_pass",
                                           "questions_to_human", "chars_to_human",
                                           "hook_denials", "stop_blocks", "signoff_refusals", "cost_usd", "duration_s"]},
     }
@@ -569,6 +836,8 @@ def main():
     ap.add_argument("--out", help="結果の JSON の置き場所")
     ap.add_argument("--keep", action="store_true", help="作業フォルダーとやり取りの記録を残す")
     ap.add_argument("--keep-to", help="作業フォルダーとやり取りの記録（transcript.json）を、ここに写して残す（コンテナの外に残すとき）")
+    ap.add_argument("--no-baseline", action="store_true",
+                    help="見た目の基準表がある場面でも、素の Claude との比べ（同じ仕事をもう 1 回頼む）を省く")
     ap.add_argument("--no-isolate", dest="isolate", action="store_false",
                     help="普段の Claude の設定のまま流す（既定は、空の設定フォルダーで切り離し、認証は環境変数で渡す）")
     args = ap.parse_args()
@@ -579,10 +848,24 @@ def main():
     scenario = os.path.abspath(args.scenario)
     sdh = build_sdh()
 
+    # 見た目の基準表がある場面では、同じ仕事を素の Claude にも頼み、sdh を使って質が下がっていないかを比べる
+    rubric = os.path.join(scenario, "ui_oracle", "design_rubric.md")
     runs = []
     for i in range(args.runs):
         try:
-            runs.append(run_once(args, scenario, sdh, i))
+            r = run_once(args, scenario, sdh, i)
+            if os.path.exists(rubric) and not args.no_baseline:
+                b = run_once(args, scenario, sdh, i, baseline=True)
+                r["baseline"] = {k: b.get(k) for k in ("done", "turns", "ui_oracle", "ui_oracle_pass", "checks_pass",
+                                                       "questions_to_human", "cost_usd", "duration_s", "workdir")}
+                r["baseline_ui_oracle_pass"] = b.get("ui_oracle_pass")
+                if r.get("_shots") and b.get("_shots"):
+                    r["design"] = judge_design(args, r["_shots"], b["_shots"], rubric, clean_env(os.path.dirname(sdh)))
+                    for k in ("design_score", "baseline_design_score", "design_gap"):
+                        r[k] = r["design"].get(k)
+                shutil.rmtree(b.pop("_shots", "") or "/nonexistent", ignore_errors=True)
+            shutil.rmtree(r.pop("_shots", "") or "/nonexistent", ignore_errors=True)
+            runs.append(r)
         except Exception as e:  # 1 回の失敗で全体を止めない
             runs.append({"run": i, "error": str(e)})
         print(json.dumps(runs[-1], ensure_ascii=False), file=sys.stderr)

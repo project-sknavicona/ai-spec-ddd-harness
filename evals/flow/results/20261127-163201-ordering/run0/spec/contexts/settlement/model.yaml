@@ -1,0 +1,27 @@
+format: sdh/model@1
+context: settlement
+value_objects:
+  - name: Money
+    convention:
+      unit: JPY
+      scale: 0
+      rounding: floor
+      applied_at: per_total
+aggregates:
+  - name: Settlement
+    root: Settlement
+    states: [pending, settled]
+    invariants:
+      - id: INV-0005
+        statement: 計上額は、決済の承認額の 1 円未満を切り捨てた額で、手数料などを差し引かない。入力が整数なので、この切り捨ては値を変えない（恒等）
+        rationale: "人から聞いた：精算は会計システムの決まりで、合計の 1 円未満を切り捨てる。差し引きなしは AI が決めた仮置き（人は決めていないと答え、仮置きのままでよいとした）"
+    commands:
+      - name: settle
+        emits: [SettlementRecorded]
+events:
+  - name: SettlementRecorded
+    version: 1
+    published: true
+    fields:
+      - { name: order_id, type: string }
+      - { name: amount, type: Money }

@@ -1,0 +1,8 @@
+format: sdh/context-map@1
+# コンテキストを 1 つに留める理由（AI が決めた：人は勧める案でよいと答えた）：
+# 本・買った記録・読んだ記録・学んだことは、いつも本を中心に一緒に扱い、年ごとの集計も同じ言葉で数えるため。
+# 層の語彙は field.yaml の対応と同じ（domain・api・infra・ui）。
+contexts:
+  - name: readinglog
+    title: 読書記録
+    layers: [domain, api, infra, ui]

@@ -1,0 +1,19 @@
+/* デザインの色の定義（トークン）。配色はここ 1 か所にまとめる。 */
+:root {
+  /* 書体：見出しと本文で同じ組を使う */
+  --font-body: 'Hiragino Maru Gothic ProN', 'BIZ UDPGothic', 'Yu Gothic', 'Meiryo', sans-serif;
+
+  /* 背景：温かみのある生成り色（色相 約 40 度、純白ではない） */
+  --color-bg: #fbf1dc;
+  --color-surface: #fffaf0;
+  --color-text: #3d2b1f;
+  --color-heading: #5a3417;
+  --color-link: #8a3f12;
+  --color-button-bg: #8a3f12;
+  --color-button-text: #fffaf0;
+  --color-status-bg: #f3dfb8;
+  --color-status-text: #3d2b1f;
+  --color-error-bg: #f9dcd3;
+  --color-error-text: #7a1f0c;
+  --color-border: #d9b98a;
+}

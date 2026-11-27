@@ -1,0 +1,11 @@
+format: sdh/signoff@1
+kind: approval
+bundle: feature:FEAT-0001
+by: reviewer@example.com
+at: "2026-11-27T10:24:15Z"
+tool_version: 0.1.0
+files:
+    - path: spec/contexts/readinglog/model.yaml
+      blob: c3746d089760b8d232ff2f64db144b896ebdc5ff
+    - path: spec/features/FEAT-0001.yaml
+      blob: 341bf6820a278b2ef95ede7bf62d9c9860b571e9

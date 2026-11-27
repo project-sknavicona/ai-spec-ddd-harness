@@ -1,0 +1,19 @@
+format: sdh/model@1
+context: payment
+value_objects:
+  - name: Money
+    convention:
+      unit: JPY
+      scale: 0
+      rounding: half_up
+      applied_at: per_line   # 決済は丸めない。上流が明細ごとに丸めた整数の合計をそのまま運ぶ（人が変えると決めた）
+aggregates:
+  - name: Payment
+    root: Payment
+    states: [requested, authorized]
+    invariants:
+      - id: INV-0003
+        statement: 承認額は、注文が明細ごとに丸めた税込み額の合計と同じ整数で、丸め直さない
+        rationale: "人が変えると決めた：決済は合計を四捨五入し直さない。人から聞いた：決済代行は合計額しか受け付けない。AI が決めた：手数料は入れず、全額承認の正常系のみ"
+    commands:
+      - name: authorize   # 前提：対応する注文が confirmed。注文の額（整数円）をそのまま承認額とする（AI が決めた）

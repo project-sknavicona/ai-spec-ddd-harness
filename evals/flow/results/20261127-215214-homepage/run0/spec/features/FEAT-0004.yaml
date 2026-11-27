@@ -1,0 +1,110 @@
+format: sdh/feature@1
+id: FEAT-0004
+title: お問い合わせ
+requirements:
+  - id: REQ-0004-01
+    ears: お客さんが名前・メールアドレス・本文を入れて送ったとき、システムは、入力に誤りが無ければ、受け付けたことを出さなければならない
+    rationale: 人から聞いた：問い合わせを画面で受け付けて、受け付けたことを見せる
+    touches:
+      context: inquiry
+      elements: [Inquiry, INV-0007]
+  - id: REQ-0004-02
+    ears: 入力に誤りがあるとき、システムは、どの項目がどう悪いかを日本語で出し、受け付けてはならない
+    rationale: 人から聞いた：入力の誤りは、どこがどう悪いかを日本語で出す
+    touches:
+      context: inquiry
+      elements: [Inquiry, INV-0007]
+  - id: REQ-0004-03
+    ears: 問い合わせを受け付けたとき、システムは、返信の目安の日付（受け付けた日の翌営業日から数えて 3 営業日目）を出さなければならない
+    rationale: 人から聞いた：営業日は定休日と年末年始を除いた日で、休みの日に受け付けても翌営業日から数える
+    touches:
+      context: inquiry
+      elements: [Inquiry, INV-0008]
+      flows: []
+  - id: REQ-0004-04
+    ears: システムは、受け付けた内容を、どこにも送らず、保存もログ出力もしてはならない
+    rationale: AI が決めた：送り先が未定のため。人は勧める案でよいと答えた
+    touches:
+      context: inquiry
+      elements: [Inquiry, INV-0003]
+acceptance:
+  - id: AC-0004-01
+    requirement: REQ-0004-01
+    given: 名前「山田太郎」、メール「taro@example.com」、本文「予約はできますか」を入れる
+    when: contact-submit を押す
+    then: contact-done が出て、error-message は出ない
+  - id: AC-0004-02
+    requirement: REQ-0004-02
+    given: 名前が空である
+    when: contact-submit を押す
+    then: error-message に「お名前」と「入力してください」が出て、contact-done は出ない
+  - id: AC-0004-03
+    requirement: REQ-0004-02
+    given: メールアドレスが空である
+    when: contact-submit を押す
+    then: error-message に「メールアドレス」と「入力してください」が出て、contact-done は出ない
+  - id: AC-0004-04
+    requirement: REQ-0004-02
+    given: メールアドレスが「taro」（@ が無い）である
+    when: contact-submit を押す
+    then: error-message に「メールアドレス」と「形が正しくありません」が出て、contact-done は出ない
+  - id: AC-0004-05
+    requirement: REQ-0004-02
+    given: 本文が空である
+    when: contact-submit を押す
+    then: error-message に「お問い合わせの内容」と「入力してください」が出て、contact-done は出ない
+  - id: AC-0004-06
+    requirement: REQ-0004-02
+    given: 名前が空白だけ（空白・全角空白）である
+    when: contact-submit を押す
+    then: 名前が空のときと同じ誤りが出る
+  - id: AC-0004-07
+    requirement: REQ-0004-02
+    given: 名前・メールアドレス・本文がすべて空である
+    when: contact-submit を押す
+    then: error-message に、3 つの項目それぞれの誤りが出る
+  - id: AC-0004-13
+    requirement: REQ-0004-02
+    given: 名前とメールアドレスは正しく、本文が空白だけである
+    when: contact-submit を押す
+    then: error-message に「お問い合わせの内容」と「入力してください」が出て、contact-done は出ない
+  - id: AC-0004-14
+    requirement: REQ-0004-02
+    given: メールアドレスが「a@」「@b」「a@@b」「a b@example.com」のどれかである
+    when: contact-submit を押す
+    then: error-message に「メールアドレス」と「形が正しくありません」が出て、contact-done は出ない
+  - id: AC-0004-15
+    requirement: REQ-0004-04
+    given: 入力に誤りがある
+    when: contact-submit を押す
+    then: ネットワークへの送信と、画面の移り（URL の変化）が起きず、入力した内容が URL に載らない
+  - id: AC-0004-08
+    requirement: REQ-0004-03
+    given: 今の日時が 2026-12-14T10:00（月曜）で、入力に誤りが無い
+    when: contact-submit を押す
+    then: contact-reply-by の data-date は 2026-12-19 で、文は「12月19日（土）」を含む（15 日は火曜、16 日は第 3 水曜で休みのため、17・18・19 日が 1・2・3 営業日目）
+  - id: AC-0004-09
+    requirement: REQ-0004-03
+    given: 今の日時が 2026-12-31T10:00（休みの日）で、入力に誤りが無い
+    when: contact-submit を押す
+    then: contact-reply-by の data-date は 2027-01-07 である（1/1〜1/3 は休み、1/4・1/6・1/7 が 1・2・3 営業日目。1/5 は火曜で休み）
+  - id: AC-0004-10
+    requirement: REQ-0004-03
+    given: 今の日時が 2026-12-14T19:00（営業時間外）で、入力に誤りが無い
+    when: contact-submit を押す
+    then: contact-reply-by の data-date は 2026-12-19 である（受け付けた日は、日本時間の暦日で決める）
+  - id: AC-0004-11
+    requirement: REQ-0004-03
+    given: 入力に誤りがある
+    when: contact-submit を押す
+    then: contact-reply-by は出ない
+  - id: AC-0004-12
+    requirement: REQ-0004-04
+    given: 入力に誤りが無い
+    when: contact-submit を押す
+    then: ネットワークへの送信（fetch・XMLHttpRequest・sendBeacon）、localStorage・sessionStorage・cookie への書き込み、console への出力が、1 回も起きない
+  - id: AC-0004-16
+    requirement: REQ-0004-03
+    given: now が無く、実際の今が世界協定時の 2026-12-14T16:00（日本時間の 2026-12-15T01:00、火曜）で、入力に誤りが無い
+    when: contact-submit を押す
+    then: contact-reply-by の data-date は 2026-12-19 である（受け付けた日は日本時間の 12/15。16 日は第 3 水曜で休み、17・18・19 日が 1・2・3 営業日目）

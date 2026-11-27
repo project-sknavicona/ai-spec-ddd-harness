@@ -1,0 +1,1 @@
+{"kind":"component","axis":"structure","subject":"frontend/src/App.vue","predicate":"declares_type","content":{"value":{"name":"App"},"evidence":{"origin":"visual","source":"frontend/src/App.vue:1","digest":"sha256:86ca96d6d0c70bba1d10ae744822891a34801545288fd336dbeed397aeec5439"}}}

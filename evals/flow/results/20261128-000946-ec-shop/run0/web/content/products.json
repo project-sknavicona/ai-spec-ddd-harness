@@ -1,0 +1,15 @@
+[
+  {"id": "oversize-shirt", "name": "オーバーサイズシャツ", "price": 7800, "stock": {"S": 3, "M": 0, "L": 5},
+   "description": "落ち感のあるコットンで仕立てた、ゆったりとしたシャツ。一枚でも、羽織りとしても。"},
+  {"id": "wide-denim", "name": "ワイドデニム", "price": 12000, "stock": {"28": 2, "30": 4, "32": 1},
+   "description": "股上を深くとった、まっすぐ落ちるワイドシルエット。洗うほどに体になじむ。"},
+  {"id": "socks-3p", "name": "ソックス 3 足組", "price": 1200, "stock": {"FREE": 20},
+   "description": "毎日はきたい、やわらかなリブのソックス。3 色のセット。"},
+  {"id": "wool-cap", "name": "ウールキャップ", "price": 2345, "stock": {"FREE": 10},
+   "sale": {"price": 1800, "from": "2026-12-10T00:00", "to": "2026-12-15T23:59"},
+   "description": "目の詰まったウールで編んだ、浅めのキャップ。"},
+  {"id": "leather-sneaker", "name": "レザースニーカー", "price": 18000, "stock": {"26": 0, "27": 0},
+   "description": "上質なカーフレザーを使った、ミニマルなスニーカー。"},
+  {"id": "canvas-tote", "name": "キャンバストート", "price": 5000, "stock": {"FREE": 5},
+   "description": "厚手のキャンバスで作った、A4 が入るトートバッグ。"}
+]

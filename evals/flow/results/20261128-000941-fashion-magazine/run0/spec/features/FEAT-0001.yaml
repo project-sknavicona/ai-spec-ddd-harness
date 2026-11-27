@@ -1,0 +1,131 @@
+format: sdh/feature@1
+id: FEAT-0001
+title: 新しい記事を見つける
+requirements:
+  - id: REQ-0001-01
+    ears: 読者がトップまたはカテゴリの一覧を開いたとき、システムは、公開済みの記事だけを、公開日時の新しい順（同じ公開日時なら id の昇順）に出さなければならない
+    rationale: 人から聞いた：公開前の記事は読者に見せない。公開日時ちょうどから出す。一覧は新しい順
+    touches:
+      context: reading
+      elements: [Article, INV-0001, POL-0001]
+  - id: REQ-0001-02
+    ears: 読者がトップを開いたとき、システムは、公開済みで featured が付いた記事のうち最新の 1 件を、トップのいちばん目立つ場所に大きく出し、下の一覧にも重ねて出さなければならない。該当が無いときは、ピックアップの枠を出さずに一覧だけを出さなければならない
+    rationale: 人から聞いた：ピックアップはトップのいちばん目立つ場所に大きく出す。0 件のときは枠を出さず一覧だけ。一覧にも重ねるのは AI が決めた（人は勧める案でよいと答えた）
+    touches:
+      context: reading
+      elements: [Article, INV-0001, POL-0002]
+  - id: REQ-0001-03
+    ears: 読者がカテゴリの一覧を開いたとき、システムは、そのカテゴリの公開済みの記事だけを出さなければならない。fashion・beauty・lifestyle 以外のカテゴリを開いたときは、「見つかりません」を出さなければならない
+    rationale: 人から聞いた：3 つ以外のカテゴリは見つかりません
+    touches:
+      context: reading
+      elements: [Article, INV-0003]
+  - id: REQ-0001-05
+    ears: 読者が記事の画面を開いたとき、公開前の記事または存在しない記事であれば、システムは「見つかりません」を出さなければならない
+    rationale: 人から聞いた：公開前の記事は見つかりません。存在しない記事も同じ知らせにするのは AI が決めた（技術の慣例）
+    touches:
+      context: reading
+      elements: [Article, INV-0001, INV-0003]
+  - id: REQ-0001-04
+    ears: 読者が URL に ?now=（日本時間の日時）を付けたとき、システムは、その日時を今として、公開済みかどうかを決めなければならない。画面を移っても、その日時を引き継がなければならない
+    rationale: 画面の確認のための約束（人から聞いた）。業務の決まりではなく、確認のために今を差し替える仕組み。形式の合わない値のときは、無視して現在の日本時間を使う（AI が決めた：技術の慣例。画面を壊さないため）
+    touches:
+      context: reading
+      elements: [Article, INV-0001]
+  - id: REQ-0001-06
+    ears: 公開済みの記事が 1 件も無いトップまたはカテゴリの一覧を読者が開いたとき、システムは、「見つかりません」ではなく、記事がまだ無いことの案内を出さなければならない
+    rationale: AI が決めた：空の見せ方は人が決めておらず、勧める案でよいと答えた（「見つかりません」と区別するため）
+    touches:
+      context: reading
+      elements: [Article, INV-0001, INV-0003]
+acceptance:
+  - id: AC-0001-01
+    requirement: REQ-0001-01
+    given: 記事 coat-length（12/01 07:00）、knit-care（12/03 07:00）、winter-lip（12/05 07:00）、boots-guide（12/10 12:00）、party-dress（12/20 07:00）、vintage-tokyo（11/28 07:00）がある
+    when: ?now=2026-12-10T12:00 でトップを開く
+    then: 記事の一覧は boots-guide・winter-lip・knit-care・coat-length・vintage-tokyo の順で、party-dress は出ない
+  - id: AC-0001-02
+    requirement: REQ-0001-01
+    given: boots-guide の公開日時は 2026-12-10T12:00 である
+    when: ?now=2026-12-10T11:59 でトップを開く
+    then: boots-guide は出ない
+  - id: AC-0001-03
+    requirement: REQ-0001-01
+    given: 同じ公開日時（2026-12-01T07:00）の記事が 2 つ（id が a-x と a-y）ある
+    when: ?now=2026-12-10T12:00 で一覧を開く
+    then: a-x が a-y より先に出る
+  - id: AC-0001-04
+    requirement: REQ-0001-02
+    given: featured が付いた記事は vintage-tokyo（11/28 公開）だけである
+    when: ?now=2026-12-10T12:00 でトップを開く
+    then: featured-article に vintage-tokyo が出て、article-card の一覧にも vintage-tokyo が出る
+  - id: AC-0001-05
+    requirement: REQ-0001-02
+    given: featured が付いた記事は vintage-tokyo だけで、公開日時は 2026-11-28T07:00 である
+    when: ?now=2026-11-27T12:00 でトップを開く
+    then: featured-article は出ず、公開済みの記事が無いので article-card も出ない
+  - id: AC-0001-06
+    requirement: REQ-0001-03
+    given: coat-length と boots-guide と party-dress は fashion で、ほかは fashion でない
+    when: ?now=2026-12-10T12:00 で /category/fashion を開く
+    then: article-card は boots-guide・coat-length の 2 つだけである
+  - id: AC-0001-07
+    requirement: REQ-0001-03
+    given: カテゴリは fashion・beauty・lifestyle の 3 つだけである
+    when: ?now=2026-12-10T12:00 で /category/travel を開く
+    then: not-found が出る
+  - id: AC-0001-08
+    requirement: REQ-0001-05
+    given: party-dress の公開日時は 2026-12-20T07:00 である
+    when: ?now=2026-12-10T12:00 で /articles/party-dress を開く
+    then: not-found が出て、article-title は出ない
+  - id: AC-0001-09
+    requirement: REQ-0001-05
+    given: 記事 no-such-article は無い
+    when: ?now=2026-12-10T12:00 で /articles/no-such-article を開く
+    then: not-found が出る
+  - id: AC-0001-10
+    requirement: REQ-0001-04
+    given: ?now=2026-12-10T12:00 を付けてトップを開いている
+    when: 一覧の記事、またはカテゴリへ移る
+    then: 移った先の URL にも now=2026-12-10T12:00 が付き、公開済みかどうかは同じ日時で決まる
+  - id: AC-0001-11
+    requirement: REQ-0001-04
+    given: 現在の日本時間で boots-guide（2026-12-10T12:00）は公開済みである
+    when: ?now=abc を付けてトップを開く
+    then: ?now= は無視され、現在の日本時間で公開済みかどうかが決まる
+  - id: AC-0001-12
+    requirement: REQ-0001-02
+    given: featured が付いた記事が 2 つあり、公開日時は 2026-12-01T07:00 と 2026-12-05T07:00 である
+    when: ?now=2026-12-10T12:00 でトップを開く
+    then: featured-article には 12/05 の記事が出る
+  - id: AC-0001-13
+    requirement: REQ-0001-02
+    given: featured が付いた記事が 2 つあり、公開日時が同じ（2026-12-05T07:00）で、id は f-a と f-b である
+    when: ?now=2026-12-10T12:00 でトップを開く
+    then: featured-article には f-a が出る
+  - id: AC-0001-14
+    requirement: REQ-0001-02
+    given: featured が付いた記事は party-dress（12/20 公開）だけで、ほかの記事は公開済みである
+    when: ?now=2026-12-10T12:00 でトップを開く
+    then: featured-article は出ず、article-card は公開済みの記事だけが出る
+  - id: AC-0001-15
+    requirement: REQ-0001-06
+    given: ?now=2026-11-27T12:00 では、beauty の公開済みの記事が無い
+    when: その日時で /category/beauty を開く
+    then: not-found は出ず、「このカテゴリの記事は、まだありません」が出て、article-card は出ない
+  - id: AC-0001-16
+    requirement: REQ-0001-06
+    given: ?now=2026-11-27T12:00 では、公開済みの記事が無い
+    when: その日時でトップを開く
+    then: not-found は出ず、「記事は、まだありません」が出る
+  - id: AC-0001-17
+    requirement: REQ-0001-04
+    given: ?now=2026-12-10T12:00 を付けて記事 coat-length を開いている
+    when: nav-home を押す
+    then: トップの URL に now=2026-12-10T12:00 が付く
+  - id: AC-0001-18
+    requirement: REQ-0001-04
+    given: ?now= を付けずにトップを開く
+    when: 現在の日本時間が 2026-12-10T12:00 のとき
+    then: 公開済みかどうかは、現在の日本時間で決まる

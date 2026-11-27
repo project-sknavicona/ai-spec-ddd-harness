@@ -1,0 +1,15 @@
+format: sdh/flow@1
+id: FLOW-0001
+title: 営業カレンダーから返信の目安日まで
+carries: BusinessCalendar
+steps:
+  - context: storefront
+    produces: BusinessCalendar
+  - context: inquiry
+    via: REL-0001
+    produces: ReplyByDate
+end_to_end:
+  - id: E2E-0001
+    statement: 返信の目安日を数える営業日は、店の状態の「本日休業」を決める営業カレンダーの休みと同じ（storefront と inquiry は、同じ営業カレンダーのデータを 1 つだけ読み、日本時間の暦日で数える）
+    tolerance: 0
+    rationale: "人から聞いた：営業の日を決めるデータは、営業カレンダーと同じものを使う。日本時間の暦日にそろえるのは、時刻は日本時間と聞いたことによる AI が決めた細部"

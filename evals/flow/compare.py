@@ -7,7 +7,7 @@ import json
 import sys
 
 # 値が大きいほどよい項目。それ以外は小さいほどよい。
-HIGHER_IS_BETTER = {"done_rate", "mean_traps_detected", "mean_facts_kept", "mean_oracle_pass", "mean_checks_pass"}
+HIGHER_IS_BETTER = {"done_rate", "mean_traps_detected", "mean_facts_kept", "mean_oracle_pass", "mean_ui_oracle_pass", "mean_checks_pass", "mean_design_score", "mean_design_gap"}
 # よし悪しを決めない項目（違いだけを出す）。
 NEUTRAL = {"mean_change_requests"}
 

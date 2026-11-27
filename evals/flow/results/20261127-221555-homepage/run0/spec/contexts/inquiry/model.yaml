@@ -1,0 +1,24 @@
+format: sdh/model@1
+context: inquiry
+value_objects:
+  - name: ReplyByDate
+    convention:
+      timezone: Asia/Tokyo
+      calendar: storefront.BusinessCalendar   # 営業カレンダーは storefront のものを参照する（REL-0001）。ここでは写さない
+      count_from: next_business_day           # 人から聞いた：受け付けた日の翌営業日を 1 日目と数える
+      business_days: "3"                      # 人から聞いた：3 営業日目
+    # 例（受入基準で確かめる）：
+    #   12-14（月）に受け付け → 15 火・16 第 3 水は休みで、17・18・19 が 1〜3 日目 → 12-19
+    #   12-15（火、休み）に受け付けても、翌営業日から数える → 12-19
+    #   12-14 の 18:30 に受け付けても → 12-19（時刻に関わらない）
+    #   12-29 に受け付け → 30 が 1 日目、31〜1-3 は休み、1-4 が 2 日目、1-5（火）は休み、1-6 が 3 日目 → 1-06
+aggregates:
+  - name: Inquiry
+    root: Inquiry
+    states: [received]
+    invariants:
+      - id: INV-0003
+        statement: 受け付けた問い合わせの返信の目安日は、受付日（送信した日の日本時間の暦日）の翌営業日を 1 日目として数えた 3 営業日目である。受付日が営業日か休みか、受付の時刻にも関わらない
+        rationale: 人から聞いた：翌営業日から数えて 3 営業日目まで、休みの日に受け付けたものも翌営業日から数える。受付日を送信した日にすることは AI が決めた（バックエンドが無いため）
+events: []
+policies: []

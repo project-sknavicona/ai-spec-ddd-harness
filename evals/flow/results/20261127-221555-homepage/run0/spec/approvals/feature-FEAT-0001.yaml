@@ -1,0 +1,13 @@
+format: sdh/signoff@1
+kind: approval
+bundle: feature:FEAT-0001
+by: reviewer@example.com
+at: "2026-11-27T13:32:03Z"
+tool_version: 0.1.0
+files:
+    - path: spec/contexts/storefront/model.yaml
+      blob: d2b09bdaf68dd43954045e50dfce6ddff2179dfe
+    - path: spec/features/FEAT-0001.yaml
+      blob: eb94495ef517b4e613d61509fee0063f49ab7e5a
+    - path: spec/flows/FLOW-0001.yaml
+      blob: ebcf6d7cdb094154a2de8d1c073d07db1a183f05

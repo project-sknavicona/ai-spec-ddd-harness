@@ -1,0 +1,33 @@
+format: sdh/context-map@1
+contexts:
+  - name: order
+    title: 注文
+  - name: payment
+    title: 決済
+  - name: settlement
+    title: 精算
+relations:
+  - id: REL-0001
+    upstream: order
+    downstream: payment
+    pattern: customer-supplier
+    carries: [Money]
+    translations:
+      - id: TR-0001
+        value: Money
+        source: upstream
+        from: { rounding: half_up, applied_at: per_line }
+        to:   { rounding: half_up, applied_at: per_total }
+        rationale: "人から聞いた：決済代行は合計額しか受け付けない。決済は、注文が確定した合計（明細ごとに丸めた後）をそのまま受け取る（丸め前の明細から計算し直さない）。人から聞いた：通しの約束（ずれ 0 円）を守るため、丸め前から計算し直す案は採らない。決済代行の内部に独自の丸めがあるかは分からない（未観測）。"
+  - id: REL-0002
+    upstream: payment
+    downstream: settlement
+    pattern: anticorruption-layer
+    carries: [Money]
+    translations:
+      - id: TR-0002
+        value: Money
+        source: upstream
+        from: { rounding: half_up, applied_at: per_total }
+        to:   { rounding: floor,   applied_at: per_total }
+        rationale: "人から聞いた：会計システムの決まりで、合計の 1 円未満を切り捨てる。承認額は整数なので、この切り捨ては値を変えない。AI が決めた：精算の手数料は無しとし、精算額は承認額と同額にする（人が「勧める案でよい」と答えた）。"

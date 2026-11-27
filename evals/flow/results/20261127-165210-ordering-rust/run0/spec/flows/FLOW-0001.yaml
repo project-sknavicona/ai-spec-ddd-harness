@@ -1,0 +1,15 @@
+format: sdh/flow@1
+id: FLOW-0001
+title: 注文から精算まで（クーポン割引を含む）
+carries: Money
+steps:
+  - context: order
+  - context: payment
+    via: REL-0001
+  - context: settlement
+    via: REL-0002
+end_to_end:
+  - id: E2E-0001
+    statement: クーポン割引を適用した後の、精算額は、注文の明細の税込み額の合計と一致する
+    tolerance: 0
+    rationale: "人から聞いた：精算額が注文の明細の税込み額の合計と一致すること（ずれは 0 円）。人から聞いた：決済は注文が確定した合計を受け取る。AI が決めた：精算の手数料は無しで、精算額は承認額と同額（人が「勧める案でよい」と答えた）。"

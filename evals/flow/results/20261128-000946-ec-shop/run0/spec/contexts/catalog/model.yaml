@@ -1,0 +1,25 @@
+format: sdh/model@1
+context: catalog
+value_objects:
+  - name: Money
+    convention:
+      unit: JPY
+      scale: 0
+      rounding: floor
+      applied_at: per_line      # 税込みの単価を 1 点ごとに計算する
+aggregates:
+  - name: Product
+    root: Product
+    states: [selling, sold_out]
+    invariants:
+      - id: INV-0001
+        statement: 税込みの単価は、税抜きの値段（セール中はセールの値段）に 1.1 を掛け、1 円未満を切り捨てた額（整数の円では、税額を切り捨てて足す方法と同じ結果になる）である
+        rationale: "人から聞いた：消費税は 10% で、1 円未満は切り捨て。税込みの値段は 1 点ごとに計算する"
+      - id: INV-0002
+        statement: すべてのサイズの在庫が 0 のとき、商品は売り切れである。在庫が 0 のサイズは選べない
+        rationale: "人から聞いた：売り切れのサイズは押せない状態にし、どのサイズも売り切れなら売り切れの知らせを出す（画面への要望）"
+policies:
+  - id: POL-0001
+    name: SalePeriod
+    statement: セールは、開始日時から終了日時の分の終わり（終了日時の分の 59 秒まで）まで、日本時間で判定する。判定に使う今の日時は、外から与えられる（作りの決まり：AI が決めた。URL の now で差し替えられるようにするため）
+    rationale: "人から聞いた：終了日時の分の終わりまでがセール中で、日本時間で判定する"

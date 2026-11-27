@@ -1,0 +1,42 @@
+format: sdh/feature@1
+id: FEAT-0002
+title: 買った記録
+requirements:
+  - id: REQ-0002-01
+    ears: 利用者が本に、買った日・買った場所・値段を送ったとき、システムは買った記録を保存して返さなければならない
+    rationale: いつ・どこで本を買ったかを、あとから振り返れるようにするため
+    touches: { context: readinglog, elements: [Book, INV-0003, INV-0010] }
+  - id: REQ-0002-02
+    ears: 利用者が本の詳細を求めたとき、システムは買った記録を、買った日の古い順に返さなければならない
+    rationale: 買った経緯を時間の順にたどれるようにするため
+    touches: { context: readinglog, elements: [Book] }
+  - id: REQ-0002-03
+    ears: 値段が 0 以上の整数（円）でない、日付が正しくない、場所が無い・空白だけ、のとき、システムは記録せず、400 で拒否しなければならない。本が無いとき、システムは 404 で応えなければならない。本が無く、かつ本文も不正なときは、404 を先にする。買った日が同じ記録は、記録の古い順（id 順）に並べる
+    rationale: "人から聞いた：値段は日本円の整数で、負は受け付けず、0 円は受け付ける。日付は YYYY-MM-DD の暦日"
+    touches: { context: readinglog, elements: [Book, INV-0003, INV-0010] }
+acceptance:
+  - id: AC-0002-01
+    requirement: REQ-0002-01
+    given: 本がある
+    when: POST /api/books/{id}/purchases に日付「2026-03-01」・場所「紀伊國屋書店」・値段 1500 を送る
+    then: 201 と、id・book_id・date・place・price を持つ買った記録が返る
+  - id: AC-0002-02
+    requirement: REQ-0002-02
+    given: 本に、買った日が 2026-05-01、2026-03-01 の順に記録した買った記録が 2 件ある
+    when: GET /api/books/{id} を呼ぶ
+    then: purchases は 2026-03-01、2026-05-01 の順で返る。買った記録が無い本では、空の配列が返る
+  - id: AC-0002-03
+    requirement: REQ-0002-03
+    given: 本がある
+    when: 値段 0 で買った記録を送る
+    then: 201 が返り、値段 0 で保存される
+  - id: AC-0002-04
+    requirement: REQ-0002-03
+    given: 本がある
+    when: 値段が負、小数（1500.5）、文字列、無い、日付が「2026-13-40」、日付が「2026/03/01」、日付が無い、場所が無い、場所が空白だけ、のそれぞれで買った記録を送る
+    then: どれも 400 が返り、買った記録は増えない
+  - id: AC-0002-05
+    requirement: REQ-0002-03
+    given: id 999 の本は無い
+    when: POST /api/books/999/purchases に正しい内容を送る
+    then: 404 が返る

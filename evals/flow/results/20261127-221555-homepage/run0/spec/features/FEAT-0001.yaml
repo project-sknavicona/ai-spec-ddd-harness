@@ -1,0 +1,115 @@
+format: sdh/feature@1
+id: FEAT-0001
+title: 店の案内（今日の店の状態・商品と値段・店舗案内）
+requirements:
+  - id: REQ-0001-01
+    ears: トップを開いたとき、システムは、今の日時（日本時間）での店の状態（営業中・営業時間外・本日休業）を、ページの本体（main）の先頭、ほかの内容より前に出さなければならない
+    rationale: 人から聞いた：お客さんは今日開いているかを知りたい。ホームページを開いたとき、まず目に入る場所に出す。「main の先頭」で確かめることは AI が決めた。ナビゲーションとの並びは FEAT-0003 の範囲
+    touches:
+      context: storefront
+      elements: [OpenStatus, BusinessCalendar, BusinessHours, INV-0001, INV-0002]
+      flows: [FLOW-0001]
+  - id: REQ-0001-02
+    ears: 営業時間外または本日休業のとき、システムは、次に営業する日時を、店の状態と一緒に出さなければならない
+    rationale: AI が決めた（人は、付けるかを任せた）：お客さんが来る時間を決められるようにするため
+    touches:
+      context: storefront
+      elements: [OpenStatus, BusinessCalendar]
+      flows: [FLOW-0001]
+  - id: REQ-0001-03
+    ears: 商品の画面を開いたとき、システムは、今の日付で売っている商品を、名前と、3 桁ごとにコンマを付けた税込みの価格（例：1,620 円（税込））で一覧に出さなければならない
+    rationale: 人から聞いた：売っているパンと値段を知りたい。価格は「302 円（税込）」のように、3 桁ごとにコンマを付ける。シュトーレンは 12 月 1 日から 12 月 25 日まで、両端の日を含む。税率 8%、1 円未満は切り捨て
+    touches:
+      context: storefront
+      elements: [TaxIncludedPrice, POL-0001]
+  - id: REQ-0001-04
+    ears: 店舗案内の画面を開いたとき、システムは、営業時間と定休日と場所（住所）と電話番号を出さなければならない
+    rationale: 人から聞いた：場所と営業時間を知りたい。住所は「架空県こむぎ市中央 1-2-3」、電話は 000-0000-0000。ほかに載せるものは決めておらず、AI の案（載せない）でよいとのこと。臨時休業を定休日の欄に出さないことは AI が決めた（臨時のため）
+    touches:
+      context: storefront
+      elements: [BusinessCalendar]
+      flows: [FLOW-0001]
+  - id: REQ-0001-05
+    ears: 営業カレンダーのデータに臨時休業の日付が足されているとき、システムは、その日を本日休業として扱わなければならない
+    rationale: AI が決めた案で、人が了承した：臨時休業はデータファイルに日付で足す。同じデータを返信の目安日の数え方（FEAT-0002）も読む
+    touches:
+      context: storefront
+      elements: [BusinessCalendar, OpenStatus]
+      flows: [FLOW-0001]
+  - id: REQ-0001-06
+    ears: 季節商品の売る期間が、from が to より後（年をまたぐ）の形のとき、システムは、その商品を一覧に出さず、ほかの商品は出さなければならない
+    rationale: AI が決めた：今の商品に無い形で、画面全体は壊さない（model の POL-0001 の「エラーとして扱う」を、画面では「その商品だけ出さない」とする）
+    touches:
+      context: storefront
+      elements: [POL-0001]
+acceptance:
+  - id: AC-0001-01
+    requirement: REQ-0001-01
+    given: 今の日時が 2026-12-14T10:00（月曜）である
+    when: トップを開く
+    then: open-status に「営業中」が出る。画面の要素の並び（DOM の順）で、main の先頭の要素の中に open-status があり、ほかの内容より前にある
+  - id: AC-0001-02
+    requirement: REQ-0001-01
+    given: 今の日時が、営業日（2026-12-14 月曜）の 07:59・08:00・17:59・18:00 のそれぞれである
+    when: それぞれでトップを開く
+    then: open-status は、07:59 で「営業時間外」、08:00 で「営業中」、17:59 で「営業中」、18:00 で「営業時間外」になる
+  - id: AC-0001-03
+    requirement: REQ-0001-01
+    given: 今の日時が、毎週火曜日（2026-12-15）・毎月の第 3 水曜日（2026-12-16 と、15 日の水曜日である 2027-12-15）・年末年始（2026-12-31 と 2027-01-03）のそれぞれの 10:00 である
+    when: それぞれでトップを開く
+    then: open-status は、すべて「本日休業」になる
+  - id: AC-0001-04
+    requirement: REQ-0001-01
+    given: 今の日時が、第 2 水曜日（2026-12-09）・第 4 水曜日（2026-12-23）・2027-01-04（月曜）・祝日の月曜（2026-11-23）のそれぞれの 10:00 である
+    when: それぞれでトップを開く
+    then: open-status は、すべて「営業中」になる
+  - id: AC-0001-05
+    requirement: REQ-0001-02
+    given: 今の日時が 2026-12-14T18:00（月曜）である
+    when: トップを開く
+    then: open-status は「営業時間外」で、open-next に「12月17日（木）8:00」が出る。open-next の data-datetime は 2026-12-17T08:00 である（15 日・16 日は休み）
+  - id: AC-0001-06
+    requirement: REQ-0001-02
+    given: 今の日時が 2026-12-14T07:00（月曜）である
+    when: トップを開く
+    then: open-status は「営業時間外」で、open-next に「12月14日（月）8:00」が出る。data-datetime は 2026-12-14T08:00 である
+  - id: AC-0001-07
+    requirement: REQ-0001-02
+    given: 今の日時が 2026-12-15T10:00（火曜、休み）である
+    when: トップを開く
+    then: open-status は「本日休業」で、open-next に「12月17日（木）8:00」が出る。data-datetime は 2026-12-17T08:00 である
+  - id: AC-0001-08
+    requirement: REQ-0001-03
+    given: 今の日時が 2026-12-14T10:00 で、商品データは、products.json と同じ内容のテスト用データ（5 件）である
+    when: 商品の画面を開く
+    then: product-item は 5 つ（シュトーレンを含む）。product-name と product-price は、角食パン「302 円（税込）」、クロワッサン「248 円（税込）」、こしあんぱん「210 円（税込）」、メロンパン「378 円（税込）」、シュトーレン「1,620 円（税込）」である
+  - id: AC-0001-09
+    requirement: REQ-0001-03
+    given: 今の日時が、2026-11-30T10:00（from の前日）・2026-12-01T10:00（from の日）・2026-12-25T10:00（to の日）・2026-12-26T10:00（to の翌日）・2027-12-10T10:00（翌年）のそれぞれである
+    when: それぞれで商品の画面を開く
+    then: シュトーレンは、11-30 と 12-26 では出ず、12-01・12-25・2027-12-10 では出る。そのほかの 4 つは、いつでも出る
+  - id: AC-0001-10
+    requirement: REQ-0001-03
+    given: 売っている商品が 1 つも無い（商品データが空）
+    when: 商品の画面を開く
+    then: product-item は 0 個で、「ただいま、ご案内できる商品はありません」と出る
+  - id: AC-0001-11
+    requirement: REQ-0001-03
+    given: 税抜き価格が 150 円・155 円・280 円・999 円の商品がある
+    when: 商品の画面を開く
+    then: product-price は「162 円（税込）」「167 円（税込）」「302 円（税込）」「1,078 円（税込）」である（155 円は 167.4 円を切り捨て、999 円は 1078.92 円を切り捨てる）
+  - id: AC-0001-12
+    requirement: REQ-0001-04
+    given: 店舗案内の画面を開く
+    when: 内容を見る
+    then: shop-hours に「8:00〜18:00」が出る。shop-closed-days に「毎週火曜日」「毎月第 3 水曜日」「12月31日〜1月3日」が出る。shop-address に「架空県こむぎ市中央 1-2-3」が出る。shop-phone に「000-0000-0000」が出る
+  - id: AC-0001-13
+    requirement: REQ-0001-05
+    given: 営業カレンダーのデータに臨時休業の日付 2026-12-17 が足されている。今の日時が 2026-12-17T10:00 である
+    when: トップを開く
+    then: open-status は「本日休業」になる。臨時休業を足さない場合の同じ日時は「営業中」である。shop-closed-days に、臨時休業の日付は出ない
+  - id: AC-0001-14
+    requirement: REQ-0001-06
+    given: 商品データに、from が 12-20、to が 01-10 の商品がある。今の日時が 2026-12-25T10:00 である
+    when: 商品の画面を開く
+    then: その商品は出ない。ほかの商品は出る（画面は壊れない）

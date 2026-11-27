@@ -1,0 +1,33 @@
+format: sdh/context-map@1
+contexts:
+  - name: order
+    title: 注文
+  - name: payment
+    title: 決済
+  - name: settlement
+    title: 精算
+relations:
+  - id: REL-0001
+    upstream: order
+    downstream: payment
+    pattern: customer-supplier
+    carries: [Money]
+    translations:
+      - id: TR-0001
+        value: Money
+        source: upstream
+        from: { rounding: half_up, applied_at: per_line }
+        to:   { rounding: half_up, applied_at: per_total }
+        rationale: "人から聞いた：決済代行は合計額しか受け付けず、決済は税込みの合計を四捨五入する。人が決めた：丸めは注文で済んでおり、決済の合計の四捨五入は整数の円に対して何も変えない。計算し直さず、注文が明細ごとに丸めた税込み額の合計を受け取る（税抜き 95 円 2 行で注文 210 円・決済 209 円とずれるため）"
+  - id: REL-0002
+    upstream: payment
+    downstream: settlement
+    pattern: anticorruption-layer
+    carries: [Money]
+    translations:
+      - id: TR-0002
+        value: Money
+        source: upstream
+        from: { rounding: half_up, applied_at: per_total }
+        to:   { rounding: floor,   applied_at: per_total }
+        rationale: "人から聞いた：会計システムの決まりで、合計の 1 円未満を切り捨てる。人が決めた：決済の承認額をそのまま受け取る（通しの約束 E2E-0001 のため）"

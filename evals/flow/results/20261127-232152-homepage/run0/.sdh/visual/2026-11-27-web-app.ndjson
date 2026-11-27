@@ -1,0 +1,2 @@
+{"kind":"relation","axis":"dependency","subject":"web/src/App.vue","predicate":"depends_on","content":{"value":{"target":"web/src/shell/clock.ts"},"evidence":{"origin":"visual","source":"web/src/App.vue:4","digest":"sha256:c5fc51dce05f824aa4dc177aa58f4967024f5fe61c73da82ebc3565d77a0971a"}}}
+{"kind":"component","axis":"structure","subject":"web/src/App.vue","predicate":"declares_type","content":{"value":{"name":"App"},"evidence":{"origin":"visual","source":"web/src/App.vue:1","digest":"sha256:c5fc51dce05f824aa4dc177aa58f4967024f5fe61c73da82ebc3565d77a0971a"}}}

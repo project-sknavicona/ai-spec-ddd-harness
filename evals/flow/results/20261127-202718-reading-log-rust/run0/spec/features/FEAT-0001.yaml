@@ -1,0 +1,90 @@
+format: sdh/feature@1
+id: FEAT-0001
+title: 本の登録・一覧・削除
+requirements:
+  - id: REQ-0001-01
+    ears: 利用者が題名と著者（と、あれば ISBN）を入れて登録したとき、システムは本を 1 冊登録し、題名か著者が空なら断らなければならない
+    rationale: 読書履歴の中心になる本を持つため。題名か著者の無い本は一覧で見分けがつかない（INV-0006）
+    touches: { context: readinglog, elements: [Book, INV-0006] }
+  - id: REQ-0001-02
+    ears: 利用者が ISBN を入れたとき、システムは、ハイフン・空白を除いた 10 桁か 13 桁で検査用の数字が合うものだけを受け付け、10 桁は 13 桁に直して保存しなければならない
+    rationale: "人から聞いた：ISBN は 10 桁か 13 桁で、検査用の数字を確かめ、10 桁は 13 桁に直す。末尾の X は大文字小文字を区別しない"
+    touches: { context: readinglog, elements: [Book] }
+  - id: REQ-0001-03
+    ears: 同じ ISBN の本が登録済みのとき、システムは 2 冊目の登録を断らなければならない
+    rationale: "AI が決めた（人は勧める案でよいと答えた）：同じ本は 1 冊にまとめるため（INV-0004）"
+    touches: { context: readinglog, elements: [Book, INV-0004] }
+  - id: REQ-0001-04
+    ears: 利用者が本の一覧を開いたとき、システムは登録した本を一覧し、1 冊も無ければ、まず本を登録すればよいことが分かる案内を出さなければならない
+    rationale: "人から聞いた：本が 1 冊も無いときは、まず本を登録すればよいことが分かる案内を出す"
+    touches: { context: readinglog, elements: [Book] }
+  - id: REQ-0001-05
+    ears: 利用者が本を消すとき、システムは、確かめてから、記録の無い本だけを消し、記録のある本は消させてはならない
+    rationale: "人から聞いた：消せるのは登録の間違い（記録の無い本）だけで、本を消す前に本当に消してよいかを確かめる（INV-0001）"
+    touches: { context: readinglog, elements: [Book, INV-0001] }
+acceptance:
+  - id: AC-0001-01
+    requirement: REQ-0001-01
+    given: 本が 1 冊も無い
+    when: 題名「吾輩は猫である」・著者「夏目漱石」で本を登録する（POST /api/books）
+    then: 201 で、題名・著者・id を持つ本が返り、本の一覧に 1 冊だけ載る。ISBN は省略した形で保存される
+  - id: AC-0001-02
+    requirement: REQ-0001-01
+    given: 本が 1 冊も無い
+    when: 題名が空、著者が空、題名が空白だけ、著者が空白だけで、それぞれ登録する
+    then: 400 で、どこが悪いかを日本語で伝える本文が返り、本は増えない
+  - id: AC-0001-03
+    requirement: REQ-0001-02
+    given: 本が 1 冊も無い
+    when: ISBN を「978-0-306-40615-7」「9780306406157」「0306406152」「0-306-40615-2」と書いて、それぞれ登録する（同じ本の重複は 409 になるので、毎回空の状態で 1 冊ずつ試す）
+    then: どれも 201 で、保存される ISBN は 9780306406157 になる
+  - id: AC-0001-04
+    requirement: REQ-0001-02
+    given: 本が 1 冊も無い
+    when: 末尾が X の ISBN-10「080442957X」と「080442957x」を、それぞれ毎回空の状態で登録する
+    then: どちらも 201 で、同じ 13 桁の ISBN（9780804429573）で保存される
+  - id: AC-0001-05
+    requirement: REQ-0001-02
+    given: 本が 1 冊も無い
+    when: 検査用の数字が合わない「9780306406158」、桁が足りない「12345」、全角の数字「９７８０３０６４０６１５７」、英字の混じった「97803064061ab」で、それぞれ登録する
+    then: どれも 400 で、本は増えない。ISBN のチェックディジット（検査用の数字）が合わないときは、その旨を日本語で伝える
+  - id: AC-0001-13
+    requirement: REQ-0001-02
+    given: 本が 1 冊も無い
+    when: isbn を省く、null にする、空の文字列にする、空白だけにする、で、それぞれ毎回空の状態で登録する
+    then: どれも 201 で、ISBN の無い本として登録される（ISBN は省略した形で保存され、画面の book-detail-isbn は空か「なし」）
+  - id: AC-0001-06
+    requirement: REQ-0001-03
+    given: ISBN が 9780306406157 の本が登録済みである
+    when: 「0-306-40615-2」（同じ本の ISBN-10）で別の本を登録する
+    then: 409 で、本は増えない。ISBN を省いた本は、何冊でも登録できる
+  - id: AC-0001-07
+    requirement: REQ-0001-04
+    given: 本が 1 冊も無い
+    when: 画面で本の一覧（/）を開く
+    then: empty-state に、本を登録すればよいことが分かる案内が出て、book-item は 1 つも無い。1 冊登録すると、案内は消え、book-item が 1 つ出る
+  - id: AC-0001-08
+    requirement: REQ-0001-04
+    given: 本が 2 冊登録済みである
+    when: 画面で本の一覧を開き、book-item を押す
+    then: その本の画面へ移り、book-detail-title に題名、book-detail-isbn に ISBN が出る
+  - id: AC-0001-09
+    requirement: REQ-0001-05
+    given: 記録の無い本が 1 冊ある
+    when: 本の画面で book-delete を押し、ブラウザーの確認（window.confirm）で「はい」と答える
+    then: 本が消えて（API は 204）、本の一覧に戻り、その本は載らない
+  - id: AC-0001-10
+    requirement: REQ-0001-05
+    given: 記録の無い本が 1 冊ある
+    when: 本の画面で book-delete を押し、ブラウザーの確認で「いいえ」と答える
+    then: 何も消えず、本はそのまま残る
+  - id: AC-0001-11
+    requirement: REQ-0001-05
+    given: 買った記録だけがある本、読んだ記録だけがある本が、それぞれある
+    when: それぞれの本を消す（DELETE /api/books/{id}）
+    then: どちらも 409 で、本も記録も残る。画面では error-message に、記録のある本は消せないことを日本語で出す
+  - id: AC-0001-12
+    requirement: REQ-0001-05
+    given: 存在しない id
+    when: DELETE /api/books/{id}、GET /api/books/{id} をする
+    then: どちらも 404 である

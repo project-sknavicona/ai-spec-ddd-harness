@@ -1,0 +1,206 @@
+format: sdh/feature@1
+id: FEAT-0002
+title: 本ごとの履歴（買った記録・読んだ記録・学んだこと）
+requirements:
+  - id: REQ-0002-01
+    ears: "利用者が日付・場所・価格を送ったとき、システムはその本の買った記録を残さなければならない。買った記録は、直せず、消せてはならない"
+    rationale: "いつ・どこで・いくらで買ったかを振り返るため。直せず消せない点は AI が決めた（人は勧める案でよいと答えた）（INV-0005・INV-0007）"
+    touches:
+      context: readinglog
+      elements: [Book, INV-0005, INV-0007]
+  - id: REQ-0002-02
+    ears: "利用者が読み始めた日（と、あれば読み終えた日）を送ったとき、システムはその本の読んだ記録を残さなければならない。日付が正しくないとき、または読書中の記録がすでにあるのに読書中の記録を足そうとするときは、残さずに日本語で知らせなければならない"
+    rationale: "いつ何を読んだかを振り返るため。日付の決まりと読書中は 1 つまでの決まりは AI が決めた（人は勧める案でよいと答えた）（INV-0003・INV-0004・INV-0008）"
+    touches:
+      context: readinglog
+      elements: [Book, INV-0003, INV-0004, INV-0008]
+  - id: REQ-0002-03
+    ears: "利用者が読んだ記録の日付を直したとき、システムは、空だった読み終えた日に日付を入れること、読み始めた日・読み終えた日の日付の訂正を受け付けなければならない。読み終えた日を空に戻すことは受け付けてはならない。読んだ記録は消せてはならない"
+    rationale: "直せる点は人から聞いた：読んでいる途中は読み終えた日が空で、あとから日付を入れるため。読み始めた日も直せる点、空に戻せない点、消せない点は AI が決めた（人は勧める案でよいと答えた）（INV-0006）"
+    touches:
+      context: readinglog
+      elements: [Book, INV-0003, INV-0004, INV-0006, INV-0008]
+  - id: REQ-0002-04
+    ears: "利用者が学んだことの文章を送ったとき、システムはその読んだ記録に学んだことを残さなければならない。文章が空（空白だけを含む）のときは、残さずに知らせなければならない。学んだことは、直せず、消せてはならない"
+    rationale: "読んで何を学んだかを振り返るため。直せず消せない点と、空を拒む点は AI が決めた（人は勧める案でよいと答えた）（INV-0007）"
+    touches:
+      context: readinglog
+      elements: [Book, INV-0007]
+  - id: REQ-0002-05
+    ears: "利用者が本の画面を開いたとき、システムは、その本の買った記録・読んだ記録・学んだことを、日付の古い順にまとめて見せなければならない"
+    rationale: "人から聞いた：本ごとの画面で、買った記録・読んだ記録・学んだことを、日付の古い順に、まとめて見たい。同じ日付は id の小さい順、学んだことは登録順で並べる点は AI が決めた（人は勧める案でよいと答えた）"
+    touches:
+      context: readinglog
+      elements: [Book]
+  - id: REQ-0002-06
+    ears: "本に買った記録も読んだ記録も無いとき、システムは、記録が無いことが分かる日本語を本の画面に出さなければならない。ISBN が無い本は、ISBN の欄に「ISBN なし」と出さなければならない"
+    rationale: "AI が決めた：欄が空に見えて壊れていると誤解されないため（人は勧める案でよいと答えた）"
+    touches:
+      context: readinglog
+      elements: [Book]
+acceptance:
+  - id: AC-0002-01
+    requirement: REQ-0002-01
+    given: "本が 1 冊ある"
+    when: "日付 2026-03-01・場所「神保町の古書店」・価格 1500 で、買った記録を登録する（POST /api/books/{id}/purchases）"
+    then: "201 と {id, book_id, date, place, price} が返り、本の取得の purchases にその記録が入る"
+  - id: AC-0002-02
+    requirement: REQ-0002-01
+    given: "本が 1 冊ある"
+    when: "画面で、買った記録を入力して purchase-submit を押す"
+    then: "purchase-item に、日付「2026-03-01」と価格「1,500 円」が出る"
+  - id: AC-0002-03
+    requirement: REQ-0002-01
+    given: "本が 1 冊ある"
+    when: "価格が負（-1）、小数（1.5）、文字（\"abc\"）で、それぞれ登録する"
+    then: "いずれも 400 が返り、error は「価格は 0 以上の整数で入力してください」。買った記録は増えない"
+  - id: AC-0002-04
+    requirement: REQ-0002-01
+    given: "本が 1 冊ある"
+    when: "場所が空文字、または空白だけで登録する"
+    then: "400 が返り、error は「場所を入力してください」。買った記録は増えない"
+  - id: AC-0002-05
+    requirement: REQ-0002-01
+    given: "本が 1 冊ある"
+    when: "日付が「2026/03/01」、「2026-02-30」（存在しない日）、空のそれぞれで登録する"
+    then: "いずれも 400 が返り、error は「日付は YYYY-MM-DD の形で入力してください」。買った記録は増えない"
+  - id: AC-0002-06
+    requirement: REQ-0002-01
+    given: "本が 1 冊ある"
+    when: "価格 0、日付が今日より後（未来）で登録する"
+    then: "201 が返る"
+  - id: AC-0002-07
+    requirement: REQ-0002-01
+    given: "存在しない本の id"
+    when: "買った記録を登録する"
+    then: "404 が返る"
+  - id: AC-0002-08
+    requirement: REQ-0002-01
+    given: "買った記録が 1 件ある"
+    when: "その記録に、PUT・PATCH・DELETE を送る（/api/purchases/{id}）"
+    then: "404 か 405 が返り、記録は変わらない"
+  - id: AC-0002-09
+    requirement: REQ-0002-02
+    given: "本が 1 冊ある"
+    when: "読み始めた日 2026-04-01・読み終えた日無し（省略）で、読んだ記録を登録する"
+    then: "201 と {id, book_id, started: \"2026-04-01\", finished: null} が返る"
+  - id: AC-0002-10
+    requirement: REQ-0002-02
+    given: "本が 1 冊ある"
+    when: "画面で、読み始めた日だけを入れて reading-submit を押す"
+    then: "reading-item が 1 件出て、読み終えた日の欄は空（読書中）と分かる表示になる"
+  - id: AC-0002-11
+    requirement: REQ-0002-02
+    given: "本が 1 冊ある"
+    when: "読み始めた日と読み終えた日がともに 2026-04-10（同じ日）で登録する"
+    then: "201 が返る"
+  - id: AC-0002-12
+    requirement: REQ-0002-02
+    given: "本が 1 冊ある"
+    when: "読み終えた日 2026-04-01 が、読み始めた日 2026-04-02 より前で登録する"
+    then: "400 が返り、error は「読み終えた日は読み始めた日以降にしてください」。記録は増えない"
+  - id: AC-0002-13
+    requirement: REQ-0002-02
+    given: "本が 1 冊あり、時計を 2026-06-15 に固定してある"
+    when: "読み始めた日 2026-06-15 で登録する／2026-06-16 で登録する"
+    then: "順に 201・400 が返り、400 の error は「日付は今日以前にしてください」。読み終えた日が 2026-06-16 の場合も 400"
+  - id: AC-0002-14
+    requirement: REQ-0002-02
+    given: "読み終えた日が空の読んだ記録（読書中）が 1 件ある本"
+    when: "読み終えた日が空の読んだ記録をもう 1 件登録する"
+    then: "409 が返り、error は「この本には読書中の記録がすでにあります」。記録は増えない"
+  - id: AC-0002-15
+    requirement: REQ-0002-02
+    given: "読み終えた日のある読んだ記録だけが 1 件ある本"
+    when: "読み終えた日のある読んだ記録を、もう 1 件登録する／読書中の記録を 1 件登録する"
+    then: "どちらも 201 が返る（読書中の記録は 1 つまでなら足せる）"
+  - id: AC-0002-16
+    requirement: REQ-0002-02
+    given: "存在しない本の id"
+    when: "読んだ記録を登録する"
+    then: "404 が返る"
+  - id: AC-0002-17
+    requirement: REQ-0002-03
+    given: "読書中の読んだ記録が 1 件ある（読み始めた日 2026-04-01）"
+    when: "PATCH /api/readings/{id} で、finished に 2026-04-20 を入れる"
+    then: "200 と直した読んだ記録（finished は 2026-04-20）が返り、本の取得でも同じ"
+  - id: AC-0002-18
+    requirement: REQ-0002-03
+    given: "読んだ記録の画面（読書中の記録がある本）"
+    when: "画面で、その reading-item に読み終えた日を入れて保存する"
+    then: "同じ reading-item の読み終えた日の欄に、その日付が出て、読書中の表示が消える"
+  - id: AC-0002-19
+    requirement: REQ-0002-03
+    given: "読み始めた日 2026-04-01・読み終えた日 2026-04-20 の読んだ記録がある"
+    when: "started を 2026-03-30、finished を 2026-04-21 に、それぞれ PATCH で訂正する"
+    then: "どちらも 200 が返り、値が訂正される"
+  - id: AC-0002-20
+    requirement: REQ-0002-03
+    given: "読み始めた日 2026-04-01・読み終えた日 2026-04-20 の読んだ記録がある"
+    when: "finished を null、または空文字にする PATCH を送る"
+    then: "400 が返り、error は「読み終えた日を空に戻すことはできません」。記録は元のまま"
+  - id: AC-0002-21
+    requirement: REQ-0002-03
+    given: "読み始めた日 2026-04-01・読み終えた日 2026-04-20 の読んだ記録がある"
+    when: "started を 2026-04-25 にする／finished を 2026-03-31 にする PATCH を送る"
+    then: "どちらも 400 が返り、error は「読み終えた日は読み始めた日以降にしてください」。記録は元のまま"
+  - id: AC-0002-22
+    requirement: REQ-0002-03
+    given: "時計を 2026-06-15 に固定し、読んだ記録がある"
+    when: "started か finished を 2026-06-16 にする PATCH を送る"
+    then: "400 が返り、error は「日付は今日以前にしてください」。記録は元のまま"
+  - id: AC-0002-23
+    requirement: REQ-0002-03
+    given: "存在しない読んだ記録の id"
+    when: "PATCH を送る"
+    then: "404 が返る"
+  - id: AC-0002-24
+    requirement: REQ-0002-03
+    given: "読んだ記録が 1 件ある"
+    when: "その記録に DELETE を送る（/api/readings/{id}）"
+    then: "404 か 405 が返り、記録は消えない"
+  - id: AC-0002-25
+    requirement: REQ-0002-04
+    given: "読んだ記録が 1 件ある"
+    when: "学んだこと「複利は時間が味方」を登録する（POST /api/readings/{id}/notes）"
+    then: "201 と {id, reading_id, text} が返り、本の取得のその読んだ記録の notes に入る。読み終えた日が空の記録にも登録できる"
+  - id: AC-0002-26
+    requirement: REQ-0002-04
+    given: "読んだ記録が 1 件ある"
+    when: "画面で、その reading-item の note-text に入力して note-submit を押す"
+    then: "その reading-item の中に、note-item として文章が出る"
+  - id: AC-0002-27
+    requirement: REQ-0002-04
+    given: "読んだ記録が 1 件ある"
+    when: "学んだことが空、または空白だけで登録する"
+    then: "400 が返り、error は「学んだことを入力してください」。記録は増えない"
+  - id: AC-0002-28
+    requirement: REQ-0002-04
+    given: "存在しない読んだ記録の id"
+    when: "学んだことを登録する"
+    then: "404 が返る"
+  - id: AC-0002-29
+    requirement: REQ-0002-04
+    given: "学んだことが 1 件ある"
+    when: "その学んだことに PUT・PATCH・DELETE を送る（/api/notes/{id}）"
+    then: "404 か 405 が返り、記録は変わらない"
+  - id: AC-0002-30
+    requirement: REQ-0002-05
+    given: "日付の新しいものから先に、買った記録 2 件と読んだ記録 2 件（それぞれ学んだこと 2 件付き）を登録してある。うち 2 件は同じ日付"
+    when: "本の取得（GET）をする"
+    then: "purchases は date の古い順、readings は started の古い順（同じ日付は id の小さい順）、各 readings の notes は登録の古い順で並ぶ"
+  - id: AC-0002-31
+    requirement: REQ-0002-05
+    given: "同じ記録がある"
+    when: "画面で本の画面を開く"
+    then: "1 つの画面に、purchase-item・reading-item・その中の note-item が、API と同じ並びで出る"
+  - id: AC-0002-32
+    requirement: REQ-0002-06
+    given: "買った記録も読んだ記録も無い本"
+    when: "本の画面を開く"
+    then: "book-detail-title に題名が出て、記録が無いことを知らせる日本語が出る"
+  - id: AC-0002-33
+    requirement: REQ-0002-06
+    given: "ISBN が無い本"
+    when: "本の画面を開く"
+    then: "book-detail-isbn に「ISBN なし」と出る"

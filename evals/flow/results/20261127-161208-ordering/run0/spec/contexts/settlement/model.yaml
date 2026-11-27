@@ -1,0 +1,32 @@
+format: sdh/model@1
+context: settlement
+value_objects:
+  - name: Money
+    convention:
+      unit: JPY
+      scale: 0
+      rounding: half_up
+      applied_at: per_line
+aggregates:
+  - name: Settlement
+    root: Settlement
+    states: [settled]
+    invariants:
+      - id: INV-0004
+        statement: 精算額は、受け取った PaymentAuthorized.amount と同額である。手数料などは差し引かない（この仕様では対象外）
+        rationale: "人から聞いた：許容差 0 円で、注文・決済・精算の額を一致させるため。手数料は範囲に入れない"
+    commands:
+      - name: settle
+        emits: [Settled]
+policies:
+  - id: POL-0003
+    name: SettleOnPaymentAuthorized
+    statement: 決済が承認されたら（PaymentAuthorized を受けたら）、その amount をそのまま精算額として精算する
+    rationale: "人から聞いた：許容差 0 円で、注文・決済・精算の額を一致させるため"
+events:
+  - name: Settled
+    version: 1
+    published: true
+    fields:
+      - { name: order_id, type: string }
+      - { name: amount, type: Money }

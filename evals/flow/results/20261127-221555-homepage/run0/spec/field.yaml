@@ -1,0 +1,27 @@
+format: sdh/field@1
+contexts: [storefront, inquiry]
+laws: [builtin/*, project/*]
+flows: [FLOW-*]
+code:
+  include:
+    - web/src/**
+  exclude:
+    - web/node_modules/**
+    - web/dist/**
+  readers:
+    - { lang: typescript, by: telescope }
+    - { lang: vue, by: visual, extensions: [.vue] }
+  contexts:
+    - { match: "web/src/storefront/**", context: storefront, layer: domain }
+    - { match: "web/src/inquiry/**", context: inquiry, layer: domain }
+out_of_field:
+  - { item: "web/content/products.json", reason: 商品データであり、業務の振る舞いを持たないため }
+  - { item: "web/*.config.*", reason: 設定ファイルであり、業務の振る舞いを持たないため }
+  - { item: "web/tsconfig*.json", reason: 設定ファイルであり、業務の振る舞いを持たないため }
+
+# 置き場の決まり（AI が決めた細部。覆してよい）
+# - テスト（*.test.ts）は、対応するコンテキストの下（web/src/<context>/**）に置く
+# - .vue は見た目だけを持ち、判断のロジックは .ts に出す（.ts は望遠鏡で読めるため）
+# - web/src 直下（main.ts・App.vue・ルーター）は、業務の振る舞いを持たない組み立てだけ
+# - 営業時間・定休日はデータファイルに置き、判定の処理だけを storefront の視野に入れる
+# - 商品データの形の検証は、読み込み側の処理を storefront の視野に入れて行う

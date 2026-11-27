@@ -1,0 +1,52 @@
+format: sdh/glossary@1
+terms:
+  - term: 記事
+    code_name: Article
+    meanings:
+      - context: reading
+        definition: 題名・カテゴリ・公開日時・リード文・本文（段落の並び）・クレジット・紹介する商品を持つ、雑誌の 1 本。広告の記事は広告主を持ち、会員限定の記事は会員限定の印を持つ。ピックアップの対象かどうかの印（featured）も持つ。閲覧者は全員、会員ではない
+  - term: 公開日時
+    code_name: PublishedAt
+    meanings:
+      - context: reading
+        definition: 記事が読者に出始める日時。「今」と同じく日本時間（JST）で比べる（今が日本時間であることは人から聞いた。公開日時もそろえて日本時間とするのは AI が決めた）。?now= は、確認のために今を差し替える仕組みで、業務の決まりではない
+  - term: 公開済みの記事
+    code_name: PublishedArticle
+    meanings:
+      - context: reading
+        definition: 公開日時が今（?now= を付けたときはその日時）と同じか、それより前の記事。公開日時ちょうどから出す。公開前の記事は、一覧・ピックアップに出さず、URL で開いても「見つかりません」にする（人から聞いた）
+  - term: 会員限定の記事
+    code_name: MembersOnlyArticle
+    meanings:
+      - context: reading
+        definition: 会員だけが全文を読める記事。会員かどうかを確かめる仕組みは無いので、閲覧者は全員、会員ではないものとして扱う（人から聞いた）。見せるのはリード文と本文の最初の 1 段落だけで、続きには「会員の方だけがお読みいただけます」と案内する。一覧には、ほかの記事と同じように載せる。ピックアップに選ばれても、どこで見せるときも、リード文と本文の最初の 1 段落だけにする（人から聞いた）
+  - term: ピックアップ
+    code_name: Featured
+    meanings:
+      - context: reading
+        definition: 公開済みの記事のうち、featured が付いたもので最新の 1 件。トップのいちばん目立つ場所に大きく出す（人から聞いた）。下の一覧にも重ねて出す（AI が決めた：人は決めておらず、勧める案でよいと答えた）
+  - term: 掲載価格
+    code_name: ListedPrice
+    meanings:
+      - context: reading
+        definition: 記事データの price。税抜として扱う（AI が決めた）。画面には直接出さず、値段の元になる
+  - term: 値段
+    code_name: Price
+    meanings:
+      - context: reading
+        definition: 紹介する商品の税込みの値段（掲載価格から計算した表示の値。Price は表示の値だけを指す）。「52,800 円（税込）」のように、3 桁ごとにコンマを付け、「円」と「（税込）」を付けて見せる（人から聞いた）。掲載価格に消費税 10% を掛けて、1 円未満を切り捨てる（消費税 10%・切り捨ては人から聞いた。掲載価格が税抜という扱いは AI が決めた：人は決めておらず、勧める案でよいと答えた。例：税抜 48,000 円 → 52,800 円、税抜 2,345 円 → 2,579 円）
+  - term: カテゴリ
+    code_name: Category
+    meanings:
+      - context: reading
+        definition: 記事の分類。URL では fashion・beauty・lifestyle で、画面には「ファッション」「ビューティー」「ライフスタイル」と出す。この 3 つ以外が URL に指定されたら「見つかりません」を出す（人から聞いた）。対応は、fashion=ファッション・beauty=ビューティー・lifestyle=ライフスタイル
+  - term: 並び順
+    code_name: ArticleOrder
+    meanings:
+      - context: reading
+        definition: 一覧は、公開日時の新しい順（人から聞いた）。公開日時が同じときは、記事の id の昇順（AI が決めた：決まった順にするため）
+  - term: 見つかりません
+    code_name: NotFound
+    meanings:
+      - context: reading
+        definition: 画面に出す知らせ。公開前の記事、存在しない記事、3 つ以外のカテゴリのどれにも同じ知らせを出す

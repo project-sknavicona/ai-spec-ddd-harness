@@ -1,0 +1,33 @@
+format: sdh/model@1
+context: cart
+value_objects:
+  - name: Money
+    convention:
+      unit: JPY
+      scale: 0
+      rounding: floor
+      applied_at: per_line      # 商品から受け取った単価（税込）を丸め直さず、数量を掛ける
+aggregates:
+  - name: Cart
+    root: Cart
+    states: [empty, filled]
+    invariants:
+      - id: INV-0003
+        statement: 同じ商品の同じサイズは、すでにカートにある分も合わせて、在庫の数まで、かつ 5 点までしか入れられない
+        rationale: "人から聞いた：同じ商品の同じサイズで、カートに入れられるのは在庫の数まで、かつ 5 点まで。すでにある分も数える"
+      - id: INV-0004
+        statement: カートの小計・商品合計（税込）・お支払い合計は、カートを開いた時点の単価（税込）で計算する。商品ページとカートの間でセールが切り替わったときは、カートの額を正とする
+        rationale: "人が案を採用した（「決めていない。勧める案でよい」と回答）：セールの開始・終了で、画面の額が古くならないようにするため"
+    commands:
+      - name: addItem
+      - name: changeQuantity
+      - name: removeItem
+policies:
+  - id: POL-0002
+    name: ShippingFee
+    statement: 送料は税込み 550 円。商品合計（税込。送料を除く）が 5,500 円以上なら 0 円（ちょうど 5,500 円も無料）（地域による違いは決めていない。AI が全国一律と仮定した）
+    rationale: "人から聞いた：送料 550 円（税込）、商品の合計（税込）が 5,500 円以上で無料、ちょうども無料。セール期間中はセールの値段で判定する"
+  - id: POL-0003
+    name: EmptyCart
+    statement: 空のカートの送料は 0 円として表示し、注文には進めない
+    rationale: "人が案を採用した（「それで進めてください」）：空のカートに送料を請求しないため"

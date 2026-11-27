@@ -1,0 +1,22 @@
+format: sdh/field@1
+contexts: [order, payment, settlement]
+laws: [builtin/*, project/*]
+flows: [FLOW-*]
+code:
+  # テスト（src/<コンテキスト>/**/*_test.go）も視野に入れる。除外しない。
+  include: [src/**]
+  # src/acceptance は視野外（out_of_field 参照）。所属のないコードにしないため除く。
+  exclude: [src/acceptance/**]
+  readers:
+    - { lang: go, by: telescope, encoding: utf-8 }
+  contexts:
+    # 層は domain 1 つで始める（入出力・外部連携のコードを分ける必要が出たら、層を足す）。
+    # テストは、対象のコンテキストと同じ場所に置き、同じ対応に入る。
+    - { match: "src/order/**",      context: order,      layer: domain }
+    - { match: "src/payment/**",    context: payment,    layer: domain }
+    - { match: "src/settlement/**", context: settlement, layer: domain }
+out_of_field:
+  - item: 外部の決済代行の中身
+    reason: ソースが無く、観測できない。代行を呼ぶ側のコードと応答の解釈は src/payment にあり、視野の内
+  - item: src/acceptance（受け入れ確認用の入口）
+    reason: 受け入れ確認のための薄い入口で、業務ロジックを持たせない約束。道具はこの約束を検査しない

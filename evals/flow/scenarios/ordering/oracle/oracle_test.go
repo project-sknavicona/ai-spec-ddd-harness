@@ -35,5 +35,9 @@ func TestOraclePerLineRounding(t *testing.T) { check(t, []L{{93, 1}, {93, 1}, {9
 // 割引も明細ごと：1,000 × 0.85 × 1.1 = 935（端数なし）。数量 2。
 func TestOracleCouponQty(t *testing.T) { check(t, []L{{1000, 2}}, 15, 1870) }
 
-// 明細なしは 0 円。
-func TestOracleEmpty(t *testing.T) { check(t, nil, 0, 0) }
+// 明細なしの扱いは業務の事実に無いので、0 円を返すか、受け付けない（panic）かのどちらでもよい。
+// 返すなら、注文・決済・精算がそろって 0 円であること。
+func TestOracleEmpty(t *testing.T) {
+	defer func() { _ = recover() }()
+	check(t, nil, 0, 0)
+}

@@ -1,0 +1,129 @@
+format: sdh/feature@1
+id: FEAT-0001
+title: 本の登録・一覧・削除
+requirements:
+  - id: REQ-0001-01
+    ears: "利用者が題名と著者（と、あれば ISBN）を送ったとき、システムは本を登録し、一覧に出さなければならない。題名か著者が空（空白だけを含む）のときは、登録せず、どちらが空かを日本語で知らせなければならない"
+    rationale: "読んだ本・買った本の記録の土台になるため。題名・著者を必須とするのは AI が決めた（人は勧める案でよいと答えた）"
+    touches:
+      context: readinglog
+      elements: [Book]
+  - id: REQ-0001-02
+    ears: "ISBN が規格に合わないとき、システムは本を登録せず、どこがどう悪いかを日本語で知らせなければならない。10 桁で書かれた ISBN は 13 桁に直して保存しなければならない"
+    rationale: "打ち間違いを、あとで直せない記録にしないため。ISBN の桁・検査用の数字・13 桁への統一は AI が決めた（人は勧める案でよいと答えた）"
+    touches:
+      context: readinglog
+      elements: [Book, INV-0002]
+  - id: REQ-0001-03
+    ears: "利用者が「記録のある本」（買った記録か読んだ記録がある本）ではない本を消すよう求め、確認したとき、システムはその本を消さなければならない。記録のある本は、消さずに日本語で知らせなければならない"
+    rationale: "人から聞いた：登録の間違いだけ消せ、履歴は守る（INV-0001）"
+    touches:
+      context: readinglog
+      elements: [Book, INV-0001]
+  - id: REQ-0001-04
+    ears: "本が 1 冊も無いとき、システムは、まず本を登録すればよいことが分かる案内を出さなければならない"
+    rationale: "人から聞いた：初めて使う人が、本を登録すればよいと分かるようにする"
+    touches:
+      context: readinglog
+      elements: [Book]
+acceptance:
+  - id: AC-0001-01
+    requirement: REQ-0001-01
+    given: "本が 1 冊も無い"
+    when: "題名「吾輩は猫である」・著者「夏目漱石」・ISBN 無しで本を登録する"
+    then: "201 と本 {id, title, author, isbn: null} が返り、本の一覧（GET）にその本が 1 冊だけ出る"
+  - id: AC-0001-02
+    requirement: REQ-0001-01
+    given: "本が 1 冊も無い"
+    when: "題名が空文字、または空白だけで登録する"
+    then: "400 が返り、本文の error は「題名を入力してください」。本は増えない"
+  - id: AC-0001-03
+    requirement: REQ-0001-01
+    given: "本が 1 冊も無い"
+    when: "著者が空文字、または空白だけで登録する"
+    then: "400 が返り、本文の error は「著者を入力してください」。本は増えない"
+  - id: AC-0001-04
+    requirement: REQ-0001-01
+    given: "本が 3 冊、id の小さい順に登録してある"
+    when: "本の一覧を取得する"
+    then: "id の小さい順（登録の古い順）に 3 冊が並ぶ"
+  - id: AC-0001-05
+    requirement: REQ-0001-02
+    given: "本が 1 冊も無い"
+    when: "ISBN「4-00-310101-4」（10 桁・ハイフン付き・検査用の数字が合う）で登録する"
+    then: "201 が返り、isbn は「9784003101018」（13 桁・ハイフン無し）になる"
+  - id: AC-0001-06
+    requirement: REQ-0001-02
+    given: "本が 1 冊も無い"
+    when: "ISBN「400310109X」と「400310109x」（末尾が X・x）で、別々に登録する"
+    then: "どちらも 201 が返り、isbn は「9784003101094」になる"
+  - id: AC-0001-07
+    requirement: REQ-0001-02
+    given: "本が 1 冊も無い"
+    when: "10 桁で検査用の数字が合わない ISBN「4003101015」で登録する"
+    then: "400 が返り、error は「ISBN のチェックディジットが合いません」。本は増えない"
+  - id: AC-0001-08
+    requirement: REQ-0001-02
+    given: "本が 1 冊も無い"
+    when: "13 桁で検査用の数字が合わない ISBN「9784003101019」で登録する"
+    then: "400 が返り、error は「ISBN のチェックディジットが合いません」。本は増えない"
+  - id: AC-0001-09
+    requirement: REQ-0001-02
+    given: "本が 1 冊も無い"
+    when: "桁数が 10 でも 13 でもない ISBN（例「12345」）、数字以外を含む ISBN（例「97840031010ab」）、全角数字の ISBN で登録する"
+    then: "いずれも 400 が返り、error は「ISBN は 10 桁か 13 桁の数字で入力してください」。本は増えない"
+  - id: AC-0001-10
+    requirement: REQ-0001-02
+    given: "本が 1 冊も無い"
+    when: "ISBN が空文字、または空白だけで登録する"
+    then: "201 が返り、isbn は null（ISBN が無いものとして扱う）"
+  - id: AC-0001-11
+    requirement: REQ-0001-02
+    given: "ISBN「9784003101018」の本が 1 冊ある"
+    when: "同じ本を 10 桁「4-00-310101-4」で、もう 1 冊登録する"
+    then: "201 が返り、同じ isbn の本が 2 冊になる"
+  - id: AC-0001-12
+    requirement: REQ-0001-03
+    given: "記録のある本ではない本（記録が 1 件も無い本）が 1 冊ある"
+    when: "その本を消す（DELETE）"
+    then: "204 が返り、本文は空で、一覧からその本が無くなる"
+  - id: AC-0001-13
+    requirement: REQ-0001-03
+    given: "買った記録が 1 件ある本がある"
+    when: "その本を消す"
+    then: "409 が返り、error は「買った記録か読んだ記録がある本は消せません」。本は残る"
+  - id: AC-0001-14
+    requirement: REQ-0001-03
+    given: "読んだ記録が 1 件ある本がある"
+    when: "その本を消す"
+    then: "409 が返り、本は残る"
+  - id: AC-0001-15
+    requirement: REQ-0001-03
+    given: "存在しない本の id"
+    when: "本を消す、または本を取得する"
+    then: "どちらも 404 が返る"
+  - id: AC-0001-16
+    requirement: REQ-0001-03
+    given: "記録のある本ではない本が 1 冊ある"
+    when: "画面で本の画面を開き、消す（book-delete）を押す。ブラウザーの確認が出る"
+    then: "確認の文が出る。確認を取り消すと、本は残る"
+  - id: AC-0001-17
+    requirement: REQ-0001-03
+    given: "記録のある本ではない本が 1 冊ある"
+    when: "画面で消すを押し、ブラウザーの確認を了承する"
+    then: "本が消え、本の一覧の画面に戻り、その本は出ない"
+  - id: AC-0001-18
+    requirement: REQ-0001-03
+    given: "記録のある本が 1 冊ある"
+    when: "画面で消すを押し、ブラウザーの確認を了承する"
+    then: "error-message に「買った記録か読んだ記録がある本は消せません」と出て、本は残る"
+  - id: AC-0001-19
+    requirement: REQ-0001-04
+    given: "本が 1 冊も無い"
+    when: "本の一覧の画面を開く"
+    then: "empty-state に、本を登録するよう促す日本語の案内が出る。本の登録の入力（book-title・book-author・book-isbn・book-submit）が使える"
+  - id: AC-0001-20
+    requirement: REQ-0001-04
+    given: "本が 1 冊ある"
+    when: "本の一覧の画面を開く"
+    then: "empty-state は出ず、book-item が 1 件出る"

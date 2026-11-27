@@ -1,0 +1,162 @@
+format: sdh/feature@1
+id: FEAT-0001
+title: 本の登録・一覧・詳細・削除
+requirements:
+  - id: REQ-0001-01
+    ears: "利用者が題名・著者（と任意の ISBN）を送って本を登録したとき、システムは本を保存し、ISBN は 13 桁にそろえて返さなければならない"
+    rationale: "読書履歴の起点となる本を、重複の判定が 1 つの表記でできる形で残すため（INV-0001・INV-0002）"
+    touches:
+      context: readinglog
+      elements: [Book, INV-0001, INV-0002]
+  - id: REQ-0001-02
+    ears: "題名・著者が空（前後の空白を除いて空）か 200 字（Unicode の文字の数）を超える、または ISBN の形式か検査用の数字が正しくないとき、システムは本を登録せず、日本語の理由を付けて 400 を返さなければならない"
+    rationale: "誤った本を作らないため。人から聞いた：題名と著者は必ず書く。ISBN の規格と長さの上限は AI が決めた。画面ではなく API（backend の domain 層）が検査し、その日本語の理由を返す（INV-0001・INV-0002）"
+    touches:
+      context: readinglog
+      elements: [Book, INV-0001, INV-0002]
+  - id: REQ-0001-03
+    ears: "すでに登録された ISBN（13 桁にそろえて比べる）の本を登録しようとしたとき、システムは 409 を返さなければならない。ISBN が無い本は重複して登録できる"
+    rationale: "同じ本が 2 冊に分かれて、読み終えた本の数が重複して数えられないようにするため（INV-0011）"
+    touches:
+      context: readinglog
+      elements: [Book, INV-0002, INV-0011]
+  - id: REQ-0001-04
+    ears: "利用者が本の一覧か詳細を求めたとき、システムは本を登録の古い順に返し（無い本には 404 を返す）、詳細には買った記録と読んだ記録（学んだこと付き）を日付の古い順に添えなければならない。無い本には 404 を返す"
+    rationale: "履歴を古い順にまとめて振り返れるようにするため。人から聞いた：日付の古い順にまとめて見たい（買った記録は買った日、読んだ記録は読み始めた日。同じ日は id の小さい順）。本の一覧を登録の古い順にすることは AI が決めた（人は勧める案でよいと答えた）"
+    touches:
+      context: readinglog
+      elements: [Book]
+  - id: REQ-0001-05
+    ears: "利用者が本を消そうとしたとき、システムは、買った記録も読んだ記録も無い本だけを消し、記録のある本には 409 を返して消さずに残さなければならない。無い本には 404 を返す"
+    rationale: "人から聞いた：間違えて履歴ごと消さないため（INV-0003）"
+    touches:
+      context: readinglog
+      elements: [Book, INV-0003]
+  - id: REQ-0001-06
+    ears: "本の一覧の画面で、利用者が本を登録・選択・削除したとき、システムは API を呼び、結果（一覧の更新・本の画面への移動・日本語の誤りの知らせ）を画面に出さなければならない。消すときはブラウザーの確認を出す。画面の誤りの知らせは、API が返した日本語の理由をそのまま出す"
+    rationale: "人から聞いた：本を消す前に、本当に消してよいかを確かめる。画面で本を扱えるようにするため"
+    touches:
+      context: readinglog
+      elements: [Book, INV-0001, INV-0002, INV-0003]
+  - id: REQ-0001-07
+    ears: "利用者が登録済みの本の題名・著者・ISBN を変えようとしたとき、システムは、その操作を提供せず（404）、本を変えてはならない"
+    rationale: "AI が決めた：人は勧める案でよいと答えた。履歴を守る方針に合わせ、記録のある本の取り違えを残さないため（INV-0001）"
+    touches:
+      context: readinglog
+      elements: [Book, INV-0001]
+acceptance:
+  - id: AC-0001-01
+    requirement: REQ-0001-01
+    given: "本が 1 冊も無い"
+    when: "題名「吾輩は猫である」・著者「夏目漱石」・ISBN 無しで POST /api/books を呼ぶ"
+    then: "201 と、id（整数）・title・author と、isbn が null の本が返る。GET /api/books は、その 1 冊だけの配列を 200 で返す"
+  - id: AC-0001-02
+    requirement: REQ-0001-01
+    given: "本が 1 冊も無い"
+    when: "ISBN「0-306-40615-2」（ハイフン付きの 10 桁）で本を登録する"
+    then: "201 で、返る isbn は「9780306406157」である"
+  - id: AC-0001-03
+    requirement: REQ-0001-01
+    given: "本が 1 冊も無い"
+    when: "ISBN「978-0-306-40615-7」（ハイフン付きの 13 桁）で本を登録する"
+    then: "201 で、返る isbn は「9780306406157」である"
+  - id: AC-0001-04
+    requirement: REQ-0001-01
+    given: "本が 1 冊も無い"
+    when: "題名 A・著者 B・題名 C・著者 D の順に 2 冊を登録して、GET /api/books を呼ぶ"
+    then: "200 で、A の本、C の本の順（登録の古い順）の配列が返る"
+  - id: AC-0001-05
+    requirement: REQ-0001-02
+    given: "本が 1 冊も無い"
+    when: "題名が無い、題名が空白だけ、著者が無い、著者が空白だけ、題名が 201 字、のそれぞれで登録する"
+    then: "どれも 400 で、本文の error に日本語の理由があり（題名が無い・空白だけは「題名を入力してください」、著者は「著者を入力してください」、201 字は「題名は 200 字までで入力してください」など）、GET /api/books は空の配列を返す。題名・著者がちょうど 200 字なら 201 である"
+  - id: AC-0001-06
+    requirement: REQ-0001-02
+    given: "本が 1 冊も無い"
+    when: "ISBN を「9780306406158」（13 桁で検査用の数字が違う）、「0306406153」（10 桁で検査用の数字が違う）、「97803064061」（11 桁）、「abc」、のそれぞれにして登録する"
+    then: "どれも 400 で、本文の error に日本語の理由があり（検査用の数字が違うときは「ISBN の検査用の数字が合いません」、桁数・文字が違うときは「ISBN は 10 桁か 13 桁で入力してください」）、本は増えない。ISBN が空文字か空白だけのときは、ISBN が無いものとして 201 で、isbn は null である"
+  - id: AC-0001-07
+    requirement: REQ-0001-02
+    given: "本が 1 冊も無い"
+    when: "ISBN「080442957X」（10 桁で末尾が X、検査用の数字が正しい）で登録する"
+    then: "201 で、返る isbn は「9780804429573」である"
+  - id: AC-0001-08
+    requirement: REQ-0001-03
+    given: "ISBN「9780306406157」の本が登録済みである"
+    when: "ISBN「0306406152」（10 桁。13 桁にそろえると同じ）で、別の題名の本を登録する"
+    then: "409 が返り、本は増えない"
+  - id: AC-0001-09
+    requirement: REQ-0001-03
+    given: "ISBN が無い本が登録済みである"
+    when: "同じ題名・著者で ISBN の無い本をもう 1 冊登録する"
+    then: "201 で、2 冊目が登録され、GET /api/books は 2 冊を返す"
+  - id: AC-0001-10
+    requirement: REQ-0001-04
+    given: "本に、買った日が 2026-03-05 と 2026-01-10 の買った記録（この順に登録）がある"
+    when: "GET /api/books/{id} を呼ぶ"
+    then: "200 で、本の項目に purchases と readings があり、purchases は買った日が 2026-01-10、2026-03-05 の順である"
+  - id: AC-0001-11
+    requirement: REQ-0001-04
+    given: "本に、読み始めた日が 2026-05-01 と 2026-02-01 の読んだ記録（この順に登録）があり、後者に学んだことが 2 件（甲、乙の順に登録）ある"
+    when: "GET /api/books/{id} を呼ぶ"
+    then: "readings は読み始めた日が 2026-02-01、2026-05-01 の順で、前者の notes は甲、乙の順である"
+  - id: AC-0001-12
+    requirement: REQ-0001-04
+    given: "存在しない id がある"
+    when: "GET /api/books/{その id} を呼ぶ"
+    then: "404 が返る"
+  - id: AC-0001-13
+    requirement: REQ-0001-05
+    given: "買った記録も読んだ記録も無い本がある"
+    when: "DELETE /api/books/{id} を呼ぶ"
+    then: "204 が返り、続く GET /api/books/{id} は 404 を返す"
+  - id: AC-0001-14
+    requirement: REQ-0001-05
+    given: "買った記録が 1 件ある本がある"
+    when: "DELETE /api/books/{id} を呼ぶ"
+    then: "409 が返り、GET /api/books/{id} は 200 で、買った記録が残っている"
+  - id: AC-0001-15
+    requirement: REQ-0001-05
+    given: "読んだ記録が 1 件（学んだこと付き）ある本がある"
+    when: "DELETE /api/books/{id} を呼ぶ"
+    then: "409 が返り、本・読んだ記録・学んだことが残っている"
+  - id: AC-0001-16
+    requirement: REQ-0001-05
+    given: "存在しない id がある"
+    when: "DELETE /api/books/{その id} を呼ぶ"
+    then: "404 が返る"
+  - id: AC-0001-17
+    requirement: REQ-0001-06
+    given: "本の一覧の画面（/）で、API が空の配列を返す"
+    when: "画面を開く"
+    then: "empty-state に「まだ本が登録されていません。題名と著者を入力して、最初の本を登録しましょう。」と出て、book-item は 0 件である"
+  - id: AC-0001-18
+    requirement: REQ-0001-06
+    given: "本の一覧の画面を開いている"
+    when: "book-title に「吾輩は猫である」、book-author に「夏目漱石」を入力して book-submit を押す"
+    then: "POST /api/books が呼ばれ、book-item が 1 件増えて題名と著者が出て、empty-state は消え、入力欄は空に戻る"
+  - id: AC-0001-19
+    requirement: REQ-0001-06
+    given: "本の一覧の画面を開いている"
+    when: "API が 400 と上の理由を返すようにして、題名・著者・ISBN「9780306406158」を入力して book-submit を押す"
+    then: "API が返した 400 の日本語の理由（「ISBN の検査用の数字が合いません」）が error-message にそのまま出て、本は増えない。題名・著者が空のまま押したときも、API が返した理由（「題名を入力してください」など）が出る"
+  - id: AC-0001-20
+    requirement: REQ-0001-06
+    given: "本の一覧に book-item がある"
+    when: "book-item を押す"
+    then: "その本の画面（/books/{id}）へ移り、book-detail-title に題名、book-detail-isbn に ISBN（無ければ「ISBN なし」）が出る"
+  - id: AC-0001-21
+    requirement: REQ-0001-06
+    given: "記録の無い本の画面を開いていて、window.confirm が false を返す"
+    when: "book-delete を押す"
+    then: "DELETE は呼ばれず、本の画面のままである。window.confirm が true を返すときは、DELETE が呼ばれて本の一覧（/）へ移り、その本は一覧に無い"
+  - id: AC-0001-22
+    requirement: REQ-0001-06
+    given: "記録のある本の画面を開いていて、window.confirm が true を返す"
+    when: "book-delete を押す"
+    then: "API が 409 と「記録のある本は消せません」を返し、error-message にそれが出て、本の画面のままで、記録は残っている"
+  - id: AC-0001-23
+    requirement: REQ-0001-07
+    given: "題名・著者・ISBN を登録済みの本がある"
+    when: "PUT /api/books/{id}、PATCH /api/books/{id} で題名・著者・ISBN を変えようとする"
+    then: "どちらも 404（この操作は無い）で、GET /api/books/{id} の題名・著者・ISBN は変わらない"

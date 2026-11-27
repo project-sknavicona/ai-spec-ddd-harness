@@ -1,0 +1,52 @@
+format: sdh/glossary@1
+terms:
+  - term: 本
+    code_name: Book
+    meanings:
+      - context: readinglog
+        definition: 題名・著者・ISBN（省略できる）で表す 1 冊。同じ ISBN の本を 2 冊登録してもよい（AI が決めた：買い直しや別の版の登録を妨げないため。人は勧める案でよいと答えた）。ISBN は半角の 10 桁か 13 桁（ハイフン・空白は取り除く。10 桁の末尾は検査用の数字として X か x もありうる）で、検査用の数字が合わなければ受け付けない（AI が決めた：ISBN-10 の規格で末尾が X になりうるため）。保存は 13 桁に直した形（ハイフン無し。10 桁は先頭に 978 を付けて検査用の数字を計算し直す）。
+  - term: 買った記録
+    code_name: Purchase
+    meanings:
+      - context: readinglog
+        definition: いつ・どこで・いくらで本を買ったかの記録。価格は 0 円以上の整数（円）。「使ったお金」は、この価格を年ごとに合計したもの。日付は未来でもよい。買った記録は直せず、消せない。同じ本を複数回買ってもよく、0 円も認め、「どこで」は必須（人は勧める案でよいと答えた）（AI が決めた：予約購入を記録できるように。人は勧める案でよいと答えた）。
+  - term: 読んだ記録
+    code_name: Reading
+    meanings:
+      - context: readinglog
+        definition: 読み始めた日と、読み終えた日（空なら読書中）の記録。読み終えた日が読み始めた日より前なら受け付けない。同じ本を何度読んでもよい（ただし読書中の記録は 1 冊につき 1 つまで（AI が決めた：人は勧める案でよいと答えた））。同日の読了は可（AI が決めた：人は勧める案でよいと答えた）。日付は未来（今日より後）を受け付けない（AI が決めた：人は勧める案でよいと答えた）。読んだ記録は、あとから直せる（人から聞いた：読んでいる途中は読み終えた日が空で、あとから日付を入れるため）。
+  - term: 学んだこと
+    code_name: Note
+    meanings:
+      - context: readinglog
+        definition: 読んだ記録に付ける、学んだことの文章。読書中の記録にも書ける。直せず、消せない（AI が決めた：人は決めておらず、勧める案でよいと答えた。履歴を守る方針に合わせた）。
+  - term: 読み終えた回数
+    code_name: ReadingsFinished
+    meanings:
+      - context: readinglog
+        definition: 年ごとの集計で、読み終えた日がその年にある読んだ記録の数。
+  - term: 読み終えた本の数
+    code_name: BooksFinished
+    meanings:
+      - context: readinglog
+        definition: 年ごとの集計で、その年に読み終えた記録が 1 つ以上ある本の数。同じ本を年内に何度読み終えても 1 冊。年は暦年（1 月 1 日〜12 月 31 日）で、日付はタイムゾーンを持たない。記録が 1 件も無い年も 0 件として集計を返す。
+  - term: 使ったお金
+    code_name: Spent
+    meanings:
+      - context: readinglog
+        definition: 年ごとの集計で、買った日がその年にある買った記録の価格の合計。未来の購入日があれば、未来の年にも使ったお金が出る。
+  - term: 記録のある本
+    code_name: BookWithRecords
+    meanings:
+      - context: readinglog
+        definition: 買った記録か読んだ記録が 1 件以上ある本。消せない（人から聞いた：履歴を守るため）。記録の無い本（登録の間違い）だけ消せる。学んだことは読んだ記録に付くので、読んだ記録のある本は、学んだことの有無によらず消せない。
+  - term: 読書中
+    code_name: InProgress
+    meanings:
+      - context: readinglog
+        definition: 読み終えた日が空の読んだ記録の状態。
+  - term: 読み終えた記録
+    code_name: FinishedReading
+    meanings:
+      - context: readinglog
+        definition: 読み終えた日がある読んだ記録。

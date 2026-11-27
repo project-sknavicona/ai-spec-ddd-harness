@@ -1,0 +1,15 @@
+format: sdh/field@1
+contexts: [order, payment, settlement]
+laws: [builtin/*, project/*]
+flows: [FLOW-*]
+code:
+  include: [src/**/*.rs, tests/**/*.rs]
+  readers:
+    - { lang: rust, by: telescope, encoding: utf-8 }
+  contexts:
+    - { match: "src/order/**", context: order, layer: domain }
+    - { match: "src/payment/**", context: payment, layer: domain }
+    - { match: "src/settlement/**", context: settlement, layer: domain }
+out_of_field:
+  - { item: "src/acceptance.rs", reason: "受け入れ確認用の薄い入口。3 つのコンテキストを呼ぶだけで、どのコンテキストにも属さない。自前の業務の規則が入ったら、視野に戻して見直す" }
+  - { item: "src/lib.rs", reason: "モジュールの宣言だけで、業務の規則を持たない。規則が入ったら視野に戻して見直す" }

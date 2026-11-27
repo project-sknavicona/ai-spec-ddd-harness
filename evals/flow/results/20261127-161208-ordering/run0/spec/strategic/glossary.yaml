@@ -1,0 +1,41 @@
+format: sdh/glossary@1
+terms:
+  - term: 金額
+    code_name: Money
+    meanings:
+      - context: order
+        definition: "明細ごとに「単価 × 数量 × (1 − 割引率) × 1.1」を出し、その明細の額を四捨五入した税込み額。注文の合計は、四捨五入した明細の税込み額の和"
+      - context: payment
+        definition: 注文の税込み合計額を、そのまま承認する額
+      - context: settlement
+        definition: 決済の承認額と同額を計上する精算額
+  - term: 割引率
+    code_name: DiscountPercent
+    meanings:
+      - context: order
+        definition: "クーポンの割引率。パーセントの整数（0〜100）で、クーポンが無ければ 0。AI が決めた：入力の形式の細部のため"
+  - term: 明細
+    code_name: Line
+    meanings:
+      - context: order
+        definition: "税抜きの単価（円・整数）と数量（整数）の組。AI が決めた：入力の形式の細部のため"
+  - term: 税込み額
+    code_name: TaxIncludedAmount
+    meanings:
+      - context: order
+        definition: "明細ごとの「単価 × 数量 × (1 − 割引率) × 1.1」を四捨五入した額。割引は税の前に行う。税率は 10% の 1 種類だけ"
+  - term: 合計
+    code_name: Total
+    meanings:
+      - context: order
+        definition: "四捨五入した明細の税込み額を足した、注文の税込み合計額。決済の承認額・精算額の元になる"
+  - term: 承認額
+    code_name: Money
+    meanings:
+      - context: payment
+        definition: 注文の税込み合計額と同じ値。丸め直さず、そのまま承認する
+  - term: 精算額
+    code_name: Money
+    meanings:
+      - context: settlement
+        definition: 決済の承認額と同じ値。手数料などは差し引かない

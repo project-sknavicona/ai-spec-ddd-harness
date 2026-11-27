@@ -1,0 +1,1 @@
+{"kind":"component","axis":"structure","subject":"web/src/shop/ShopView.vue","predicate":"declares_type","content":{"value":{"name":"ShopView"},"evidence":{"origin":"visual","source":"web/src/shop/ShopView.vue:4","digest":"sha256:98bf5d0a07c81bf82ec6ea49a2362c2188f662a16ea47eb9249d216314e0ed1d"}}}

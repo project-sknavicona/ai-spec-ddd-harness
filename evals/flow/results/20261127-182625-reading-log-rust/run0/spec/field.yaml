@@ -1,0 +1,23 @@
+format: sdh/field@1
+contexts: [reading-log]
+laws: [builtin/*, project/*]
+flows: [FLOW-*]
+code:
+  include: [backend/src/**, backend/tests/**, frontend/src/**]
+  exclude: [backend/target/**, frontend/node_modules/**, frontend/dist/**]
+  readers:
+    - { lang: rust,       by: telescope }
+    - { lang: typescript, by: telescope }
+    - { lang: vue,        by: visual, extensions: [.vue] }
+  contexts:
+    - { match: "backend/src/**",   context: reading-log, layer: domain }
+    - { match: "frontend/src/**",  context: reading-log, layer: presentation }
+out_of_field:
+  - item: テスト（backend/tests/**、frontend/src 内の *.spec.ts）への層の法則
+    reason: テストを視野に入れる目的は受入基準の ID との結び付けだけ。層の対応は付けない
+  - item: .vue ファイルの中の script（TypeScript）の依存
+    reason: .vue は目視で読むため、望遠鏡では見えない。ロジックは .ts に出す
+  - item: HTTP サーバーの部品・SQLite・Vue・Vite の内部
+    reason: 外部の部品でソースを持たず、観測できない
+  - item: ビルドの設定（Cargo.toml・package.json・vite.config.ts）と生成物
+    reason: 業務の振る舞いを持たず、視野の include に入れていない

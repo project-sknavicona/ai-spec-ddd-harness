@@ -1,0 +1,27 @@
+format: sdh/field@1
+contexts: [shop, catalog, inquiry, app]
+laws: [builtin/*, project/*]
+flows: [FLOW-*]
+# テストは各コンテキストの下（web/src/<コンテキスト>/*.test.ts）に置く。業務の決まりは .ts に書き、.vue は表示だけにする。
+code:
+  include:
+    - web/src/**
+  exclude:
+    - web/node_modules/**
+    - web/dist/**
+    - web/vite.config.ts
+    - web/tsconfig*.json
+  readers:
+    - { lang: typescript, by: telescope, extensions: [.ts], encoding: utf-8 }
+    - { lang: vue, by: visual, extensions: [.vue], encoding: utf-8 }
+    - { lang: css, by: visual, extensions: [.css], encoding: utf-8 }
+  contexts:
+    - { match: "web/src/shop/**", context: shop, layer: domain }
+    - { match: "web/src/catalog/**", context: catalog, layer: domain }
+    - { match: "web/src/inquiry/**", context: inquiry, layer: domain }
+    - { match: "web/src/app/**", context: app, layer: ui }
+out_of_field:
+  - { item: "web/node_modules/**", reason: 外部の部品で、こちらの業務の決まりを持たない }
+  - { item: "web/dist/**", reason: ビルド結果で、元のコードから作られる }
+  - { item: "web/tsconfig*.json", reason: 道具の設定で、業務の決まりを持たない }
+  - { item: "web/vite.config.ts", reason: 道具の設定で、業務の決まりを持たない }

@@ -1,0 +1,42 @@
+format: sdh/feature@1
+id: FEAT-0002
+title: 買った記録（API）
+requirements:
+  - id: REQ-0002-01
+    ears: 利用者が買った日・買った場所・価格を送ったとき、システムは本に買った記録を足さなければならない。同じ本に何件でも足せる
+    rationale: 人から聞いた：同じ本の買い直しや、紙の本と電子書籍の両方もあるため
+    touches:
+      context: reading
+      elements: [Book, INV-0005]
+  - id: REQ-0002-02
+    ears: 買った日が日付として正しくないとき、買った場所が空のとき、価格が 0 以上の整数でないとき、システムは 400 を返さなければならない。本が無いときは 404 を返す
+    rationale: 人から聞いた：価格は 0 以上の円の整数。誤った記録を残さないため
+    touches:
+      context: reading
+      elements: [Book, INV-0005]
+acceptance:
+  - id: AC-0002-01
+    requirement: REQ-0002-01
+    given: 本がある
+    when: 買った日 2026-01-15・場所「駅前書店」・価格 2400 で POST /api/books/{id}/purchases を送る
+    then: 201 と、id・book_id・date・place・price を持つ買った記録が返る
+  - id: AC-0002-02
+    requirement: REQ-0002-01
+    given: 本があり、買った記録が 1 件ある
+    when: 同じ本に、別の日・別の場所の買った記録（価格 0）を足す
+    then: どちらも 201 で、GET /api/books/{id} の purchases は 2 件である
+  - id: AC-0002-03
+    requirement: REQ-0002-02
+    given: 本がある
+    when: 買った日が「2026-02-30」、「2026/01/15」のそれぞれで送る
+    then: どちらも 400 で、買った記録は増えない
+  - id: AC-0002-04
+    requirement: REQ-0002-02
+    given: 本がある
+    when: 価格が -1、1.5、「100」（文字）、場所が空のそれぞれで送る
+    then: どれも 400 で、買った記録は増えない
+  - id: AC-0002-05
+    requirement: REQ-0002-02
+    given: 本が無い
+    when: POST /api/books/999/purchases を送る
+    then: 404 である

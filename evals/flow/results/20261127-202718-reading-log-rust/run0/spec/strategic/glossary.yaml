@@ -1,0 +1,47 @@
+format: sdh/glossary@1
+terms:
+  - term: 本
+    code_name: Book
+    meanings:
+      - context: readinglog
+        definition: 題名・著者・ISBN（省略できる）を持つ。本を中心に、買った記録と読んだ記録が集まる
+  - term: ISBN
+    code_name: Isbn
+    meanings:
+      - context: readinglog
+        definition: 省略できる。書くときはハイフン・空白を除いた 10 桁か 13 桁で、検査用の数字を確かめ、10 桁は 13 桁に直して保存する。末尾の X は大文字小文字を区別しない。人から聞いた
+  - term: 価格
+    code_name: Price
+    meanings:
+      - context: readinglog
+        definition: 円の整数。0 以上（0 円を許す）。小数は受け付けない。人から聞いた
+  - term: 買った記録
+    code_name: Purchase
+    meanings:
+      - context: readinglog
+        definition: いつ・どこで・いくらで本を買ったか。AI が決めた：言葉の定義のみ
+  - term: 読んだ記録
+    code_name: Reading
+    meanings:
+      - context: readinglog
+        definition: 読み始めた日と、読み終えた日（読み終えていなければ無い。その間は読書中）。同じ本を何度読んでもよい。AI が決めた：読書中を表す別の言葉は置かない
+  - term: 学んだこと
+    code_name: LearningNote
+    meanings:
+      - context: readinglog
+        definition: 読んだ記録 1 件に付ける、読んで学んだことの文章。AI が決めた：言葉の定義のみ
+  - term: 読み終えた回数
+    code_name: ReadingsFinished
+    meanings:
+      - context: readinglog
+        definition: その年（読み終えた日の年）に読み終えた、読んだ記録の数。同じ本を 2 回読み終えれば 2。読み終えた日が無い記録は、どの年にも数えない。人から聞いた。AI が決めた：年は日付（YYYY-MM-DD）の年で、時刻やタイムゾーンは扱わず、集計はバックエンドだけで行う
+  - term: 読み終えた本の数
+    code_name: BooksFinished
+    meanings:
+      - context: readinglog
+        definition: その年（読み終えた日の年）に読み終えた記録がある本の数。重複は除く（同じ本を 2 回でも 1）。読み終えた日が無い記録は数えない。人から聞いた
+  - term: 使ったお金
+    code_name: Spent
+    meanings:
+      - context: readinglog
+        definition: その年（買った日の年）の買った記録の価格の合計。人から聞いた

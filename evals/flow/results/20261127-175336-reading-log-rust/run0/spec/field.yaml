@@ -1,0 +1,34 @@
+format: sdh/field@1
+contexts: [readinglog]        # 連携先（外部の書籍 API など）は無い前提。要るようになったら足す
+laws: [builtin/*, project/*]
+flows: [FLOW-*]
+code:
+  include:
+    - backend/src/**
+    - backend/tests/**
+    - backend/migrations/**
+    - frontend/src/**
+    - frontend/tests/**
+  readers:
+    - { lang: rust,       by: telescope, encoding: utf-8 }
+    - { lang: typescript, by: telescope, encoding: utf-8, tsconfig: frontend/tsconfig.json }
+    - { lang: vue,        by: visual,    encoding: utf-8, extensions: [.vue] }
+  # 対応は上から順に当てる前提で、細かい場所を先に書く。
+  # LAYER-DIRECTION は domain が他の層に依存することだけを見る。
+  # 入口（Handler）・HTTP・main は DB を呼ぶので domain にせず application にする。
+  # テストは test 層（どの層にも依存してよい）にする。
+  contexts:
+    - { match: "backend/src/domain/**",         context: readinglog, layer: domain }
+    - { match: "backend/src/infrastructure/**", context: readinglog, layer: infrastructure }
+    - { match: "backend/src/**",                context: readinglog, layer: application }
+    - { match: "backend/tests/**",              context: readinglog, layer: test }
+    - { match: "frontend/tests/**",             context: readinglog, layer: test }
+    - { match: "frontend/src/**/*.test.ts",     context: readinglog, layer: test }
+    - { match: "frontend/src/**",               context: readinglog, layer: presentation }
+out_of_field:
+  - item: backend/target/、frontend/node_modules/、frontend/dist/（生成物・依存物）
+    reason: 機械が作ったものや外から取り込んだもので、業務の振る舞いを持たない
+  - item: Cargo.toml・package.json・vite.config.ts・tsconfig.json などのビルド設定
+    reason: 依存の版やテストの実行方法は主張しない
+  - item: .vue ファイルの中身の機械による確かめ
+    reason: 望遠鏡で読めず目視（sdh-visual）で見る。目視に漏れが無いことは主張しない

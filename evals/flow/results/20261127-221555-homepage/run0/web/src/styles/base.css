@@ -1,0 +1,73 @@
+@import './tokens.css';
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { font-size: 16px; }
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.8;
+  color: var(--color-text);
+  background: var(--color-bg);
+  overflow-wrap: anywhere;
+}
+
+h1, h2 { font-family: var(--font-body); color: var(--color-heading); line-height: 1.4; }
+h1 { font-size: 1.5rem; margin: 1.2rem 0 0.8rem; }
+
+a { color: var(--color-link); }
+
+.site-header {
+  background: var(--color-surface);
+  border-bottom: 2px solid var(--color-border);
+  padding: 0.6rem 1rem 0.4rem;
+}
+.brand { margin: 0; font-size: 1.25rem; font-weight: bold; color: var(--color-heading); letter-spacing: 0.15em; }
+.site-nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin-top: 0.2rem; }
+.site-nav a { padding: 0.35rem 0; font-weight: bold; }
+
+main { max-width: 40rem; margin: 0 auto; padding: 0 1rem 2rem; }
+
+.status {
+  margin: 1rem 0;
+  padding: 0.8rem 1rem;
+  border-radius: 0.8rem;
+  background: var(--color-status-bg);
+  color: var(--color-status-text);
+  border: 2px solid var(--color-border);
+}
+.status p { margin: 0; }
+.status [data-testid='open-status'] { font-size: 1.6rem; font-weight: bold; }
+
+.products ul { list-style: none; margin: 0; padding: 0; }
+.products li {
+  display: flex; justify-content: space-between; gap: 1rem;
+  padding: 0.8rem 1rem; margin-bottom: 0.6rem;
+  background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 0.6rem;
+}
+
+dl { display: grid; grid-template-columns: 6rem 1fr; gap: 0.6rem 1rem; }
+dt { font-weight: bold; color: var(--color-heading); }
+dd { margin: 0; }
+
+form { display: grid; gap: 1rem; }
+label { display: grid; gap: 0.3rem; font-weight: bold; }
+input, textarea {
+  width: 100%; font: inherit; padding: 0.6rem;
+  color: var(--color-text); background: var(--color-surface);
+  border: 1px solid var(--color-border); border-radius: 0.4rem;
+}
+button {
+  font: inherit; font-weight: bold; padding: 0.7rem 1.4rem; border: 0; border-radius: 2rem;
+  color: var(--color-button-text); background: var(--color-button-bg); justify-self: start;
+}
+[data-testid='error-message'] {
+  margin: 0; padding: 0.6rem 1rem 0.6rem 2rem; border-radius: 0.4rem;
+  color: var(--color-error-text); background: var(--color-error-bg);
+}
+[data-testid='contact-done'] {
+  margin-top: 1rem; padding: 0.8rem 1rem; border-radius: 0.6rem;
+  background: var(--color-status-bg); color: var(--color-status-text);
+}

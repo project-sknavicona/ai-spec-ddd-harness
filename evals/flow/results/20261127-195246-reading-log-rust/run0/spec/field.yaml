@@ -1,0 +1,38 @@
+format: sdh/field@1
+contexts: [reading]       # 判定で見るコンテキスト
+laws: [builtin/*, project/*]
+flows: [FLOW-*]
+code:
+  include:
+    - backend/src/**
+    - frontend/src/**
+  exclude:
+    - backend/src/main.rs
+    - frontend/src/main.ts
+    - backend/target/**
+    - frontend/node_modules/**
+    - frontend/dist/**
+    - frontend/vite.config.ts
+  readers:
+    - { lang: rust, by: telescope, encoding: utf-8 }
+    - { lang: typescript, by: telescope, encoding: utf-8 }
+    - { lang: vue, by: visual, extensions: [.vue], encoding: utf-8 }
+  # 上から順に最初に当たったものを使う想定で、細かい対応を先に書く。
+  # api = HTTP の入口（acceptance.rs の Handler）、infra = SQLite の操作（db/）、
+  # .vue のスクリプトは目視（.sdh/visual）で読む。テストは src 内に置き、本番コードと同じ層に入れる。
+  contexts:
+    - { match: "backend/src/acceptance.rs", context: reading, layer: api }
+    - { match: "backend/src/db/**", context: reading, layer: infra }
+    - { match: "backend/src/**", context: reading, layer: domain }
+    - { match: "frontend/src/**", context: reading, layer: ui }
+out_of_field:
+  - item: backend/src/main.rs（HTTP サーバーの起動）
+    reason: 起動と配線だけで、判定する規則は acceptance.rs と db/ と domain にあるため
+  - item: frontend/src/main.ts（Vue の起動）
+    reason: 起動と配線だけで、判定する規則は各画面のコードにあるため
+  - item: SQLite の表の定義（.sql があれば）
+    reason: 道具が読めない形式のため。表の制約は Rust 側のテストで確かめる
+  - item: backend/tests/**
+    reason: テストは backend/src 内に置く方針のため、置かない
+  - item: frontend/vite.config.ts
+    reason: ビルドの設定で業務の規則を含まないため

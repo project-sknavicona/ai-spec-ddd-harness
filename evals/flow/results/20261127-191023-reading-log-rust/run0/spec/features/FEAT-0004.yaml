@@ -1,0 +1,74 @@
+format: sdh/feature@1
+id: FEAT-0004
+title: 年ごとの集計
+requirements:
+  - id: REQ-0004-01
+    ears: "利用者が年を指定して集計を求めたとき（買った記録・読んだ記録が属する本を通して数える）、システムは、その年の使ったお金（買った日がその年の買った記録の価格の合計）、読み終えた回数（読み終えた日がその年の読んだ記録の件数）、読み終えた本の数（その年に読み終えた記録のある本の数）を 200 で返さなければならない"
+    rationale: "AI が決めた：人は勧める案でよいと答えた。買った日で使ったお金を、読み終えた日で回数と本の数を数える。年は暦年（POL-0001・POL-0002・POL-0003）"
+    touches:
+      context: readinglog
+      elements: [Book, POL-0001, POL-0002, POL-0003]
+  - id: REQ-0004-02
+    ears: "読書中の記録、同じ本を同じ年に 2 回読み終えた記録、年をまたぐ読書があるとき、システムは、読書中は数えず、同じ本は本の数で 1 冊と数え、年をまたぐ読書は読み終えた年に数えなければならない"
+    rationale: "AI が決めた：人は勧める案でよいと答えた。同じ本を 2 回読み終えても 1 冊と数える。読書中を数えないことと、年をまたぐ読書の扱いも同じ"
+    touches:
+      context: readinglog
+      elements: [POL-0002, POL-0003]
+  - id: REQ-0004-03
+    ears: "年が無い・整数でない・1000 から 9999 の範囲外のとき、システムは 400 を返さなければならない。記録が無い年は、すべて 0 で 200 を返す"
+    rationale: "AI が決めた：人は勧める案でよいと答えた。年の指定の誤りを知らせ、何も無い年も正しく表すため"
+    touches:
+      context: readinglog
+      elements: [POL-0001, POL-0002, POL-0003]
+  - id: REQ-0004-04
+    ears: "年ごとの集計の画面を開いたとき、システムは stats-year に今年（日本時間）を入れて、その年の集計を出さなければならない。利用者が年を入力して集計を出したとき、システムは、使ったお金を「1,500 円」、読み終えた本の数を「3 冊」、読み終えた回数を「3 回」の形で出さなければならない"
+    rationale: "人から聞いた：金額は「1,500 円」の書き方で出す。数の単位の書き方、画面を開いたときの年は AI が決めた（人は勧める案でよいと答えた）。年の誤りの知らせは API の理由をそのまま出す"
+    touches:
+      context: readinglog
+      elements: [POL-0001, POL-0002, POL-0003]
+acceptance:
+  - id: AC-0004-01
+    requirement: REQ-0004-01
+    given: "2026 年に買った記録（価格 1500 と 800）、2025 年に買った記録（価格 300）がある"
+    when: "GET /api/stats/yearly?year=2026 を呼ぶ"
+    then: "200 と、year が 2026、spent が 2300 の本文が返る。year=2025 なら spent は 300 である"
+  - id: AC-0004-02
+    requirement: REQ-0004-01
+    given: "A の本を 2026-02-20 に、B の本を 2026-12-31 に、C の本を 2025-12-31 に、読み終えた記録がある"
+    when: "GET /api/stats/yearly?year=2026 を呼ぶ"
+    then: "readings_finished が 2、books_finished が 2 である。year=2025 では、どちらも 1 である"
+  - id: AC-0004-03
+    requirement: REQ-0004-02
+    given: "同じ本に、2026-02-20 と 2026-09-01 に読み終えた記録が 1 件ずつある"
+    when: "GET /api/stats/yearly?year=2026 を呼ぶ"
+    then: "readings_finished が 2、books_finished が 1 である"
+  - id: AC-0004-04
+    requirement: REQ-0004-02
+    given: "読み始めた日が 2026-03-01 の読書中の記録がある"
+    when: "GET /api/stats/yearly?year=2026 を呼ぶ"
+    then: "readings_finished と books_finished は 0 である。あとから 2026-03-10 に読み終えると、どちらも 1 になる"
+  - id: AC-0004-05
+    requirement: REQ-0004-02
+    given: "読み始めた日が 2025-12-20、読み終えた日が 2026-01-05 の記録がある"
+    when: "year=2025 と year=2026 で集計する"
+    then: "2025 年は readings_finished・books_finished とも 0、2026 年はどちらも 1 である"
+  - id: AC-0004-06
+    requirement: REQ-0004-03
+    given: "記録が 1 件も無い"
+    when: "GET /api/stats/yearly?year=2026 を呼ぶ"
+    then: "200 で、books_finished・readings_finished・spent はすべて 0 である"
+  - id: AC-0004-07
+    requirement: REQ-0004-03
+    given: "どんな状態でもよい"
+    when: "year が無い、year=abc、year=2026.5、year=999、year=10000 で呼ぶ"
+    then: "どれも 400 で、本文の error は「年は 1000 から 9999 の整数で入力してください」である。year=1000 と year=9999 は 200 である"
+  - id: AC-0004-08
+    requirement: REQ-0004-04
+    given: "2026 年の買った記録（価格 1500 と 800）と、2026 年に読み終えた記録 3 件（本は 2 冊）がある"
+    when: "年ごとの集計の画面（/stats）で、stats-year に 2026 を入力して stats-submit を押す"
+    then: "stats-spent は「2,300 円」、stats-books-finished は「2 冊」、stats-readings-finished は「3 回」を含む"
+  - id: AC-0004-09
+    requirement: REQ-0004-04
+    given: "年ごとの集計の画面を開いている"
+    when: "stats-year を空にして、または 0 を入れて stats-submit を押す"
+    then: "API が 400 と「年は 1000 から 9999 の整数で入力してください」を返すと、それが error-message にそのまま出て、集計は更新されない。画面を開いたときの stats-year は、今年（日本時間）が入り、その年の集計がすぐ出ている。stats-year に 999 や 10000 を入れたときも、API が返した理由がそのまま出る"

@@ -1,0 +1,89 @@
+format: sdh/feature@1
+id: FEAT-0002
+title: 買った記録
+requirements:
+  - id: REQ-0002-01
+    ears: "利用者が本に、買った日・場所（任意）・価格を送ったとき、システムは買った記録を保存して 201 で返さなければならない。同じ本を何回買っても、そのたびに別の記録にする"
+    rationale: "いつ・どこで・いくらで本を買ったかを残すため（INV-0004・INV-0005）"
+    touches:
+      context: readinglog
+      elements: [Book, INV-0004, INV-0005]
+  - id: REQ-0002-02
+    ears: "買った日が無い・正しい日付でない・1000-01-01 より前・日本時間の今日より未来のとき、価格が無い・整数でない・負・1 億円を超えるとき、または場所が 200 字（Unicode の文字の数）を超えるとき、システムは記録せず、日本語の理由を付けて 400 を返さなければならない"
+    rationale: "履歴として成り立たない記録を作らないため。AI が決めた：人は勧める案でよいと答えた。価格は日本円の整数で端数が無く、日付の範囲（1000-01-01 以後、今日まで）と上限（価格 1 億円、場所 200 字）がある。検査は API が行い、日本語の理由を返す（INV-0004・INV-0005・INV-0012）"
+    touches:
+      context: readinglog
+      elements: [Book, INV-0004, INV-0005, INV-0012]
+  - id: REQ-0002-03
+    ears: "存在しない本に買った記録を送ったとき、システムは 404 を返さなければならない"
+    rationale: "記録は必ず 1 冊の本に属するため"
+    touches:
+      context: readinglog
+      elements: [Book]
+  - id: REQ-0002-04
+    ears: "本の画面で、利用者が買った日・場所・価格を入力して記録したとき、システムは買った記録を 1 件として、日付を「2026年3月5日」、価格を「1,500 円」の形で出さなければならない。記録が無いときは「まだ買った記録はありません。」と出す"
+    rationale: "人から聞いた：金額は「1,500 円」の書き方で出す。日付の書き方と、記録が無いときの文言は AI が決めた（人は勧める案でよいと答えた）。誤りの知らせは API の理由をそのまま出す"
+    touches:
+      context: readinglog
+      elements: [Book, INV-0004, INV-0005, INV-0012]
+acceptance:
+  - id: AC-0002-01
+    requirement: REQ-0002-01
+    given: "本がある"
+    when: "POST /api/books/{id}/purchases に {date: 2026-03-05, place: 「神保町の書店」, price: 1500} を送る"
+    then: "201 と、id・book_id（本の id）・date・place・price（1500）が返る。GET /api/books/{id} の purchases に、その記録が 1 件ある"
+  - id: AC-0002-02
+    requirement: REQ-0002-01
+    given: "本がある"
+    when: "place を省いて、価格 0 で買った記録を送る"
+    then: "201 で、place は null、price は 0 である"
+  - id: AC-0002-03
+    requirement: REQ-0002-01
+    given: "本に買った記録が 1 件ある"
+    when: "同じ日・同じ場所・同じ価格で、もう 1 件記録する"
+    then: "201 で、別の id の記録が増え、GET /api/books/{id} の purchases は 2 件である"
+  - id: AC-0002-04
+    requirement: REQ-0002-02
+    given: "本がある"
+    when: "date が無い、「2026/03/05」、「2026-02-30」、「2999-01-01」（未来）、「0999-12-31」のそれぞれで買った記録を送る"
+    then: "どれも 400 で、本文の error に日本語の理由があり（「買った日を入力してください」など）、purchases は 0 件のままである。date が「1000-01-01」と今日（日本時間）なら 201、明日なら 400 である"
+  - id: AC-0002-05
+    requirement: REQ-0002-02
+    given: "本がある"
+    when: "price が無い、-1、1500.5、「千円」（文字）、100000001、のそれぞれで買った記録を送る"
+    then: "どれも 400 で、本文の error に日本語の理由があり（「価格は 0 円以上の整数で入力してください」など）、purchases は 0 件のままである。price が 100000000 のときは 201 である"
+  - id: AC-0002-06
+    requirement: REQ-0002-03
+    given: "存在しない本の id がある"
+    when: "POST /api/books/{その id}/purchases に正しい内容を送る"
+    then: "404 が返る"
+  - id: AC-0002-07
+    requirement: REQ-0002-04
+    given: "買った記録の無い本の画面を開いている"
+    when: "画面を見る"
+    then: "purchase-item は 0 件で、「まだ買った記録はありません。」が出ている"
+  - id: AC-0002-08
+    requirement: REQ-0002-04
+    given: "本の画面を開いている"
+    when: "purchase-date に 2026-03-05、purchase-place に「神保町の書店」、purchase-price に 1500 を入力して purchase-submit を押す"
+    then: "purchase-item が 1 件増え、「2026年3月5日」「神保町の書店」「1,500 円」を含み、入力欄は空に戻る"
+  - id: AC-0002-09
+    requirement: REQ-0002-04
+    given: "買った日が 2026-03-05 と 2026-01-10 の買った記録がある本の画面を開く"
+    when: "purchase-item を見る"
+    then: "2026年1月10日の記録、2026年3月5日の記録の順に並ぶ。価格が 1234567 の記録は「1,234,567 円」と出る"
+  - id: AC-0002-10
+    requirement: REQ-0002-04
+    given: "本の画面を開いている"
+    when: "API が 400 と日本語の理由を返すようにして、purchase-date を空のまま purchase-submit を押す"
+    then: "API が返した理由（「買った日を入力してください」）が error-message にそのまま出て、purchase-item は増えない"
+  - id: AC-0002-11
+    requirement: REQ-0002-02
+    given: "本がある"
+    when: "place が 201 字の買った記録を送る。place が空白だけ、または 200 字の買った記録を送る"
+    then: "201 字は 400 で、本文の error に日本語の理由がある。空白だけは 201 で place が null、200 字は 201 である"
+  - id: AC-0002-12
+    requirement: REQ-0002-01
+    given: "買った記録のある本がある"
+    when: "PUT・PATCH・DELETE で、その買った記録を変える・消そうとする（/api/books/{id}/purchases/{purchase_id} など）"
+    then: "どれも 404（この操作は無い）で、買った記録は変わらない"

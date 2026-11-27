@@ -1,0 +1,33 @@
+format: sdh/model@1
+context: payment
+value_objects:
+  - name: Money
+    convention:
+      unit: JPY
+      scale: 0
+      rounding: half_up
+      applied_at: per_total
+aggregates:
+  - name: Payment
+    root: Payment
+    states: [requested, authorized]
+    invariants:
+      - id: INV-0004
+        statement: 承認を求める額は、受け取った OrderConfirmed の amount をそのまま保持した額である（丸め前の明細から計算し直さない）
+        rationale: "人から聞いた：決済は注文が確定した合計を受け取る。通しの約束（ずれ 0 円）を守るため"
+    commands:
+      - name: authorize
+        emits: [PaymentAuthorized]
+    # 決済の受け取り：OrderConfirmed を受けて authorize を起こす（非同期。order_id で注文を参照する）
+events:
+  - name: PaymentAuthorized
+    version: 1
+    published: true
+    fields:
+      - { name: order_id, type: string }
+      - { name: amount, type: Money }
+policies:
+  - id: POL-0002
+    name: AuthorizeOnOrderConfirmed
+    statement: 注文が確定したら（OrderConfirmed を受けたら）、その amount で決済の承認を求める（requested にして authorize する）
+    rationale: "AI が決めた：決済は注文が確定した合計を受け取る（人から聞いた）ので、確定の知らせを起点にする。同期か非同期かは作りの細部"

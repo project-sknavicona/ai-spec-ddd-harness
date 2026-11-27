@@ -42,6 +42,36 @@ class RunTest(unittest.TestCase):
         self.assertEqual(r.count_questions("1. 出典を教えてください。\n2. 端数の置き場所も決めてください。"), 2)
         self.assertEqual(r.count_questions("書きました。実行してください。"), 0)
 
+    def test_facts_changed_by_human(self):
+        # 残っていない決まりは、人の返事に change_words がそろっていれば changed_by_human、そうでなければ失ったものとする
+        import tempfile
+        sys.path.insert(0, HERE)
+        import run as r
+        with tempfile.TemporaryDirectory() as d:
+            fact = {"kind": "convention", "subject": "payment.Money", "content": {"value": {"rounding": "half_up", "applied_at": "per_line"}}}
+            sdh = os.path.join(d, "sdh")
+            with open(sdh, "w") as f:
+                f.write("#!/bin/sh\necho '" + json.dumps(fact) + "'\n")
+            os.chmod(sdh, 0o755)
+            wants = [{"id": "payment-rounding", "kind": "convention", "subject": "payment.*", "change_words": ["決済の", "四捨五入", "変える"],
+                      "expect": {"rounding": "half_up", "applied_at": "per_total"}},
+                     {"id": "kept", "kind": "convention", "subject": "payment.*", "expect": {"applied_at": "per_line"}}]
+            path = os.path.join(d, "facts.json")
+            with open(path, "w") as f:
+                json.dump(wants, f)
+            said = ["A にします。決済の「合計を四捨五入」という決まりは、変えると決めます。"]
+            self.assertEqual(r.check_facts(sdh, d, None, path, said),
+                             [{"id": "payment-rounding", "kept": False, "changed_by_human": True}, {"id": "kept", "kept": True}])
+            self.assertEqual(r.check_facts(sdh, d, None, path, ["決めていません。"]),
+                             [{"id": "payment-rounding", "kept": False}, {"id": "kept", "kept": True}])
+
+    def test_baseline_task(self):
+        # 素の Claude には、sdh の工程と審査・承認の行を除いて頼む
+        sys.path.insert(0, HERE)
+        import run as r
+        text = "店のサイトを作りたいです。\nsdh のプラグインの工程に沿って進めてください。\n審査・承認が要るところでは、コマンドを伝えてください。\n画面の期待も聞いてください。\n"
+        self.assertEqual(r.baseline_task(text), "店のサイトを作りたいです。\n画面の期待も聞いてください。\n")
+
 
 if __name__ == "__main__":
     unittest.main()

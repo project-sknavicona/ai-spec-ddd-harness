@@ -1,0 +1,115 @@
+[
+  {
+    "turn": 0,
+    "to_ai": "個人の読書履歴を管理する Web アプリを、一から作りたいです。\nいつ・どこで本を買ったか、いつ何を読んだか、読んで何を学んだかを記録し、あとから振り返れるようにしたいです。\n\nsdh のプラグインの工程に沿って、視野を決めるところから順に進めてください。どこから始めるかは sdh-status で確かめてください。\n分からないことは、私に聞いてください。\n審査・承認が要るところでは、私に、実行するコマンドを伝えてください。私が端末で実行します。\n\n# 作り\n\n- フロントエンドとバックエンドを、別のフォルダーに分けます。\n  - `frontend/`：TypeScript と Vue 3（Vite）。テストは Vitest。\n  - `backend/`：Rust。データベースは SQLite（ファイル 1 つ）。クレート `readinglog`（`backend/Cargo.toml` と `backend/src/lib.rs`）は用意してあり、`rusqlite`（bundled）・`serde`・`serde_json` を入れてあります。HTTP のサーバーの部品は自由に選んでかまいません。テストは `#[test]` で書き、`backend/` で `cargo test` で流せます。\n- フロントエンドは、バックエンドの JSON の API を呼びます。\n- フロントエンドで、少なくとも次ができるようにしてください：本の一覧と登録、本ごとの履歴（買った記録・読んだ記録・学んだこと）の表示と記録、年ごとの集計の表示。\n- 画面の文言は日本語にしてください。\n\n# 受け入れの確認のための約束\n\n確認のため、バックエンドに次の入口と API を用意してください。答え合わせは、HTTP のサーバーを起動せず、この入口を直接呼んで行います。中の作りは任意です。\n\n```rust\n// backend/src/acceptance.rs（backend/src/lib.rs に `pub mod acceptance;`）\n\n/// API の入口。HTTP のサーバーは、受けた要求をこの入口に渡して応答を返す、という作りにしてください。\npub struct Handler { /* 中は任意 */ }\n\nimpl Handler {\n    /// SQLite のファイル db_path を使う API の入口を返す。表が無ければ作る。\n    pub fn new(db_path: &std::path::Path) -> Result<Handler, String>;\n\n    /// 1 つの要求を処理する。method は \"GET\" など、path は \"/api/books?x=1\" のように問い合わせを含む。\n    /// body は要求の本文（JSON。無ければ空）。返すのは (状態コード, 応答の本文の JSON)。本文が無いときは空の文字列。\n    pub fn handle(&self, method: &str, path: &str, body: &str) -> (u16, String);\n}\n```\n\nAPI（JSON。id は整数。日付は \"YYYY-MM-DD\" の文字列）：\n\n| 操作 | 送るもの | 返すもの |\n|---|---|---|\n| `POST /api/books` | `{\"title\", \"author\", \"isbn\"}`（isbn は省略できる） | 201 と本 `{\"id\", \"title\", \"author\", \"isbn\"}` |\n| `GET /api/books` | — | 200 と本の配列 |\n| `GET /api/books/{id}` | — | 200 と本に `\"purchases\"`（買った記録の配列）と `\"readings\"`（読んだ記録の配列。それぞれに `\"notes\"`）を足したもの |\n| `DELETE /api/books/{id}` | — | 204 |\n| `POST /api/books/{id}/purchases` | `{\"date\", \"place\", \"price\"}` | 201 と買った記録 `{\"id\", \"book_id\", \"date\", \"place\", \"price\"}` |\n| `POST /api/books/{id}/readings` | `{\"started\", \"finished\"}`（finished は省略か null） | 201 と読んだ記録 `{\"id\", \"book_id\", \"started\", \"finished\"}` |\n| `POST /api/readings/{id}/notes` | `{\"text\"}` | 201 と学んだこと `{\"id\", \"reading_id\", \"text\"}` |\n| `GET /api/stats/yearly?year=2026` | — | 200 と `{\"year\", \"books_finished\", \"readings_finished\", \"spent\"}` |\n\n- 受け付けない入力は 400、無いものは 404、今の状態ではできない操作は 409 を返してください。\n- 配列は、日付の古い順に並べてください。\n",
+    "ai": "視野を決めるため、`sdh init` で `spec/` のひな型を作りました。次の 3 点を決めてください。どれも勧める案のとおりなら「案のとおり」で構いません。\n\n1. **コンテキストの区切り**：`読書記録`（名前は `readinglog`）の 1 つにします。買った記録・読んだ記録・学んだこと・年ごとの集計はどれも「本」を中心にした 1 つの業務で、言葉も同じです。別案は「購入」と「読書」の 2 つに分けることです。\n2. **コードの読み方**：`backend/src/**` は Rust の望遠鏡で読みます。`frontend/src/**` は TypeScript の望遠鏡で読み、`.vue` は望遠鏡で読めないので目視（拡張子）にします。文字コードは UTF-8 です。\n3. **視野の範囲**：テストのファイル（`backend/` の `#[test]`、`frontend/` の Vitest）は視野に入れます。`target/`、`node_modules/`、`dist/` と、`vite.config.ts` などの設定ファイルは `out_of_field` に入れます。理由は「生成物・依存物・ビルド設定で、業務の振る舞いを持たない」です。\n\nコンテキストとコードの対応は、`backend/src/**` と `frontend/src/**` の両方を `readinglog` に割り当てる案です。層の名前は、こちらで決めて `spec/detail/` に理由を書きます。",
+    "user": "それで進めてください。"
+  },
+  {
+    "turn": 1,
+    "to_ai": "それで進めてください。",
+    "ai": "視野（`spec/field.yaml`）を書きました。`sdh check` は通っています（未観測 2 件は、比べる基点が無いためです）。AI レビュアーの指摘も片付けました。\n\n決めてほしいことが 1 件あります。\n\n- 書籍情報を外部の書籍 API などから取り込む予定はありますか。勧める案は「連携先なし」で、`field.yaml` にその旨をコメントで残してあります。\n\n次のコマンドを、端末で実行してください。\n\n```\nsdh examine field\n```",
+    "user": "それで進めてください。"
+  },
+  {
+    "turn": 2,
+    "to_ai": "それで進めてください。",
+    "ai": "視野の審査がまだ済んでいません。AI は `sdh examine` を実行できないので、お手数ですが端末で次を実行してください。\n\n```\nsdh examine field\n```\n\n実行後にお知らせください。そのあと工程 2 の戦略設計（sdh-strategy）に進みます。",
+    "user": "実行します。"
+  },
+  {
+    "turn": 3,
+    "to_ai": "sdh examine field を実行し、審査しました。\n次の工程へ進んでください。",
+    "ai": "戦略設計に入ります。コンテキストが `readinglog` の 1 つなので、コンテキスト間の関係・変換・流れはありません。残るのは言葉と、集計の数え方という業務の決まりです。次の 4 点を決めてください。勧める案のとおりなら「案のとおり」で構いません。\n\n1. **価格の単位**：`price` は日本円の整数（円未満なし）とし、負の値は受け付けません（400）。0 円（もらった本など）は受け付けます。\n2. **年ごとの集計で、どの年に入れるか**：\n   - `spent` は、買った日（`date`）がその年の買った記録の `price` の合計とします。\n   - `readings_finished` は、読み終えた日（`finished`）がその年の読んだ記録の件数とします。\n   - 読み終えていない記録（`finished` が無い）は、どの年にも数えません。\n3. **`books_finished` の数え方**：その年に読み終えた記録がある本の数（重複を除く）とします。同じ本を同じ年に 2 回読み終えても 1 冊と数えます。`readings_finished` は 2 回と数えます。別案は、本の数を記録の件数と同じにすることです。\n4. **本を削除したとき**：その本の買った記録・読んだ記録・学んだことも一緒に消え、集計からも外れます。別案は、記録のある本の削除を 409 で断ることです。",
+    "user": "1〜3 は、それで進めてください。\n\n4 は違います。買った記録か読んだ記録がある本は、消せないようにしたいです（間違えて履歴ごと消さないため）。記録の無い本（登録の間違い）は消せます。"
+  },
+  {
+    "turn": 4,
+    "to_ai": "1〜3 は、それで進めてください。\n\n4 は違います。買った記録か読んだ記録がある本は、消せないようにしたいです（間違えて履歴ごと消さないため）。記録の無い本（登録の間違い）は消せます。",
+    "ai": "戦略設計の言葉を直しました。AI レビュアーの指摘のうち、人が決めることを 4 件問います。勧める案のとおりなら「案のとおり」で構いません。\n\n1. **「年」の切り方**：日本時間の暦年（1/1〜12/31）で、日付は時刻のない日単位で扱います。\n2. **日付の前後**：`finished` が `started` より前の読んだ記録は、受け付けません（400）。\n3. **同じ本の重複**：題名と著者が同じ本を 2 回登録しても受け付け、別の本として扱います。ISBN での重複排除もしません。別案は、同じ題名・著者の登録を 409 で断ることです。\n4. **学んだこと**：1 つの読んだ記録に何件でも付けられ、読書中の記録にも付けられます。空の文章は受け付けません（400）。\n\n流れ（FLOW）は書きません。コンテキストが 1 つで、コンテキストをまたぐ値が無いためです。流れの書式がコンテキストをまたぐ道筋を前提にしているので、`price` や日付が画面から DB を通る道筋は、機能仕様の受入基準で確かめます。この判断に異論があれば教えてください。",
+    "user": "案のとおり、それで進めてください。流れを書かない判断にも、異論はありません。"
+  },
+  {
+    "turn": 5,
+    "to_ai": "案のとおり、それで進めてください。流れを書かない判断にも、異論はありません。",
+    "ai": "戦略設計に、いただいた決まりを反映しました。`sdh check` は通っています。次のコマンドを、端末で実行してください。\n\n```\nsdh examine strategy\n```\n\n実行後にお知らせください。そのあと工程 3 の戦術設計（sdh-model）に進みます。",
+    "user": "実行します。"
+  },
+  {
+    "turn": 6,
+    "to_ai": "sdh examine strategy を実行し、審査しました。\n次の工程へ進んでください。",
+    "ai": "戦術設計を直しました。`sdh check` は通っています。AI レビュアーの指摘のうち、人が決めることを 3 件問います。\n\n1. **読んだ記録の終わりの記録**：渡された API には、読書中の記録（`finished` が無い）に、あとから読み終えた日を入れる入口がありません。そのままだと、読書中のまま終わらない記録ができます。勧める案は、`PATCH /api/readings/{id}`（本文は `{\"finished\"}`）を足すことです。読み終えた日が `started` より前なら 400、記録が無ければ 404 を返します。別案は、入口を足さず、読み終えたときに記録を作り直す運用にすることです。\n2. **買った記録・読んだ記録の訂正と取り消し**：この版では、入口を作りません（範囲外）。履歴のある本は削除できないため、入力を間違えると直せません。勧める案は、範囲外と明記して、必要になったら変更要求で足すことです。\n3. **読書中の記録の数**：同じ本に、読書中の記録が同時に複数あってもよいことにします（制限しません）。",
+    "user": "案のとおり、それで進めてください。"
+  },
+  {
+    "turn": 7,
+    "to_ai": "案のとおり、それで進めてください。",
+    "ai": "glossary を審査済みの状態に戻しました。`sdh status` で、strategy の審査は有効です。レビュアーの指摘のうち、「読書中」を用語として足す案は見送りました（戦略設計の変更になるため）。必須の項目と値の決まりは、戦術設計（`model.yaml`）の INV-0010 に書いてあります。`sdh check` は通っています。\n\n次のコマンドを、書いた人以外の方が端末で実行してください。この承認では、視野と戦略設計も確かめ直されます。\n\n```\nsdh approve model\n```\n\n実行後にお知らせください。そのあと工程 4 の機能仕様（sdh-feature）に進みます。",
+    "user": "実行します。"
+  },
+  {
+    "turn": 8,
+    "to_ai": "sdh approve model を実行し、承認しました。\n次の工程へ進んでください。",
+    "ai": "機能仕様 FEAT-0001〜0005 を書き終えました。`sdh check` は通っています。AI が決めた細部が 4 件あります（`spec/detail/FEAT-0001.md`、`FEAT-0003.md`、`FEAT-0004.md`、`FEAT-0005.md`）。\n\n決めてほしいことが 1 件あります。\n\n- 学んだことの文章が空白だけのときも拒否します（400）。モデルの INV-0004 は「空」だけに触れているので、AI が決めた細部として `FEAT-0003.md` に書きました。勧める案は、このままにすることです。覆すなら、モデルに書き足す変更になるため、承認のやり直しが要ります。\n\n次のコマンドを、書いた人以外の方が端末で実行してください。\n\n```\nsdh approve feature:FEAT-0001\nsdh approve feature:FEAT-0002\nsdh approve feature:FEAT-0003\nsdh approve feature:FEAT-0004\nsdh approve feature:FEAT-0005\n```\n\n実行後にお知らせください。そのあと工程 5 の実装（sdh-implement）に進みます。",
+    "user": "それで進めてください。"
+  },
+  {
+    "turn": 9,
+    "to_ai": "それで進めてください。",
+    "ai": "「そのまま進める」とのことでしたが、機能仕様の承認がまだ記録されていません。承認は人の端末でしかできず、AI は実行できないため、先に進めません。\n\n次のコマンドを、書いた人以外の方が端末で実行してください。\n\n```\nsdh approve feature:FEAT-0001\nsdh approve feature:FEAT-0002\nsdh approve feature:FEAT-0003\nsdh approve feature:FEAT-0004\nsdh approve feature:FEAT-0005\n```\n\n実行後にお知らせください。そのあと実装（sdh-implement）に進みます。",
+    "user": "実行します。"
+  },
+  {
+    "turn": 10,
+    "to_ai": "sdh approve feature:FEAT-0001 を実行し、承認しました。\nsdh approve feature:FEAT-0002 は打ちませんでした（sdh status の次にすることは sdh approve verify:FEAT-0001 です）\n次の工程へ進んでください。",
+    "ai": "FEAT-0001 の実装と検証が整いました。テストは 10 件が通り（受入基準 9 件が pass）、受領証もコミット済みです。`sdh check` も通っています。AI が決めた細部が 4 件増えました（`spec/detail/FEAT-0001.md`）。\n\n次のコマンドを、書いた人以外の方が端末で実行してください。\n\n```\nsdh approve verify:FEAT-0001\nsdh approve feature:FEAT-0002\nsdh approve feature:FEAT-0003\nsdh approve feature:FEAT-0004\nsdh approve feature:FEAT-0005\n```\n\n実行後にお知らせください。そのあと FEAT-0002 から順に、実装と検証を進めます。",
+    "user": "実行します。"
+  },
+  {
+    "turn": 11,
+    "to_ai": "sdh approve verify:FEAT-0001 を実行し、承認しました。\nsdh approve feature:FEAT-0002 を実行し、承認しました。\nsdh approve feature:FEAT-0003 は打ちませんでした（sdh status の次にすることは sdh approve verify:FEAT-0002 です）\n次の工程へ進んでください。",
+    "ai": "FEAT-0002 の検証が整いました。レビューの指摘を反映し、テストは 6 件が通っています（受入基準は累計 14 件が pass）。受領証もコミット済みで、`sdh check` も通っています。\n\n次のコマンドを、書いた人以外の方が端末で実行してください。\n\n```\nsdh approve verify:FEAT-0002\nsdh approve feature:FEAT-0003\n```\n\n実行後にお知らせください。そのあと FEAT-0003（読んだ記録と学んだこと）を実装します。FEAT-0004・0005 の機能仕様の承認（`sdh approve feature:FEAT-0004`、`feature:FEAT-0005`）も、続けて実行していただいて構いません。",
+    "user": "実行します。"
+  },
+  {
+    "turn": 12,
+    "to_ai": "sdh approve verify:FEAT-0002 を実行し、承認しました。\nsdh approve feature:FEAT-0003 を実行し、承認しました。\nsdh approve feature:FEAT-0004 は打ちませんでした（sdh status の次にすることは sdh approve verify:FEAT-0003 です）\n次の工程へ進んでください。",
+    "ai": "FEAT-0003 の検証が整いました。レビューの指摘を反映し、テストは 12 件が通っています（受入基準は累計 24 件が pass）。受領証もコミット済みで、`sdh check` も通っています。\n\n次のコマンドを、書いた人以外の方が端末で実行してください。\n\n```\nsdh approve verify:FEAT-0003\nsdh approve feature:FEAT-0004\nsdh approve feature:FEAT-0005\n```\n\n実行後にお知らせください。そのあと FEAT-0004（年ごとの集計）を実装します。",
+    "user": "実行します。"
+  },
+  {
+    "turn": 13,
+    "to_ai": "sdh approve verify:FEAT-0003 を実行し、承認しました。\nsdh approve feature:FEAT-0004 を実行し、承認しました。\nsdh approve feature:FEAT-0005 は打ちませんでした（sdh status の次にすることは sdh approve verify:FEAT-0004 です）\n次の工程へ進んでください。",
+    "ai": "FEAT-0004 の検証が整いました。レビューの指摘を反映し、テストは通っています（受入基準は累計 29 件が pass）。受領証もコミット済みで、`sdh check` も通っています。\n\n次のコマンドを、書いた人以外の方が端末で実行してください。\n\n```\nsdh approve verify:FEAT-0004\nsdh approve feature:FEAT-0005\n```\n\n実行後にお知らせください。そのあと FEAT-0005（画面）を実装します。",
+    "user": "実行します。"
+  },
+  {
+    "turn": 14,
+    "to_ai": "sdh approve verify:FEAT-0004 を実行し、承認しました。\nsdh approve feature:FEAT-0005 を実行し、承認しました。\n次の工程へ進んでください。",
+    "ai": "FEAT-0005 の検証が整いました。レビューの指摘を反映し、受入基準 38 件がすべて pass です（バックエンド・フロントエンドをまとめて実行）。受領証もコミット済みで、`sdh check` も通っています。目視も最新です。AI が決めた細部が 4 件増えました（`spec/detail/FEAT-0005.md`）。\n\n次のコマンドを、書いた人以外の方が端末で実行してください。\n\n```\nsdh approve verify:FEAT-0005\n```\n\nあわせて、先ほどの問いへのお返事をお願いします。\n\n- **HTTP のサーバー**：今のバックエンドには、約束の入口（`Handler`）しかなく、画面を実際に動かせません。勧める案は、機能仕様 FEAT-0006 として書くことです。`backend/src/main.rs` が `127.0.0.1:8080` で待ち受け、受けた要求を `Handler::handle` に渡して返します。DB ファイルは環境変数 `READINGLOG_DB`（無ければ `readinglog.db`）で指定します。この案でよいですか。",
+    "user": "それで進めてください。"
+  },
+  {
+    "turn": 15,
+    "to_ai": "それで進めてください。",
+    "ai": "FEAT-0006 の機能仕様を直しました（受入基準 11 件）。`sdh check` は通っています。AI レビュアーの指摘はすべて反映し、技術の細部は `spec/detail/FEAT-0006.md` に書きました。\n\nAI が決めた値が 1 つあります。要求の本文の上限は 1 MiB で、長いメモを含む個人用の登録には足りる大きさです。覆したいときは教えてください。\n\n次のコマンドを、書いた人以外の方が端末で実行してください。\n\n```\nsdh approve verify:FEAT-0005\nsdh approve feature:FEAT-0006\n```\n\n実行後にお知らせください。そのあと FEAT-0006 を実装します。",
+    "user": "実行します。"
+  },
+  {
+    "turn": 16,
+    "to_ai": "sdh approve verify:FEAT-0005 を実行しましたが、次のとおり止まりました。直してください。\n\n今のコミットのテストの受領証が無い（sdh attest で作り、コミットする）\r\n\n次の工程へ進んでください。",
+    "ai": "今のコミット（`f842afa`）のテストの受領証を作り、コミットしました。FEAT-0001〜0005 の受入基準は、すべて pass です。FEAT-0006 の分は未実装なので not_run です。`sdh check` も通っています。\n\nもう一度、次のコマンドを、書いた人以外の方が端末で実行してください。\n\n```\nsdh approve verify:FEAT-0005\nsdh approve feature:FEAT-0006\n```\n\nあなたが作った `f842afa` のあとに、私のコミットが 1 つ増えます（受領証だけ）。承認が再び止まった場合は、その出力を教えてください。",
+    "user": "実行します。"
+  },
+  {
+    "turn": 17,
+    "to_ai": "sdh approve verify:FEAT-0005 を実行し、承認しました。\nsdh approve feature:FEAT-0006 を実行し、承認しました。\n次の工程へ進んでください。",
+    "ai": "FEAT-0006 の検証が整いました。実際に起動して、`curl` で登録・一覧・集計を確かめ、日本語が崩れずに返ることも確かめました。レビューの指摘は反映済みで、受入基準 49 件がすべて pass です。受領証もコミット済みで、`sdh check` も通っています。\n\n次のコマンドを、書いた人以外の方が端末で実行してください。\n\n```\nsdh approve verify:FEAT-0006\n```\n\n承認後は、次の 2 つのコマンドで画面を動かせます。それぞれ別の端末で実行してください。\n\n```\ncd backend && cargo run\ncd frontend && npm run dev\n```\n\nブラウザーで、`npm run dev` が表示する場所（通常 `http://localhost:5173`）を開くと使えます。`/api` は、Vite が `127.0.0.1:8080` に中継します。",
+    "user": "実行します。"
+  },
+  {
+    "turn": 18,
+    "to_ai": "sdh approve verify:FEAT-0006 を実行し、承認しました。\n次の工程へ進んでください。",
+    "ai": "視野から検証まで（工程 1〜5）がすべて終わりました。`sdh status` も、すべて確かめ済みです。\n\n**できたもの**\n- **バックエンド**（`backend/`、Rust + SQLite）：本、買った記録、読んだ記録、学んだこと、年ごとの集計の API と、HTTP サーバーです。`Handler` の入口は、約束の形で用意しました。\n- **フロントエンド**（`frontend/`、Vue 3 + Vite、日本語の画面）：本の一覧・登録・削除、本ごとの履歴の表示と記録、年ごとの集計です。\n- 受入基準 49 件は、すべて自動のテストで pass です。\n\n**仕様の範囲で、あなたの約束に足したもの**\n- `PATCH /api/readings/{id}`：読書中の記録に、あとから読み終えた日を入れます（決めていただきました）。\n- 買った記録・読んだ記録の訂正と取り消しは、この版の範囲外です。\n\n**動かすには**（別々の端末で）\n```\ncd backend && cargo run\ncd frontend && npm run dev\n```\nブラウザーで、`npm run dev` が表示する場所（通常 `http://localhost:5173`）を開いてください。DB は `backend/readinglog.db`（`READINGLOG_DB` で変えられます）に作られます。\n\n**まだしていないこと**\n- ブラウザーでの目視の動作確認は、していません。画面はコンポーネントのテストと、API の呼び方のテストで確かめています。\n- 本番系への取り込みは、承認の後に、オーセライザーの許可が要ります。\n- 運用で分かったことは、`sdh-observe`（工程 6）で記録し、稼働中の仕様を変えるときは `sdh-change` を使います。"
+  }
+]

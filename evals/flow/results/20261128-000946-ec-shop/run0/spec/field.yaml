@@ -1,0 +1,26 @@
+format: sdh/field@1
+contexts: [catalog, cart, order]   # 判定で見るコンテキスト：商品／カート／注文
+laws: [builtin/*, project/*]
+flows: [FLOW-*]
+code:
+  include: [web/src/**]            # テスト（*.test.ts）も含める。テストは各 domain/ui の中に実装と並べて置く
+  readers:
+    - { lang: typescript, by: telescope, tsconfig: web/tsconfig.json }
+    - { lang: vue, by: visual, extensions: [.vue] }   # .vue は presentation 層だけ。業務の決まりは domain の .ts に置く
+  contexts:
+    - { match: "web/src/catalog/domain/**", context: catalog, layer: domain }
+    - { match: "web/src/catalog/application/**", context: catalog, layer: application }
+    - { match: "web/src/catalog/ui/**", context: catalog, layer: presentation }
+    - { match: "web/src/cart/domain/**", context: cart, layer: domain }
+    - { match: "web/src/cart/application/**", context: cart, layer: application }
+    - { match: "web/src/cart/ui/**", context: cart, layer: presentation }
+    - { match: "web/src/order/domain/**", context: order, layer: domain }
+    - { match: "web/src/order/application/**", context: order, layer: application }
+    - { match: "web/src/order/ui/**", context: order, layer: presentation }
+out_of_field:
+  - item: ルーター・エントリ・時刻の注入などの配線（web/src/app/**）
+    reason: 業務の決まりを持たない配線で、どのコンテキストにも属さない
+  - item: web/content/products.json（商品データ）
+    reason: データでありコードではない
+  - item: 決済・配送・在庫や注文の保存
+    reason: バックエンドを作らないため、まだ存在しない

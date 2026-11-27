@@ -1,0 +1,74 @@
+format: sdh/feature@1
+id: FEAT-0005
+title: 画面の共通（移動・時刻の差し替え・見た目）
+requirements:
+  - id: REQ-0005-01
+    ears: どの画面でも、システムは、トップ・商品・店舗案内・お問い合わせへ移る入り口を出さなければならない
+    rationale: 人から聞いた：店の雰囲気・商品・今日の営業・場所と時間・問い合わせを、どれも知れるようにする
+    touches:
+      context: shop
+      elements: [ShopCalendar]
+  - id: REQ-0005-02
+    ears: URL に now（日本時間の日時）が付いているとき、システムは、今の日時の代わりにそれを使い、画面を移っても引き継がなければならない
+    rationale: 人から聞いた：確認のために、日付と時刻を決めて見られるようにする
+    touches:
+      context: shop
+      elements: [ShopCalendar, INV-0004]
+  - id: REQ-0005-03
+    ears: now が付いていないとき、システムは、実際の今の日時を日本時間で読み、shop と catalog と inquiry で同じ「今日」を使わなければならない
+    rationale: 人から聞いた：日本時間の時計を 1 つ共有する
+    touches:
+      context: catalog
+      elements: [Product, INV-0002]
+  - id: REQ-0005-04
+    ears: システムは、店の雰囲気が伝わる温かみのある見た目で、スマートフォンの幅でも横にはみ出さず読めるように、画面を出さなければならない
+    rationale: 人から聞いた：温かみがあり試作品に見えない見た目で、お客さんはスマートフォンで見ることが多い。写真はまだ無い
+    touches:
+      context: shop
+      elements: [ShopCalendar]
+acceptance:
+  - id: AC-0005-01
+    requirement: REQ-0005-01
+    given: トップ・商品・店舗案内・お問い合わせのどの画面を開いても
+    when: 画面を見る
+    then: nav-home・nav-products・nav-shop・nav-contact があり、押すと順に /・/products・/shop・/contact へ移る
+  - id: AC-0005-02
+    requirement: REQ-0005-02
+    given: URL が /?now=2026-12-14T19:00 である
+    when: nav-products、nav-shop、nav-contact、nav-home を順に押す
+    then: 移った先の URL にも now=2026-12-14T19:00 が付いたままである
+  - id: AC-0005-03
+    requirement: REQ-0005-02
+    given: URL が /?now=2026-12-15T10:00 である
+    when: トップを開く
+    then: open-status は「本日休業」である（now の日時は日本時間として読む）
+  - id: AC-0005-04
+    requirement: REQ-0005-02
+    given: URL の now が読めない値（例：now=abc）である
+    when: トップを開く
+    then: now を無いものとして、実際の今の日時を使う
+  - id: AC-0005-05
+    requirement: REQ-0005-03
+    given: now が無く、実際の今が世界協定時の 2026-12-14T16:00（日本時間の 2026-12-15T01:00）である
+    when: トップを開く
+    then: open-status は「本日休業」である（日本時間の 12/15 は火曜）
+  - id: AC-0005-06
+    requirement: REQ-0005-03
+    given: now が無く、実際の今が世界協定時の 2026-11-30T16:00（日本時間の 2026-12-01T01:00）である
+    when: 商品を開く
+    then: シュトーレンが出る
+  - id: AC-0005-07
+    requirement: REQ-0005-04
+    given: 画面の幅が 375 px である
+    when: すべての画面のスタイルを見る
+    then: スタイルに、375 px を超える固定の幅（width・min-width の px 指定）が無く、長い語を折り返す指定（overflow-wrap）がある
+  - id: AC-0005-08
+    requirement: REQ-0005-04
+    given: どの画面でも
+    when: 画面の文字と背景の色を見る
+    then: 本文の文字色と背景色のコントラスト比は 4.5 以上である
+  - id: AC-0005-09
+    requirement: REQ-0005-04
+    given: どの画面でも
+    when: ページの head を見る
+    then: ページに viewport の指定（width=device-width）がある

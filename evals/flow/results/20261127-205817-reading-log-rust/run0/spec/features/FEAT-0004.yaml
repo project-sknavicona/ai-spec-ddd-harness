@@ -1,0 +1,99 @@
+format: sdh/feature@1
+id: FEAT-0004
+title: 画面の見た目・表記・誤りの知らせ
+requirements:
+  - id: REQ-0004-01
+    ears: "利用者がどの画面を開いても、システムは、見出しと余白があり、一覧や表がそろった画面を見せ、本の一覧と年ごとの集計へ移れるようにしなければならない"
+    rationale: "人から聞いた：毎日使うので、見やすく整った画面にしたい。見出し・余白・揃った表や一覧があり、手作りの試作品に見えないこと。色づかいや部品の細部は任せる"
+    touches:
+      context: readinglog
+      elements: [Book]
+  - id: REQ-0004-02
+    ears: "利用者がノート PC の幅（1280px）でもスマートフォンの幅（375px）でも画面を開いたとき、システムは、画面を横にはみ出さずに見せなければならない"
+    rationale: "人から聞いた：ノート PC でもスマートフォンでも使え、横に長くはみ出さない"
+    touches:
+      context: readinglog
+      elements: [Book]
+  - id: REQ-0004-03
+    ears: "システムは、金額を 3 桁ごとのコンマと「円」を付けて、日付を「2026-11-27」の書き方で見せなければならない"
+    rationale: "人から聞いた：金額は「1,500 円」のように書く。日付は「2026-11-27」の書き方"
+    touches:
+      context: readinglog
+      elements: [Book, INV-0005, POL-0001]
+  - id: REQ-0004-04
+    ears: "入力の誤りやできなかった操作があったとき、システムは、どこがどう悪いかを日本語で error-message に出さなければならない。誤りが無くなったら、error-message を出してはならない"
+    rationale: "人から聞いた：入力の誤りは、どこがどう悪いかを日本語で画面に出す。黙って何もしない、英語のまま出す、は困る"
+    touches:
+      context: readinglog
+      elements: [Book, INV-0001, INV-0002, INV-0003, INV-0004, INV-0005, INV-0008]
+acceptance:
+  - id: AC-0004-01
+    requirement: REQ-0004-01
+    given: "本が数冊ある"
+    when: "本の一覧・本の画面・年ごとの集計の画面を、それぞれ開く"
+    then: "どの画面にも、見出し（h1 要素）と、nav-books・nav-stats が 1 つずつあり、nav-books は本の一覧（/）、nav-stats は年ごとの集計へ移る"
+  - id: AC-0004-02
+    requirement: REQ-0004-01
+    given: "本が数冊ある（題名・著者・ISBN の長さはさまざま）"
+    when: "本の一覧を開く"
+    then: "book-item が、題名・著者・ISBN の順に同じ並びで、どの行にも出る。1 冊ごとの行の高さが、文字の大きさより大きい余白を持つ（padding か gap の計算値が 0 でない）"
+  - id: AC-0004-03
+    requirement: REQ-0004-01
+    given: "画面を開く"
+    when: "本の一覧・本の画面・年ごとの集計の画面の、h1 の文字の大きさと本文の文字の大きさを、計算済みの値で見る"
+    then: "h1 は本文より大きい。どの画面も、本文の外側の余白（padding か margin の計算値）が 0 でない"
+  - id: AC-0004-04
+    requirement: REQ-0004-02
+    given: "幅 1280px と幅 375px のそれぞれで、本が 30 冊、題名が 80 文字の本が 1 冊、記録が 20 件ある本がある"
+    when: "本の一覧・記録の多い本の画面・年ごとの集計の画面を開く"
+    then: "どの画面でも、文書の横幅（scrollWidth）が表示の幅（clientWidth）以下で、横のスクロールが出ない"
+  - id: AC-0004-05
+    requirement: REQ-0004-02
+    given: "幅 375px"
+    when: "本の一覧の画面を開く"
+    then: "book-title・book-author・book-isbn・book-submit の入力が、縦に並ぶ（どの入力も、直前の入力より下に位置し、画面の幅の内に収まる）"
+  - id: AC-0004-06
+    requirement: REQ-0004-03
+    given: "価格 1500・12000・0 の買った記録がある"
+    when: "本の画面を開く"
+    then: "purchase-item の価格が、それぞれ「1,500 円」「12,000 円」「0 円」と出る"
+  - id: AC-0004-07
+    requirement: REQ-0004-03
+    given: "買った日 2026-03-01、読み始めた日 2026-04-01、読み終えた日 2026-04-20 の記録がある"
+    when: "本の画面を開く"
+    then: "日付が「2026-03-01」「2026-04-01」「2026-04-20」の書き方で出る"
+  - id: AC-0004-08
+    requirement: REQ-0004-04
+    given: "本の一覧の画面"
+    when: "題名を空にして book-submit を押す"
+    then: "error-message に「題名を入力してください」と出る"
+  - id: AC-0004-09
+    requirement: REQ-0004-04
+    given: "本の一覧の画面"
+    when: "検査用の数字が合わない ISBN（9784003101019）を入れて book-submit を押す"
+    then: "error-message に「ISBN のチェックディジットが合いません」と出る"
+  - id: AC-0004-10
+    requirement: REQ-0004-04
+    given: "記録の入力がある本の画面"
+    when: "日付を空にして purchase-submit を押す／読み始めた日を空にして reading-submit を押す"
+    then: "どちらも error-message に、それぞれ「日付は YYYY-MM-DD の形で入力してください」と出る"
+  - id: AC-0004-11
+    requirement: REQ-0004-04
+    given: "error-message が出ている"
+    when: "同じ画面で、正しい入力をして登録する"
+    then: "登録でき、error-message は出ない（消える）"
+  - id: AC-0004-12
+    requirement: REQ-0004-04
+    given: "バックエンドが応答しない（接続できない）"
+    when: "本の一覧を開く、または本を登録する"
+    then: "error-message に「サーバーに接続できません」と出る"
+  - id: AC-0004-13
+    requirement: REQ-0004-04
+    given: "バックエンドが 500 を返す"
+    when: "本の一覧を開く、または本を登録する"
+    then: "error-message に「サーバーでエラーが起きました」と出る"
+  - id: AC-0004-14
+    requirement: REQ-0004-04
+    given: "バックエンドが 400 で、本文の error が日本語の文"
+    when: "どの操作でも"
+    then: "error-message には、本文の error の文がそのまま出る。状態コードの数字だけ、英語の文、空の表示にはならない"

@@ -1,0 +1,10 @@
+{
+  "servers": [
+    {"id": "backend", "dir": "backend", "cmd": ["cargo", "run", "--release", "--quiet"], "env": {"READINGLOG_DB": "{tmp}/ui-oracle.db"},
+     "ready": "http://127.0.0.1:8080/api/books", "timeout": 900},
+    {"id": "frontend", "dir": "frontend", "cmd": ["sh", "-c", "(test -d node_modules || npm install --no-audit --no-fund --loglevel=error) && npm run dev -- --port 5173 --strictPort --host 127.0.0.1"],
+     "ready": "http://127.0.0.1:5173/", "timeout": 300}
+  ],
+  "url": "http://127.0.0.1:5173",
+  "test": "test_ui.py"
+}

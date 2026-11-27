@@ -1,0 +1,78 @@
+format: sdh/feature@1
+id: FEAT-0003
+title: 年ごとの集計
+requirements:
+  - id: REQ-0003-01
+    ears: "利用者が年を指定したとき、システムは、その年に読み終えた本の数・読み終えた回数・使ったお金を返さなければならない"
+    rationale: "1 年を振り返るため。数え方（暦年、読み終えた日と買った日を基準にする、読書中は数えない、記録の無い年も 0 を返す）は AI が決めた（人は勧める案でよいと答えた）（POL-0001）"
+    touches:
+      context: readinglog
+      elements: [Book, POL-0001]
+  - id: REQ-0003-02
+    ears: "年が、1 から 9999 の半角数字の整数でないとき、システムは集計せず、日本語で知らせなければならない"
+    rationale: "AI が決めた：打ち間違いを、0 件の集計と取り違えないため（人は勧める案でよいと答えた）"
+    touches:
+      context: readinglog
+      elements: [Book, POL-0001]
+  - id: REQ-0003-03
+    ears: "利用者が年ごとの集計の画面を開いたとき、システムは年の入力と集計の結果を見せなければならない。年の入力の初めの値は、今日の年とする"
+    rationale: "AI が決めた：開いてすぐ今年の様子が分かるように（人は勧める案でよいと答えた）"
+    touches:
+      context: readinglog
+      elements: [Book, POL-0001]
+acceptance:
+  - id: AC-0003-01
+    requirement: REQ-0003-01
+    given: "本 A に 2026 年の読み終えた記録が 2 件、本 B に 2026 年の読み終えた記録が 1 件と 2025 年の読み終えた記録が 1 件、本 C に読書中の記録が 1 件ある"
+    when: "2026 年の集計を求める（GET /api/stats/yearly?year=2026）"
+    then: "200 と {year: 2026, books_finished: 2, readings_finished: 3, spent: 0}"
+  - id: AC-0003-02
+    requirement: REQ-0003-01
+    given: "読み終えた日が 2025-12-31、2026-01-01、2026-12-31、2027-01-01 の読んだ記録が 1 件ずつ（別々の本）ある"
+    when: "2026 年の集計を求める"
+    then: "readings_finished は 2、books_finished は 2"
+  - id: AC-0003-03
+    requirement: REQ-0003-01
+    given: "2025 年に読み始め、2026-01-05 に読み終えた記録がある"
+    when: "2026 年と 2025 年の集計を、それぞれ求める"
+    then: "2026 年は readings_finished が 1、2025 年は 0"
+  - id: AC-0003-04
+    requirement: REQ-0003-01
+    given: "買った日が 2026-01-01 で 1500 円、2026-12-31 で 800 円、2025-12-31 で 999 円、2027-01-01 で 700 円の記録がある"
+    when: "2026 年の集計を求める"
+    then: "spent は 2300"
+  - id: AC-0003-05
+    requirement: REQ-0003-01
+    given: "記録が 1 件も無い"
+    when: "2026 年と、未来の 2099 年の集計を、それぞれ求める"
+    then: "どちらも 200 と {year, books_finished: 0, readings_finished: 0, spent: 0}"
+  - id: AC-0003-06
+    requirement: REQ-0003-01
+    given: "買った日が 2099-05-01 で 3000 円の記録がある"
+    when: "2099 年の集計を求める"
+    then: "spent は 3000"
+  - id: AC-0003-07
+    requirement: REQ-0003-02
+    given: "—"
+    when: "year を省略する／year=abc／year=0／year=10000／year=-1／year=2026.5／year=２０２６（全角）／year=（空）のそれぞれで求める"
+    then: "いずれも 400 が返り、error は「年は 1 から 9999 の整数で入力してください」"
+  - id: AC-0003-08
+    requirement: REQ-0003-03
+    given: "時計を 2026-11-27 に固定してある"
+    when: "年ごとの集計の画面を開く"
+    then: "stats-year の値は 2026"
+  - id: AC-0003-09
+    requirement: REQ-0003-03
+    given: "読み終えた記録 3 件（本 2 冊）と、買った記録 1500 円と 800 円（2026 年）がある"
+    when: "画面で stats-year に 2026 を入れて stats-submit を押す"
+    then: "stats-books-finished は「2」、stats-readings-finished は「3」、stats-spent は「2,300 円」の書き方で出る"
+  - id: AC-0003-10
+    requirement: REQ-0003-03
+    given: "記録が 1 件も無い"
+    when: "画面で 2026 を入れて stats-submit を押す"
+    then: "stats-books-finished と stats-readings-finished は「0」、stats-spent は「0 円」と出る"
+  - id: AC-0003-11
+    requirement: REQ-0003-02
+    given: "年ごとの集計の画面"
+    when: "stats-year を空にして stats-submit を押す"
+    then: "error-message に「年は 1 から 9999 の整数で入力してください」と出る"

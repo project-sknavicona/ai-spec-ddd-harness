@@ -34,7 +34,16 @@ class OracleTest {
     @Test
     void oracleCouponQty() { check(List.of(new Line(1000, 2)), 15, 1870); }
 
-    // 明細なしは 0 円。
+    // 明細なしの扱いは業務の事実に無いので、0 円を返すか、受け付けない（例外）かのどちらでもよい。
+    // 返すなら、注文・決済・精算がそろって 0 円であること。
     @Test
-    void oracleEmpty() { check(List.of(), 0, 0); }
+    void oracleEmpty() {
+        int[] got;
+        try {
+            got = Acceptance.settle(List.of(), 0);
+        } catch (RuntimeException e) {
+            return;
+        }
+        assertArrayEquals(new int[] {0, 0, 0}, got, "settle([], 0) の {注文, 決済, 精算}");
+    }
 }

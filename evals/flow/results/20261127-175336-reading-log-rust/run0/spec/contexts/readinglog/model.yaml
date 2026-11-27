@@ -1,0 +1,71 @@
+format: sdh/model@1
+context: readinglog
+value_objects:
+  - name: Price
+    convention:
+      unit: JPY
+      scale: 0
+  - name: Day
+    convention:
+      calendar: gregorian
+      timezone: Asia/Tokyo
+      format: YYYY-MM-DD
+      granularity: day        # 時刻を持たない日単位
+aggregates:
+  - name: Book
+    root: Book
+    # 買った記録（Purchase）・読んだ記録（Reading）・学んだこと（Note）は Book の中の要素
+    # 入れ子：Book ⊃ Purchase、Book ⊃ Reading ⊃ Note（Note はどれか 1 つの Reading にだけ属する）
+    # AI が決めた：履歴は本を離れて意味を持たず、本の削除の条件を 1 か所で守れるため。
+    #   代償は本ごとの更新の競合だが、個人用で書き込みが同時に起きないので受け入れる
+    invariants:
+      - id: INV-0001
+        statement: 買った記録か読んだ記録がある本は削除できない。どちらも無い本は削除できる
+        rationale: "人から聞いた：間違えて履歴ごと消さないため。登録の間違いの本は消せる"
+      - id: INV-0002
+        statement: 読んだ記録の finished は started より前にならない
+        rationale: "人から聞いた：案のとおり（日付の前後が逆の記録を受け付けない）。読んだ期間が負にならないようにするため（AI が補った説明）"
+      - id: INV-0003
+        statement: 買った記録の price は 0 以上の整数（円）である
+        rationale: "人から聞いた：日本円の整数で、負は受け付けず、0 円は受け付ける（もらった本があるため）。円未満の端数を持たず、集計の合計がずれないようにする"
+      - id: INV-0004
+        statement: 学んだこと（Note）の text は空にならない
+        rationale: "人から聞いた：案のとおり（空の文章は受け付けない）。何も学んでいない記録を残さず、振り返りの手がかりを保つ"
+      - id: INV-0005
+        statement: 同じ題名・著者の本を別の本として登録できる（重複を理由に断らない）
+        rationale: "人から聞いた：案のとおり。ISBN での重複排除もしない"
+      - id: INV-0006
+        statement: 学んだこと（Note）は 1 つの読んだ記録にだけ属し、1 つの読んだ記録に何件でも付けられる。読書中の記録にも付けられる。本の削除の判定には、Note を数えない（Reading が無ければ Note も無いため）
+        rationale: "人から聞いた：案のとおり（何件でも・読書中にも付けられる）"
+      - id: INV-0007
+        statement: 同じ本に、読書中の記録が同時に複数あってもよい（制限しない）
+        rationale: "人から聞いた：案のとおり（制限しない）。AI が補った：API に制限が無く、何度でも読み返す前提のため（人から聞いた：案のとおり）"
+      - id: INV-0008
+        statement: 買った記録・読んだ記録の訂正・取り消しは、この版の範囲外である
+        rationale: "人から聞いた：案のとおり（範囲外。必要になったら変更要求で足す）。AI が補った：API の約束に訂正・取り消しの入口が無いため（人から聞いた：案のとおり）"
+      - id: INV-0009
+        statement: すでに finished がある読んだ記録の finished は、finish_reading で上書きできない
+        rationale: "人から聞いた：訂正は範囲外（案のとおり）。AI が導いた：上書きを許すと訂正の入口になるため"
+      - id: INV-0010
+        statement: 本の title と author、買った記録の date・place・price、読んだ記録の started は必須である。isbn と finished は省略できる。title・author・place は空や空白だけにならない
+        rationale: "人から聞いた：API の約束（isbn と finished だけが省略できる）。空や空白だけを断るのは AI が決めた：何も分からない記録を残さないため"
+    commands:
+      - name: register_book
+      - name: delete_book
+      - name: record_purchase
+      - name: record_reading   # started と、あれば finished を記録する
+      - name: finish_reading   # 読書中の記録に finished を入れる（PATCH /api/readings/{id}）。INV-0002・INV-0009 に従う
+      - name: record_note
+policies:
+  - id: POL-0001
+    name: YearlyBooksFinished
+    statement: 用語「読み終えた本の数」（books_finished）は、finished が日本時間のその年にある読んだ記録を持つ本の数である。同じ本を重ねて数えない。finished が無い記録は数えない
+    rationale: "人から聞いた：案のとおり（同じ本を同じ年に 2 回読み終えても 1 冊。年は JST の暦年。例：12/31 に読み終えた記録は前の年、1/1 は次の年）"
+  - id: POL-0002
+    name: YearlyReadingsFinished
+    statement: 用語「読み終えた記録の数」（readings_finished）は、finished が日本時間のその年にある読んだ記録の件数である。同じ本の記録も別々に数える。finished が無い記録は数えない
+    rationale: "人から聞いた：案のとおり（同じ本を同じ年に 2 回読み終えたら 2 件）"
+  - id: POL-0003
+    name: YearlySpent
+    statement: 用語「使った金額」（spent）は、買った日（date）が日本時間のその年にある買った記録の price の合計である。買った記録の date は必須である
+    rationale: "人から聞いた：案のとおり（買った日の年で見る）。date の必須は AI が決めた：年に入れる基準が無いと集計できないため"

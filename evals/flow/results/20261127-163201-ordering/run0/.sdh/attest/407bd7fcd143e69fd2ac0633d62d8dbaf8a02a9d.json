@@ -1,0 +1,41 @@
+{
+  "format": "sdh/attest@1",
+  "commit": "407bd7fcd143e69fd2ac0633d62d8dbaf8a02a9d",
+  "dirty": true,
+  "command": [
+    "go",
+    "test",
+    "-json",
+    "./..."
+  ],
+  "exit_code": 0,
+  "at": "2026-11-27T07:39:44Z",
+  "tool_version": "0.1.0",
+  "reader": "go-test-json",
+  "results": {
+    "AC-0001-01": "pass",
+    "AC-0001-02": "pass",
+    "AC-0001-03": "pass",
+    "AC-0001-04": "pass",
+    "AC-0001-05": "pass",
+    "AC-0001-06": "not_run",
+    "AC-0001-07": "not_run",
+    "AC-0001-08": "not_run"
+  },
+  "tests": {
+    "TestAC_0001_01_割引率10パーセントで990円": "pass",
+    "TestAC_0001_01_通しで990円": "pass",
+    "TestAC_0001_02_ちょうど280_5円は281円に切り上げる": "pass",
+    "TestAC_0001_03_明細ごとに丸めてから合計する": "pass",
+    "TestAC_0001_03_通しで12円": "pass",
+    "TestAC_0001_04_0_5未満は切り捨てる": "pass",
+    "TestAC_0001_05_複数明細と数量2以上": "pass",
+    "TestAC_0001_06_承認額は請求額と同じ": "pass",
+    "TestAC_0001_07_通しで71円": "pass",
+    "TestAC_0001_08_通しで0円": "pass",
+    "TestAuthorize_0円でも承認する": "pass",
+    "TestAuthorize_承認額は請求額と同じ": "pass",
+    "TestSettle_0円でも精算する": "pass",
+    "TestSettle_精算額は承認額と同じ": "pass"
+  }
+}

@@ -1,0 +1,31 @@
+format: sdh/context-map@1
+contexts:
+  - name: shop
+    title: 店の案内。営業時間・定休日・年末年始の休み・住所と電話を持ち、日本時間のある日時に店が開いているかと、ある日が営業日かを決める
+  - name: catalog
+    title: 商品。名前・税抜き価格・販売期間を持ち、ある日に売っているかと、税込み価格（8%・1 円未満切り捨て）を決める
+  - name: inquiry
+    title: 問い合わせ。受け付けた内容と、返信の目安の日付を持つ。送り先は持たない（後で決める）
+  - name: app
+    title: 画面の共通部分。今の日時（URL の now で差し替えた日時を含む）を日本時間で決め、各画面へ渡す
+relations:
+  - id: REL-0001
+    upstream: app
+    downstream: shop
+    pattern: customer-supplier
+    carries: [Instant]
+  - id: REL-0002
+    upstream: app
+    downstream: catalog
+    pattern: customer-supplier
+    carries: [Instant]
+  - id: REL-0003
+    upstream: app
+    downstream: inquiry
+    pattern: customer-supplier
+    carries: [Instant]
+  - id: REL-0004
+    upstream: shop
+    downstream: inquiry
+    pattern: customer-supplier
+    carries: [BusinessCalendar]

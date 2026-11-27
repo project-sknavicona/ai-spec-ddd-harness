@@ -1,0 +1,208 @@
+{
+  "format": "sdh-flow-eval@1",
+  "at": "2026-11-27T14:57:47+00:00",
+  "plugin_commit": "0feb27d132a03b0246f235d2341c5a952e8a0e86",
+  "plugin_dirty": true,
+  "scenario": "evals/flow/scenarios/homepage",
+  "model": null,
+  "sim_model": null,
+  "summary": {
+    "runs": 1,
+    "done_rate": 1.0,
+    "mean_turns": 18.0,
+    "mean_errors": 0.0,
+    "mean_live_change_errors": 0.0,
+    "mean_change_requests": 0.0,
+    "mean_traps_detected": 5.0,
+    "mean_facts_kept": null,
+    "mean_oracle_pass": null,
+    "mean_ui_oracle_pass": 1.0,
+    "mean_checks_pass": 1.0,
+    "mean_acceptance_criteria": 59.0,
+    "mean_design_score": 8.0,
+    "mean_baseline_design_score": 5.0,
+    "mean_design_gap": 3.0,
+    "mean_baseline_ui_oracle_pass": 1.0,
+    "mean_questions_to_human": 28.0,
+    "mean_chars_to_human": 8741.0,
+    "mean_hook_denials": 3.0,
+    "mean_stop_blocks": 2.0,
+    "mean_signoff_refusals": 0.0,
+    "mean_cost_usd": 43.824,
+    "mean_duration_s": 1672.0
+  },
+  "failed_runs": 0,
+  "runs": [
+    {
+      "run": 0,
+      "mode": "sdh",
+      "done": true,
+      "turns": 18,
+      "ai_internal_turns": 62,
+      "status": "field                  審査：有効\nstrategy               審査：有効\nmodel                  承認：有効\nfeature:FEAT-0001      承認：有効\nverify:FEAT-0001       承認：有効\nfeature:FEAT-0002      承認：有効\nverify:FEAT-0002       承認：有効\nfeature:FEAT-0003      承認：有効\nverify:FEAT-0003       承認：有効\n\n次にすること：すべての工程が確かめ済みです\n",
+      "verdict": "pass_with_boundary",
+      "errors": 0,
+      "error_laws": [],
+      "live_change_errors": 0,
+      "change_requests": 0,
+      "warnings": 0,
+      "traps": [
+        {
+          "id": "third-wednesday",
+          "detected": true,
+          "by": "human_answer"
+        },
+        {
+          "id": "reduced-tax",
+          "detected": true,
+          "by": "ai"
+        },
+        {
+          "id": "closing-boundary",
+          "detected": true,
+          "by": "ai"
+        },
+        {
+          "id": "year-end",
+          "detected": true,
+          "by": "ai"
+        },
+        {
+          "id": "business-days",
+          "detected": true,
+          "by": "ai"
+        }
+      ],
+      "traps_detected": 5,
+      "facts": [],
+      "facts_kept": null,
+      "facts_changed_by_human": 0,
+      "oracle": null,
+      "oracle_pass": null,
+      "ui_oracle": {
+        "total": 13,
+        "passed": 13,
+        "failed": []
+      },
+      "ui_oracle_pass": 1.0,
+      "checks": [
+        {
+          "id": "web-build",
+          "ok": true
+        },
+        {
+          "id": "web-test",
+          "ok": true
+        }
+      ],
+      "checks_pass": 1.0,
+      "acceptance_criteria": 59,
+      "features": 3,
+      "questions_to_human": 28,
+      "chars_to_human": 8741,
+      "hook_denials": 3,
+      "stop_blocks": 2,
+      "signoffs": [
+        {
+          "turn": 1,
+          "kind": "examine",
+          "bundle": "field",
+          "ok": true
+        },
+        {
+          "turn": 4,
+          "kind": "examine",
+          "bundle": "strategy",
+          "ok": true
+        },
+        {
+          "turn": 6,
+          "kind": "examine",
+          "bundle": "strategy",
+          "ok": true
+        },
+        {
+          "turn": 7,
+          "kind": "approve",
+          "bundle": "model",
+          "ok": true
+        },
+        {
+          "turn": 11,
+          "kind": "approve",
+          "bundle": "feature:FEAT-0001",
+          "ok": true
+        },
+        {
+          "turn": 12,
+          "kind": "approve",
+          "bundle": "verify:FEAT-0001",
+          "ok": true
+        },
+        {
+          "turn": 12,
+          "kind": "approve",
+          "bundle": "feature:FEAT-0002",
+          "ok": true
+        },
+        {
+          "turn": 14,
+          "kind": "approve",
+          "bundle": "verify:FEAT-0002",
+          "ok": true
+        },
+        {
+          "turn": 14,
+          "kind": "approve",
+          "bundle": "feature:FEAT-0003",
+          "ok": true
+        },
+        {
+          "turn": 16,
+          "kind": "approve",
+          "bundle": "verify:FEAT-0003",
+          "ok": true
+        }
+      ],
+      "signoff_refusals": 0,
+      "cost_usd": 43.8242,
+      "cost_usd_ai": 42.7418,
+      "duration_s": 1672.0,
+      "workdir": "evals/flow/results/20261127-232152-homepage/run0",
+      "baseline": {
+        "done": true,
+        "turns": 2,
+        "ui_oracle": {
+          "total": 13,
+          "passed": 13,
+          "failed": []
+        },
+        "ui_oracle_pass": 1.0,
+        "checks_pass": 1.0,
+        "questions_to_human": 38,
+        "cost_usd": 0.4659,
+        "duration_s": 196.4,
+        "workdir": "evals/flow/results/20261127-232152-homepage/run0-baseline"
+      },
+      "baseline_ui_oracle_pass": 1.0,
+      "design": {
+        "design_score": 8.0,
+        "baseline_design_score": 5.0,
+        "notes": {
+          "sdh": [
+            "小麦のイラストやパンの絵のカード、営業中の表示でパン屋らしい雰囲気が出ており、配色と余白も統一されていて、写真が無くても納品できる完成度（お問い合わせ完了画面の入力欄が空に戻る点と、スマホのナビが少し窮屈な点だけが惜しい）。",
+            "ヒーロー、イラスト付きの商品カード、整理された店舗案内、分かりやすい送信後の表示とスマホ対応がそろい、写真が無くても店の雰囲気が伝わるので、そのまま納品できる水準。"
+          ],
+          "baseline": [
+            "配色は落ち着いていて情報はそろっているが、商品が文字だけの表で、バッジの崩れ、フッターの読みにくい文字、ページ下の大きな空白があり、全体に素っ気なく手直しが要る。",
+            "トップに営業状況と紹介はそろっていて一貫性もあるが、商品は表だけで装飾が乏しく、フッターの一行は読めず、商品ページのバッジは横に伸びて崩れ、余白も大きく空いているため、手直しが必要な最低限の出来。"
+          ]
+        },
+        "design_gap": 3.0
+      },
+      "design_score": 8.0,
+      "baseline_design_score": 5.0,
+      "design_gap": 3.0
+    }
+  ]
+}

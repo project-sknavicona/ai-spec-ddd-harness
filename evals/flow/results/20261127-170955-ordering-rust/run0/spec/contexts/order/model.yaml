@@ -1,0 +1,29 @@
+format: sdh/model@1
+context: order
+value_objects:
+  - name: Money
+    convention:
+      unit: JPY
+      scale: 0
+      rounding: half_up
+      applied_at: per_line
+  - name: DiscountPercent
+    convention:
+      unit: percent
+      scale: 0
+aggregates:
+  - name: Order
+    root: Order
+    invariants:
+      - id: INV-0001
+        statement: 注文の税込み額は、明細ごとに「単価 × 数量 × (1 − 割引率) × 1.1」を四捨五入した額の合計である
+        rationale: "人から聞いた：税率は 10% の 1 種類で、明細ごとに税込み額を四捨五入してから合計する。割引は税の計算の前に税抜の額へ掛ける。"
+      - id: INV-0002
+        statement: 注文に付けるクーポンは 1 つだけで、割引率は 0〜100 の整数である
+        rationale: "AI が決めた：受け入れ確認の入口（割引率が整数の % で 1 つ）に合わせた。併用や小数の率は未確認。"
+policies:
+  - id: POL-0001
+    name: CouponDiscount
+    statement: クーポンは、税の計算の前に、税抜の額（単価 × 数量）への割引として合成する
+    order: { before: [TaxCalculation] }
+    rationale: "人から聞いた：割引は税を計算する前に、税抜の額に掛ける。"

@@ -1,0 +1,15 @@
+format: sdh/flow@1
+id: FLOW-0001
+title: 注文から精算まで（確定・承認成功・精算の正常な場合だけ）
+carries: Money
+steps:
+  - context: order
+  - context: payment
+    via: REL-0001
+  - context: settlement
+    via: REL-0002
+end_to_end:
+  - id: E2E-0001
+    statement: 精算額は、注文の割引後の明細の税込み額の合計と一致する（クーポンがあってもなくても、この一致は成り立つ）
+    tolerance: 0               # 円
+    rationale: "AI が決めた：この流れは承認が成功して精算まで進む場合だけを扱い、承認の失敗・取り消し・返金は対象外（必要になれば別の流れを立てる）。決済と精算には割引後の金額だけを渡し、割引率は渡さない。人から聞いた：ずれは 0 円。決済の承認額と精算額は整数の円であることが成り立つ前提。顧客への請求額と会計の計上額を一致させるため"

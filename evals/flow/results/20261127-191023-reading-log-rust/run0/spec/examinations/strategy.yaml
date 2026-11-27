@@ -1,0 +1,11 @@
+format: sdh/signoff@1
+kind: examination
+bundle: strategy
+by: dev@example.com
+at: "2026-11-27T10:22:17Z"
+tool_version: 0.1.0
+files:
+    - path: spec/strategic/context-map.yaml
+      blob: f8aad2372a4d94971aca0986165070dd4085f4a1
+    - path: spec/strategic/glossary.yaml
+      blob: 638c25d615eafeeaf562727defc83a36e06130e5

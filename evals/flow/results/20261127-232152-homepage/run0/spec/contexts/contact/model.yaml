@@ -1,0 +1,19 @@
+format: sdh/model@1
+context: contact
+value_objects:
+  - name: ReplyBy
+    convention:
+      calendar: 暦の日（日本時間）
+      unit: 営業日（BusinessDay は shop のものをそのまま使う。ここでは定義しない）
+      count_from: 受付日の翌営業日を 1 日目
+aggregates:
+  - name: Inquiry
+    root: Inquiry
+    states: [received]
+    invariants:
+      - id: INV-0005
+        statement: 返信の目安は、受付日の翌営業日を 1 日目と数えて 3 営業日目の日付である
+        rationale: "人から聞いた：翌営業日から数えて 3 営業日目までに返す。休みの日に受け付けても翌営業日から数える"
+      - id: INV-0006
+        statement: 受付日は、送った日（日本時間の暦の日）である
+        rationale: "人から聞いた：18:00 以降や定休日でも、送った日を受付日にして数える"

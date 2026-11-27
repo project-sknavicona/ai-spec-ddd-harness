@@ -1,0 +1,33 @@
+format: sdh/model@1
+context: order
+value_objects:
+  - name: Money
+    convention:
+      unit: JPY
+      scale: 0
+      rounding: half_up
+      applied_at: per_line
+aggregates:
+  - name: Order
+    root: Order
+    states: [draft, confirmed]
+    commands:
+      - name: confirm
+    invariants:
+      - id: INV-0001
+        statement: 明細の税込み額は「単価 × 数量 × (1 − 割引率 ÷ 100) × 1.1」を四捨五入した整数の円で、注文の税込み額はその合計である
+        rationale: "人から聞いた：明細ごとに税込み額を計算して四捨五入してから合計する。税率は 10% の 1 種類だけ"
+      - id: INV-0005
+        statement: Order は、明細（単価・数量）と、最大 1 枚のクーポン（割引率）を内側に持つ集約である。確定（confirm）すると confirmed になる
+        rationale: "AI が決めた：人は決めておらず、勧める案を選んだ。クーポンを注文の内側に置く"
+      - id: INV-0006
+        statement: 単価は 0 以上の整数の円、数量は 1 以上の整数、割引率は 0〜100 の整数で、明細は 1 件以上ある
+        rationale: "AI が決めた：人は決めておらず、勧める案を選んだ"
+      - id: INV-0002
+        statement: クーポンは 1 注文に 1 枚で、割引率は 0〜100 の全明細共通である
+        rationale: "AI が決めた：人は決めておらず、勧める案を選んだ。クーポンを注文が持つかも同じ"
+policies:
+  - id: POL-0001
+    name: CouponDiscount
+    statement: 割引は、税の計算（INV-0001 の式の中の「× 1.1」）より前に、割引率として明細の式に入れる。割引額を別に丸めない
+    rationale: "人から聞いた：割引は税を計算する前に行う（法令上の決まり）。丸めは明細の税込み額の四捨五入だけ"

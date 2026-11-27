@@ -1,0 +1,35 @@
+format: sdh/model@1
+context: order
+value_objects:
+  - name: Money
+    convention:
+      unit: JPY
+      scale: 0
+      rounding: half_up
+      applied_at: per_line
+aggregates:
+  - name: Order
+    root: Order
+    states: [draft, confirmed]
+    invariants:
+      - id: INV-0001
+        statement: 確定した注文（OrderConfirmed.amount は注文の税込み合計額）の明細とクーポンは変えられない。変えようとした操作は拒否する
+        rationale: 決済の承認額・精算額と食い違わないようにするため
+      - id: INV-0002
+        statement: 1 つの注文に使えるクーポンは 1 枚で、割引率は 0〜100 の整数のパーセントとする
+        rationale: クーポンの重ね掛けを認めず、割引後の額を一意に決めるため
+    commands:
+      - name: confirm
+        emits: [OrderConfirmed]
+events:
+  - name: OrderConfirmed
+    version: 1
+    published: true
+    fields:
+      - { name: order_id, type: string }
+      - { name: amount, type: Money }
+policies:
+  - id: POL-0001
+    name: CouponDiscount
+    statement: クーポンの割引（割引率はパーセントの整数）は、税を掛ける前に行う。税込み額は明細ごとに「単価 × 数量 × (1 − 割引率/100) × 1.1」を四捨五入して出し、合計はその和とする
+    rationale: "人から聞いた：割引は税の前、税込み額は明細ごとに四捨五入、合計は四捨五入した明細の和"

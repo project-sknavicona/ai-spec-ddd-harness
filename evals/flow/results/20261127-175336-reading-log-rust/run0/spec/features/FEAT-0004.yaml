@@ -1,0 +1,38 @@
+format: sdh/feature@1
+id: FEAT-0004
+title: 年ごとの集計
+requirements:
+  - id: REQ-0004-01
+    ears: 利用者が年を指定して集計を求めたとき、システムは、その年に読み終えた本の数・読み終えた記録の数・使った金額を返さなければならない
+    rationale: 1 年を振り返れるようにするため
+    touches: { context: readinglog, elements: [Book, POL-0001, POL-0002, POL-0003] }
+  - id: REQ-0004-02
+    ears: 年が指定されていない、または数字ちょうど 4 桁でないとき、システムは集計せず、400 で拒否しなければならない
+    rationale: 何年を数えるかが分からないと答えられないため
+    touches: { context: readinglog, elements: [POL-0001, POL-0002, POL-0003] }
+acceptance:
+  - id: AC-0004-01
+    requirement: REQ-0004-01
+    given: 本 A に、finished が 2026-02-01 と 2026-09-01 の読んだ記録がある。本 B に、finished が 2026-12-31 の記録がある。本 A に finished が 2025-12-31 と 2027-01-01 の記録、本 C に読書中の記録もある
+    when: GET /api/stats/yearly?year=2026 を呼ぶ
+    then: 200 と year が 2026、books_finished が 2、readings_finished が 3 の集計が返る
+  - id: AC-0004-02
+    requirement: REQ-0004-01
+    given: 買った日が 2025-12-31 で 1000 円、2026-01-01 で 1500 円、2026-06-15 で 700 円、2026-12-31 で 0 円、2027-01-01 で 800 円の買った記録がある
+    when: GET /api/stats/yearly?year=2026 を呼ぶ
+    then: spent が 2200 で返る
+  - id: AC-0004-03
+    requirement: REQ-0004-01
+    given: 記録が 1 件も無い
+    when: GET /api/stats/yearly?year=2026 を呼ぶ
+    then: 200 と books_finished・readings_finished・spent がすべて 0 の集計が返る
+  - id: AC-0004-04
+    requirement: REQ-0004-02
+    given: 本がある
+    when: year を付けずに、year=abc、year=26、year=+2026、year=2026.0、year= （空）、year=12345 で GET /api/stats/yearly を呼ぶ
+    then: どれも 400 が返る
+  - id: AC-0004-05
+    requirement: REQ-0004-02
+    given: 本がある
+    when: year=0999 で GET /api/stats/yearly を呼ぶ
+    then: 200 が返り、year は 999、集計は 0 になる（数字ちょうど 4 桁なら通す）

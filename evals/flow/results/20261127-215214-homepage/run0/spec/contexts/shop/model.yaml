@@ -1,0 +1,15 @@
+format: sdh/model@1
+context: shop
+aggregates:
+  - name: ShopCalendar
+    root: ShopCalendar
+    invariants:
+      - id: INV-0004
+        statement: 営業中は、日本時間で 8:00 以上 18:00 未満（17:59 の台はすべて営業中）で、休業日でない時間だけ。18:00 ちょうどは営業時間外
+        rationale: "人から聞いた：営業時間 8:00〜18:00、18:00 ちょうどは閉まっている"
+      - id: INV-0005
+        statement: 休業日は、毎週火曜日、毎月第 3 水曜日（15〜21 日の水曜日）、12 月 31 日から 1 月 3 日まで。祝日は関係ない
+        rationale: "人から聞いた：定休日と年末年始休みは曜日と日付で決め、祝日は関係ない"
+      - id: INV-0006
+        statement: 休みが重なる日も休業日で、お盆は休まない
+        rationale: "重なる日も休業日は AI が決めた：人が決めておらず、勧める案でよいと答えたため。お盆は休まないは人から聞いた"

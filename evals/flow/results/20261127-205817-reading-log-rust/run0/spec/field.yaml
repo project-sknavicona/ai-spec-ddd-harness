@@ -1,0 +1,28 @@
+format: sdh/field@1
+# 個人の読書履歴は 1 つのコンテキストにまとめる。本・買った記録・読んだ記録・学んだこと・年ごとの集計が、
+# 同じ言葉と同じ一貫性の境界（記録のある本は消せない、という決まりが、本と記録をまとめて見て決まる）で話せるため。
+contexts: [readinglog]
+laws: [builtin/*, project/*]
+flows: [FLOW-*]
+code:
+  include:
+    - backend/src/**
+    - backend/tests/**
+    - frontend/src/**
+    - frontend/tests/**
+  # テストを視野に入れる理由：道具がテストから受入基準の ID を読み、受入基準とテストを結び付けるため。
+  exclude:
+    - "**/node_modules/**"   # 外部の部品：仕様の外
+    - "**/dist/**"           # 生成物
+    - backend/target/**      # 生成物
+    - "**/*.sqlite"          # 実行時のデータ。スキーマは backend/src の中（acceptance.rs など）にあり、視野の中
+  readers:
+    - { lang: rust, by: telescope, encoding: utf-8 }
+    - { lang: typescript, by: telescope, encoding: utf-8 }
+    - { lang: vue, by: visual, extensions: [".vue"], encoding: utf-8 }
+  contexts:
+    - { match: "backend/**", context: readinglog, layer: domain }
+    - { match: "frontend/**", context: readinglog, layer: ui }
+# 視野に入れないもの（include に無い）：
+#   Cargo.lock・package-lock.json … 依存の版の固定で、業務の仕様ではない。
+#   Cargo.toml・package.json・vite 等の設定 … 部品の選び方で、業務の仕様ではない。

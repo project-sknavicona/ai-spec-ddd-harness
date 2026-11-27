@@ -1,0 +1,27 @@
+format: sdh/model@1
+context: settlement
+value_objects:
+  - name: Money
+    convention:
+      unit: JPY
+      scale: 0
+      rounding: floor
+      applied_at: per_total
+aggregates:
+  - name: Settlement
+    root: Settlement
+    states: [pending, settled]
+    invariants:
+      - id: INV-0004
+        statement: 精算額は、受け取った承認額をそのまま保持し、手数料などを引かない。整数でない額は拒否する。一致の確認は通しの約束（E2E-0001）で行う
+        rationale: 会計の計上額を請求額と一致させるため
+      - id: INV-0010
+        statement: 1 つの承認に、精算は 1 件だけである。同じ承認の重複した依頼は、新しい精算を作らない
+        rationale: 承認の完了イベントが二重に届いても、二重に精算しないため
+    commands:
+      - name: settle
+        emits: [Settled]
+events:
+  - name: Settled
+    version: 1
+    published: false

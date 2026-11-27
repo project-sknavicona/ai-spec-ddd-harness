@@ -1,0 +1,63 @@
+format: sdh/model@1
+context: order
+value_objects:
+  - name: Money
+    convention:
+      unit: JPY
+      scale: 0
+      rounding: half_up
+      applied_at: per_line
+  - name: DiscountPercent
+    convention:
+      unit: percent
+      scale: 0
+  - name: TaxRate
+    convention:
+      unit: percent
+      scale: 0
+aggregates:
+  - name: Order
+    root: Order
+    states: [draft, confirmed]
+    invariants:
+      - id: INV-0001
+        statement: 割引率は 0 以上 100 以下の整数である。範囲外や整数でない値は拒否する
+        rationale: "人が決めた（勧める案でよいと答えた）：割引後の額が負にならないようにするため"
+      - id: INV-0002
+        statement: 確定した注文の明細と割引率は変えられない。変更を試みたら拒否する
+        rationale: "人が決めた（勧める案でよいと答えた）：決済の承認額と食い違わないようにするため"
+      - id: INV-0005
+        statement: 明細の単価は 0 以上の整数（円）、数量は 1 以上の整数である。範囲外や整数でない値は拒否する
+        rationale: "人が決めた（勧める案でよいと答えた）：金額を円単位の整数として一致させるため"
+      - id: INV-0006
+        statement: 注文を確定するには、明細が 1 行以上要る。確定の二重実行は拒否する
+        rationale: "人が決めた（勧める案でよいと答えた）：明細の無い注文に請求が生じないようにするため"
+      - id: INV-0007
+        statement: 明細の税込み額は、単価 × 数量 × (100 − 割引率) ÷ 100 × 消費税率を、途中で丸めずに計算し、最後に 1 回だけ四捨五入（0.5 は切り上げ）して求める
+        rationale: "人から聞いた：明細ごとに四捨五入してから合計する。割引は税の前に行う"
+    commands:
+      - name: add_line
+        emits: [OrderLineAdded]
+      - name: apply_coupon
+        emits: [CouponApplied]
+      - name: confirm
+        emits: [OrderConfirmed]
+events:
+  - name: OrderLineAdded
+    version: 1
+    published: false
+  - name: CouponApplied
+    version: 1
+    published: false
+  - name: OrderConfirmed
+    version: 1
+    published: true
+    fields:
+      - { name: order_id, type: string }
+      - { name: total_amount, type: Money }   # 明細ごとに四捨五入した税込み額の合計（円単位の整数）
+policies:
+  - id: POL-0001
+    name: CouponDiscount
+    statement: クーポンの割引は、注文の中で、税の計算の前に行う
+    order: { before: [TaxCalculation] }
+    rationale: "人から聞いた：税額は割引後の額で計算するのが法令上の決まりであるため"

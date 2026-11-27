@@ -1,0 +1,7 @@
+format: sdh/context-map@1
+contexts:
+  - name: reading
+    title: 読書記録
+    # 本・買った記録・読んだ記録・学んだこと・年ごとの集計は同じ「本」を中心にした
+    # 一続きの言葉なので、1 つのコンテキストにする。frontend と backend も同じ区切りに入れる。
+    layers: [domain, api, infra, ui]

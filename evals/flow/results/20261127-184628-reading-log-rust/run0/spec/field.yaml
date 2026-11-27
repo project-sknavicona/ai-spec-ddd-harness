@@ -1,0 +1,27 @@
+format: sdh/field@1
+contexts: [reading]
+laws: [builtin/*, project/*]
+flows: [FLOW-*]
+code:
+  include:
+    - backend/src/**
+    - backend/tests/**
+    - frontend/src/**
+    - frontend/tests/**
+  exclude:
+    - "**/target/**"
+    - "**/node_modules/**"
+    - "**/dist/**"
+    - "**/*.db"
+    - "**/*.sqlite"
+  readers:
+    - { lang: rust, by: telescope, encoding: utf-8 }
+    - { lang: typescript, by: telescope, encoding: utf-8 }
+    # .vue は望遠鏡が読めないため目視で読む（機械では検査されない）
+    - { lang: vue, by: visual, extensions: [.vue], encoding: utf-8 }
+  contexts:
+    - { match: "backend/**", context: reading, layer: domain }
+    - { match: "frontend/**", context: reading, layer: presentation }
+out_of_field:
+  - { item: "生成物・依存物（target/・node_modules/・dist/・SQLite のファイル）", reason: "人が書いたものではなく、ビルドや実行で再生成できる。DB は利用者のデータで、仕様の対象ではないため" }
+  - { item: "認証・複数の利用者", reason: "一人がローカルで使う前提で、認証や利用者ごとの分離の要求が生じないため" }

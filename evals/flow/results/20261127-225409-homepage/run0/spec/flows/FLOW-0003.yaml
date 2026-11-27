@@ -1,0 +1,13 @@
+format: sdh/flow@1
+id: FLOW-0003
+title: 画面の日時から、商品の販売期間の判定まで
+carries: Instant
+steps:
+  - context: app
+  - context: catalog
+    via: REL-0002
+end_to_end:
+  - id: E2E-0003
+    statement: 商品を売っているかは、画面が決めた日本時間の日時（URL の now があればそれ）から日付を取り出し、販売期間（両端の日を含む）で決める。画面を移っても同じ日時を使う
+    tolerance: 0
+    rationale: "AI が決めた：確認で日時を決めて見るため、どの画面も同じ日時で答える。受け付けた日の数え方は、人から聞いた『受け付けた日の翌営業日から数える』に合わせた"

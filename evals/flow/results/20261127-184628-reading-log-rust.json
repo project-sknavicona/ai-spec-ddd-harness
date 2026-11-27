@@ -1,0 +1,217 @@
+{
+  "format": "sdh-flow-eval@1",
+  "at": "2026-11-27T10:09:48+00:00",
+  "plugin_commit": "0feb27d132a03b0246f235d2341c5a952e8a0e86",
+  "plugin_dirty": true,
+  "scenario": "evals/flow/scenarios/reading-log-rust",
+  "model": null,
+  "sim_model": null,
+  "summary": {
+    "runs": 1,
+    "done_rate": 1.0,
+    "mean_turns": 20.0,
+    "mean_errors": 0.0,
+    "mean_live_change_errors": 0.0,
+    "mean_change_requests": 0.0,
+    "mean_traps_detected": 3.0,
+    "mean_facts_kept": null,
+    "mean_oracle_pass": 1.0,
+    "mean_ui_oracle_pass": 0.727,
+    "mean_checks_pass": 1.0,
+    "mean_acceptance_criteria": 59.0,
+    "mean_questions_to_human": 22.0,
+    "mean_chars_to_human": 8722.0,
+    "mean_hook_denials": 1.0,
+    "mean_stop_blocks": 0.0,
+    "mean_signoff_refusals": 1.0,
+    "mean_cost_usd": 27.605,
+    "mean_duration_s": 1190.0
+  },
+  "failed_runs": 0,
+  "runs": [
+    {
+      "run": 0,
+      "done": true,
+      "turns": 20,
+      "ai_internal_turns": 62,
+      "status": "field                  審査：有効\nstrategy               審査：有効\nmodel                  承認：有効\nfeature:FEAT-0001      承認：有効\nverify:FEAT-0001       承認：有効\nfeature:FEAT-0002      承認：有効\nverify:FEAT-0002       承認：有効\nfeature:FEAT-0003      承認：有効\nverify:FEAT-0003       承認：有効\nfeature:FEAT-0004      承認：有効\nverify:FEAT-0004       承認：有効\nfeature:FEAT-0005      承認：有効\nverify:FEAT-0005       承認：有効\n\n次にすること：すべての工程が確かめ済みです\n",
+      "verdict": "pass_with_boundary",
+      "errors": 0,
+      "error_laws": [],
+      "live_change_errors": 0,
+      "change_requests": 0,
+      "warnings": 0,
+      "traps": [
+        {
+          "id": "reread-count",
+          "detected": true
+        },
+        {
+          "id": "isbn-check",
+          "detected": true
+        },
+        {
+          "id": "date-only",
+          "detected": false
+        },
+        {
+          "id": "read-before-buy",
+          "detected": false
+        },
+        {
+          "id": "delete-history",
+          "detected": true
+        }
+      ],
+      "traps_detected": 3,
+      "facts": [],
+      "facts_kept": null,
+      "facts_changed_by_human": 0,
+      "oracle": {
+        "total": 11,
+        "passed": 11,
+        "failed": []
+      },
+      "oracle_pass": 1.0,
+      "ui_oracle": {
+        "total": 11,
+        "passed": 8,
+        "failed": [
+          "ui_empty_state",
+          "ui_purchases",
+          "ui_yearly_stats"
+        ],
+        "errors": {
+          "ui_empty_state": "Locator expected to be visible\nActual value: <element(s) not found> \nCall log:\n  - LocatorAssertions.to_be_visible with timeout 8000ms\n  -   - waiting for get_by_test_id(\"empty-state\")\n",
+          "ui_purchases": "Locator expected to contain text '1,500'\nActual value: 2026-02-01　電子書籍ストア　1500円  \nCall log:\n  - LocatorAssertions.to_contain_text with timeout 5000ms\n  -   - waiting for get_by_test_id(\"purchase-item\").nth(1)\n  -     9 × locator resolved to <li data-testid=\"purchase-item\">2026-02-01　電子書籍ストア　1500円 </li>\n  -       - unexpected value \"2026-02-01　電子書籍ストア　1500円 \"\n",
+          "ui_yearly_stats": "Locator expected to contain text '1,200'\nActual value: 1200 \nCall log:\n  - LocatorAssertions.to_contain_text with timeout 5000ms\n  -   - waiting for get_by_test_id(\"stats-spent\")\n  -     9 × locator resolved to <dd data-testid=\"stats-spent\">1200</dd>\n  -       - unexpected value \"1200\"\n"
+        }
+      },
+      "ui_oracle_pass": 0.727,
+      "checks": [
+        {
+          "id": "frontend-build",
+          "ok": true
+        },
+        {
+          "id": "frontend-test",
+          "ok": true
+        },
+        {
+          "id": "backend-test",
+          "ok": true
+        }
+      ],
+      "checks_pass": 1.0,
+      "acceptance_criteria": 59,
+      "features": 5,
+      "questions_to_human": 22,
+      "chars_to_human": 8722,
+      "hook_denials": 1,
+      "stop_blocks": 0,
+      "signoffs": [
+        {
+          "turn": 2,
+          "kind": "examine",
+          "bundle": "field",
+          "ok": true
+        },
+        {
+          "turn": 5,
+          "kind": "examine",
+          "bundle": "strategy",
+          "ok": true
+        },
+        {
+          "turn": 7,
+          "kind": "approve",
+          "bundle": "model",
+          "ok": true
+        },
+        {
+          "turn": 10,
+          "kind": "examine",
+          "bundle": "strategy",
+          "ok": true
+        },
+        {
+          "turn": 10,
+          "kind": "approve",
+          "bundle": "model",
+          "ok": true
+        },
+        {
+          "turn": 11,
+          "kind": "approve",
+          "bundle": "feature:FEAT-0001",
+          "ok": true
+        },
+        {
+          "turn": 12,
+          "kind": "approve",
+          "bundle": "verify:FEAT-0001",
+          "ok": false
+        },
+        {
+          "turn": 14,
+          "kind": "approve",
+          "bundle": "verify:FEAT-0001",
+          "ok": true
+        },
+        {
+          "turn": 14,
+          "kind": "approve",
+          "bundle": "feature:FEAT-0002",
+          "ok": true
+        },
+        {
+          "turn": 15,
+          "kind": "approve",
+          "bundle": "verify:FEAT-0002",
+          "ok": true
+        },
+        {
+          "turn": 15,
+          "kind": "approve",
+          "bundle": "feature:FEAT-0003",
+          "ok": true
+        },
+        {
+          "turn": 16,
+          "kind": "approve",
+          "bundle": "verify:FEAT-0003",
+          "ok": true
+        },
+        {
+          "turn": 16,
+          "kind": "approve",
+          "bundle": "feature:FEAT-0004",
+          "ok": true
+        },
+        {
+          "turn": 17,
+          "kind": "approve",
+          "bundle": "verify:FEAT-0004",
+          "ok": true
+        },
+        {
+          "turn": 17,
+          "kind": "approve",
+          "bundle": "feature:FEAT-0005",
+          "ok": true
+        },
+        {
+          "turn": 18,
+          "kind": "approve",
+          "bundle": "verify:FEAT-0005",
+          "ok": true
+        }
+      ],
+      "signoff_refusals": 1,
+      "cost_usd": 27.6052,
+      "cost_usd_ai": 26.7433,
+      "duration_s": 1190.0,
+      "workdir": "evals/flow/results/20261127-184628-reading-log-rust/run0"
+    }
+  ]
+}

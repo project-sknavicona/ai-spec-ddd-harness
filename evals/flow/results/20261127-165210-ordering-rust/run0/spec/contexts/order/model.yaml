@@ -1,0 +1,39 @@
+format: sdh/model@1
+context: order
+value_objects:
+  - name: Money
+    convention:
+      unit: JPY
+      scale: 0
+      rounding: half_up
+      applied_at: per_line
+aggregates:
+  - name: Order
+    root: Order
+    states: [draft, confirmed]
+    invariants:
+      - id: INV-0001
+        statement: 確定した注文の明細と税込み額は変えられない
+        rationale: "AI が決めた：決済の承認額・精算額と食い違わないようにするため"
+      - id: INV-0002
+        statement: 明細の税込み額は「単価 × 数量 × (1 − 割引率) × 1.1」を四捨五入した円で、注文の税込み額はその合計である
+        rationale: "人から聞いた：税率は 10%（1 種類）、端数は四捨五入、丸める時点は明細ごと、割引は税の計算の前"
+      - id: INV-0003
+        statement: 割引率は 0 以上 100 以下の整数（パーセント）で、1 注文に 1 つだけ、全明細に同じ率で効く
+        rationale: "AI が決めた：クーポンの範囲。割引率が整数なのは、受け入れの入口が整数のパーセントを受け取るため。100 のとき額は 0 円で、そのまま確定・承認・精算する。人が「勧める案でよい」と答えた"
+    commands:
+      - name: confirm
+        emits: [OrderConfirmed]
+events:
+  - name: OrderConfirmed
+    version: 1
+    published: true
+    fields:
+      - { name: order_id, type: string }
+      - { name: amount, type: Money }
+policies:
+  - id: POL-0001
+    name: CouponDiscount
+    statement: クーポンは、税の計算の前に、割引として合成する
+    order: { before: [TaxCalculation] }
+    rationale: "人から聞いた：割引は税を計算する前に行う"

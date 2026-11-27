@@ -1,0 +1,19 @@
+format: sdh/model@1
+context: catalog
+value_objects:
+  - name: Money
+    convention:
+      unit: JPY
+      scale: 0
+      rounding: floor
+      applied_at: per_line
+aggregates:
+  - name: Product
+    root: Product
+    invariants:
+      - id: INV-0001
+        statement: 画面に出す価格は、税抜価格に 8 % をかけて 1 円未満を切り捨てた税込価格である
+        rationale: "人から聞いた：持ち帰りだけを売るため税率は 8 %、1 円未満は切り捨て"
+      - id: INV-0002
+        statement: 商品は、販売期間の from の日から to の日まで（両端を含む）だけ売る。from・to が無ければ通年
+        rationale: "人から聞いた：12/25 の当日も売るため、両端を含む"

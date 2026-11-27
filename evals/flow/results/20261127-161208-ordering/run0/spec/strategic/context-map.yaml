@@ -1,0 +1,33 @@
+format: sdh/context-map@1
+contexts:
+  - name: order
+    title: 注文
+  - name: payment
+    title: 決済
+  - name: settlement
+    title: 精算
+relations:
+  - id: REL-0001
+    upstream: order
+    downstream: payment
+    pattern: customer-supplier
+    carries: [Money]
+    translations:
+      - id: TR-0001
+        value: Money
+        source: upstream
+        from: { rounding: half_up, applied_at: per_line }
+        to:   { rounding: half_up, applied_at: per_line }
+        rationale: "人から聞いた：税込み額は明細ごとに四捨五入し、合計はその和とする。決済は注文が丸めた合計をそのまま承認額とし、計算し直さない"
+  - id: REL-0002
+    upstream: payment
+    downstream: settlement
+    pattern: customer-supplier
+    carries: [Money]
+    translations:
+      - id: TR-0002
+        value: Money
+        source: upstream
+        from: { rounding: half_up, applied_at: per_line }
+        to:   { rounding: half_up, applied_at: per_line }
+        rationale: "精算額は決済の承認額と同額とし、手数料などは差し引かない（範囲に入れない）。承認額を丸め直さず、そのまま受ける"

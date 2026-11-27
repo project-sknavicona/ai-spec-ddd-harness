@@ -1,0 +1,54 @@
+format: sdh/glossary@1
+terms:
+  - term: 本
+    code_name: Book
+    meanings:
+      - context: reading
+        # 同じ題名・著者・ISBN の重複登録は許す（AI が決めた：同じ本の買い直しは買った記録で表せるため。人は勧める案でよいと答えた）
+        definition: 題名・著者・ISBN（省略できる）で表す 1 冊。買った記録と読んだ記録がぶら下がる。本の登録 1 件を 1 冊と数える（AI が決めた：重複登録は利用者が別の本として扱った結果とするため）
+  - term: ISBN
+    code_name: Isbn
+    meanings:
+      - context: reading
+        # 人から聞いた：桁数・ハイフン・空白・省略可・チェックディジットの検査は勧める案のとおり。10 桁は 13 桁にそろえて記録する
+        definition: ハイフンと空白を除いて 10 桁（末尾は X も可）か 13 桁で、チェックディジットが正しいもの。10 桁は先頭に 978 を付け、チェックディジットを計算し直した 13 桁にそろえて記録する。省略できる
+  - term: 買った記録
+    code_name: Purchase
+    meanings:
+      - context: reading
+        # AI が決めた：買った日と価格は必須、場所は省略できる（人は決めていない、勧める案でよいと答えた）
+        definition: 本を買った日・場所・価格の記録。場所は省略できる
+  - term: 価格
+    code_name: Price
+    meanings:
+      - context: reading
+        # AI が決めた：円の整数・0 以上（人は勧める案でよいと答えた）
+        definition: 円の整数で 0 以上。小数と負の値は受け付けない
+  - term: 読んだ記録
+    code_name: Reading
+    meanings:
+      - context: reading
+        # AI が決めた：読み終えた日が読み始めた日より前なら受け付けない。同じ日は受け付ける（人は勧める案でよいと答えた）
+        definition: 本を読み始めた日と、読み終えた日の記録。読み終えていないもの（読み終えた日が無い）も含む。同じ本を何度でも読める
+  - term: 学んだこと
+    code_name: Note
+    meanings:
+      - context: reading
+        definition: 読んだ記録 1 件に付ける、読んで学んだことの文。1 件に何件でも付けられる
+  - term: 読み終えた回数
+    code_name: ReadingsFinished
+    meanings:
+      - context: reading
+        # AI が決めた：読み終えた日の年で数える（人は勧める案でよいと答えた）
+        definition: 日付の年（暦年）がその年で、読み終えた日がある読んだ記録の件数
+  - term: 読み終えた本の数
+    code_name: BooksFinished
+    meanings:
+      - context: reading
+        definition: その年に読み終えた読んだ記録の本を、重複なしで数えた数。同じ本を年内に 2 回読み終えても 1 冊
+  - term: 使ったお金
+    code_name: Spent
+    meanings:
+      - context: reading
+        # AI が決めた：買った日の年で数える（人は勧める案でよいと答えた）
+        definition: 日付の年（暦年）がその年で、買った日がある買った記録の価格の合計

@@ -1,0 +1,49 @@
+format: sdh/glossary@1
+terms:
+  - term: 営業日
+    code_name: BusinessDay
+    meanings:
+      - context: shop
+        definition: 店を開ける日。定休日（毎週火曜、毎月第 3 水曜＝15〜21 日の水曜）と年末年始（12/31〜1/3）を除く。祝日は関係なく、曜日で決める
+      - context: contact
+        definition: 店舗の営業日をそのまま使う（独自の意味を持たない）
+  - term: 営業中
+    code_name: OpenNow
+    meanings:
+      - context: shop
+        definition: 営業日であること、かつ日本時間の 8:00 以上 18:00 未満（17:59 まで）。判定は shop の INV-0003 を正とする
+  - term: 税込み価格
+    code_name: PriceWithTax
+    meanings:
+      - context: products
+        definition: 税抜き価格 × 1.08（持ち帰りの軽減税率 8%）の 1 円未満を切り捨てた額
+  - term: 売る期間
+    code_name: SalesPeriod
+    meanings:
+      - context: products
+        definition: 商品の from〜to（月日）。両端の日を含み、毎年くり返す。期間外は商品の一覧に出さない。from が to より後なら、年をまたぐ期間として扱う（AI が決めた：人が「決めていない、勧める案でよい」と答えた）
+  - term: 返信の目安
+    code_name: ReplyBy
+    meanings:
+      - context: contact
+        definition: 受け付けた日の翌営業日を 1 日目と数えて、3 営業日目の日付（営業日で数えて、日付で返す）
+  - term: 受付日
+    code_name: ReceivedDate
+    meanings:
+      - context: contact
+        definition: 問い合わせを受け付けた日（日本時間の暦の日）。営業日でなくてもよい。時間外・休みの日の送信も、送った日を受付日にする（人から聞いた）
+  - term: 定休日
+    code_name: RegularHoliday
+    meanings:
+      - context: shop
+        definition: 毎週火曜日と、毎月の第 3 水曜日（15〜21 日の水曜）
+  - term: 年末年始
+    code_name: YearEndHoliday
+    meanings:
+      - context: shop
+        definition: 12 月 31 日から 1 月 3 日まで（両端を含む休み）
+  - term: 税抜き価格
+    code_name: PriceExcludingTax
+    meanings:
+      - context: products
+        definition: products.json の price。商品 1 点の税抜きの額（円）

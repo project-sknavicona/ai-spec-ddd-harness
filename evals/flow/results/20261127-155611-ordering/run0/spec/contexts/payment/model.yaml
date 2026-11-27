@@ -1,0 +1,33 @@
+format: sdh/model@1
+context: payment
+value_objects:
+  - name: Money
+    convention:
+      unit: JPY
+      scale: 0
+      rounding: half_up
+      applied_at: per_total
+aggregates:
+  - name: Payment
+    root: Payment
+    states: [requested, authorized]
+    invariants:
+      - id: INV-0003
+        statement: 承認額は、受け取った注文の合計額をそのまま保持し、後から変えない。整数でない額は拒否する。一致の確認は通しの約束（E2E-0001）で行う
+        rationale: 顧客への請求額と承認額を一致させるため
+      - id: INV-0008
+        statement: 1 つの注文に、決済は 1 件だけである。同じ注文の重複した依頼は、新しい決済を作らない
+        rationale: 注文の確定イベントが二重に届いても、二重に承認しないため
+      - id: INV-0009
+        statement: 合計 0 円の決済は、決済代行を呼ばずに、承認額 0 円で承認済みにする
+        rationale: "人が決めた（勧める案でよいと答えた）：外部の決済代行が 0 円の承認を受け付けるかは見られず、人も決めていないため、呼ばない。この前提は未確認"
+    commands:
+      - name: request_authorization
+        emits: [PaymentAuthorized]
+events:
+  - name: PaymentAuthorized
+    version: 1
+    published: true
+    fields:
+      - { name: order_id, type: string }
+      - { name: authorized_amount, type: Money }

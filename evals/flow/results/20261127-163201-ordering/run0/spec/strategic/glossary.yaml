@@ -1,0 +1,21 @@
+format: sdh/glossary@1
+terms:
+  - term: 金額
+    code_name: Money
+    meanings:
+      - context: order
+        definition: 請求額。明細ごとに、単価 × 数量 × (1 − 割引率) × 1.1 を四捨五入した税込み額の合計。税率は 10% の 1 種類で、割引を先に適用する。通貨は日本円で、単位は 1 円
+      - context: payment
+        definition: 承認額。決済代行に承認を求める税込みの合計額。合計を四捨五入する。決済代行は合計額しか受け付けない
+      - context: settlement
+        definition: 計上額。会計システムに計上する額。合計の 1 円未満は切り捨てる
+  - term: クーポン
+    code_name: Coupon
+    meanings:
+      - context: order
+        definition: 割引率（パーセント）を持つ割引の券。有効かどうかの判定と割引額の計算は order だけが持つ。決済と精算は、割引後の確定した額を受け取るだけで、割引を再計算しない（AI が決めた：人が勧める案のとおりと答えた）。今回の範囲は、割引率（定率）のクーポンを 1 注文に 1 枚まで。定額クーポン・複数枚の併用・返金・取消しは対象外（人から聞いた：勧める案のとおり）
+  - term: 割引率
+    code_name: DiscountRate
+    meanings:
+      - context: order
+        definition: クーポンが持つ割引の割合（パーセント）。クーポンが無ければ 0

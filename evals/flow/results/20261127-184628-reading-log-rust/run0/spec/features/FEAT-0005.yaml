@@ -1,0 +1,163 @@
+format: sdh/feature@1
+id: FEAT-0005
+title: 画面（本の一覧・本の画面・年ごとの集計）
+requirements:
+  - id: REQ-0005-01
+    ears: 利用者が本の一覧の画面を開いたとき、システムは登録した順に本を並べ、本が 1 冊も無いときは案内を出さなければならない。どの画面にも、本の一覧と年ごとの集計へ移る入口を出す
+    rationale: 蔵書を見渡し、画面を行き来するため
+    touches:
+      context: reading
+      elements: [Book]
+  - id: REQ-0005-02
+    ears: 利用者が題名・著者（と、あれば ISBN）を入れて登録したとき、システムは一覧に本を足して入力欄を空にしなければならない。題名か著者が空のとき、または API が断ったときは、登録せずに error-message に知らせる
+    rationale: 人が了承：登録のあとは入力を空にする。誤りに気づけるようにするため
+    touches:
+      context: reading
+      elements: [Book, INV-0002]
+  - id: REQ-0005-03
+    ears: 利用者が一覧の本を押したとき、システムはその本の画面を開き、題名・ISBN と、買った記録（買った日の古い順）・読んだ記録（読み始めた日の古い順。学んだことを、足した順に含む）を出さなければならない。同じ日付のときは記録した順に並べる
+    rationale: 本ごとの履歴を振り返るため
+    touches:
+      context: reading
+      elements: [Book]
+  - id: REQ-0005-04
+    ears: 利用者が買った日・場所・価格を入れて記録したとき、システムは買った記録を足して入力欄を空にしなければならない。API が断ったときは error-message に知らせる
+    rationale: 買った記録を残すため
+    touches:
+      context: reading
+      elements: [Book, INV-0005]
+  - id: REQ-0005-05
+    ears: 利用者が読み始めた日（と、あれば読み終えた日）を入れて記録したとき、システムは読んだ記録を足して入力欄を空にしなければならない。読み終えていない記録には、読み終えた日を後から入れる入力（reading-finish-date）と操作（reading-finish-submit）を、その読んだ記録の中に出す。API が断ったときは error-message に知らせる
+    rationale: 人が決めた：途中の記録に、読み終えた日を後から入れられるようにするため
+    touches:
+      context: reading
+      elements: [Book, INV-0003, INV-0004]
+  - id: REQ-0005-06
+    ears: 利用者が読んだ記録の中で学んだことを入れて記録したとき、システムは学んだことを足して入力欄を空にしなければならない。学んだことが空（空白だけを含む）のとき、または API が断ったときは、足さずに error-message に知らせる
+    rationale: 読んで学んだことを残すため
+    touches:
+      context: reading
+      elements: [Book]
+  - id: REQ-0005-07
+    ears: 利用者が本を消す操作をしたとき、システムは window.confirm で確かめ、取り消されれば何もせず、承知されれば消して一覧へ戻らなければならない。API が断ったとき（記録がある本）は、本の画面のまま error-message に知らせる
+    rationale: 人が了承：誤って消さないため。記録のある本は消せない
+    touches:
+      context: reading
+      elements: [Book, INV-0001]
+  - id: REQ-0005-08
+    ears: 利用者が年ごとの集計の画面を開いたとき、システムは今年（ブラウザーの時計の暦年）の集計を出し、年を変えて集計を出す操作をしたとき、その年の集計を出し直さなければならない。年が 1000 から 9999 の整数でないときは error-message に知らせる
+    rationale: 人が了承：開いたとき今年を自動で出す。年を振り返るため
+    touches:
+      context: reading
+      elements: [Book]
+acceptance:
+  - id: AC-0005-01
+    requirement: REQ-0005-01
+    given: API が本「A」「B」を、この順で返す
+    when: 一覧の画面（/）を開く
+    then: book-item が A・B の順に 2 件出て、empty-state は出ず、nav-books と nav-stats がある
+  - id: AC-0005-02
+    requirement: REQ-0005-01
+    given: API が空の配列を返す
+    when: 一覧の画面を開く
+    then: empty-state が出て、book-item は無く、error-message は出ない
+  - id: AC-0005-03
+    requirement: REQ-0005-02
+    given: 一覧の画面が開いている
+    when: book-title に「A」、book-author に「B」を入れ、book-submit を押す
+    then: API に題名と著者が送られ、book-item が 1 件増え、book-title・book-author・book-isbn は空になる
+  - id: AC-0005-04
+    requirement: REQ-0005-02
+    given: 一覧の画面が開いている
+    when: book-title が空のまま book-submit を押す
+    then: API に送られず、error-message が出る
+  - id: AC-0005-05
+    requirement: REQ-0005-02
+    given: API が登録を 409 で断る
+    when: 登録する
+    then: error-message が出て、book-item は増えない
+  - id: AC-0005-06
+    requirement: REQ-0005-03
+    given: 一覧に本「A」があり、その本に、買った日が 2026-03-01 と 2026-01-15 の買った記録、読み始めた日が 2026-05-01 と 2026-02-01 の読んだ記録がある。2026-02-01 の記録に学んだことが 1 件ある
+    when: book-item を押す
+    then: book-detail-title が「A」で、purchase-item は 2026-01-15・2026-03-01 の順、reading-item は 2026-02-01・2026-05-01 の順に出て、先の reading-item の中に note-item が 1 件あり、purchase-item に価格が含まれる
+  - id: AC-0005-07
+    requirement: REQ-0005-03
+    given: ISBN のある本の画面を開く
+    when: 画面が出る
+    then: book-detail-isbn に ISBN が出る
+  - id: AC-0005-08
+    requirement: REQ-0005-04
+    given: 本の画面が開いている
+    when: purchase-date・purchase-place・purchase-price（数値の入力）を入れて purchase-submit を押す
+    then: purchase-item が 1 件増え、価格が含まれ、入力欄は空になる
+  - id: AC-0005-09
+    requirement: REQ-0005-04
+    given: API が買った記録を 400 で断る
+    when: 記録する
+    then: error-message が出て、purchase-item は増えない
+  - id: AC-0005-10
+    requirement: REQ-0005-05
+    given: 本の画面が開いている
+    when: reading-started だけを入れて reading-submit を押す
+    then: reading-item が 1 件増え、入力欄は空になり、その reading-item に、reading-finish-date と reading-finish-submit が出る
+  - id: AC-0005-11
+    requirement: REQ-0005-05
+    given: 読み終えていない reading-item がある
+    when: reading-finish-date に読み終えた日を入れて、reading-finish-submit を押す
+    then: PATCH /api/readings/{id} が送られ、その reading-item に読み終えた日が出て、reading-finish-date は消える
+  - id: AC-0005-12
+    requirement: REQ-0005-05
+    given: API が読んだ記録を 409 で断る
+    when: 読み終えていない記録がある本に、もう 1 件記録しようとする
+    then: error-message が出て、reading-item は増えない
+  - id: AC-0005-20
+    requirement: REQ-0005-05
+    given: API が PATCH を 400 か 409 で断る
+    when: reading-finish-submit を押す
+    then: error-message が出て、その reading-item は読み終えていないままである
+  - id: AC-0005-21
+    requirement: REQ-0005-06
+    given: reading-item がある
+    when: note-text が空（空白だけ）のまま note-submit を押す
+    then: API に送られず、error-message が出て、note-item は増えない
+  - id: AC-0005-22
+    requirement: REQ-0005-01
+    given: 本の画面と、集計の画面が開いている
+    when: 画面を確かめる
+    then: どちらにも nav-books と nav-stats があり、押すとそれぞれ一覧・集計の画面へ移る
+  - id: AC-0005-13
+    requirement: REQ-0005-06
+    given: reading-item がある
+    when: その中の note-text を入れて note-submit を押す
+    then: その reading-item の note-item が 1 件増え、note-text は空になる
+  - id: AC-0005-14
+    requirement: REQ-0005-07
+    given: 本の画面が開いていて、window.confirm が false を返す
+    when: book-delete を押す
+    then: DELETE は送られず、本の画面のままである
+  - id: AC-0005-15
+    requirement: REQ-0005-07
+    given: 本の画面が開いていて、window.confirm が true を返し、API が 204 を返す
+    when: book-delete を押す
+    then: DELETE が送られ、一覧の画面（/）へ戻る
+  - id: AC-0005-16
+    requirement: REQ-0005-07
+    given: window.confirm が true を返し、API が 409 を返す
+    when: book-delete を押す
+    then: 本の画面のまま、error-message が出る
+  - id: AC-0005-17
+    requirement: REQ-0005-08
+    given: ブラウザーの時計が 2026 年で、API が 2026 の集計を返す（時計はテストで固定する）
+    when: nav-stats を押して集計の画面を開く
+    then: stats-year が 2026 で、stats-books-finished・stats-readings-finished・stats-spent に集計の値が出る
+  - id: AC-0005-18
+    requirement: REQ-0005-08
+    given: 集計の画面が開いている
+    when: stats-year に 2025 を入れて stats-submit を押す
+    then: year=2025 で API が呼ばれ、その年の値が出る
+  - id: AC-0005-19
+    requirement: REQ-0005-08
+    given: 集計の画面が開いている
+    when: stats-year に 26 を入れて stats-submit を押す
+    then: API は呼ばれず、error-message が出る

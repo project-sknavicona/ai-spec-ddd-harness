@@ -1,0 +1,14 @@
+format: sdh/context-map@1
+contexts:
+  - name: shop
+    title: 店の案内（営業時間・定休日・場所・今日の営業状況）
+  - name: catalog
+    title: 商品（品名・価格・販売期間）
+  - name: inquiry
+    title: お問い合わせ
+relations:
+  - id: REL-0001
+    upstream: shop
+    downstream: inquiry
+    pattern: customer-supplier
+    carries: []

@@ -1,0 +1,56 @@
+format: sdh/model@1
+context: reading
+value_objects:
+  - name: ListedPrice
+    convention:
+      unit: JPY
+      scale: 0
+      tax: 税抜
+    # AI が決めた：記事データの price は税抜として扱う（人は決めておらず、勧める案でよいと答えた）
+  - name: Price
+    convention:
+      unit: JPY
+      scale: 0
+      rounding: floor
+      applied_at: per_line      # line は、紹介する商品 1 つ（item）ごとの意味。商品ごとに掲載価格から計算する
+      tax: 税込（消費税 10%）
+      display: "52,800 円（税込）"
+      from: ListedPrice × 1.1
+    # 人から聞いた：税込で見せる・消費税 10%・1 円未満切り捨て・表記。
+    # 例：48,000 → 52,800、2,345 → 2,579
+  - name: Category
+    convention:
+      values: fashion・beauty・lifestyle の 3 つだけ
+      display: fashion=ファッション・beauty=ビューティー・lifestyle=ライフスタイル
+    # 人から聞いた：この 3 つだけで、画面の表示名もこのとおり
+  - name: PublishedAt
+    convention:
+      timezone: Asia/Tokyo
+      format: "YYYY-MM-DDTHH:mm"
+    # 人から聞いた：今（?now=）は日本時間。AI が決めた：公開日時も日本時間でそろえる
+    # ?now= は確認のために今を差し替える仕組みで、業務の決まりではない
+aggregates:
+  - name: Article
+    root: Article
+    invariants:
+      - id: INV-0001
+        statement: 公開日時が今より後の記事は、一覧・ピックアップに出さず、URL で開いても「見つかりません」にする。公開日時と今が同じなら出し、1 分前なら出さない
+        rationale: 人から聞いた：公開前の記事は読者に見せない。公開日時ちょうどから出す。今は、?now= があればその日時、なければ現在の日本時間
+      - id: INV-0002
+        statement: 会員限定の記事は、一覧・ピックアップ・記事の画面のどこで見せるときも、リード文と本文の最初の 1 段落だけを見せ、続きには「会員の方だけがお読みいただけます」と案内する。一覧・ピックアップには、ほかの記事と同じ条件で載る
+        rationale: 人から聞いた：会員かどうかを確かめる仕組みは無く、閲覧者は全員、会員ではないものとして扱う。見せる範囲は、リード文と本文の最初の 1 段落（人が答えた）
+      - id: INV-0004
+        statement: 広告の記事は広告主を持ち、広告の印と広告主を、一覧・記事の画面に出す。広告の記事でないものには、印も広告主も出さない
+        rationale: AI が決めた：広告であることを読者に隠さないため。見せ方の細部は、機能仕様で人に確かめる
+      - id: INV-0003
+        statement: 存在しない記事の id、または 3 つ以外のカテゴリが URL に指定されたら、「見つかりません」を出す
+        rationale: 人から聞いた：公開前の記事と 3 つ以外のカテゴリは見つかりません。存在しない id も同じ知らせにするのは AI が決めた（技術の慣例）
+policies:
+  - id: POL-0001
+    name: ArticleOrdering
+    statement: 一覧は、公開日時の新しい順に並べる。同じ公開日時のときは、記事の id の昇順にする
+    rationale: 人から聞いた：新しい順。AI が決めた：同じ公開日時の順は id の昇順（id は記事ごとに 1 つで、比べられるため）
+  - id: POL-0002
+    name: FeaturedSelection
+    statement: ピックアップは、公開済みで featured が付いた記事のうち最新の 1 件で、トップのいちばん目立つ場所に大きく出し、下の一覧にも重ねて出す。同じ公開日時の featured が複数あるときは、id の昇順の先頭にする。該当が 0 件のときは、ピックアップの枠を出さず、一覧だけを出す
+    rationale: 人から聞いた：公開済みで最新の 1 件を大きく出す。AI が決めた：一覧にも重ねて出す（人は勧める案でよいと答えた）。同じ公開日時の選び方は POL-0001 とそろえる（AI が決めた）。0 件のときは枠を出さず一覧だけを出す（人から聞いた）

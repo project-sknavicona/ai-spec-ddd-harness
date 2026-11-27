@@ -1,0 +1,47 @@
+format: sdh/feature@1
+id: FEAT-0004
+title: 年ごとの集計
+requirements:
+  - id: REQ-0004-01
+    ears: 利用者が年を指定して集計を求めたとき、システムは、その年の支出額・読了記録数・読了冊数を返さなければならない
+    rationale: 人から聞いた：買った記録は買った日、読んだ記録は読み終えた日の年で数える。年ごとの集計は集約ではなく、本の内側から計算する読み取り用の値（YearlySummary）。読了冊数は同じ年に同じ本を 2 回読み終えても 1 冊と数える
+    touches: { context: reading-log, elements: [Book] }
+  - id: REQ-0004-02
+    ears: 利用者が年を省略、または 1〜9999 の整数でない値で集計を求めたとき、システムはそれを断らなければならない
+    rationale: AI が決めた：年が決まらないと集計できないため
+    touches: { context: reading-log, elements: [Book] }
+  - id: REQ-0004-03
+    ears: 利用者が画面で年を選んだとき、システムは、その年の集計を日本語で表示しなければならない
+    rationale: 年ごとの集計を画面で見られるようにするため
+    touches: { context: reading-log, elements: [Book] }
+acceptance:
+  - id: AC-0004-01
+    requirement: REQ-0004-01
+    given: 本が登録されていない
+    when: GET /api/stats/yearly?year=2026 する
+    then: '200 と {"year":2026,"books_finished":0,"readings_finished":0,"spent":0} が返る'
+  - id: AC-0004-02
+    requirement: REQ-0004-01
+    given: 本 A に 2026-01-10 に 1000 円と 2026-12-31 に 250 円、2025-12-31 に 500 円、2027-01-01 に 300 円の買った記録がある
+    when: GET /api/stats/yearly?year=2026 する
+    then: spent は 1250 である
+  - id: AC-0004-03
+    requirement: REQ-0004-01
+    given: 本 A に 2026-02-01〜2026-02-10 と 2026-06-01〜2026-06-20 の読んだ記録、本 B に 2026-03-01〜2026-03-05 の読んだ記録がある
+    when: GET /api/stats/yearly?year=2026 する
+    then: readings_finished は 3、books_finished は 2 である
+  - id: AC-0004-04
+    requirement: REQ-0004-01
+    given: 本 A に 2025-12-20 に読み始めて 2026-01-05 に読み終えた記録と、読書中の記録がある
+    when: GET /api/stats/yearly?year=2026 と GET /api/stats/yearly?year=2025 する
+    then: 2026 は readings_finished 1・books_finished 1、2025 は readings_finished 0・books_finished 0 である
+  - id: AC-0004-05
+    requirement: REQ-0004-02
+    given: 本が登録されている
+    when: year を省略、year=abc、year=0、year=-1、year=2026.5、year=2026abc、year=（空）、year=10000 で GET /api/stats/yearly する
+    then: どれも 400 が返る
+  - id: AC-0004-06
+    requirement: REQ-0004-03
+    given: バックエンドの API（fetch）をテストの中で差し替えた状態で、集計の画面を開いている
+    when: 年に 2026 を選ぶ
+    then: GET /api/stats/yearly?year=2026 が呼ばれ、見出し「支出額」「読了記録数」「読了冊数」と、差し替えた応答の値が画面に表示される
