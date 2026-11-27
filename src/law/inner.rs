@@ -195,6 +195,16 @@ impl Law for ModelCodeName {
                 });
                 continue;
             }
+            // 型の宣言もプログラムも 1 つも無いコードは、書く前の骨組み（クレートの lib.rs、Go の doc.go など）とみなす。
+            // ここで誤りにすると、コードを書けるのは機能仕様の承認の後なのに、その前の戦術設計の承認が通らなくなる。
+            let prefix = format!("{ctx}:");
+            if !types.iter().any(|t| t.starts_with(&prefix)) && !programs.iter().any(|p| str_of(p, "context") == ctx) {
+                res.unobserved.push(Unobserved {
+                    what: format!("{ctx} の集約・値オブジェクトとコードの名前の照らし合わせ（MODEL-CODE-NAME）"),
+                    reason: format!("{ctx} のコードに、型の宣言がまだ無い（書く前の骨組み）"),
+                });
+                continue;
+            }
             for (kind, name, name_key) in &elems {
                 if types.contains(&format!("{ctx}:{name}")) {
                     continue;

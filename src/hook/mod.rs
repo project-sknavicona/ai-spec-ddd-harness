@@ -246,9 +246,7 @@ const BASH_MARK: &str = ".sdh/log/bash-start";
 
 fn mark_bash_start(root: &Path) {
     let p = join(root, BASH_MARK);
-    if let Some(d) = p.parent()
-        && std::fs::create_dir_all(d).is_err()
-    {
+    if !log::ensure_dir(root) {
         return;
     }
     // Go の time.RFC3339Nano と同じく、秒の端数の後ろの 0 は書かない

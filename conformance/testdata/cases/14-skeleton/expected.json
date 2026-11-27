@@ -1,0 +1,33 @@
+{
+  "verdict": "pass_with_boundary",
+  "field": {
+    "examined": false,
+    "approved": false,
+    "digest": "sha256:c1aafe8cfac6d4b1a42fe75716ada4059f73dd21b44d0aad7d85ad8df9cac134",
+    "contexts": [
+      "ordering"
+    ]
+  },
+  "findings": [],
+  "unobserved": [
+    {
+      "what": "ordering の集約・値オブジェクトとコードの名前の照らし合わせ（MODEL-CODE-NAME）",
+      "reason": "ordering のコードに、型の宣言がまだ無い（書く前の骨組み）"
+    },
+    {
+      "what": "稼働中の仕様の変更（SPEC-LIVE-CHANGE）",
+      "reason": "比べる基点が無い（sdh check --base <基点> で確かめる）"
+    },
+    {
+      "what": "公開の契約の版（CONTRACT-VERSION）",
+      "reason": "比べる基点が無い（sdh check --base <基点> で確かめる）"
+    }
+  ],
+  "assumptions": [],
+  "non_claims": [
+    "振る舞いが正しいこと",
+    "テストの中身が受入基準と合っていること",
+    "目視に漏れが無いこと",
+    "AI の領域が人の領域と意味の上で食い違っていないこと"
+  ]
+}

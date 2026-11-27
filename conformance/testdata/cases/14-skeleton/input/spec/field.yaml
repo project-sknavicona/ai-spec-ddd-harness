@@ -1,0 +1,9 @@
+format: sdh/field@1
+contexts: [ordering]
+laws: [builtin/*]
+code:
+  include: [src/**]
+  readers:
+    - { lang: rust, by: telescope }
+  contexts:
+    - { match: "src/**", context: ordering, layer: domain }
