@@ -17,13 +17,16 @@ jobs:
         with:
           fetch-depth: 0          # 審査・承認の記録と、書いた人を履歴から確かめるため、全履歴を取る
 
+      # 案件の言語の道具（sdh recheck がテストを再実行するため。Go なら setup-go、Rust なら下の toolchain で足りる）
       - uses: actions/setup-go@v5
         with:
           go-version: stable
 
+      - uses: dtolnay/rust-toolchain@stable
+
       # 道具の版は、プラグインの版と揃えて固定する（spec/harness.yaml の min_tool_version 以上）
       - name: sdh を入れる
-        run: go install github.com/project-sknavicona/ai-spec-ddd-harness/cmd/sdh@v0.1.0
+        run: cargo install --locked --git https://github.com/project-sknavicona/ai-spec-ddd-harness --tag v0.1.0 sdh
 
       - name: 検査（sdh check）
         run: sdh check

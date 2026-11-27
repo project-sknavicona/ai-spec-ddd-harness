@@ -1,4 +1,4 @@
-//! コマンドのテスト（cmd/sdh/signoff_test.go の移植）。
+//! コマンドのテスト（Go 版の signoff_test.go から移したもの）。
 //! 環境変数を変えるテストがあるので、どのテストも ENV_LOCK を取ってから動く（並列のスレッドで環境変数を読み書きしないため）。
 
 use std::io::Cursor;
