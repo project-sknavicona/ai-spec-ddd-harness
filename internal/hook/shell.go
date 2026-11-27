@@ -97,3 +97,52 @@ func Split(s string) []Command {
 	flushCmd()
 	return out
 }
+
+// WriteTargets は、コマンドが書き換えると、語の上から分かるファイル（またはフォルダー）を返す。
+// 書き込みの行き先（> >>）に加えて、よく使う書き換えのコマンドの引数を見る。
+// すべては分からない（python -c などで書くもの）ので、実行の後の確かめ（BashWritten）と組み合わせる。
+func WriteTargets(c Command) []string {
+	out := append([]string{}, c.Redirects...)
+	if len(c.Args) == 0 {
+		return out
+	}
+	name := c.Args[0]
+	if i := strings.LastIndex(name, "/"); i >= 0 {
+		name = name[i+1:]
+	}
+	var plain []string // - で始まらない引数
+	inPlace := false
+	hasScriptFlag := false
+	for _, a := range c.Args[1:] {
+		switch {
+		case a == "-i" || strings.HasPrefix(a, "-i") && name != "cp" && name != "mv" || a == "--in-place" || strings.HasPrefix(a, "--in-place="):
+			inPlace = true
+		case a == "-e" || a == "-f" || a == "--expression" || a == "--file":
+			hasScriptFlag = true
+		case strings.HasPrefix(a, "of=") && name == "dd":
+			out = append(out, strings.TrimPrefix(a, "of="))
+		case strings.HasPrefix(a, "-"):
+		default:
+			plain = append(plain, a)
+		}
+	}
+	switch name {
+	case "tee", "touch", "truncate", "rm", "rmdir", "mkdir", "unlink", "shred":
+		out = append(out, plain...)
+	case "cp", "mv", "install", "ln", "rsync":
+		if len(plain) >= 2 {
+			out = append(out, plain[len(plain)-1])
+		}
+		if name == "mv" && len(plain) >= 2 {
+			out = append(out, plain[:len(plain)-1]...) // 元の場所からも消える
+		}
+	case "sed", "perl", "ruby":
+		if inPlace {
+			if !hasScriptFlag && len(plain) > 0 {
+				plain = plain[1:] // 最初の引数は、書き換えの式
+			}
+			out = append(out, plain...)
+		}
+	}
+	return out
+}

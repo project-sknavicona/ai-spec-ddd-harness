@@ -1,0 +1,46 @@
+format: sdh/glossary@1
+terms:
+  - term: 金額
+    code_name: Money
+    meanings:
+      - context: ordering
+        definition: 明細ごとに、クーポンの割引を行ってから税を計算した税込み額の合計。割引後の額
+      - context: payment
+        definition: 決済代行に承認を求める額（受領額。承認された額が承認額）。注文の金額と同じ。割引の内訳は持たない。0 円のときは承認を求めない
+      - context: settlement
+        definition: 精算額。注文の金額と同じ（割引後）
+  - term: クーポン
+    code_name: Coupon
+    meanings:
+      - context: ordering
+        definition: 注文の金額から割り引くための、発行済みの券。注文が持つのは、適用したクーポンの ID と適用時点の割引内容の記録だけ。発行・使用済み管理は、この機能の範囲外
+  - term: 割引額
+    code_name: DiscountAmount
+    meanings:
+      - context: ordering
+        definition: クーポンによる値引きの額。税の計算の前に行い、決済と精算には渡らない
+  - term: 割引前の額
+    code_name: PreDiscountAmount
+    meanings:
+      - context: ordering
+        definition: 明細の、割引と税の計算の前の額（税抜き）。割引額の上限になる
+  - term: 適用クーポン
+    code_name: AppliedCoupon
+    meanings:
+      - context: ordering
+        definition: 注文に適用した、クーポンの ID と適用時点の割引内容（定額か定率かと、その値）の記録
+  - term: 明細
+    code_name: OrderLine
+    meanings:
+      - context: ordering
+        definition: 注文の中の、商品ごとの行。割引前（税抜き）の額を持ち、並び順がある。割引と税の計算は明細ごとに行う
+  - term: 定額・定率
+    code_name: CouponKind
+    meanings:
+      - context: ordering
+        definition: 適用クーポンの割引内容の種類。定額は円の額（1 円以上の整数）、定率は割合（0% を超え 100% 以下）
+  - term: 決済代行
+    code_name: PaymentGateway
+    meanings:
+      - context: payment
+        definition: 外部の事業者で、決済の承認を行う。合計額しか受け付けず、中身は見られない。この仕様の外にある

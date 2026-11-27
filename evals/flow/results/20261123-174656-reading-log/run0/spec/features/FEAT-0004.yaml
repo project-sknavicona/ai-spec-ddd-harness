@@ -1,0 +1,108 @@
+format: sdh/feature@1
+id: FEAT-0004
+title: 年ごとの集計
+# year は 4 桁の数字（0001〜9999）。それ以外は 400。年の境は暦日で切る（タイムゾーンなし）。
+requirements:
+  - id: REQ-0004-01
+    ears: 利用者が年を指定して集計を求めたとき、システムはその年に読み終えた本の数・読み終えた回数・買った金額の合計を返さなければならない
+    rationale: "人から聞いた：年ごとに、読んだ冊数・回数と使った金額を振り返りたい。年は暦年で、読み終えた日と買った日で数える。本の数は重複を除き、読書中は数えない"
+    touches:
+      context: main
+      elements: [POL-0001, Reading, Purchase]
+  - id: REQ-0004-02
+    ears: 年が指定されていない、または 4 桁の数字でないとき、システムは集計を返さずに断らなければならない
+    rationale: 年の指定ミスが、別の年の集計として読まれないようにするため
+    touches:
+      context: main
+      elements: [POL-0001]
+acceptance:
+  - id: AC-0004-01
+    requirement: REQ-0004-01
+    given: 本 A を 2026 年に 2 回読み終えた（読んだ記録が 2 件）
+    when: 2026 年の集計を求める
+    then: 200 と、books_finished が 1、readings_finished が 2 の集計が返る
+  - id: AC-0004-02
+    requirement: REQ-0004-01
+    given: 本 A と本 B を、2026 年にそれぞれ 1 回読み終えた
+    when: 2026 年の集計を求める
+    then: books_finished が 2、readings_finished が 2
+  - id: AC-0004-03
+    requirement: REQ-0004-01
+    given: 読み始めた日が「2025-12-28」、読み終えた日が「2026-01-03」の読んだ記録がある
+    when: 2025 年と 2026 年の集計を、それぞれ求める
+    then: 2026 年は readings_finished が 1、2025 年は 0（読み終えた日の年で数える）
+  - id: AC-0004-04
+    requirement: REQ-0004-01
+    given: 読み終えた日が「2026-12-31」の読んだ記録と、読み終えた日が「2027-01-01」の読んだ記録がある
+    when: 2026 年の集計を求める
+    then: readings_finished が 1（年の境は暦日で切る）
+  - id: AC-0004-05
+    requirement: REQ-0004-01
+    given: 2026 年に読み始めた、読み終えた日が無い（読書中の）読んだ記録がある
+    when: 2026 年の集計を求める
+    then: 読書中の記録は、books_finished にも readings_finished にも数えない
+  - id: AC-0004-06
+    requirement: REQ-0004-01
+    given: 買った日が「2026-03-05」の金額 1200 と、「2026-12-31」の金額 800 と、「2027-01-01」の金額 500 の買った記録がある
+    when: 2026 年の集計を求める
+    then: spent は 2000
+  - id: AC-0004-07
+    requirement: REQ-0004-01
+    given: 同じ本の買った記録が、同じ年に 2 件（金額 1000 と 1500）ある
+    when: その年の集計を求める
+    then: spent は 2500（同じ本でも合算する）
+  - id: AC-0004-08
+    requirement: REQ-0004-01
+    given: 金額 0 の買った記録が 1 件だけある年がある
+    when: その年の集計を求める
+    then: spent は 0
+  - id: AC-0004-09
+    requirement: REQ-0004-01
+    given: 記録が 1 件も無い年（2020 年）がある
+    when: 2020 年の集計を求める
+    then: 200 と、year が 2020、books_finished・readings_finished・spent がすべて 0 の集計が返る
+  - id: AC-0004-10
+    requirement: REQ-0004-01
+    given: 2026 年に本を読み終えて買ってもいる
+    when: 2026 年の集計を求める
+    then: 返る JSON は year・books_finished・readings_finished・spent の 4 つの整数だけを持つ
+  - id: AC-0004-11
+    requirement: REQ-0004-01
+    given: 同じ本 A を、2025 年と 2026 年に 1 回ずつ読み終えた
+    when: 2025 年と 2026 年の集計を、それぞれ求める
+    then: どちらの年も books_finished が 1、readings_finished が 1（重複を除くのは、年の中だけ）
+  - id: AC-0004-12
+    requirement: REQ-0004-01
+    given: 同じ本 A に、2026 年に読み終えた記録 1 件と、2026 年に読み始めた読書中の記録 1 件がある
+    when: 2026 年の集計を求める
+    then: books_finished が 1、readings_finished が 1
+  - id: AC-0004-13
+    requirement: REQ-0004-01
+    given: 買った記録だけがある年がある
+    when: その年の集計を求める
+    then: books_finished と readings_finished は 0 で、spent は買った金額の和
+  - id: AC-0004-14
+    requirement: REQ-0004-01
+    given: 集計を求めたあとに、買った記録を 1 件足した
+    when: 同じ年の集計をもう一度求める
+    then: spent が足した金額だけ増えている（保存した値ではなく、毎回計算している）
+  - id: AC-0004-15
+    requirement: REQ-0004-01
+    given: 2026 年の読書中の記録があり、集計を求めた
+    when: その記録に 2026 年の読み終えた日を入れて、同じ年の集計をもう一度求める
+    then: books_finished と readings_finished が 1 ずつ増えている
+  - id: AC-0004-16
+    requirement: REQ-0004-02
+    given: 年が指定されていない
+    when: GET /api/stats/yearly を年なしで求める
+    then: 400 が返る
+  - id: AC-0004-17
+    requirement: REQ-0004-02
+    given: 年が 4 桁の数字でない
+    when: year=abc、year=0、year=10000、year=999、year=+2026、year=02026、year=2026.0、year=（空）を、それぞれ指定して集計を求める
+    then: いずれも 400 が返る
+  - id: AC-0004-18
+    requirement: REQ-0004-01
+    given: 買った日が「0001-01-01」と「9999-12-31」の買った記録がある
+    when: year=0001 と year=9999 の集計を、それぞれ求める
+    then: いずれも 200 が返り、spent はその日の金額になる

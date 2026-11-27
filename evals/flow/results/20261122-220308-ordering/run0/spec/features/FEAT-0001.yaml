@@ -1,0 +1,163 @@
+format: sdh/feature@1
+id: FEAT-0001
+title: クーポンによる割引
+requirements:
+  - id: REQ-0001-01
+    ears: 利用者が有効なクーポンを適用したとき、システムは税の計算の前に、割引率で明細の額を割り引かなければならない
+    rationale: 税額を割引後の額で計算するのが法令上の決まりであるため
+    touches:
+      context: ordering
+      elements: [Order, Coupon, Money, INV-0002, POL-0001, POL-0002]
+      flows: [FLOW-0001]
+  - id: REQ-0001-02
+    ears: 注文の金額を求めるとき、システムは割引後に税を掛けた税込みの額を、明細ごとに 1 回だけ円未満で四捨五入し、その合計を金額としなければならない
+    rationale: 丸めを注文の 1 か所に集め、決済の請求額・精算額と注文の金額を一致させるため
+    touches:
+      context: ordering
+      elements: [Order, Coupon, Money, POL-0001, POL-0002]
+      flows: [FLOW-0001]
+  - id: REQ-0001-03
+    ears: 期限を過ぎたクーポン、または利用回数の上限に達したクーポンが適用されたとき、またはそれらが確定されるとき、システムは適用または確定を拒否しなければならない
+    rationale: 有効なクーポンだけを割引に使えるようにするため
+    touches:
+      context: ordering
+      elements: [Order, Coupon, INV-0002, INV-0003]
+      flows: [FLOW-0001]
+  - id: REQ-0001-04
+    ears: 注文が確定するとき、システムはクーポンの利用回数を 1 回消費しなければならない。消費できないときは、確定を失敗させなければならない
+    rationale: 利用回数を、実際に確定した注文の数だけ数え、上限を超えないようにするため
+    touches:
+      context: ordering
+      elements: [Order, Coupon, OrderConfirmed, INV-0001, INV-0003, INV-0007]
+      flows: [FLOW-0001]
+  - id: REQ-0001-07
+    ears: 確定済みの注文にクーポンが適用されたとき、または 1 枚目のクーポンを適用済みの注文に 2 枚目が適用されたとき、システムは適用を拒否しなければならない
+    rationale: 確定後に割引が変わって決済の承認額と食い違うことを防ぎ、併用を今回の範囲外に保つため
+    touches:
+      context: ordering
+      elements: [Order, Coupon, INV-0001, INV-0002]
+      flows: [FLOW-0001]
+  - id: REQ-0001-05
+    ears: 注文の金額が 0 円のとき、システムは決済代行を呼ばずに決済を完了し、0 円の完了を知らせなければならない
+    rationale: 100% 割引の注文でも決済が止まらないようにするため
+    touches:
+      context: payment
+      elements: [Payment, Money, PaymentCompleted, INV-0004, INV-0005]
+      flows: [FLOW-0001]
+  - id: REQ-0001-06
+    ears: 決済の完了が知らされたとき、システムは、知らされた額をそのまま精算額として計上しなければならない（0 円も計上する。丸め直さない）
+    rationale: 顧客への請求額と会計の計上額を一致させるため
+    touches:
+      context: settlement
+      elements: [Settlement, Money, PaymentCompleted, INV-0006]
+      flows: [FLOW-0001]
+  - id: REQ-0001-08
+    ears: 明細が 1 件もない注文が確定されようとしたとき、システムは確定を拒否しなければならない
+    rationale: 空の注文が 0 円で決済・精算まで通ってしまうことを防ぐため
+    touches:
+      context: ordering
+      elements: [Order, INV-0008]
+      flows: [FLOW-0001]
+  - id: REQ-0001-09
+    ears: 数量が 1 未満または税抜の単価が負の明細、利用回数の上限が 1 未満のクーポン、請求額が負の決済が求められたとき、システムはそれを拒否しなければならない
+    rationale: 業務上ありえない値が、金額の計算や決済に入り込まないようにするため
+    touches:
+      context: ordering
+      elements: [Order, Coupon, INV-0003, INV-0008]
+      flows: [FLOW-0001]
+acceptance:
+  - id: AC-0001-01
+    requirement: REQ-0001-01
+    given: 1,000 円の明細 1 件の注文と、有効な 10% 割引のクーポンがある
+    when: クーポンを適用して注文を確定する
+    then: 税込み額は 990 円で、決済の承認額も 990 円である
+  - id: AC-0001-02
+    requirement: REQ-0001-02
+    given: 50 円の明細 1 件の注文と、有効な 10% 割引のクーポンがある
+    when: クーポンを適用して注文を確定する
+    then: 注文の金額は 49.5 円を四捨五入した 50 円である（端数は整数または十進数で厳密に計算し、浮動小数点の誤差を持ち込まない）
+  - id: AC-0001-03
+    requirement: REQ-0001-02
+    given: 50 円の明細 2 件の注文と、有効な 10% 割引のクーポンがある
+    when: クーポンを適用して注文を確定する
+    then: 明細ごとに 50 円と丸めて、注文の金額は 100 円である（合計に掛けてから丸めた 99 円ではない）
+  - id: AC-0001-04
+    requirement: REQ-0001-02
+    given: 999 円の明細 1 件の注文と、有効な 10% 割引のクーポンがある
+    when: クーポンを適用して注文を確定する
+    then: 注文の金額は 989.01 円を四捨五入した 989 円である
+  - id: AC-0001-05
+    requirement: REQ-0001-03
+    given: 期限日の翌日になったクーポンと、下書き（draft）の注文がある（時刻は差し替えられる）
+    when: 注文にそのクーポンを適用する
+    then: 適用は拒否され、注文の金額は変わらない
+  - id: AC-0001-06
+    requirement: REQ-0001-03
+    given: 期限日の当日のクーポンと、下書き（draft）の注文がある（時刻は差し替えられる）
+    when: 注文にそのクーポンを適用して確定する
+    then: 適用され、確定できる
+  - id: AC-0001-07
+    requirement: REQ-0001-03
+    given: 利用回数が上限に達したクーポンと、下書き（draft）の注文がある
+    when: 注文にそのクーポンを適用する
+    then: 適用は拒否され、注文の金額は変わらない
+  - id: AC-0001-13
+    requirement: REQ-0001-03
+    given: 期限日に適用した下書き（draft）の注文があり、時刻が期限日の翌日になっている
+    when: 注文を確定する
+    then: 確定は失敗し、注文は下書きのまま残り、利用回数は変わらない
+  - id: AC-0001-08
+    requirement: REQ-0001-04
+    given: クーポンを適用した下書き（draft）の注文がある
+    when: 確定せずに、クーポンの利用回数を確かめる
+    then: 利用回数は適用の前と変わらない
+  - id: AC-0001-09
+    requirement: REQ-0001-04
+    given: 残りの利用回数が 1 回のクーポンを、2 件の下書きの注文が適用している
+    when: 2 件の注文を続けて確定する
+    then: 先の注文は確定し、後の注文は確定に失敗して下書きのまま残り、確定のイベントは出ない。利用回数は上限を超えない
+  - id: AC-0001-10
+    requirement: REQ-0001-05
+    given: 注文の金額が 0 円の確定した注文がある（1,000 円の明細 1 件に、有効な 100% 割引のクーポンを適用した）
+    when: 決済する
+    then: 決済代行は呼ばれず、決済は完了し、金額 0 円の完了が知らされる
+  - id: AC-0001-11
+    requirement: REQ-0001-06
+    given: 金額 0 円の決済の完了が知らされている
+    when: 精算する
+    then: 精算額 0 円が計上される
+  - id: AC-0001-14
+    requirement: REQ-0001-07
+    given: 確定済みの注文と、有効なクーポンがある
+    when: 注文にそのクーポンを適用する
+    then: 適用は拒否され、注文の金額は変わらない
+  - id: AC-0001-15
+    requirement: REQ-0001-07
+    given: 1 枚目のクーポンを適用済みの下書き（draft）の注文と、別の有効なクーポンがある
+    when: 注文に 2 枚目のクーポンを適用する
+    then: 適用は拒否され、注文の金額は 1 枚目だけを適用した額のままである
+  - id: AC-0001-12
+    requirement: REQ-0001-06
+    given: 50 円の明細 2 件に、有効な 10% 割引のクーポンを適用して確定した注文（金額 100 円）がある
+    when: 決済が完了し、精算する
+    then: 決済の請求額も、精算額も、注文の金額 100 円と同じである
+  - id: AC-0001-16
+    requirement: REQ-0001-08
+    given: 明細が 1 件もない下書き（draft）の注文がある
+    when: 注文を確定する
+    then: 確定は失敗し、注文は下書きのまま残り、確定のイベントは出ない
+  - id: AC-0001-17
+    requirement: REQ-0001-09
+    given: 数量が 0 の明細、または税抜の単価が負の明細がある
+    when: その明細で注文を作る
+    then: 注文は作られず、拒否される
+  - id: AC-0001-18
+    requirement: REQ-0001-09
+    given: 利用回数の上限が 0 のクーポンを作ろうとする
+    when: クーポンを作る
+    then: クーポンは作られず、拒否される
+  - id: AC-0001-19
+    requirement: REQ-0001-09
+    given: 請求額が負の決済が求められている
+    when: 決済する
+    then: 決済は拒否され、決済代行は呼ばれない

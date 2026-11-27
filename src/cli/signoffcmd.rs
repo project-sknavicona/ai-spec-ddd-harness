@@ -1,0 +1,675 @@
+//! sdh examine・approve・accept・status・attest・recheck・ci。
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::io::Write;
+use std::path::Path;
+use std::process::{Command, Stdio};
+
+use super::flags::Flags;
+use super::{EXIT_FAIL, EXIT_OK, EXIT_USAGE, Io, VERSION, first, report_err, root_of};
+use crate::attest;
+use crate::check;
+use crate::forge;
+use crate::gitx;
+use crate::report::{self, Finding};
+use crate::signoff::{self, FileBlob, Record};
+use crate::spec::{self, Spec};
+use crate::util::{join, now_rfc3339};
+
+fn cmd_name(kind: &str) -> &'static str {
+    if kind == signoff::KIND_EXAMINATION { "examine" } else { "approve" }
+}
+
+fn read_answer(io: &mut Io) -> bool {
+    let mut ans = String::new();
+    let _ = io.stdin.read_line(&mut ans);
+    let a = ans.trim().to_lowercase();
+    a == "y" || a == "yes"
+}
+
+/// sdh examine / sdh approve。
+pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
+    let name = cmd_name(kind);
+    let mut fs = Flags::new(name);
+    fs.string("root", ".", "リポジトリの根");
+    if !fs.parse(args, io.stderr) {
+        return EXIT_USAGE;
+    }
+    if fs.args().len() != 1 {
+        let _ = writeln!(io.stderr, "使い方: sdh {name} <まとまり>（field・strategy・model・feature:<ID>・verify:<ID>・change:<ID>）");
+        return EXIT_USAGE;
+    }
+    let bundle = fs.args()[0].clone();
+    if let Err(e) = (io.check_human)() {
+        let _ = writeln!(io.stderr, "{e}");
+        return EXIT_USAGE;
+    }
+    let st = match signoff::parse(&bundle) {
+        Ok((st, _)) => st,
+        Err(e) => {
+            let _ = writeln!(io.stderr, "{e}");
+            return EXIT_USAGE;
+        }
+    };
+    if st.kind != kind {
+        let _ = writeln!(io.stderr, "まとまり {bundle} は{}で確かめます（sdh {} {bundle}）", signoff::kind_text(st.kind), cmd_name(st.kind));
+        return EXIT_USAGE;
+    }
+    let root = root_of(&fs);
+    let s = match spec::load(&root) {
+        Ok((s, _)) => s,
+        Err(e) => return report_err(io.stderr, &e),
+    };
+    let prev = signoff::previous_bundle(&bundle);
+    if !prev.is_empty() {
+        let ps = signoff::evaluate(&s, &prev, VERSION);
+        if ps.status != signoff::VALID {
+            let _ = writeln!(io.stderr, "前の工程 {prev} の{}が有効ではありません。先に確かめてください（sdh status）", signoff::kind_text(&ps.kind));
+            return EXIT_FAIL;
+        }
+    }
+    let files = match signoff::files(&s, &bundle) {
+        Ok(f) => f,
+        Err(e) => {
+            let _ = writeln!(io.stderr, "{e}");
+            return EXIT_USAGE;
+        }
+    };
+    let inside: BTreeSet<&str> = files.iter().map(String::as_str).collect();
+    let who = gitx::user_email(&root);
+    if who.is_empty() {
+        let _ = writeln!(io.stderr, "確かめた人が分かりません。git config user.email を設定してください");
+        return EXIT_USAGE;
+    }
+
+    // 承認は、書いた人以外しかできない。手元で分かる範囲で止める（最後の砦は CI）。
+    if kind == signoff::KIND_APPROVAL {
+        for f in &files {
+            if gitx::dirty(&root, f) {
+                let _ = writeln!(io.stderr, "{f} にコミットしていない変更があります。書いた人以外が、コミットした内容を承認します");
+                return EXIT_FAIL;
+            }
+            let a = gitx::last_author(&root, f);
+            if !a.is_empty() && a.to_lowercase() == who.to_lowercase() {
+                let _ = writeln!(io.stderr, "{f} を最後に書いたのはあなた（{who}）です。承認は書いた人以外しかできません");
+                return EXIT_FAIL;
+            }
+        }
+    }
+
+    if st.name == "verify" {
+        let msg = receipt_problem(&root, &s, &bundle);
+        if !msg.is_empty() {
+            let _ = writeln!(io.stdout, "{msg}");
+            return EXIT_FAIL;
+        }
+    }
+
+    let r = match check::run(&root, VERSION) {
+        Ok(r) => r,
+        Err(e) => return report_err(io.stderr, &e),
+    };
+    let mut blocking: Vec<&Finding> = vec![];
+    let mut decide: Vec<&Finding> = vec![];
+    for f in &r.findings {
+        if !(st.name == "verify" || touches(f, &inside)) {
+            continue;
+        }
+        if f.severity == report::SEVERITY_ERROR {
+            blocking.push(f);
+        } else {
+            decide.push(f);
+        }
+    }
+    if !blocking.is_empty() {
+        let _ = writeln!(io.stdout, "このまとまりに関わるエラーが {} 件あります。直してから確かめてください", blocking.len());
+        for f in &blocking {
+            let _ = writeln!(io.stdout, "  [エラー] {} {} {}", f.law, first(&f.trace), f.message);
+        }
+        return EXIT_FAIL;
+    }
+
+    // 01 の P7：人が決めることだけを示す。
+    let _ = writeln!(io.stdout, "{bundle} の{}", signoff::kind_text(kind));
+    if !decide.is_empty() {
+        let _ = writeln!(io.stdout, "\n■ 決めること");
+        for f in &decide {
+            if f.accepted {
+                let _ = writeln!(io.stdout, "  [受容済み] {} {} {}", f.law, first(&f.trace), f.message);
+                continue;
+            }
+            let _ = writeln!(io.stdout, "  [警告] {} {} {}\n    問い: {}", f.law, first(&f.trace), f.message, f.question);
+        }
+    }
+    if !r.assumptions.is_empty() {
+        let _ = writeln!(io.stdout, "\n■ 仮定（道具はこれを前提に判定しています）");
+        for a in &r.assumptions {
+            let _ = writeln!(io.stdout, "  - {a}");
+        }
+    }
+    if !r.unobserved.is_empty() {
+        let _ = writeln!(io.stdout, "\n■ 未観測（道具が確かめていない範囲）");
+        for u in &r.unobserved {
+            let _ = writeln!(io.stdout, "  - {}：{}", u.what, u.reason);
+        }
+    }
+    let snap = match signoff::snapshot(&s, &bundle) {
+        Ok(x) => x,
+        Err(e) => {
+            let _ = writeln!(io.stderr, "{e}");
+            return EXIT_USAGE;
+        }
+    };
+    let mut prev_rec = signoff::load(&root, kind, &bundle).ok().flatten();
+    if prev_rec.is_none() && kind == signoff::KIND_APPROVAL && st.name == "model" {
+        // model の承認では、視野と戦略設計の審査の時点からの差分を示す（04）
+        prev_rec = merge_records(&root, &["field", "strategy"]);
+    }
+    show_content(io.stdout, &root, &snap, prev_rec.as_ref());
+
+    let _ = write!(io.stdout, "\n{} しますか？ [y/N] ", signoff::kind_text(kind));
+    let _ = io.stdout.flush();
+    if !read_answer(io) {
+        let _ = writeln!(io.stdout, "やめました");
+        return EXIT_FAIL;
+    }
+    let rec = Record {
+        format: signoff::FORMAT.into(),
+        kind: kind.into(),
+        bundle: bundle.clone(),
+        by: who,
+        at: now_rfc3339(),
+        tool_version: VERSION.into(),
+        files: snap,
+    };
+    match signoff::save(&root, &rec) {
+        Ok(path) => {
+            let _ = writeln!(io.stdout, "記録しました：{path}（この記録をコミットしてください）");
+            EXIT_OK
+        }
+        Err(e) => {
+            let _ = writeln!(io.stderr, "{e}");
+            EXIT_USAGE
+        }
+    }
+}
+
+fn merge_records(root: &Path, bundles: &[&str]) -> Option<Record> {
+    let mut out = Record::default();
+    for b in bundles {
+        if let Ok(Some(r)) = signoff::load(root, signoff::KIND_EXAMINATION, b) {
+            out.files.extend(r.files);
+        }
+    }
+    if out.files.is_empty() { None } else { Some(out) }
+}
+
+/// 前回の記録からの差分を示す。前回が無ければ、ファイルの一覧と行数を示す。
+fn show_content(w: &mut dyn Write, root: &Path, snap: &[FileBlob], prev: Option<&Record>) {
+    let old: BTreeMap<&str, &str> = prev.map(|p| p.files.iter().map(|f| (f.path.as_str(), f.blob.as_str())).collect()).unwrap_or_default();
+    let _ = writeln!(w, "\n■ 中身");
+    for f in snap {
+        if f.path.contains('#') {
+            let _ = writeln!(w, "  {}（受容した警告）", f.path);
+            continue;
+        }
+        let cur = String::from_utf8_lossy(&std::fs::read(join(root, &f.path)).unwrap_or_default()).into_owned();
+        match old.get(f.path.as_str()) {
+            None => {
+                let _ = writeln!(w, "  {}（{} 行。前回の確かめに無いファイル）", f.path, cur.matches('\n').count());
+            }
+            Some(ob) if *ob == f.blob => {
+                let _ = writeln!(w, "  {}（前回から変わっていない）", f.path);
+            }
+            Some(ob) => match gitx::show(root, ob) {
+                None => {
+                    let _ = writeln!(w, "  {}（変わった。前回の中身を git から取り出せないので、差分は示せない）", f.path);
+                }
+                Some(old_text) => {
+                    let (d, add, del) = signoff::diff(&old_text, cur.trim_end_matches('\n'));
+                    let _ = write!(w, "  {}（+{add} 行 / -{del} 行）\n{}", f.path, indent(&d));
+                }
+            },
+        }
+    }
+}
+
+fn indent(s: &str) -> String {
+    s.trim_end_matches('\n').split('\n').map(|l| format!("    {l}\n")).collect()
+}
+
+fn touches(f: &Finding, files: &BTreeSet<&str>) -> bool {
+    f.trace.iter().any(|t| {
+        if let Some(i) = t.rfind(':')
+            && files.contains(&t[..i])
+        {
+            return true;
+        }
+        files.contains(t.as_str())
+    })
+}
+
+/// sdh accept：警告を、理由を付けて受け容れる。
+pub fn cmd_accept(args: &[String], io: &mut Io) -> i32 {
+    let mut fs = Flags::new("accept");
+    fs.string("root", ".", "リポジトリの根")
+        .string("law", "", "法則の ID（例：SPEC-BLUR）")
+        .string("at", "", "指摘の位置（sdh check の結果の位置。例：spec/features/FEAT-0012.yaml:6）")
+        .string("reason", "", "受け容れる理由（必須）");
+    if !fs.parse(args, io.stderr) {
+        return EXIT_USAGE;
+    }
+    let (law, at, reason) = (fs.str("law"), fs.str("at"), fs.str("reason"));
+    if law.is_empty() || at.is_empty() || reason.trim().is_empty() {
+        let _ = writeln!(io.stderr, "使い方: sdh accept --law <法則> --at <位置> --reason <理由>");
+        return EXIT_USAGE;
+    }
+    if let Err(e) = (io.check_human)() {
+        let _ = writeln!(io.stderr, "{e}");
+        return EXIT_USAGE;
+    }
+    let root = root_of(&fs);
+    let r = match check::run(&root, VERSION) {
+        Ok(r) => r,
+        Err(e) => return report_err(io.stderr, &e),
+    };
+    let mut hits: Vec<&Finding> = vec![];
+    for f in &r.findings {
+        if f.law == law && first(&f.trace) == at {
+            if f.severity == report::SEVERITY_ERROR {
+                let _ = writeln!(io.stderr, "エラーは受け容れられません：{}", f.message);
+                return EXIT_FAIL;
+            }
+            if !f.accepted {
+                hits.push(f);
+            }
+        }
+    }
+    if hits.is_empty() {
+        let _ = writeln!(io.stderr, "受け容れていない警告で、その法則と位置のものはありません");
+        return EXIT_FAIL;
+    }
+    let Ok((s, _)) = spec::load(&root) else { return EXIT_USAGE };
+    let file = match at.rfind(':') {
+        Some(i) => &at[..i],
+        None => at.as_str(),
+    };
+    let mut bundle = String::new();
+    for b in signoff::all_bundles(&s) {
+        let fs = signoff::files(&s, &b).unwrap_or_default();
+        if bundle.is_empty() && fs.iter().any(|f| f == file) {
+            bundle = b;
+        }
+    }
+    if bundle.is_empty() {
+        let _ = writeln!(io.stderr, "{file} が、どの工程のまとまりにも入っていません");
+        return EXIT_FAIL;
+    }
+    for f in &hits {
+        let _ = writeln!(io.stdout, "[警告] {} {at} {}", f.law, f.message);
+    }
+    let _ = write!(io.stdout, "上の {} 件を受け容れます。まとまり {bundle} の確かめ直しが要ります。よいですか？ [y/N] ", hits.len());
+    let _ = io.stdout.flush();
+    if !read_answer(io) {
+        let _ = writeln!(io.stdout, "やめました");
+        return EXIT_FAIL;
+    }
+    let mut acc = match signoff::load_acceptances(&root) {
+        Ok(a) => a,
+        Err(e) => {
+            let _ = writeln!(io.stderr, "{e}");
+            return EXIT_USAGE;
+        }
+    };
+    let who = gitx::user_email(&root);
+    for f in &hits {
+        acc.acceptances.push(signoff::Acceptance {
+            law: f.law.clone(),
+            trace: at.clone(),
+            message: f.message.clone(),
+            reason: reason.clone(),
+            bundle: bundle.clone(),
+            by: who.clone(),
+            at: now_rfc3339(),
+        });
+    }
+    if let Err(e) = signoff::save_acceptances(&root, &mut acc) {
+        let _ = writeln!(io.stderr, "{e}");
+        return EXIT_USAGE;
+    }
+    let _ = writeln!(io.stdout, "記録しました：{}", signoff::ACCEPTANCES_PATH);
+    EXIT_OK
+}
+
+/// sdh status：工程のどこにいるか、審査・承認の状態、次にすべきことを出す。
+pub fn cmd_status(args: &[String], io: &mut Io) -> i32 {
+    let mut fs = Flags::new("status");
+    fs.string("root", ".", "リポジトリの根");
+    if !fs.parse(args, io.stderr) {
+        return EXIT_USAGE;
+    }
+    let s = match spec::load(&root_of(&fs)) {
+        Ok((s, _)) => s,
+        Err(e) => return report_err(io.stderr, &e),
+    };
+    let mut next = String::new();
+    // 前の工程の要らない承認（変更要求）。工程の順とは別に、いつでもできる
+    let mut anytime: Vec<String> = vec![];
+    for b in signoff::all_bundles(&s) {
+        let st = signoff::evaluate(&s, &b, VERSION);
+        let label = match st.status.as_str() {
+            signoff::VALID => "有効",
+            signoff::STALE => "失効",
+            _ => "まだ",
+        };
+        let mut line = format!("{b:<22} {}：{label}", signoff::kind_text(&st.kind));
+        if st.status == signoff::STALE {
+            line += &format!("（{}）", st.reason);
+        }
+        let _ = writeln!(io.stdout, "{line}");
+        if st.status == signoff::VALID {
+            continue;
+        }
+        let item = format!("{b} の{}（sdh {} {b}）", signoff::kind_text(&st.kind), cmd_name(&st.kind));
+        if signoff::previous_bundle(&b).is_empty() && b.starts_with("change:") {
+            anytime.push(item);
+            continue;
+        }
+        if next.is_empty() {
+            next = item;
+        }
+    }
+    if next.is_empty() && anytime.is_empty() {
+        let _ = writeln!(io.stdout, "\n次にすること：すべての工程が確かめ済みです");
+    } else if next.is_empty() {
+        let _ = writeln!(io.stdout, "\n次にすること：{}", anytime.remove(0));
+    } else {
+        let _ = writeln!(io.stdout, "\n次にすること：{next}");
+    }
+    if !anytime.is_empty() {
+        // 変更要求の承認は、工程の順と別にいつでもできる。中身（affects の要素）が変わると失効するので、仕様が固まってから打つと、やり直しが少ない
+        let _ = writeln!(io.stdout, "工程の順と別に、いつでもできること（変更要求の承認。仕様が固まってから打つと、やり直しが少ない）：");
+        for a in &anytime {
+            let _ = writeln!(io.stdout, "  {a}");
+        }
+    }
+    EXIT_OK
+}
+
+/// sdh attest：テストを実行して、受領証を残す。
+/// 受入基準ごとの合否は、標準出力の go test -json・cargo test の出力か、JUnit の XML（--junit で場所を指定）から読む。
+/// Java・Python・TypeScript は JUnit の XML で受け取る。NetCOBOL のテストは Go で書く。
+pub fn cmd_attest(args: &[String], io: &mut Io) -> i32 {
+    let mut fs = Flags::new("attest");
+    fs.string("root", ".", "リポジトリの根")
+        .multi("junit", "テストのコマンドが書く JUnit の XML の場所（リポジトリの根からの相対。* を使える。何度でも書ける）");
+    if !fs.parse(args, io.stderr) {
+        return EXIT_USAGE;
+    }
+    let command: Vec<String> = fs.args().to_vec();
+    let junit = fs.multi_values("junit");
+    if command.is_empty() {
+        let _ = writeln!(io.stderr, "使い方: sdh attest [--root <パス>] [--junit <XML の場所>]... -- <テストのコマンド>");
+        let _ = writeln!(io.stderr, "  例：sdh attest -- go test -json ./...");
+        let _ = writeln!(io.stderr, "  例：sdh attest -- cargo test");
+        let _ = writeln!(io.stderr, "  例：sdh attest --junit 'target/surefire-reports/*.xml' -- mvn -q test");
+        let _ = writeln!(io.stderr, "  例：sdh attest --junit report.xml -- pytest --junitxml=report.xml");
+        return EXIT_USAGE;
+    }
+    let root = root_of(&fs);
+    let facts = match check::observe(&root, VERSION) {
+        Ok((f, _)) => f,
+        Err(e) => return report_err(io.stderr, &e),
+    };
+    let Ok((s, _)) = spec::load(&root) else { return EXIT_USAGE };
+    let acs: Vec<String> = s.features.iter().flat_map(|f| f.value.acceptance.iter().map(|a| a.id.clone())).collect();
+    let refs: Vec<attest::TestRef> = facts
+        .iter()
+        .filter(|f| f.kind == "trace" && f.predicate == "tested_by")
+        .map(|f| attest::TestRef {
+            ac: f.subject.clone(),
+            test: f.str_value("test").to_string(),
+            file: f.str_value("file").to_string(),
+        })
+        .collect();
+    // この実行の後に書かれた XML だけを読む。ファイルの時刻が秒単位の環境でも読めるよう、秒に切り捨てた時刻を基点にする
+    let started = truncate_to_second(std::time::SystemTime::now());
+    let out = match Command::new(&command[0]).args(&command[1..]).current_dir(&root).stdin(Stdio::null()).output() {
+        Ok(o) => {
+            let _ = io.stderr.write_all(&o.stderr);
+            o
+        }
+        Err(e) => {
+            let _ = writeln!(io.stderr, "{e}");
+            return EXIT_USAGE;
+        }
+    };
+    let code = out.status.code().unwrap_or(1);
+    // 標準出力の go test -json・cargo test と、--junit の XML を読み、合わせる（バックエンドとフロントエンドを 1 回で確かめるため）
+    let mut tests = attest::go_test_json(&out.stdout);
+    let mut readers: Vec<&str> = vec![];
+    if !tests.is_empty() {
+        readers.push("go-test-json");
+    }
+    let cargo = attest::cargo_test(&out.stdout);
+    if !cargo.is_empty() {
+        readers.push("cargo-test");
+        tests.extend(cargo);
+    }
+    let mut reports = vec![];
+    if !junit.is_empty() {
+        let (jt, reps) = match attest::read_junit_files(&root, &junit, started) {
+            Ok(x) => x,
+            Err(e) => {
+                let _ = writeln!(io.stderr, "{e}");
+                return EXIT_USAGE;
+            }
+        };
+        reports = reps;
+        if reports.is_empty() {
+            let _ = writeln!(
+                io.stderr,
+                "テストの実行の後に書かれた JUnit の XML が、{} にありません。テストのコマンドが XML を書くか、場所が合っているかを確かめてください",
+                junit.join("・")
+            );
+        }
+        if !jt.is_empty() {
+            readers.push("junit-xml");
+        }
+        tests.extend(jt);
+    }
+    let mut reader = readers.join("+");
+    if tests.is_empty() {
+        reader = "none".into();
+        if junit.is_empty() {
+            let _ = writeln!(
+                io.stderr,
+                "テストごとの結果を読めませんでした（go test -json・cargo test の出力ではない）。それ以外のテストは、--junit で JUnit の XML の場所を渡してください。受入基準ごとの合否は not_run になります"
+            );
+        }
+    }
+    let commit = gitx::head(&root);
+    let dirty = gitx::run(&root, &["status", "--porcelain"]).is_ok_and(|st| !st.trim().is_empty());
+    let rec = attest::Receipt {
+        format: "sdh/attest@1".into(),
+        commit,
+        dirty,
+        command: command.clone(),
+        exit_code: code,
+        at: now_rfc3339(),
+        tool_version: VERSION.into(),
+        reader,
+        results: attest::results(&acs, &refs, &tests),
+        tests,
+        reports,
+    };
+    let path = match attest::save(&root, &rec) {
+        Ok(p) => p,
+        Err(e) => {
+            let _ = writeln!(io.stderr, "{e}");
+            return EXIT_USAGE;
+        }
+    };
+    let count = |v: &str| rec.results.values().filter(|x| *x == v).count();
+    let (pass, fail, not_run) = (count("pass"), count("fail"), count("not_run"));
+    let _ = writeln!(io.stdout, "受領証：{path}（受入基準 {} 件：pass {pass}、fail {fail}、not_run {not_run}）", rec.results.len());
+    for (ac, v) in &rec.results {
+        if v != "pass" {
+            let _ = writeln!(io.stdout, "  {ac}：{v}");
+        }
+    }
+    if code != 0 || fail > 0 { EXIT_FAIL } else { EXIT_OK }
+}
+
+fn truncate_to_second(t: std::time::SystemTime) -> std::time::SystemTime {
+    match t.duration_since(std::time::UNIX_EPOCH) {
+        Ok(d) => std::time::UNIX_EPOCH + std::time::Duration::from_secs(d.as_secs()),
+        Err(_) => t,
+    }
+}
+
+fn git_fn(root: &Path) -> impl Fn(&[&str]) -> Result<String, String> + '_ {
+    move |args: &[&str]| gitx::run(root, args)
+}
+
+/// 実装と検証の承認の前に、テストの受領証が揃っているかを確かめる。
+/// 受領証は、今のコミットか、その後に記録（受領証・審査・承認）しか足していないコミットのものを使う。
+/// 受領証をコミットすると、コミットの ID が変わるため。
+fn receipt_problem(root: &Path, s: &Spec, bundle: &str) -> String {
+    let id = signoff::parse(bundle).map(|(_, id)| id).unwrap_or_default();
+    let acs: Vec<&str> = s.features.iter().filter(|f| f.value.id == id).flat_map(|f| f.value.acceptance.iter().map(|a| a.id.as_str())).collect();
+    let git = git_fn(root);
+    let (rc, _) = match attest::find_receipt(root, &git) {
+        Ok(x) => x,
+        Err(e) => return e,
+    };
+    if rc.dirty {
+        return "受領証は、コミットしていない変更がある状態で作られています。コミットしてから sdh attest をやり直してください".into();
+    }
+    let bad: Vec<String> = acs
+        .iter()
+        .filter(|ac| rc.results.get(**ac).map(String::as_str) != Some("pass"))
+        .map(|ac| format!("{ac}：{}", or_dash(rc.results.get(*ac).map(String::as_str).unwrap_or(""))))
+        .collect();
+    if !bad.is_empty() {
+        return format!("受領証で、通っていない受入基準があります：{}", bad.join("、"));
+    }
+    String::new()
+}
+
+fn or_dash(s: &str) -> &str {
+    if s.is_empty() { "結果なし" } else { s }
+}
+
+/// sdh recheck：CI で、受領証のテストの一部を決まった種で選んで再実行し、結果が受領証と一致するかを確かめる。
+pub fn cmd_recheck(args: &[String], io: &mut Io) -> i32 {
+    let mut fs = Flags::new("recheck");
+    fs.string("root", ".", "リポジトリの根").int("n", 10, "再実行するテストの数");
+    if !fs.parse(args, io.stderr) {
+        return EXIT_USAGE;
+    }
+    let root = root_of(&fs);
+    let git = git_fn(&root);
+    let (rc, commit) = match attest::find_receipt(&root, &git) {
+        Ok(x) => x,
+        Err(e) => {
+            let _ = writeln!(io.stderr, "{e}");
+            return EXIT_FAIL;
+        }
+    };
+    if rc.dirty {
+        let _ = writeln!(io.stdout, "受領証は、コミットしていない変更がある状態で作られています。照合に使えません");
+        return EXIT_FAIL;
+    }
+    let names: Vec<String> = rc.tests.iter().filter(|(_, st)| *st == "pass" || *st == "fail").map(|(t, _)| t.clone()).collect();
+    if names.is_empty() {
+        let _ = writeln!(io.stdout, "受領証に、再実行できるテストの結果がありません");
+        return EXIT_FAIL;
+    }
+    let picked = attest::pick(&names, &commit, fs.int_value("n").max(0) as usize);
+    let Some(cmdline) = attest::run_filter(&rc.command, &picked) else {
+        let _ = writeln!(
+            io.stdout,
+            "受領証のコマンド（{}）は go test・cargo test ではないので、再実行できません（再実行できるのは go test と cargo test だけ）",
+            rc.command.join(" ")
+        );
+        return EXIT_FAIL;
+    };
+    // 落ちたテストがあれば終了コードは 0 でない。結果は出力で照合する
+    let out = Command::new(&cmdline[0]).args(&cmdline[1..]).current_dir(&root).stdin(Stdio::null()).output();
+    let stdout = match out {
+        Ok(o) => {
+            let _ = io.stderr.write_all(&o.stderr);
+            o.stdout
+        }
+        Err(_) => vec![],
+    };
+    let got = attest::rerun_results(&cmdline, &stdout);
+    let bad: Vec<String> = picked
+        .iter()
+        .filter(|t| got.get(*t) != rc.tests.get(*t))
+        .map(|t| {
+            format!(
+                "{t}（受領証：{}、再実行：{}）",
+                rc.tests.get(t).map(String::as_str).unwrap_or(""),
+                or_dash(got.get(t).map(String::as_str).unwrap_or(""))
+            )
+        })
+        .collect();
+    if !bad.is_empty() {
+        let _ = writeln!(io.stdout, "受領証と再実行の結果が合いません：{}", bad.join("、"));
+        return EXIT_FAIL;
+    }
+    let _ = writeln!(io.stdout, "受領証（{commit}）のテスト {} 件のうち {} 件を再実行し、結果が一致しました", names.len(), picked.len());
+    EXIT_OK
+}
+
+/// sdh ci signoffs：CI で、範囲の中で足された審査・承認の記録を確かめる。
+/// GitHub Actions の中では、確かめる範囲をイベントから取り、結果を注記として出す（forge）。
+pub fn cmd_ci(args: &[String], io: &mut Io) -> i32 {
+    if args.first().map(String::as_str) != Some("signoffs") {
+        let _ = writeln!(io.stderr, "使い方: sdh ci signoffs [--root <パス>] [--base <基点>] [--head <先端>]");
+        return EXIT_USAGE;
+    }
+    let mut fs = Flags::new("ci signoffs");
+    fs.string("root", ".", "リポジトリの根")
+        .string("base", "", "確かめる範囲の基点（省略すると、GitHub Actions ではイベントから取る。それ以外では全履歴）")
+        .string("head", "HEAD", "確かめる範囲の先端");
+    if !fs.parse(&args[1..], io.stderr) {
+        return EXIT_USAGE;
+    }
+    let (mut base, mut head) = (fs.str("base"), fs.str("head"));
+    if base.is_empty() && forge::detected() {
+        match forge::range() {
+            Ok((b, h)) => {
+                base = b;
+                if !h.is_empty() {
+                    head = h;
+                }
+            }
+            Err(e) => {
+                let _ = writeln!(io.stderr, "{e}");
+                return EXIT_USAGE;
+            }
+        }
+    }
+    let root = root_of(&fs);
+    let s = match spec::load(&root) {
+        Ok((s, _)) => s,
+        Err(e) => return report_err(io.stderr, &e),
+    };
+    let git = git_fn(&root);
+    let problems = signoff::check_records(&s, &git, &base, &head, VERSION);
+    for p in &problems {
+        if forge::detected() {
+            forge::annotate(io.stdout, "error", &p.file, 0, &p.message);
+        } else {
+            let _ = writeln!(io.stdout, "[エラー] {}  {}", p.file, p.message);
+        }
+    }
+    if !problems.is_empty() {
+        return EXIT_FAIL;
+    }
+    let _ = writeln!(io.stdout, "審査・承認の記録に問題はありません");
+    EXIT_OK
+}

@@ -16,7 +16,7 @@
       "severity": "error",
       "degree": 1,
       "strength": "verified",
-      "message": "受入基準 AC-0001-02 を確かめるテストがありません（FEAT-0001 は live）",
+      "message": "受入基準 AC-0001-02 を確かめるテストがありません（FEAT-0001 は本番で動いている）",
       "question": "AC-0001-02 を自動のテストで確かめられますか。確かめられないなら、確かめられる形に受入基準を書き直せますか",
       "facts": [],
       "trace": [

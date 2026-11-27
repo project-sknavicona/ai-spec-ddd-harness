@@ -64,7 +64,8 @@ type Spec struct {
 	IDPos map[string]Pos
 	// idAll は、ID ごとのすべての位置（重複の検査に使う）。
 	idAll map[string][]Pos
-	// NamePos は、名前で呼ぶ要素（コンテキスト・集約・値オブジェクトなど）の位置。キーは「種類:名前」。
+	// NamePos は、名前で呼ぶ要素（コンテキスト・集約・値オブジェクトなど）の位置。キーは「種類:名前」（最初に見つかったもの）と、
+	// 「種類:名前@ファイル」（ファイルごと）。
 	NamePos map[string]Pos
 }
 

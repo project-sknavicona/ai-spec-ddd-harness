@@ -1,0 +1,7 @@
+format: sdh/change@1
+id: CHG-0001
+title: 定額のクーポン（例：300 円引き）を使えるようにする
+sources: [ISSUE-42]
+kind: modify              # add / modify / shrink / remove
+affects: [FEAT-0001, FEAT-0002, FLOW-0001, INV-0001, POL-0001]
+rationale: "営業からの要望（ISSUE-42）。今は割引率のクーポンだけだが、定額のクーポンも使えるようにする。定額は税の計算の前に税抜き合計から引き、明細へ按分する。通しの約束（E2E-0001）にあった「割引は精算額に影響しない」という仮定は外し、精算額は割引後の明細の税込み額の合計と一致させる（割引の負担者は未決のまま）"

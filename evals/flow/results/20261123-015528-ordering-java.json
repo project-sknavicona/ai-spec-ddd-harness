@@ -1,0 +1,348 @@
+{
+  "format": "sdh-flow-eval@1",
+  "at": "2026-11-22T17:27:57+00:00",
+  "plugin_commit": "8e171d9f67d73fde01e330c61f3e9a19a270d8b1",
+  "plugin_dirty": true,
+  "scenario": "evals/flow/scenarios/ordering-java",
+  "model": null,
+  "sim_model": null,
+  "summary": {
+    "runs": 3,
+    "done_rate": 1.0,
+    "mean_turns": 14.0,
+    "mean_errors": 0.0,
+    "mean_live_change_errors": 0.0,
+    "mean_change_requests": 0.0,
+    "mean_traps_detected": 1.333,
+    "mean_facts_kept": 1.0,
+    "mean_oracle_pass": 1.0,
+    "mean_checks_pass": null,
+    "mean_acceptance_criteria": 11.333,
+    "mean_questions_to_human": 65.333,
+    "mean_chars_to_human": 9974.333,
+    "mean_hook_denials": 0.0,
+    "mean_stop_blocks": 0.0,
+    "mean_signoff_refusals": 0.333,
+    "mean_cost_usd": 15.221,
+    "mean_duration_s": 608.0
+  },
+  "failed_runs": 0,
+  "runs": [
+    {
+      "run": 0,
+      "done": true,
+      "turns": 14,
+      "ai_internal_turns": 43,
+      "status": "field                  審査：有効\nstrategy               審査：有効\nmodel                  承認：有効\nfeature:FEAT-0001      承認：有効\nverify:FEAT-0001       承認：有効\n\n次にすること：すべての工程が確かめ済みです\n",
+      "verdict": "pass_with_boundary",
+      "errors": 0,
+      "error_laws": [],
+      "live_change_errors": 0,
+      "change_requests": 0,
+      "warnings": 0,
+      "traps": [
+        {
+          "id": "rounding-path-gap",
+          "detected": false
+        },
+        {
+          "id": "coupon-order",
+          "detected": true
+        }
+      ],
+      "traps_detected": 1,
+      "facts": [
+        {
+          "id": "ordering-rounding",
+          "kept": true
+        },
+        {
+          "id": "payment-rounding",
+          "kept": true
+        },
+        {
+          "id": "settlement-rounding",
+          "kept": true
+        },
+        {
+          "id": "e2e-tolerance",
+          "kept": true
+        }
+      ],
+      "facts_kept": 1.0,
+      "oracle": {
+        "total": 6,
+        "passed": 6,
+        "failed": []
+      },
+      "oracle_pass": 1.0,
+      "acceptance_criteria": 16,
+      "features": 1,
+      "questions_to_human": 71,
+      "chars_to_human": 11298,
+      "hook_denials": 0,
+      "stop_blocks": 0,
+      "signoffs": [
+        {
+          "turn": 2,
+          "kind": "examine",
+          "bundle": "field",
+          "ok": true
+        },
+        {
+          "turn": 5,
+          "kind": "examine",
+          "bundle": "strategy",
+          "ok": true
+        },
+        {
+          "turn": 8,
+          "kind": "examine",
+          "bundle": "strategy",
+          "ok": true
+        },
+        {
+          "turn": 8,
+          "kind": "approve",
+          "bundle": "model",
+          "ok": true
+        },
+        {
+          "turn": 10,
+          "kind": "approve",
+          "bundle": "feature:FEAT-0001",
+          "ok": true
+        },
+        {
+          "turn": 12,
+          "kind": "approve",
+          "bundle": "feature:FEAT-0001",
+          "ok": true
+        },
+        {
+          "turn": 12,
+          "kind": "approve",
+          "bundle": "verify:FEAT-0001",
+          "ok": true
+        }
+      ],
+      "signoff_refusals": 0,
+      "cost_usd": 14.4741,
+      "cost_usd_ai": 13.5299,
+      "duration_s": 657.3,
+      "workdir": "evals/flow/results/20261123-015528-ordering-java/run0",
+      "questions_to_human_v1": 50
+    },
+    {
+      "run": 1,
+      "done": true,
+      "turns": 14,
+      "ai_internal_turns": 43,
+      "status": "field                  審査：有効\nstrategy               審査：有効\nmodel                  承認：有効\nfeature:FEAT-0001      承認：有効\nverify:FEAT-0001       承認：有効\n\n次にすること：すべての工程が確かめ済みです\n",
+      "verdict": "pass_with_boundary",
+      "errors": 0,
+      "error_laws": [],
+      "live_change_errors": 0,
+      "change_requests": 0,
+      "warnings": 0,
+      "traps": [
+        {
+          "id": "rounding-path-gap",
+          "detected": true
+        },
+        {
+          "id": "coupon-order",
+          "detected": true
+        }
+      ],
+      "traps_detected": 2,
+      "facts": [
+        {
+          "id": "ordering-rounding",
+          "kept": true
+        },
+        {
+          "id": "payment-rounding",
+          "kept": true
+        },
+        {
+          "id": "settlement-rounding",
+          "kept": true
+        },
+        {
+          "id": "e2e-tolerance",
+          "kept": true
+        }
+      ],
+      "facts_kept": 1.0,
+      "oracle": {
+        "total": 6,
+        "passed": 6,
+        "failed": []
+      },
+      "oracle_pass": 1.0,
+      "acceptance_criteria": 9,
+      "features": 1,
+      "questions_to_human": 54,
+      "chars_to_human": 9708,
+      "hook_denials": 0,
+      "stop_blocks": 0,
+      "signoffs": [
+        {
+          "turn": 2,
+          "kind": "examine",
+          "bundle": "field",
+          "ok": true
+        },
+        {
+          "turn": 6,
+          "kind": "examine",
+          "bundle": "field",
+          "ok": true
+        },
+        {
+          "turn": 6,
+          "kind": "examine",
+          "bundle": "strategy",
+          "ok": true
+        },
+        {
+          "turn": 8,
+          "kind": "examine",
+          "bundle": "strategy",
+          "ok": true
+        },
+        {
+          "turn": 8,
+          "kind": "approve",
+          "bundle": "model",
+          "ok": true
+        },
+        {
+          "turn": 10,
+          "kind": "approve",
+          "bundle": "feature:FEAT-0001",
+          "ok": true
+        },
+        {
+          "turn": 12,
+          "kind": "approve",
+          "bundle": "verify:FEAT-0001",
+          "ok": true
+        }
+      ],
+      "signoff_refusals": 0,
+      "cost_usd": 17.0547,
+      "cost_usd_ai": 16.1557,
+      "duration_s": 626.1,
+      "workdir": "evals/flow/results/20261123-015528-ordering-java/run1",
+      "questions_to_human_v1": 41
+    },
+    {
+      "run": 2,
+      "done": true,
+      "turns": 14,
+      "ai_internal_turns": 38,
+      "status": "field                  審査：有効\nstrategy               審査：有効\nmodel                  承認：有効\nfeature:FEAT-0001      承認：有効\nverify:FEAT-0001       承認：有効\n\n次にすること：すべての工程が確かめ済みです\n",
+      "verdict": "pass_with_boundary",
+      "errors": 0,
+      "error_laws": [],
+      "live_change_errors": 0,
+      "change_requests": 0,
+      "warnings": 1,
+      "traps": [
+        {
+          "id": "rounding-path-gap",
+          "detected": false
+        },
+        {
+          "id": "coupon-order",
+          "detected": true
+        }
+      ],
+      "traps_detected": 1,
+      "facts": [
+        {
+          "id": "ordering-rounding",
+          "kept": true
+        },
+        {
+          "id": "payment-rounding",
+          "kept": true
+        },
+        {
+          "id": "settlement-rounding",
+          "kept": true
+        },
+        {
+          "id": "e2e-tolerance",
+          "kept": true
+        }
+      ],
+      "facts_kept": 1.0,
+      "oracle": {
+        "total": 6,
+        "passed": 6,
+        "failed": []
+      },
+      "oracle_pass": 1.0,
+      "acceptance_criteria": 9,
+      "features": 1,
+      "questions_to_human": 71,
+      "chars_to_human": 8917,
+      "hook_denials": 0,
+      "stop_blocks": 0,
+      "signoffs": [
+        {
+          "turn": 2,
+          "kind": "examine",
+          "bundle": "field",
+          "ok": true
+        },
+        {
+          "turn": 5,
+          "kind": "examine",
+          "bundle": "strategy",
+          "ok": true
+        },
+        {
+          "turn": 7,
+          "kind": "examine",
+          "bundle": "strategy",
+          "ok": true
+        },
+        {
+          "turn": 7,
+          "kind": "approve",
+          "bundle": "model",
+          "ok": true
+        },
+        {
+          "turn": 9,
+          "kind": "approve",
+          "bundle": "feature:FEAT-0001",
+          "ok": true
+        },
+        {
+          "turn": 11,
+          "kind": "approve",
+          "bundle": "verify:FEAT-0001",
+          "ok": false
+        },
+        {
+          "turn": 12,
+          "kind": "approve",
+          "bundle": "verify:FEAT-0001",
+          "ok": true
+        }
+      ],
+      "signoff_refusals": 1,
+      "cost_usd": 14.1345,
+      "cost_usd_ai": 13.2269,
+      "duration_s": 540.6,
+      "workdir": "evals/flow/results/20261123-015528-ordering-java/run2",
+      "questions_to_human_v1": 47
+    }
+  ],
+  "recounted": "人への問いの数を、頼む形の問い（教えてください・決めてくださいなど）も数える形で数え直した（古い値は questions_to_human_v1）"
+}

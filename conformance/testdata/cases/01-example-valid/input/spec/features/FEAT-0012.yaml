@@ -1,7 +1,6 @@
 format: sdh/feature@1
 id: FEAT-0012
 title: クーポンによる割引
-status: draft
 requirements:
   - id: REQ-0012-01
     ears: 利用者が有効なクーポンを適用したとき、システムは税の計算の前に割引を合成しなければならない

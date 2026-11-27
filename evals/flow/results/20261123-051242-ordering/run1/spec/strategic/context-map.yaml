@@ -1,0 +1,33 @@
+format: sdh/context-map@1
+contexts:
+  - name: order
+    title: 注文
+  - name: payment
+    title: 決済
+  - name: settlement
+    title: 精算
+relations:
+  - id: REL-0001
+    upstream: order
+    downstream: payment
+    pattern: customer-supplier
+    carries: [Money]
+    translations:
+      - id: TR-0001
+        value: Money
+        source: upstream       # 注文が丸めた額（割引後の税込み額の合計）をそのまま受け取る
+        from: { rounding: half_up, applied_at: per_line }
+        to:   { rounding: half_up, applied_at: per_total }
+        rationale: "人から聞いた：決済の承認額は注文の税込み額（割引後）と同じで、ずれは 0 円。決済は注文が丸めた額をそのまま承認し、丸め直さない（受け取るのは整数の円なので、to の規約は結果に影響しない）"
+  - id: REL-0002
+    upstream: payment
+    downstream: settlement
+    pattern: anticorruption-layer
+    carries: [Money]
+    translations:
+      - id: TR-0002
+        value: Money
+        source: upstream       # 決済の承認額（整数の円）を受け取る
+        from: { rounding: half_up, applied_at: per_total }
+        to:   { rounding: floor,   applied_at: per_total }
+        rationale: "人から聞いた：精算先の会計システムは合計の 1 円未満を切り捨てる。ただし受け取る額は整数の円なので、切り捨ては結果に影響しない（人が確認した）。精算額は手数料を引く前の額で、注文の税込み額の合計と 0 円のずれで一致する"

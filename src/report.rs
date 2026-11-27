@@ -1,0 +1,281 @@
+//! 判定の結果の形と、その出し方（03 の「報告」）。
+
+use std::collections::BTreeSet;
+use std::fmt::Write as _;
+
+use crate::gojson::{self, ToJson, Value};
+
+pub const VERDICT_PASS: &str = "pass";
+pub const VERDICT_BOUNDARY: &str = "pass_with_boundary";
+pub const VERDICT_FAIL: &str = "fail";
+
+pub const SEVERITY_ERROR: &str = "error";
+pub const SEVERITY_WARNING: &str = "warning";
+
+pub const STRENGTH_VERIFIED: &str = "verified";
+pub const STRENGTH_ASSUMED: &str = "assumed";
+pub const STRENGTH_VISUAL: &str = "visual";
+
+pub const GAP_SPEC: &str = "spec";
+pub const GAP_INNER: &str = "inner-gap";
+pub const GAP_PATH: &str = "path-gap";
+pub const GAP_ROUTE: &str = "route-gap";
+/// 目視のファイルの誤り
+pub const GAP_VISUAL: &str = "visual";
+
+/// 判定の結果。
+#[derive(Debug, Clone, Default)]
+pub struct Result {
+    pub verdict: String,
+    pub field: FieldInfo,
+    pub findings: Vec<Finding>,
+    pub unobserved: Vec<Unobserved>,
+    pub assumptions: Vec<String>,
+    pub non_claims: Vec<String>,
+    /// 基点と比べたとき（sdh check --base）だけ付く。
+    pub comparison: Option<Comparison>,
+}
+
+/// 基点の結果との比較。
+#[derive(Debug, Clone, Default)]
+pub struct Comparison {
+    pub base: String,
+    pub resolved: Vec<Finding>,
+    pub new: Vec<Finding>,
+    pub continued: Vec<Finding>,
+    pub interference: Vec<Interference>,
+}
+
+/// 干渉の候補：ある違反が解消し、同時に別の法則の違反が生じ、両者が同じ観測事実を根拠に含むもの。
+#[derive(Debug, Clone, Default)]
+pub struct Interference {
+    pub resolved: String,
+    pub new: String,
+    pub shared_facts: Vec<String>,
+}
+
+/// 視野の情報。
+#[derive(Debug, Clone, Default)]
+pub struct FieldInfo {
+    pub examined: bool,
+    pub approved: bool,
+    pub digest: String,
+    pub contexts: Vec<String>,
+}
+
+/// 指摘。
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Finding {
+    pub law: String,
+    pub gap: String,
+    pub severity: String,
+    pub degree: f64,
+    pub strength: String,
+    pub message: String,
+    pub question: String,
+    /// 無ければ JSON に出さない。
+    pub counterexample: Option<Value>,
+    pub facts: Vec<String>,
+    pub trace: Vec<String>,
+    /// 警告を理由付きで受け容れたもの（sdh accept）。受容した警告は結果から消さず、受容済みとして出し続ける。
+    pub accepted: bool,
+}
+
+/// 未観測の範囲。
+#[derive(Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Unobserved {
+    pub what: String,
+    pub reason: String,
+}
+
+impl ToJson for Finding {
+    fn to_json(&self) -> Value {
+        let mut kv = vec![
+            ("law".into(), Value::str(&self.law)),
+            ("gap".into(), Value::str(&self.gap)),
+            ("severity".into(), Value::str(&self.severity)),
+            ("degree".into(), Value::Float(self.degree)),
+            ("strength".into(), Value::str(&self.strength)),
+            ("message".into(), Value::str(&self.message)),
+            ("question".into(), Value::str(&self.question)),
+        ];
+        if let Some(c) = &self.counterexample {
+            kv.push(("counterexample".into(), c.clone()));
+        }
+        kv.push(("facts".into(), Value::strs(&self.facts)));
+        kv.push(("trace".into(), Value::strs(&self.trace)));
+        if self.accepted {
+            kv.push(("accepted".into(), Value::Bool(true)));
+        }
+        Value::Obj(kv)
+    }
+}
+
+impl ToJson for Unobserved {
+    fn to_json(&self) -> Value {
+        Value::Obj(vec![("what".into(), Value::str(&self.what)), ("reason".into(), Value::str(&self.reason))])
+    }
+}
+
+impl ToJson for Interference {
+    fn to_json(&self) -> Value {
+        Value::Obj(vec![
+            ("resolved".into(), Value::str(&self.resolved)),
+            ("new".into(), Value::str(&self.new)),
+            ("shared_facts".into(), Value::strs(&self.shared_facts)),
+        ])
+    }
+}
+
+impl ToJson for Comparison {
+    fn to_json(&self) -> Value {
+        Value::Obj(vec![
+            ("base".into(), Value::str(&self.base)),
+            ("resolved".into(), self.resolved.to_json()),
+            ("new".into(), self.new.to_json()),
+            ("continued".into(), self.continued.to_json()),
+            ("interference".into(), self.interference.to_json()),
+        ])
+    }
+}
+
+impl ToJson for FieldInfo {
+    fn to_json(&self) -> Value {
+        Value::Obj(vec![
+            ("examined".into(), Value::Bool(self.examined)),
+            ("approved".into(), Value::Bool(self.approved)),
+            ("digest".into(), Value::str(&self.digest)),
+            ("contexts".into(), Value::strs(&self.contexts)),
+        ])
+    }
+}
+
+impl ToJson for Result {
+    fn to_json(&self) -> Value {
+        let mut kv = vec![
+            ("verdict".into(), Value::str(&self.verdict)),
+            ("field".into(), self.field.to_json()),
+            ("findings".into(), self.findings.to_json()),
+            ("unobserved".into(), self.unobserved.to_json()),
+            ("assumptions".into(), Value::strs(&self.assumptions)),
+            ("non_claims".into(), Value::strs(&self.non_claims)),
+        ];
+        if let Some(c) = &self.comparison {
+            kv.push(("comparison".into(), c.to_json()));
+        }
+        Value::Obj(kv)
+    }
+}
+
+impl Result {
+    /// 並べ替えと合否の計算を行う。
+    pub fn finalize(&mut self) {
+        self.assumptions = unique(std::mem::take(&mut self.assumptions));
+        self.unobserved = unique(std::mem::take(&mut self.unobserved));
+        self.findings.sort_by(|a, b| {
+            use std::cmp::Ordering;
+            if a.severity != b.severity {
+                return if a.severity == SEVERITY_ERROR { Ordering::Less } else { Ordering::Greater };
+            }
+            if a.law != b.law {
+                return a.law.cmp(&b.law);
+            }
+            let (at, bt) = (a.trace.join(","), b.trace.join(","));
+            if at != bt {
+                return cmp_trace(&at, &bt);
+            }
+            a.message.cmp(&b.message)
+        });
+        self.verdict = verdict(self);
+    }
+
+    /// 指摘を入れ替えた後に、合否を計算し直す。
+    pub fn recompute(&mut self) {
+        self.verdict = verdict(self);
+    }
+}
+
+fn unique<T: Clone + Ord>(xs: Vec<T>) -> Vec<T> {
+    let mut seen = BTreeSet::new();
+    xs.into_iter().filter(|x| seen.insert(x.clone())).collect()
+}
+
+/// "file:line" を、ファイル名、行の数値の順で比べる。
+fn cmp_trace(a: &str, b: &str) -> std::cmp::Ordering {
+    let (af, al) = split_trace(a);
+    let (bf, bl) = split_trace(b);
+    af.cmp(bf).then(al.cmp(&bl))
+}
+
+fn split_trace(t: &str) -> (&str, i64) {
+    if let Some(i) = t.rfind(':') {
+        // Go の Sscanf("%d") と同じく、先頭の数字だけを読む
+        let rest = &t[i + 1..];
+        let digits: String = rest.chars().take_while(|c| c.is_ascii_digit() || *c == '-' || *c == '+').collect();
+        if let Ok(n) = digits.parse::<i64>() {
+            return (&t[..i], n);
+        }
+    }
+    (t, 0)
+}
+
+/// 03 の「合否の決め方」に従う。仮定がある（反例が見つからなかったのは試した範囲だけ、など）ときも、合格とは言わない。
+fn verdict(r: &Result) -> String {
+    let mut boundary = !r.unobserved.is_empty() || !r.assumptions.is_empty();
+    for f in &r.findings {
+        if f.severity == SEVERITY_ERROR {
+            return VERDICT_FAIL.into();
+        }
+        if f.strength == STRENGTH_ASSUMED || f.strength == STRENGTH_VISUAL {
+            boundary = true;
+        }
+    }
+    if boundary { VERDICT_BOUNDARY.into() } else { VERDICT_PASS.into() }
+}
+
+/// JSON で出す（AI が読む）。
+pub fn to_json(r: &Result) -> String {
+    gojson::encode_indent(&r.to_json())
+}
+
+/// 人が読む形で出す。01 の P7 に従い、人が決めることだけを出す：
+/// エラーと警告は問いと一緒に出し、未観測・仮定は件数だけを出す。詳細は JSON か sdh explain で引く。
+pub fn to_text(r: &Result) -> String {
+    let mut b = String::new();
+    let _ = writeln!(b, "結果: {}", verdict_text(&r.verdict));
+    for f in &r.findings {
+        let loc = f.trace.first().map(|t| format!("{t}  ")).unwrap_or_default();
+        let _ = writeln!(b, "\n[{}] {} {}{}", finding_label(f), f.law, loc, f.message);
+        if !f.question.is_empty() && !f.accepted {
+            let _ = writeln!(b, "  問い: {}", f.question);
+        }
+    }
+    if let Some(c) = &r.comparison {
+        let _ = writeln!(b, "\n基点 {} と比べて：解消 {} 件、新規 {} 件、継続 {} 件", c.base, c.resolved.len(), c.new.len(), c.continued.len());
+        for x in &c.interference {
+            let _ = writeln!(b, "  干渉の候補：「{}」が解消し、「{}」が生じた（同じ観測事実 {}）", x.resolved, x.new, x.shared_facts.join("・"));
+        }
+    }
+    if !r.unobserved.is_empty() || !r.assumptions.is_empty() {
+        let _ = writeln!(b, "\n未観測 {} 件、仮定 {} 件（中身は --format json で見られます）", r.unobserved.len(), r.assumptions.len());
+    }
+    b
+}
+
+fn verdict_text(v: &str) -> &'static str {
+    match v {
+        VERDICT_PASS => "合格（pass）",
+        VERDICT_BOUNDARY => "条件付きの合格（pass_with_boundary）",
+        _ => "不合格（fail）",
+    }
+}
+
+fn finding_label(f: &Finding) -> &'static str {
+    if f.accepted {
+        "警告・受容済み"
+    } else if f.severity == SEVERITY_ERROR {
+        "エラー"
+    } else {
+        "警告"
+    }
+}

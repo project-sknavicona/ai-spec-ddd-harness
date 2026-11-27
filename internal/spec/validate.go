@@ -13,7 +13,7 @@ import (
 
 // 閉じた語彙。広げるときは形式の版を上げる。
 var (
-	Statuses        = []string{"draft", "approved", "live", "deprecated"}
+	Statuses        = []string{"live", "deprecated"}
 	Roles           = []string{"stellar-core", "orbital"}
 	RelationPattern = []string{"customer-supplier", "conformist", "anticorruption-layer", "open-host-service", "published-language", "shared-kernel", "partnership", "separate-ways"}
 	TrSources       = []string{"raw", "upstream"}
@@ -82,6 +82,10 @@ func (v *validator) namePos(kind, name, fallback string) Pos {
 
 func (v *validator) enum(p Pos, what, val string, allowed []string) {
 	if val == "" || contains(allowed, val) {
+		return
+	}
+	if what == "status" && (val == "draft" || val == "approved") {
+		v.add("SPEC-SCHEMA", p, "status %q は書きません。書く途中か承認済みかは、審査・承認の記録から道具が決めます（status に書くのは live・deprecated だけ。書く途中なら status を書かない）", val)
 		return
 	}
 	v.add("SPEC-SCHEMA", p, "%s %q は使えません（使えるのは %s）", what, val, strings.Join(allowed, "・"))

@@ -1,0 +1,66 @@
+format: sdh/feature@1
+id: FEAT-0004
+title: 年ごとの集計
+requirements:
+  - id: REQ-0004-01
+    ears: 利用者が年を指定して集計を求めたとき、システムは、その年に読み終えた本の数・読み終えた回数・使った金額を返さなければならない
+    rationale: 年ごとに読書を振り返るため（人から聞いた）
+    touches: { context: main, elements: [Book, POL-0001] }
+  - id: REQ-0004-02
+    ears: 読み終えた本の数と読み終えた回数を数えるとき、システムは、読み終えた日がその年の読んだ記録だけを数え、読み終えていない記録は数えてはならない。読み終えた本の数は本の種類（id）の数で、同じ本を年内に 2 回読み終えても 1 と数える
+    rationale: 年は読み終えた日の年で決める（人から聞いた）
+    touches: { context: main, elements: [Book, POL-0001] }
+  - id: REQ-0004-03
+    ears: 使った金額を数えるとき、システムは、買った日がその年の買った記録の金額の合計を返さなければならない
+    rationale: 使った金額は買った日の年で数える（人から聞いた）
+    touches: { context: main, elements: [Book, POL-0001] }
+  - id: REQ-0004-04
+    ears: 年が無い、または 1000 から 9999 までの 4 桁の整数でないとき、システムは集計せず、入力の誤りとして返さなければならない
+    rationale: 年を決めないと集計できない。日付は 4 桁の年で書かれるので、年も 1000 から 9999 までの 4 桁に限る（人が決めた）
+    touches: { context: main, elements: [POL-0001] }
+acceptance:
+  - id: AC-0004-01
+    requirement: REQ-0004-01
+    given: 本が 1 冊も無い
+    when: GET /api/stats/yearly?year=2026 する
+    then: '200 で、{"year": 2026, "books_finished": 0, "readings_finished": 0, "spent": 0} が返る'
+  - id: AC-0004-02
+    requirement: REQ-0004-02
+    given: 本 A に、2026-02-01 に読み終えた記録と 2026-09-01 に読み終えた記録、本 B に 2026-12-31 に読み終えた記録、本 C に 2025-12-31 に読み終えた記録と 2027-01-01 に読み終えた記録がある
+    when: GET /api/stats/yearly?year=2026 する
+    then: books_finished は 2、readings_finished は 3 である
+  - id: AC-0004-03
+    requirement: REQ-0004-02
+    given: 本に、2026-03-01 に読み始め、読み終えていない記録だけがある
+    when: GET /api/stats/yearly?year=2026 する
+    then: books_finished と readings_finished は 0 である
+  - id: AC-0004-04
+    requirement: REQ-0004-02
+    given: 本に、2025-12-20 に読み始め 2026-01-05 に読み終えた記録がある
+    when: year=2025 と year=2026 で GET /api/stats/yearly する
+    then: year=2025 は readings_finished が 0、year=2026 は 1 である
+  - id: AC-0004-05
+    requirement: REQ-0004-03
+    given: 買った記録が、2026-01-01 に 1000 円、2026-12-31 に 500 円、2025-12-31 に 300 円、2027-01-01 に 200 円、2026-06-01 に 0 円ある
+    when: GET /api/stats/yearly?year=2026 する
+    then: spent は 1500 である
+  - id: AC-0004-06
+    requirement: REQ-0004-03
+    given: 本が 2025 年に買われ、2026 年に読み終えられた
+    when: year=2026 で GET /api/stats/yearly する
+    then: readings_finished は 1、spent は 0 である
+  - id: AC-0004-07
+    requirement: REQ-0004-04
+    given: 本が 1 冊以上ある
+    when: year なし、year=（空）、year=abc、year=2026abc、year=26、year=0999、year=20260、year=-2026 で GET /api/stats/yearly する
+    then: どれも 400 である
+  - id: AC-0004-08
+    requirement: REQ-0004-02
+    given: 同じ題名・著者の本を 2 回登録し、それぞれに 2026 年に読み終えた記録が 1 件ずつある
+    when: GET /api/stats/yearly?year=2026 する
+    then: books_finished は 2、readings_finished は 2 である（本の種類は id 単位で数える）
+  - id: AC-0004-09
+    requirement: REQ-0004-04
+    given: 本が 1 冊も無い
+    when: year=1000 と year=9999 で GET /api/stats/yearly する
+    then: どちらも 200 で、数はすべて 0 である

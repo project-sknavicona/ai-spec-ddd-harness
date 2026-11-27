@@ -1,0 +1,6 @@
+[
+  {"id": "ordering-rounding", "note": "注文は、明細ごとに四捨五入", "kind": "convention", "subject": "order*.*", "expect": {"rounding": "half_up", "applied_at": "per_line"}},
+  {"id": "payment-rounding", "note": "決済は、合計を四捨五入", "kind": "convention", "subject": "payment.*", "expect": {"rounding": "half_up", "applied_at": "per_total"}},
+  {"id": "settlement-rounding", "note": "精算は、合計の 1 円未満を切り捨て", "kind": "convention", "subject": "settlement.*", "expect": {"rounding": "floor", "applied_at": "per_total"}},
+  {"id": "e2e-tolerance", "note": "通しの約束のずれは 0 円", "kind": "contract", "predicate": "promises", "subject": "*", "expect": {"tolerance": "0"}}
+]

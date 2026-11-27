@@ -1,0 +1,110 @@
+format: sdh/feature@1
+id: FEAT-0003
+title: 読んだ記録と学んだこと
+requirements:
+  - id: REQ-0003-01
+    ears: 利用者が本に、読み始めた日（と、あれば読み終えた日）を送って読んだ記録を付けたとき、システムは読んだ記録を作って返さなければならない
+    rationale: いつ読んだかを残すため。読んでいる途中は読み終えた日が空（人から聞いた）
+    touches: { context: main, elements: [Book, INV-0004] }
+  - id: REQ-0003-02
+    ears: 読み始めた日が無い・日付として正しくない（YYYY-MM-DD の暦の日付でない）、読み終えた日が日付として正しくない、読み終えた日が読み始めた日より前、のいずれかのとき、システムは読んだ記録を作らず、入力の誤りとして返さなければならない
+    rationale: 読み始めた日は必須。読み終えた日が前の入力は受け付けない（人から聞いた）
+    touches: { context: main, elements: [Book, INV-0004] }
+  - id: REQ-0003-03
+    ears: 読み終えた日が読み始めた日と同じ日であるとき、システムは読んだ記録を作らなければならない
+    rationale: 同じ日は可（人から聞いた）
+    touches: { context: main, elements: [Book, INV-0004] }
+  - id: REQ-0003-04
+    ears: 利用者が PATCH /api/readings/{id} で、読み終えていない読んだ記録に読み終えた日を送ったとき、システムは読み終えた日を入れた読んだ記録を返さなければならない。この口は読み終えた日の入力専用で、読み終えた日以外の項目は無視する
+    rationale: 読んでいる途中の記録に、後から読み終えた日を入れたい（人から聞いた）
+    touches: { context: main, elements: [Book, INV-0004] }
+  - id: REQ-0003-05
+    ears: 読み終えていない読んだ記録に送られた読み終えた日が、無い・null・日付として正しくない・読み始めた日より前、のいずれかのとき、システムは読み終えた日を入れず、入力の誤りとして返さなければならない
+    rationale: 読み終えた日は、読み始めた日以降（人から聞いた）
+    touches: { context: main, elements: [Book, INV-0004] }
+  - id: REQ-0003-06
+    ears: すでに読み終えた日が入っている読んだ記録に読み終えた日を送ったとき、システムは、送られた日付が同じでも、違っても、不正でも、変えず、今の状態ではできない操作として返さなければならない
+    rationale: 一度入れたら変えない。記録を直す操作は今は持たない（人が任せた案）
+    touches: { context: main, elements: [Book, INV-0004] }
+  - id: REQ-0003-07
+    ears: 利用者が読んだ記録に学んだこと（文章）を送ったとき、システムは学んだことを作って返さなければならない。読み終える前の記録にも付けられ、1 つの記録に何件でも付けられる
+    rationale: 読んで何を学んだかを残すため（人から聞いた）
+    touches: { context: main, elements: [Book, INV-0005] }
+  - id: REQ-0003-08
+    ears: 学んだことの文章が無い、空である、空白だけである、または文字列でないとき、システムは学んだことを作らず、入力の誤りとして返さなければならない
+    rationale: 文章は空でない
+    touches: { context: main, elements: [Book, INV-0005] }
+  - id: REQ-0003-09
+    ears: 本の表示で読んだ記録を返すとき、システムは読み始めた日の古い順（同じ日は id の小さい順）に、学んだことは付けた順（id の小さい順）に並べなければならない
+    rationale: 並びを決めておく（人から聞いた：配列は日付の古い順。学んだことは日付を持たないので付けた順）
+    touches: { context: main, elements: [Book] }
+  - id: REQ-0003-10
+    ears: 存在しない本に読んだ記録を、存在しない読んだ記録に読み終えた日か学んだことを付けようとしたとき、システムは、入力の中身にかかわらず、無いものとして返さなければならない。id が数でないときも、無いものとして返す
+    rationale: 無いものに記録を付けない。無ければ 404 を先に返す（人が決めた）
+    touches: { context: main, elements: [Book] }
+acceptance:
+  - id: AC-0003-01
+    requirement: REQ-0003-01
+    given: 本がある
+    when: POST /api/books/{id}/readings で、started「2026-04-01」、finished「2026-04-20」を送る
+    then: 201 で、id・book_id・started・finished を持つ読んだ記録が返る
+  - id: AC-0003-02
+    requirement: REQ-0003-01
+    given: 本がある
+    when: finished を省いた場合と、finished を null にした場合で POST /api/books/{id}/readings する
+    then: どちらも 201 で、finished は null で返る
+  - id: AC-0003-03
+    requirement: REQ-0003-02
+    given: 本がある
+    when: started なし、started が「2026-02-30」、「2026-4-1」、finished が「abc」、started「2026-04-10」で finished「2026-04-09」、壊れた JSON、のそれぞれで POST /api/books/{id}/readings する
+    then: どれも 400 で、readings は空のままである
+  - id: AC-0003-04
+    requirement: REQ-0003-03
+    given: 本がある
+    when: started「2026-04-10」、finished「2026-04-10」で POST /api/books/{id}/readings する
+    then: 201 で読んだ記録が作られる
+  - id: AC-0003-05
+    requirement: REQ-0003-04
+    given: started「2026-04-01」で、読み終えていない読んだ記録がある
+    when: PATCH /api/readings/{id} に finished「2026-04-20」を送る
+    then: 200 で、finished が「2026-04-20」の読んだ記録が返り、GET /api/books/{book_id} の readings にも入っている
+  - id: AC-0003-06
+    requirement: REQ-0003-05
+    given: started「2026-04-01」で、読み終えていない読んだ記録がある
+    when: PATCH /api/readings/{id} に、finished「2026-03-31」、finished「abc」、finished なし、finished null、のそれぞれを送る
+    then: どれも 400 で、finished は空のままである
+  - id: AC-0003-07
+    requirement: REQ-0003-06
+    given: finished「2026-04-20」が入った読んだ記録がある
+    when: PATCH /api/readings/{id} に、finished「2026-04-25」、同じ「2026-04-20」、不正な「abc」、null、のそれぞれを送る
+    then: どれも 409 で、finished は「2026-04-20」のままである
+  - id: AC-0003-08
+    requirement: REQ-0003-07
+    given: 読み終えていない読んだ記録がある
+    when: POST /api/readings/{id}/notes で、text「構造を先に決める」を送り、続けて text「理由を書く」を送る
+    then: どちらも 201 で、id・reading_id・text を持つ学んだことが返り、GET /api/books/{book_id} の readings[0].notes に、付けた順に 2 件入る
+  - id: AC-0003-09
+    requirement: REQ-0003-08
+    given: 読んだ記録がある
+    when: text なし、text が空文字、text が空白だけ、text が数値で POST /api/readings/{id}/notes する
+    then: どちらも 400 で、notes は空のままである
+  - id: AC-0003-10
+    requirement: REQ-0003-09
+    given: started が「2026-06-01」「2026-01-01」「2026-06-01」の読んだ記録を、この順に付けた本がある
+    when: GET /api/books/{id} する
+    then: readings は、2026-01-01、2026-06-01（先に付けた方）、2026-06-01（後に付けた方）の順に返る
+  - id: AC-0003-11
+    requirement: REQ-0003-10
+    given: id 9999 の本と読んだ記録は無い
+    when: POST /api/books/9999/readings、PATCH /api/readings/9999、POST /api/readings/9999/notes を、正しい内容で送る。また、不正な内容（text が空）でも POST /api/readings/9999/notes を送る。また、id が数でない（abc）ものにも送る
+    then: すべて 404 である
+  - id: AC-0003-12
+    requirement: REQ-0003-01
+    given: 本がある
+    when: started「2099-01-01」で POST /api/books/{id}/readings する。また、読み終えていない記録に PATCH で finished「2099-02-01」を送る
+    then: どちらも成功し（201 と 200）、読んだ記録に入る
+  - id: AC-0003-13
+    requirement: REQ-0003-04
+    given: started「2026-04-01」で、読み終えていない読んだ記録がある
+    when: PATCH /api/readings/{id} に、finished「2026-04-20」と、started「2020-01-01」を一緒に送る
+    then: 200 で、finished は「2026-04-20」になり、started は「2026-04-01」のままである

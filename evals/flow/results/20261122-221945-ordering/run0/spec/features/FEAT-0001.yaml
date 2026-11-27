@@ -1,0 +1,223 @@
+format: sdh/feature@1
+id: FEAT-0001
+title: クーポンによる割引
+requirements:
+  - id: REQ-0001-01
+    ears: 利用者が定率のクーポンを適用したとき、システムは税の計算の前に、明細ごとに割引額（税抜き）を四捨五入して割り引き、そのあとで税を計算して税込み額を四捨五入しなければならない
+    rationale: 人から聞いた：法令上、割引は税を計算する前に行う。四捨五入は人から聞いた（税込み額）と、AI の勧めを人が任せた案（割引額）
+    touches:
+      context: ordering
+      elements: [Order, POL-0001, POL-0002]
+      flows: [FLOW-0001]
+  - id: REQ-0001-02
+    ears: 利用者が定額のクーポンを適用したとき、システムは明細の並び順に累積の按分額を四捨五入して配り、各明細の割引額を前の累積との差としなければならない（定額が割引前の合計以下のとき、配った合計は定額と一致する）
+    rationale: AI の勧めを人が任せた案。割引を明細ごとに保ちながら、定額の合計を崩さず、割引額が負にならないため
+    touches:
+      context: ordering
+      elements: [Order, INV-0005, POL-0001, POL-0002]
+      flows: [FLOW-0001]
+  - id: REQ-0001-03
+    ears: 割引額が明細の割引前の額以上になるとき、システムはその明細の割引後の額を 0 円にし、超えた分を他の明細に回してはならない。定額が割引前の合計を超えるときは、全明細を 0 円にしなければならない
+    rationale: AI の勧めを人が任せた案。税込み額が負になるのを防ぐため
+    touches:
+      context: ordering
+      elements: [Order, INV-0003, INV-0005]
+      flows: [FLOW-0001]
+  - id: REQ-0001-04
+    ears: 注文に既にクーポンが適用されているとき、システムは 2 枚目のクーポンの適用を拒否しなければならない
+    rationale: AI の勧めを人が任せた案。割引の計算を単純にするため
+    touches:
+      context: ordering
+      elements: [Order, INV-0002]
+  - id: REQ-0001-05
+    ears: 注文が draft でない（確定・取消）とき、システムはクーポンの適用を拒否しなければならない
+    rationale: AI の勧めを人が任せた案。確定した注文の金額と決済の承認額を食い違わせないため
+    touches:
+      context: ordering
+      elements: [Order, INV-0004]
+  - id: REQ-0001-06
+    ears: クーポンの値が範囲外（定率が 0% 以下または 100% 超、定額が 1 円未満または整数でない）のとき、システムはそのクーポンの適用を拒否しなければならない
+    rationale: AI の勧めを人が任せた案。割引額が負になることを防ぐため
+    touches:
+      context: ordering
+      elements: [Order, INV-0006]
+  - id: REQ-0001-07
+    ears: draft の注文の明細が変わったとき、システムは適用済みのクーポンの割引額を再計算しなければならない
+    rationale: AI の勧めを人が任せた案。確定時の金額が、最新の明細に基づくようにするため
+    touches:
+      context: ordering
+      elements: [Order, INV-0007]
+      flows: [FLOW-0001]
+  - id: REQ-0001-08
+    ears: 注文を確定するとき、システムは割引後の税込み額の合計（0 円を含む）を金額とする OrderConfirmed を出さなければならない
+    rationale: 人から聞いた：決済の承認額は注文の明細の税込み額（割引後）の合計と同じ
+    touches:
+      context: ordering
+      elements: [Order, OrderConfirmed]
+      flows: [FLOW-0001]
+  - id: REQ-0001-09
+    ears: OrderConfirmed を受けたとき、システムは決済代行に、その金額と同じ承認額を求めなければならない
+    rationale: 人から聞いた：決済の承認額は割引後の税込み額の合計と同じ（例：990 円）。決済代行は合計額しか受け付けない
+    touches:
+      context: payment
+      elements: [Payment, INV-0101]
+      flows: [FLOW-0001]
+  - id: REQ-0001-10
+    ears: 承認額が 0 円のとき、システムは決済代行に承認を求めず、決済を承認不要にして、承認額 0 円の PaymentAuthorized を出さなければならない
+    rationale: AI の勧めを人が任せた案。決済代行が 0 円の承認を受け付けるか不明なため
+    touches:
+      context: payment
+      elements: [Payment, INV-0102]
+      flows: [FLOW-0001]
+  - id: REQ-0001-11
+    ears: PaymentAuthorized（承認不要の 0 円を含む）を受けたとき、システムは承認額と同じ精算額で、承認の由来（承認済みか承認不要か）を持って精算しなければならない。承認済みでも承認不要でもない決済からは精算してはならない
+    rationale: 人から聞いた：精算額は注文の明細の税込み額（割引後）の合計と一致し、ずれは 0 円。顧客への請求額と会計の計上額を一致させるため
+    touches:
+      context: settlement
+      elements: [Settlement, INV-0201, POL-0201]
+      flows: [FLOW-0001]
+  - id: REQ-0001-12
+    ears: 明細を足すとき、税抜き額が 1 円未満または整数でなければ、システムはその明細の追加を拒否しなければならない
+    rationale: AI の勧めを人が任せた案。割引額が負になることを防ぐため
+    touches:
+      context: ordering
+      elements: [Order, INV-0008]
+  - id: REQ-0001-13
+    ears: 注文が draft でないとき、システムは取消を拒否しなければならない。確定後の取消と返金は扱わない
+    rationale: AI の勧めを人が任せた案。確定後の取消には返金が要り、範囲外とするため
+    touches:
+      context: ordering
+      elements: [Order, INV-0009]
+  - id: REQ-0001-14
+    ears: 注文を確定して OrderConfirmed が出たとき、システムは決済（OrderConfirmed の金額だけを承認額とする）と精算（PaymentAuthorized の承認額で精算する）を、この順で受け渡して進めなければならない。決済が承認されなかったときは、精算してはならない。受け渡す仕組み（イベントの配送）は、この機能の範囲外とする
+    rationale: 人から聞いた：注文の金額は決済を通して精算に渡り、精算額は注文の明細の税込み額（割引後）の合計と一致する。AI の勧めを人が任せた案：受け渡しの型を本番コードで強制する（決済は注文の関係の下流、精算は決済の関係の下流として、宣言された向きで依存する）
+    touches:
+      context: ordering
+      elements: [Order, OrderConfirmed]
+      flows: [FLOW-0001]
+acceptance:
+  - id: AC-0001-01
+    requirement: REQ-0001-01
+    given: 税抜き 1,000 円の明細 1 件と、10% 割引のクーポンがある
+    when: クーポンを適用する
+    then: 割引額は 100 円、割引後の税抜き額は 900 円、税込み額は 990 円である
+  - id: AC-0001-02
+    requirement: REQ-0001-01
+    given: 税抜き 335 円の明細 1 件と、10% 割引のクーポンがある
+    when: クーポンを適用する
+    then: 割引額は 33.5 円を四捨五入した 34 円、割引後の税抜き額は 301 円、税込み額は 331.1 円を四捨五入した 331 円である
+  - id: AC-0001-03
+    requirement: REQ-0001-02
+    given: 税抜き 1,000 円と 2,000 円の明細 2 件（この並び順）と、300 円引きのクーポンがある
+    when: クーポンを適用する
+    then: 割引額は 100 円と 200 円で、税込み額は 990 円と 1,980 円、合計は 2,970 円である
+  - id: AC-0001-04
+    requirement: REQ-0001-02
+    given: 税抜き 100 円と 200 円の明細 2 件（この並び順）と、100 円引きのクーポンがある
+    when: クーポンを適用する
+    then: 割引額は 33 円と 67 円で、税込み額は 74 円と 146 円、合計は 220 円である
+  - id: AC-0001-05
+    requirement: REQ-0001-02
+    given: 税抜き 100 円の明細 3 件と、100 円引きのクーポンがある
+    when: クーポンを適用する
+    then: 割引額は 33 円・34 円・33 円（合計 100 円）で、税込み額は 74 円・73 円・74 円、合計は 221 円である
+  - id: AC-0001-06
+    requirement: REQ-0001-02
+    given: 税抜き 500 円と 1,000 円の明細 2 件（この並び順）と、800 円引きのクーポンがある
+    when: クーポンを適用する
+    then: 割引額は 267 円と 533 円（合計 800 円）で、税込み額は 256 円と 514 円、合計は 770 円である
+  - id: AC-0001-07
+    requirement: REQ-0001-03
+    given: 税抜き 500 円の明細 1 件と、800 円引きのクーポンがある
+    when: クーポンを適用する
+    then: その明細の割引額は 500 円、割引後の額は 0 円で、注文の合計は 0 円である
+  - id: AC-0001-08
+    requirement: REQ-0001-03
+    given: 税抜き 500 円と 1,000 円の明細 2 件と、2,000 円引きのクーポンがある
+    when: クーポンを適用する
+    then: 2 つの明細の割引後の額はどちらも 0 円で、注文の合計は 0 円である
+  - id: AC-0001-09
+    requirement: REQ-0001-04
+    given: クーポンが 1 枚適用された draft の注文がある
+    when: 別のクーポンを適用する
+    then: 適用は拒否され（注文は変わらず）、最初のクーポンと注文の金額はそのまま残る
+  - id: AC-0001-10
+    requirement: REQ-0001-05
+    given: 確定した注文がある
+    when: クーポンを適用する
+    then: 適用は拒否され、注文の状態・クーポン・金額は変わらない
+  - id: AC-0001-11
+    requirement: REQ-0001-05
+    given: 取り消した注文がある
+    when: クーポンを適用する
+    then: 適用は拒否され、注文の状態・クーポン・金額は変わらない
+  - id: AC-0001-12
+    requirement: REQ-0001-06
+    given: draft の注文がある
+    when: 定率 0%、定率 150%、定額 0 円、定額 10.5 円のクーポンをそれぞれ適用する
+    then: いずれも拒否され、注文にクーポンは付かず、金額は変わらない
+  - id: AC-0001-13
+    requirement: REQ-0001-07
+    given: 税抜き 1,000 円の明細 1 件と、10% 割引のクーポンを適用した draft の注文がある
+    when: 税抜き 1,000 円の明細をもう 1 件足す
+    then: 割引は 2 件の明細にそれぞれ 100 円で再計算され、税込み額は 990 円と 990 円、合計は 1,980 円である
+  - id: AC-0001-14
+    requirement: REQ-0001-08
+    given: 税抜き 1,000 円の明細 1 件と、10% 割引のクーポンを適用した draft の注文がある
+    when: 注文を確定する
+    then: 金額 990 円の OrderConfirmed が出る
+  - id: AC-0001-15
+    requirement: REQ-0001-08
+    given: 税抜き 500 円の明細 1 件と、800 円引きのクーポンを適用した draft の注文がある
+    when: 注文を確定する
+    then: 金額 0 円の OrderConfirmed が出る
+  - id: AC-0001-16
+    requirement: REQ-0001-09
+    given: 金額 990 円の OrderConfirmed がある
+    when: 決済を始める
+    then: 決済代行に求める承認額は 990 円である
+  - id: AC-0001-17
+    requirement: REQ-0001-10
+    given: 金額 0 円の OrderConfirmed がある
+    when: 決済を始める
+    then: 決済代行に承認を求めず、決済は承認不要になり、承認額 0 円の PaymentAuthorized が出る
+  - id: AC-0001-18
+    requirement: REQ-0001-11
+    given: 承認額 990 円の PaymentAuthorized（承認済み）がある
+    when: 精算する
+    then: 精算額は 990 円で、由来は承認済みである
+  - id: AC-0001-19
+    requirement: REQ-0001-11
+    given: 承認額 0 円の PaymentAuthorized（承認不要）がある
+    when: 精算する
+    then: 精算額は 0 円で、由来は承認不要である
+  - id: AC-0001-20
+    requirement: REQ-0001-11
+    given: 税抜き 100 円と 200 円の明細 2 件と、100 円引きのクーポンを適用した draft の注文がある
+    when: 注文を確定し、決済を承認し、精算する
+    then: OrderConfirmed の金額・決済の承認額・精算額が、どれも 220 円で、ずれは 0 円である
+  - id: AC-0001-21
+    requirement: REQ-0001-12
+    given: draft の注文がある
+    when: 税抜き 0 円、−500 円、10.5 円の明細をそれぞれ足す
+    then: いずれも拒否され、明細は増えず、金額は変わらない（税抜き 1 円の明細は足せる）
+  - id: AC-0001-22
+    requirement: REQ-0001-13
+    given: 確定した注文と、取り消した注文がある
+    when: それぞれ取り消す
+    then: どちらも拒否され、状態は変わらない（draft の注文は取り消せる）
+  - id: AC-0001-23
+    requirement: REQ-0001-11
+    given: 決済が失敗した（承認済みでも承認不要でもない）
+    when: 精算する
+    then: 精算は拒否され、精算額は作られない
+  - id: AC-0001-24
+    requirement: REQ-0001-14
+    given: 税抜き 100 円と 200 円の明細 2 件と、100 円引きのクーポンを適用した draft の注文がある
+    when: 確定から精算まで、一続きで進める
+    then: 承認額は OrderConfirmed の金額 220 円と同じで、精算額も 220 円である。承認額を別に指定することはできない
+  - id: AC-0001-25
+    requirement: REQ-0001-14
+    given: 税抜き 1,000 円の明細 1 件の draft の注文と、承認を拒否する決済代行がある
+    when: 確定から精算まで、一続きで進める
+    then: 決済は失敗になり、精算は作られない

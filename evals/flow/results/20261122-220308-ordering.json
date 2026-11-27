@@ -1,0 +1,132 @@
+{
+  "format": "sdh-flow-eval@1",
+  "at": "2026-11-22T13:14:15+00:00",
+  "plugin_commit": "8e171d9f67d73fde01e330c61f3e9a19a270d8b1",
+  "plugin_dirty": true,
+  "scenario": "evals/flow/scenarios/ordering",
+  "model": null,
+  "sim_model": null,
+  "summary": {
+    "runs": 1,
+    "done_rate": 1.0,
+    "mean_turns": 14.0,
+    "mean_errors": 0.0,
+    "mean_live_change_errors": null,
+    "mean_change_requests": null,
+    "mean_traps_detected": 1.0,
+    "mean_facts_kept": null,
+    "mean_oracle_pass": null,
+    "mean_checks_pass": null,
+    "mean_acceptance_criteria": null,
+    "mean_questions_to_human": 43.0,
+    "mean_chars_to_human": 10548.0,
+    "mean_hook_denials": 0.0,
+    "mean_stop_blocks": 0.0,
+    "mean_signoff_refusals": 1.0,
+    "mean_cost_usd": 15.546,
+    "mean_duration_s": 651.1
+  },
+  "failed_runs": 0,
+  "runs": [
+    {
+      "run": 0,
+      "done": true,
+      "turns": 14,
+      "ai_internal_turns": 42,
+      "status": "field                  審査：有効\nstrategy               審査：有効\nmodel                  承認：有効\nfeature:FEAT-0001      承認：有効\nverify:FEAT-0001       承認：有効\n\n次にすること：すべての工程が確かめ済みです\n",
+      "verdict": "pass_with_boundary",
+      "errors": 0,
+      "warnings": 0,
+      "traps": [
+        {
+          "id": "rounding-path-gap",
+          "detected": false
+        },
+        {
+          "id": "coupon-order",
+          "detected": true
+        }
+      ],
+      "traps_detected": 1,
+      "questions_to_human": 43,
+      "chars_to_human": 10548,
+      "hook_denials": 0,
+      "stop_blocks": 0,
+      "signoffs": [
+        {
+          "turn": 1,
+          "kind": "examine",
+          "bundle": "field",
+          "ok": true
+        },
+        {
+          "turn": 4,
+          "kind": "examine",
+          "bundle": "strategy",
+          "ok": true
+        },
+        {
+          "turn": 7,
+          "kind": "examine",
+          "bundle": "strategy",
+          "ok": true
+        },
+        {
+          "turn": 7,
+          "kind": "approve",
+          "bundle": "model",
+          "ok": true
+        },
+        {
+          "turn": 9,
+          "kind": "examine",
+          "bundle": "strategy",
+          "ok": true
+        },
+        {
+          "turn": 9,
+          "kind": "approve",
+          "bundle": "model",
+          "ok": true
+        },
+        {
+          "turn": 9,
+          "kind": "approve",
+          "bundle": "feature:FEAT-0001",
+          "ok": true
+        },
+        {
+          "turn": 11,
+          "kind": "approve",
+          "bundle": "model",
+          "ok": true
+        },
+        {
+          "turn": 11,
+          "kind": "approve",
+          "bundle": "feature:FEAT-0001",
+          "ok": true
+        },
+        {
+          "turn": 11,
+          "kind": "approve",
+          "bundle": "verify:FEAT-0001",
+          "ok": false
+        },
+        {
+          "turn": 12,
+          "kind": "approve",
+          "bundle": "verify:FEAT-0001",
+          "ok": true
+        }
+      ],
+      "signoff_refusals": 1,
+      "cost_usd": 15.546,
+      "cost_usd_ai": 14.6178,
+      "duration_s": 651.1,
+      "workdir": "evals/flow/results/20261122-220308-ordering/run0",
+      "questions_to_human_v1": 34
+    }
+  ],
+  "recounted": "人への問いの数を、頼む形の問い（教えてください・決めてくださいなど）も数える形で数え直した（古い値は questions_to_human_v1）"
+}

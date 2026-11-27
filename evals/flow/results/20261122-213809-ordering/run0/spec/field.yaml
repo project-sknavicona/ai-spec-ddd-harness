@@ -1,0 +1,24 @@
+format: sdh/field@1
+contexts: [ordering, payment, settlement]   # クーポンは ordering に置く（工程 2 で確定）
+laws: [builtin/*, project/*]
+flows: [FLOW-*]
+code:
+  include: [src/**]
+  exclude: ["**/*.gen.go", "**/*.pb.go"]
+  readers:
+    - { lang: go, by: telescope, encoding: utf-8 }
+  contexts:
+    - { match: "src/ordering/domain/**",           context: ordering,   layer: domain }
+    - { match: "src/ordering/application/**",      context: ordering,   layer: application }
+    - { match: "src/ordering/infrastructure/**",   context: ordering,   layer: infrastructure }
+    - { match: "src/payment/domain/**",            context: payment,    layer: domain }
+    - { match: "src/payment/application/**",       context: payment,    layer: application }
+    - { match: "src/payment/infrastructure/**",    context: payment,    layer: infrastructure }
+    - { match: "src/settlement/domain/**",         context: settlement, layer: domain }
+    - { match: "src/settlement/application/**",    context: settlement, layer: application }
+    - { match: "src/settlement/infrastructure/**", context: settlement, layer: infrastructure }
+out_of_field:
+  - item: 外部の決済代行の内部（こちらの接続コード src/payment/infrastructure は視野の内）
+    reason: ソースが無く、観測できない
+  - item: 生成コード（*.gen.go、*.pb.go）
+    reason: 手で書かず、元の定義の側で確かめる

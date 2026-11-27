@@ -1,0 +1,15 @@
+format: sdh/flow@1
+id: FLOW-0001
+title: 注文から精算まで（1 注文 = 1 決済 = 1 精算。否認・キャンセル・返金は対象外）
+carries: Money
+steps:
+  - context: order
+  - context: payment
+    via: REL-0001
+  - context: settlement
+    via: REL-0002
+end_to_end:
+  - id: E2E-0001
+    statement: 精算額は、注文が確定した、明細ごとの税込み額（四捨五入済み）の合計と一致する
+    tolerance: 0
+    rationale: "人から聞いた：精算額は注文の明細の税込み額の合計と一致させる（許容差 0 円）"

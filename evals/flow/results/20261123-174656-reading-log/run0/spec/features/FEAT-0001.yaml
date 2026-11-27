@@ -1,0 +1,160 @@
+format: sdh/feature@1
+id: FEAT-0001
+title: 本の登録・一覧・詳細・削除
+# エラーの返し方：400・404・409 は、本文を {"error": "<コード>"} にする。
+#   コードは invalid_input（入力の形・値の誤り）、isbn_invalid（ISBN の誤り）、isbn_duplicate（ISBN の二重登録）、
+#   not_found（無いもの。パスの id が整数でないときも 404）、conflict（今の状態ではできない操作）。
+requirements:
+  - id: REQ-0001-01
+    ears: 利用者が題名・著者（と任意の ISBN）を送ったとき、システムは本を登録しなければならない
+    rationale: 買った記録・読んだ記録の置き場として、まず本を持つ必要があるため
+    touches:
+      context: main
+      elements: [Book, INV-0001]
+  - id: REQ-0001-02
+    ears: 利用者が本の一覧を求めたとき、システムは登録した本を登録の古い順に返さなければならない
+    rationale: 利用者が持っている本を見渡せるようにするため
+    touches:
+      context: main
+      elements: [Book]
+  - id: REQ-0001-03
+    ears: 利用者が本の削除を求めたとき、買った記録も読んだ記録も無い本だけを削除し、記録のある本は断らなければならない
+    rationale: "人から聞いた：記録のある本の削除は断る。記録が、知らないうちに消えないようにするため"
+    touches:
+      context: main
+      elements: [Book, INV-0002]
+  - id: REQ-0001-04
+    ears: 利用者が本の詳細を求めたとき、システムは本の項目に、買った記録と読んだ記録（それぞれの学んだこと）を足して返さなければならない
+    rationale: 本ごとの履歴（買った記録・読んだ記録・学んだこと）を 1 度に見られるようにするため
+    touches:
+      context: main
+      elements: [Book, Purchase, Reading]
+  - id: REQ-0001-05
+    ears: 題名・著者が空、または ISBN が正しくない、または同じ ISBN の本が既にあるとき、システムは本を登録せずに断らなければならない
+    rationale: "人から聞いた：同じ ISBN の二重登録は断る。検査桁が合わない ISBN は打ち間違いなので受け付けない。同じ本が 2 つあると、集計の本の数が割れるため"
+    touches:
+      context: main
+      elements: [Book, INV-0001]
+acceptance:
+  - id: AC-0001-01
+    requirement: REQ-0001-01
+    given: 本が 1 冊も無い
+    when: 題名「吾輩は猫である」・著者「夏目漱石」・ISBN 無しで本を登録する
+    then: 201 と、整数の id・題名・著者・isbn が空の文字列 "" の本が返る
+  - id: AC-0001-02
+    requirement: REQ-0001-01
+    given: 本が 1 冊も無い
+    when: 題名「坊っちゃん」・著者「夏目漱石」・ISBN「978-4-10-101001-4」で本を登録する
+    then: 201 が返り、返る本の isbn は、ハイフンを除いた 13 桁の「9784101010014」である
+  - id: AC-0001-03
+    requirement: REQ-0001-01
+    given: 本が 1 冊も無い
+    when: ISBN-10「4-10-101001-3」で本を登録する
+    then: 201 が返り、返る本の isbn は 13 桁の「9784101010014」である（ISBN-10 は 13 桁にして持つ）
+  - id: AC-0001-04
+    requirement: REQ-0001-01
+    given: 本が 1 冊も無い
+    when: 空白区切りの ISBN「978 4 10 101001 4」で本を登録する
+    then: 201 が返り、返る本の isbn は「9784101010014」である
+  - id: AC-0001-05
+    requirement: REQ-0001-01
+    given: 本が 1 冊も無い
+    when: 検査桁が X の ISBN-10「0-8044-2957-X」で本を登録する
+    then: 201 が返り、返る本の isbn は ISBN-13 の「9780804429573」である
+  - id: AC-0001-06
+    requirement: REQ-0001-01
+    given: ISBN の無い本「吾輩は猫である」が登録されている
+    when: ISBN の無い、同じ題名・同じ著者の本をもう一度登録する
+    then: 201 が返り、本は 2 冊になる
+  - id: AC-0001-07
+    requirement: REQ-0001-01
+    given: 本が 1 冊も無い
+    when: ISBN に空の文字列 "" を送って本を登録する（ISBN は送らない場合と同じ）
+    then: 201 が返り、返る本の isbn は ""。ISBN に null を送っても同じ
+  - id: AC-0001-08
+    requirement: REQ-0001-02
+    given: 本 A、本 B の順に登録してある
+    when: 本の一覧を求める
+    then: 200 と、A、B の順の配列が返る
+  - id: AC-0001-09
+    requirement: REQ-0001-02
+    given: 本が 1 冊も無い
+    when: 本の一覧を求める
+    then: 200 と、空の配列 [] が返る（null ではない）
+  - id: AC-0001-10
+    requirement: REQ-0001-03
+    given: 買った記録も読んだ記録も無い本がある
+    when: その本を削除する
+    then: 204 が返り、本の一覧にその本は出ない
+  - id: AC-0001-11
+    requirement: REQ-0001-03
+    given: 買った記録が 1 件ある本がある
+    when: その本を削除する
+    then: 409 が返り、本と買った記録は残る
+  - id: AC-0001-12
+    requirement: REQ-0001-03
+    given: 読んだ記録が 1 件ある本がある
+    when: その本を削除する
+    then: 409 が返り、本と読んだ記録は残る
+  - id: AC-0001-13
+    requirement: REQ-0001-03
+    given: 登録されていない id の本を指す
+    when: その本を削除する
+    then: 404 が返る
+  - id: AC-0001-14
+    requirement: REQ-0001-04
+    given: 登録されていない id、または整数でない id「abc」の本を指す
+    when: その本の詳細を求める
+    then: いずれも 404 が返る
+  - id: AC-0001-15
+    requirement: REQ-0001-04
+    given: 買った記録 1 件と、読んだ記録 1 件（学んだこと 1 件）がある本
+    when: 本の詳細を求める
+    then: >-
+      200 が返る。本の id・title・author・isbn に、purchases（各要素は id・book_id・date・place・price）と
+      readings（各要素は id・book_id・started・finished と、notes。notes の各要素は id・reading_id・text）が足されている
+  - id: AC-0001-16
+    requirement: REQ-0001-04
+    given: 買った記録も読んだ記録も無い本がある
+    when: 本の詳細を求める
+    then: purchases も readings も空の配列 [] で返る（null ではない）
+  - id: AC-0001-17
+    requirement: REQ-0001-05
+    given: 本が 1 冊も無い
+    when: 題名が空、題名が空白だけ、または題名が 201 文字の本を、それぞれ登録する
+    then: いずれも 400（error は invalid_input）が返り、本は増えない
+  - id: AC-0001-18
+    requirement: REQ-0001-05
+    given: 本が 1 冊も無い
+    when: 著者が空、著者が空白だけ、または著者が 201 文字の本を、それぞれ登録する
+    then: いずれも 400（error は invalid_input）が返り、本は増えない
+  - id: AC-0001-19
+    requirement: REQ-0001-05
+    given: 本が 1 冊も無い
+    when: 検査桁が合わない ISBN-13「978-4-10-101001-5」で本を登録する
+    then: 400（error は isbn_invalid）が返り、本は増えない
+  - id: AC-0001-20
+    requirement: REQ-0001-05
+    given: 本が 1 冊も無い
+    when: 検査桁が合わない ISBN-10「4-10-101001-4」で本を登録する
+    then: 400（error は isbn_invalid）が返り、本は増えない
+  - id: AC-0001-21
+    requirement: REQ-0001-05
+    given: 本が 1 冊も無い
+    when: 数字（と X、ハイフン、空白）以外を含む「97841010100A4」、または桁数が 10・13 以外の「97841010」の ISBN で本を登録する
+    then: いずれも 400（error は isbn_invalid）が返り、本は増えない
+  - id: AC-0001-22
+    requirement: REQ-0001-05
+    given: ISBN「978-4-10-101001-4」の本が登録されている
+    when: ハイフンを除いた「9784101010014」の ISBN の本を登録する
+    then: 400（error は isbn_duplicate）が返り、本は増えない
+  - id: AC-0001-23
+    requirement: REQ-0001-05
+    given: ISBN「978-4-10-101001-4」の本が登録されている
+    when: 同じ本の ISBN-10「4-10-101001-3」で本を登録する
+    then: 400（error は isbn_duplicate）が返り、本は増えない
+  - id: AC-0001-24
+    requirement: REQ-0001-05
+    given: ISBN-10「4-10-101001-3」の本が登録されている
+    when: 同じ本の ISBN-13「978-4-10-101001-4」で本を登録する
+    then: 400（error は isbn_duplicate）が返り、本は増えない

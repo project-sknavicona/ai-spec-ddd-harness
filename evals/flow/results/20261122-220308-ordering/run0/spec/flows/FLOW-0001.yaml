@@ -1,0 +1,15 @@
+format: sdh/flow@1
+id: FLOW-0001
+title: 注文から精算まで
+carries: Money
+steps:
+  - context: ordering
+  - context: payment
+    via: REL-0001
+  - context: settlement
+    via: REL-0002
+end_to_end:
+  - id: E2E-0001
+    statement: 決済が完了した注文について、精算額は、注文の明細ごとに割引後の額へ税を掛けて円未満を四捨五入した額の合計（金額）と一致する。未決済の注文は対象外。取消・返品と決済の失敗は範囲外。0 円の注文も対象に含む
+    tolerance: 0
+    rationale: 顧客への請求額と会計の計上額を一致させるため

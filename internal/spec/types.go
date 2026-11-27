@@ -70,7 +70,7 @@ type ContextMap struct {
 type Context struct {
 	Name   string   `yaml:"name" sdh:"required"`
 	Title  string   `yaml:"title"`
-	Status string   `yaml:"status" sdh:"required"`
+	Status string   `yaml:"status"` // live / deprecated。書く途中・承認済みは、審査・承認の記録から道具が決める
 	Role   string   `yaml:"role"`
 	Layers []string `yaml:"layers"`
 }
@@ -175,7 +175,7 @@ type Flow struct {
 	Format   string      `yaml:"format" sdh:"required"`
 	ID       string      `yaml:"id" sdh:"required"`
 	Title    string      `yaml:"title" sdh:"required"`
-	Status   string      `yaml:"status" sdh:"required"`
+	Status   string      `yaml:"status"`
 	Carries  string      `yaml:"carries" sdh:"required"`
 	Steps    []FlowStep  `yaml:"steps" sdh:"required"`
 	EndToEnd []EndToEnd  `yaml:"end_to_end"`
@@ -210,7 +210,7 @@ type Feature struct {
 	Format       string        `yaml:"format" sdh:"required"`
 	ID           string        `yaml:"id" sdh:"required"`
 	Title        string        `yaml:"title" sdh:"required"`
-	Status       string        `yaml:"status" sdh:"required"`
+	Status       string        `yaml:"status"`
 	Requirements []Requirement `yaml:"requirements" sdh:"required"`
 	Acceptance   []Acceptance  `yaml:"acceptance" sdh:"required"`
 }

@@ -1,0 +1,17 @@
+format: sdh/signoff@1
+kind: approval
+bundle: change:CHG-0001
+by: reviewer@example.com
+at: "2026-11-23T08:46:23Z"
+tool_version: 0.1.0
+files:
+    - path: spec/changes/CHG-0001.yaml
+      blob: 83bb0ce5e13bda77568de42672f634b83627bd10
+    - path: spec/contexts/ordering/model.yaml
+      blob: 5d782af3ee4efaab5b40141ea549fcacbe4d7a37
+    - path: spec/features/FEAT-0001.yaml
+      blob: d24992d61d0fd478b4c339f9830599e062db95d0
+    - path: spec/features/FEAT-0002.yaml
+      blob: bc1d861b4d0b192a44404f8b41396e14f5ecb3cf
+    - path: spec/flows/FLOW-0001.yaml
+      blob: 778aa890adf6c422f6685b87e3a633510d58a8cc

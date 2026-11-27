@@ -1,0 +1,308 @@
+//! 観測 → 判定 → 報告 の順に検査を行う（sdh check の中身）。
+
+mod base;
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
+
+pub use base::{TempDir, compare, snapshot};
+
+use crate::fact::{self, Fact};
+use crate::gojson::Value;
+use crate::law;
+use crate::report::{self, Result as Report, Unobserved};
+use crate::signoff;
+use crate::spec::{self, FieldCode, NoSpec, Problem, Reader, Spec};
+use crate::telescope::{Scope, Unread};
+use crate::util::{match_glob, sha256_hex};
+use crate::visual;
+
+/// どの結果にも付ける「主張しないこと」（03）。
+pub const NON_CLAIMS: &[&str] = &[
+    "振る舞いが正しいこと",
+    "テストの中身が受入基準と合っていること",
+    "目視に漏れが無いこと",
+    "AI の領域が人の領域と意味の上で食い違っていないこと",
+];
+
+/// 視野の laws に関係なく必ず走らせる法則。仕様の形が崩れていると、ほかの判定の前提が成り立たず、審査・承認の失効は視野で外せないため。
+const ALWAYS_ON: &[&str] = &["SPEC-SCHEMA", "SPEC-ID", "SPEC-RATIONALE", "SIGNOFF-STALE"];
+
+/// 観測事実を集める（判定はしない）。
+pub fn observe(root: &Path, tool_version: &str) -> Result<(Vec<Fact>, Vec<Problem>), NoSpec> {
+    let (s, mut problems) = spec::load(root)?;
+    problems.extend(spec::validate(&s, tool_version));
+    let mut facts = fact::from_spec(&s, &format!("sdh-spec@{tool_version}"));
+    facts.extend(observe_code(&s, tool_version).facts);
+    fact::sort(&mut facts);
+    Ok((facts, problems))
+}
+
+/// 検査を行う。
+pub fn run(root: &Path, tool_version: &str) -> Result<Report, NoSpec> {
+    run_with(root, tool_version, None)
+}
+
+/// 基点（git の ref）と今の両方で検査し、比較を付ける。new_only なら、新たに生じた指摘だけを結果に残す。
+pub fn run_base(root: &Path, r#ref: &str, tool_version: &str, new_only: bool) -> Result<Report, String> {
+    let dir = snapshot(root, r#ref)?;
+    let mut base: Option<Report> = None;
+    let mut base_spec: Option<Spec> = None;
+    if let Ok((bs, _)) = spec::load(dir.path()) {
+        base = run_with(dir.path(), tool_version, None).ok();
+        base_spec = Some(bs);
+    }
+    let mut cur = run_with(root, tool_version, base_spec.as_ref()).map_err(|e| e.to_string())?;
+    let base = base.unwrap_or_default();
+    let mut c = compare(&base, &cur);
+    c.base = r#ref.to_string();
+    if new_only {
+        cur.findings = c.new.clone();
+    }
+    cur.comparison = Some(c);
+    if new_only {
+        cur.recompute();
+    }
+    Ok(cur)
+}
+
+/// 基点の仕様（無ければ None）を渡して検査を行う。基点の仕様は、稼働中の仕様の変更（SPEC-LIVE-CHANGE）を見るのに使う。
+pub fn run_with(root: &Path, tool_version: &str, base_spec: Option<&Spec>) -> Result<Report, NoSpec> {
+    let (s, mut problems) = spec::load(root)?;
+    problems.extend(spec::validate(&s, tool_version));
+    let mut facts = fact::from_spec(&s, &format!("sdh-spec@{tool_version}"));
+
+    let mut r = Report { non_claims: NON_CLAIMS.iter().map(|x| x.to_string()).collect(), ..Default::default() };
+    let code = observe_code(&s, tool_version);
+    facts.extend(code.facts.iter().cloned());
+    fact::sort(&mut facts);
+    r.unobserved.extend(code.unobserved.iter().cloned());
+
+    let selected = select_laws(&s);
+    let states: Vec<signoff::State> = signoff::all_bundles(&s).iter().map(|b| signoff::evaluate(&s, b, tool_version)).collect();
+    let input = law::Input {
+        spec: &s,
+        base: base_spec,
+        facts: &facts,
+        problems: &problems,
+        tests_read: code.tests_read,
+        visual: &code.visual,
+        signoffs: &states,
+    };
+    let mut implemented = BTreeSet::new();
+    for l in law::implemented() {
+        let id = l.id().to_string();
+        if selected.contains(&id) || ALWAYS_ON.contains(&id.as_str()) {
+            let res = l.check(&input);
+            r.findings.extend(res.findings);
+            r.unobserved.extend(res.unobserved);
+            r.assumptions.extend(res.assumptions);
+        }
+        implemented.insert(id);
+    }
+
+    let pres = law::project_laws(&input, &|id: &str| selected.contains(&format!("project/{id}")) || selected.contains("project/*"));
+    r.findings.extend(pres.findings);
+    r.unobserved.extend(pres.unobserved);
+    if selected.contains("POLESTAR-CLEAN") {
+        implemented.insert("POLESTAR-CLEAN".to_string());
+        let extra = law::polestar_clean(&s, &r.findings);
+        r.findings.extend(extra);
+    }
+
+    let missing: Vec<&str> = law::BUILTIN.iter().copied().filter(|id| selected.contains(*id) && !implemented.contains(*id)).collect();
+    if !missing.is_empty() {
+        r.unobserved.push(Unobserved {
+            what: format!("法則 {}", missing.join("・")),
+            reason: format!("この版の sdh（{tool_version}）では未実装"),
+        });
+    }
+
+    field_info(&s, &mut r, &states);
+    mark_accepted(&s, &mut r);
+    for u in &s.unchecked {
+        r.unobserved.push(Unobserved { what: u.clone(), reason: "形を定めていないので、形を検査していない".into() });
+    }
+    r.finalize();
+    Ok(r)
+}
+
+/// 視野の laws（builtin/* ・project/* ・法則の ID）から、走らせる法則を決める。
+fn select_laws(s: &Spec) -> BTreeSet<String> {
+    let mut out = BTreeSet::new();
+    let Some(f) = &s.field else { return out };
+    for pat in &f.value.laws {
+        if pat == "builtin/*" {
+            out.extend(law::BUILTIN.iter().map(|x| x.to_string()));
+        } else if pat == "project/*" {
+            out.insert("project/*".to_string());
+        } else if let Some(id) = pat.strip_prefix("builtin/") {
+            out.insert(id.to_string());
+        } else if pat.starts_with("project/") {
+            out.insert(pat.clone());
+        } else {
+            out.extend(law::BUILTIN.iter().filter(|id| match_glob(pat, id)).map(|x| x.to_string()));
+        }
+    }
+    out
+}
+
+fn field_info(s: &Spec, r: &mut Report, states: &[signoff::State]) {
+    let Some(f) = &s.field else { return };
+    r.field.digest = format!("sha256:{}", sha256_hex(&f.bytes));
+    r.field.contexts = f.value.contexts.clone();
+    r.field.contexts.sort();
+    for st in states {
+        match st.bundle.as_str() {
+            "field" => r.field.examined = st.status == signoff::VALID,
+            // 視野は、戦術設計の承認で確かめ直される（04）
+            "model" => r.field.approved = st.status == signoff::VALID,
+            _ => {}
+        }
+    }
+    for o in &f.value.out_of_field {
+        r.non_claims.push(format!("視野外：{}（{}）", o.item, o.reason));
+    }
+}
+
+type Observer = fn(&Scope, &Reader, &str) -> (Vec<Fact>, Vec<Unread>);
+
+/// 言語ごとの望遠鏡。
+fn observer(lang: &str) -> Option<Observer> {
+    use crate::telescope::{golang, java, netcobol, python, rust, typescript};
+    Some(match lang {
+        "go" => |sc: &Scope, _: &Reader, v: &str| golang::observe(sc, v),
+        "java" => java::observe,
+        "typescript" => typescript::observe,
+        "python" => python::observe,
+        "netcobol" => netcobol::observe,
+        "rust" => rust::observe,
+        _ => return None,
+    })
+}
+
+#[derive(Default)]
+struct CodeResult {
+    facts: Vec<Fact>,
+    unobserved: Vec<Unobserved>,
+    tests_read: bool,
+    visual: Vec<visual::Entry>,
+}
+
+/// 視野の読み方（readers）に従ってコードを望遠鏡で読み、AI の目視を読み込む。読めない言語・読み方は、未観測として出す。
+fn observe_code(s: &Spec, tool_version: &str) -> CodeResult {
+    let mut out = CodeResult { visual: visual::load(&s.root), ..Default::default() };
+    let code = s.field.as_ref().and_then(|f| f.value.code.as_ref());
+    let sc = Scope::new(&s.root, code);
+    for e in &out.visual {
+        if e.status == visual::STATUS_OK {
+            out.facts.push(enrich(&sc, e));
+        }
+    }
+    let Some(code) = code else { return out };
+    if code.include.is_empty() {
+        return out;
+    }
+    if code.readers.is_empty() && !sc.files.is_empty() {
+        out.unobserved.push(Unobserved {
+            what: format!("コード（{}）", code.include.join("・")),
+            reason: "読み方（field.yaml の code.readers）が決まっていない".into(),
+        });
+        return out;
+    }
+    for rd in &code.readers {
+        if rd.by != "telescope" {
+            continue;
+        }
+        match observer(&rd.lang) {
+            Some(obs) => {
+                let (fs, unread) = obs(&sc, rd, tool_version);
+                out.facts.extend(fs);
+                // NetCOBOL のテストは Go で書く（03）
+                if rd.lang != "netcobol" {
+                    out.tests_read = true;
+                }
+                out.unobserved.extend(unread.into_iter().map(|u| Unobserved { what: u.what, reason: u.reason }));
+            }
+            None => out.unobserved.push(Unobserved {
+                what: format!("{} のコード", rd.lang),
+                reason: format!("{} の望遠鏡は、この版の sdh（{tool_version}）では未実装", rd.lang),
+            }),
+        }
+    }
+    for it in visual::plan(&sc, &visual_langs(code), &out.visual) {
+        if it.reason == "no_visual" {
+            out.unobserved.push(Unobserved {
+                what: it.file.clone(),
+                reason: "目視が無い（読み方が目視の言語）。sdh visual plan で、目視をする部分が分かる".into(),
+            });
+        }
+    }
+    out
+}
+
+fn visual_langs(code: &FieldCode) -> BTreeMap<String, Vec<String>> {
+    let mut out: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for rd in &code.readers {
+        if rd.by == "visual" {
+            for x in &rd.extensions {
+                out.entry(rd.lang.clone()).or_default().push(x.to_lowercase());
+            }
+        }
+    }
+    out
+}
+
+/// 目視の観測事実に、道具が決める項目（出典の場所が属するコンテキストと層）を足す。
+/// コンテキストと層は field.yaml の対応から決まるので、AI に書かせない。
+fn enrich(sc: &Scope, e: &visual::Entry) -> Fact {
+    let f = &e.fact;
+    let Value::Obj(kv) = &f.content.value else { return f.clone() };
+    let mut v: BTreeMap<String, Value> = kv.iter().cloned().collect();
+    if let Some(p) = sc.place_of(&e.source) {
+        if f.kind == "relation" {
+            v.insert("from_context".into(), Value::str(&p.context));
+            v.insert("from_layer".into(), Value::str(&p.layer));
+        } else {
+            v.insert("context".into(), Value::str(&p.context));
+            v.insert("layer".into(), Value::str(&p.layer));
+        }
+    }
+    if f.kind == "relation"
+        && let Some(Value::Str(t)) = v.get("target").cloned()
+        && let Some(p) = sc.place_of(&t)
+    {
+        v.insert("to_context".into(), Value::str(&p.context));
+        v.insert("to_layer".into(), Value::str(&p.layer));
+    }
+    Fact::new(&f.kind, &f.axis, &f.subject, &f.predicate, Value::map(v), f.content.evidence.clone())
+}
+
+/// 目視が要る部分を返す（sdh visual plan）。
+pub fn visual_plan(root: &Path) -> Result<Vec<visual::PlanItem>, NoSpec> {
+    let (s, _) = spec::load(root)?;
+    let code = s.field.as_ref().and_then(|f| f.value.code.as_ref());
+    let sc = Scope::new(root, code);
+    let langs = code.map(visual_langs).unwrap_or_default();
+    Ok(visual::plan(&sc, &langs, &visual::load(root)))
+}
+
+/// 受け容れた警告に印を付ける。エラーは受け容れられない。
+fn mark_accepted(s: &Spec, r: &mut Report) {
+    let acc = match signoff::load_acceptances(&s.root) {
+        Ok(a) => a,
+        Err(e) => {
+            r.unobserved.push(Unobserved { what: signoff::ACCEPTANCES_PATH.into(), reason: e.to_string() });
+            return;
+        }
+    };
+    let keys: BTreeSet<String> = acc.acceptances.iter().map(|a| signoff::key(&a.law, &a.trace, &a.message)).collect();
+    for f in r.findings.iter_mut() {
+        if f.severity != report::SEVERITY_WARNING || f.trace.is_empty() {
+            continue;
+        }
+        if keys.contains(&signoff::key(&f.law, &f.trace[0], &f.message)) {
+            f.accepted = true;
+        }
+    }
+}

@@ -57,7 +57,7 @@ func (w *world) pos(id string) string {
 func (w *world) voPos(ctx, vo string) string {
 	for _, m := range w.s.Models {
 		if m.Value.Context == ctx {
-			if p, ok := w.s.NamePos["value_object:"+vo]; ok && p.File == m.Path {
+			if p, ok := w.s.NamePos["value_object:"+vo+"@"+m.Path]; ok {
 				return p.String()
 			}
 			return m.Path

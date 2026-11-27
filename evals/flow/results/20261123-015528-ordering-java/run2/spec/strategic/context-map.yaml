@@ -1,0 +1,39 @@
+format: sdh/context-map@1
+contexts:
+  - name: order
+    title: 注文
+  - name: payment
+    title: 決済
+  - name: settlement
+    title: 精算
+# 範囲の決め（人が「あなたの勧める案でよい」と答えた：案を採用）:
+# - 金額の単位は 1 円。1 円未満の端数は、どのコンテキストにも残らない。
+# - クーポン原資の負担者は未決（今は決めない）。精算額は割引後の税込み額とし、手数料や原資の負担による差は扱わない。決まったら変更要求で改める。
+# - 取消・返品・一部返金・決済失敗は、今回の対象外。
+# - クーポンの発行・有効期間・利用回数の管理は対象外。order が持つのは、適用する割引率だけ。
+# - 割引率は 0〜100 の整数（パーセント）。1 回の精算で使うクーポンは 1 枚（注文全体に 1 つの割引率）。
+relations:
+  - id: REL-0001
+    upstream: order
+    downstream: payment
+    pattern: customer-supplier
+    carries: [Money]
+    translations:
+      - id: TR-0001
+        value: Money
+        source: upstream
+        from: { rounding: half_up, applied_at: per_line }
+        to:   { rounding: half_up, applied_at: per_total }
+        rationale: "人から聞いた：決済代行は合計額しか受け付けない。注文が明細ごとに四捨五入した税込み額の合計を受け取り、合計を四捨五入する（単位は 1 円。注文が既に 1 円単位に丸めているので、値は変わらない。決済代行の決まりを記録するための変換）"
+  - id: REL-0002
+    upstream: payment
+    downstream: settlement
+    pattern: anticorruption-layer
+    carries: [Money]
+    translations:
+      - id: TR-0002
+        value: Money
+        source: upstream
+        from: { rounding: half_up, applied_at: per_total }
+        to:   { rounding: floor,   applied_at: per_total }
+        rationale: "人から聞いた：会計システムの決まりで、精算は合計の 1 円未満を切り捨てる（出どころ：会計システムの決まり。規程名は未定。値は 1 円単位の整数なので、実際には変わらない）"

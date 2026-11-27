@@ -1,0 +1,27 @@
+format: sdh/model@1
+context: payment
+value_objects:
+  - name: Money
+    convention:
+      unit: JPY
+      scale: 0
+      rounding: half_up
+      applied_at: per_total
+aggregates:
+  - name: Payment
+    root: Payment
+    states: [requested, authorized]
+    invariants:
+      - id: INV-0002
+        statement: 決済の承認額は、注文の税込み額（割引後）と同じである。決済は額を計算し直さず、クーポンを知らない
+        rationale: "人から聞いた：承認額は注文の税込み額と 1 円も違わない（ずれ 0 円）。クーポンの割引は注文が計算する、と人が決めた"
+    commands:
+      - name: authorize
+        emits: [PaymentAuthorized]
+events:
+  - name: PaymentAuthorized
+    version: 1
+    published: true
+    fields:
+      - { name: order_id, type: string }
+      - { name: amount,   type: Money }   # 承認額。割引の情報は載せない（精算はクーポンを知らない）

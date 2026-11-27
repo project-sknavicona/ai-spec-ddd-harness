@@ -1,0 +1,470 @@
+//! 審査・承認・警告の受容（04 の「審査と承認」）。
+//! 審査（examination）は書いた本人もできる確かめ、承認（approval）は書いた人以外しかできない確かめ。
+//! どちらも、まとまり（工程ごとに一緒に確かめるファイルの集まり）の、各ファイルのブロブ ID を記録する。
+
+mod accept;
+mod ci;
+mod diff;
+mod human;
+
+pub use accept::*;
+pub use ci::*;
+pub use diff::diff;
+pub use human::*;
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
+
+use sha1_smol::Sha1;
+
+use crate::spec::Spec;
+use crate::util::{base, glob, join, q};
+use crate::yaml::Out;
+
+pub const KIND_EXAMINATION: &str = "examination";
+pub const KIND_APPROVAL: &str = "approval";
+pub const FORMAT: &str = "sdh/signoff@1";
+
+pub const VALID: &str = "valid";
+pub const STALE: &str = "stale";
+pub const MISSING: &str = "missing";
+
+/// 審査・承認の記録（spec/examinations/*.yaml・spec/approvals/*.yaml）。道具だけが書く。
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Record {
+    pub format: String,
+    pub kind: String,
+    pub bundle: String,
+    pub by: String,
+    pub at: String,
+    pub tool_version: String,
+    pub files: Vec<FileBlob>,
+}
+
+/// ファイルとそのブロブ ID。
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct FileBlob {
+    pub path: String,
+    pub blob: String,
+}
+
+crate::yaml_struct!(FileBlob { path: String = "path", blob: String = "blob" });
+crate::yaml_struct!(Record {
+    format: String = "format",
+    kind: String = "kind",
+    bundle: String = "bundle",
+    by: String = "by",
+    at: String = "at",
+    tool_version: String = "tool_version",
+    files: Vec<FileBlob> = "files",
+});
+
+/// まとまりの審査・承認の状態。
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct State {
+    pub bundle: String,
+    /// 要る確かめ方
+    pub kind: String,
+    /// valid / stale / missing
+    pub status: String,
+    /// stale のときの理由
+    pub reason: String,
+    pub record: Option<Record>,
+    /// 記録の後に変わったファイル
+    pub changed: Vec<String>,
+}
+
+/// git がファイルの中身から計算する ID と同じ方法で、ブロブ ID を計算する。
+/// git の実行ファイルが無くても計算でき、git の中の内容と照らし合わせられる。
+pub fn blob_id(b: &[u8]) -> String {
+    let mut h = Sha1::new();
+    h.update(format!("blob {}\0", b.len()).as_bytes());
+    h.update(b);
+    h.digest().to_string()
+}
+
+/// 記録のファイルの置き場所。ファイル名に : は使えない OS があるので - に置き換える。
+pub fn record_path(kind: &str, bundle: &str) -> String {
+    let dir = if kind == KIND_EXAMINATION { "spec/examinations" } else { "spec/approvals" };
+    format!("{dir}/{}.yaml", bundle.replace(':', "-"))
+}
+
+/// 確かめ方の名前（審査・承認）。
+pub fn kind_text(k: &str) -> &'static str {
+    if k == KIND_EXAMINATION { "審査" } else { "承認" }
+}
+
+impl Record {
+    /// Go の yaml.Marshal と同じ形で書くための値。
+    pub fn to_yaml(&self) -> Out {
+        Out::Map(vec![
+            ("format".into(), Out::Str(self.format.clone())),
+            ("kind".into(), Out::Str(self.kind.clone())),
+            ("bundle".into(), Out::Str(self.bundle.clone())),
+            ("by".into(), Out::Str(self.by.clone())),
+            ("at".into(), Out::Str(self.at.clone())),
+            ("tool_version".into(), Out::Str(self.tool_version.clone())),
+            ("files".into(), Out::Seq(self.files.iter().map(FileBlob::to_yaml).collect())),
+        ])
+    }
+}
+
+impl FileBlob {
+    pub fn to_yaml(&self) -> Out {
+        Out::Map(vec![("path".into(), Out::Str(self.path.clone())), ("blob".into(), Out::Str(self.blob.clone()))])
+    }
+}
+
+/// 工程のまとまりの種類。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Stage {
+    /// field / strategy / model / feature / verify / change
+    pub name: &'static str,
+    /// そのまとまりに要る確かめ方
+    pub kind: &'static str,
+    /// 前の工程のまとまりの種類（"" なら無し）
+    pub previous: &'static str,
+}
+
+/// 工程とまとまりの対応（04 の表）。
+pub const STAGES: &[Stage] = &[
+    Stage { name: "field", kind: KIND_EXAMINATION, previous: "" },
+    Stage { name: "strategy", kind: KIND_EXAMINATION, previous: "field" },
+    Stage { name: "model", kind: KIND_APPROVAL, previous: "strategy" },
+    Stage { name: "feature", kind: KIND_APPROVAL, previous: "model" },
+    Stage { name: "verify", kind: KIND_APPROVAL, previous: "feature" },
+    Stage { name: "change", kind: KIND_APPROVAL, previous: "" },
+];
+
+/// 工程の名前から、まとまりの種類を引く（Go の Stages[name]）。
+pub fn stage(name: &str) -> Option<Stage> {
+    STAGES.iter().find(|s| s.name == name).copied()
+}
+
+/// まとまりの名前（field・feature:FEAT-0012 など）を、種類と ID に分ける。
+pub fn parse(bundle: &str) -> Result<(Stage, String), String> {
+    let (name, id) = bundle.split_once(':').unwrap_or((bundle, ""));
+    let Some(st) = stage(name) else {
+        return Err(format!("まとまり {} はありません（field・strategy・model・feature:<ID>・verify:<ID>・change:<ID>）", q(bundle)));
+    };
+    let need_id = matches!(name, "feature" | "verify" | "change");
+    if need_id && id.is_empty() {
+        let ex = match name {
+            "change" => "CHG-0003",
+            _ => "FEAT-0012",
+        };
+        return Err(format!("まとまり {name} には ID が要ります（例：{name}:{ex}）"));
+    }
+    if !need_id && !id.is_empty() {
+        return Err(format!("まとまり {name} に ID は付けません"));
+    }
+    Ok((st, id.to_string()))
+}
+
+/// 前の工程のまとまりの名前を返す（feature:FEAT-0012 の前は model、verify:FEAT-0012 の前は feature:FEAT-0012）。
+pub fn previous_bundle(bundle: &str) -> String {
+    let Ok((st, id)) = parse(bundle) else { return String::new() };
+    if st.previous.is_empty() {
+        return String::new();
+    }
+    if st.previous == "feature" {
+        return format!("feature:{id}");
+    }
+    st.previous.to_string()
+}
+
+/// まとまりに入るファイル（根からの相対パス、並べ替え済み）を返す。
+pub fn files(s: &Spec, bundle: &str) -> Result<Vec<String>, String> {
+    let (st, id) = parse(bundle)?;
+    let root = s.root.as_path();
+    let mut set = BTreeSet::new();
+    let add = |set: &mut BTreeSet<String>, p: &str| {
+        if !p.is_empty() && join(root, p).exists() {
+            set.insert(p.to_string());
+        }
+    };
+    let globp = |set: &mut BTreeSet<String>, pattern: &str| {
+        for m in glob(root, pattern) {
+            add(set, &m);
+        }
+    };
+    let field_files = |set: &mut BTreeSet<String>| add(set, "spec/field.yaml");
+    let strategy_files = |set: &mut BTreeSet<String>| {
+        globp(set, "spec/strategic/*.yaml");
+        globp(set, "spec/flows/*.yaml");
+    };
+    match st.name {
+        "field" => field_files(&mut set),
+        "strategy" => strategy_files(&mut set),
+        "model" => {
+            globp(&mut set, "spec/contexts/*/model.yaml");
+            add(&mut set, "spec/laws.yaml");
+            add(&mut set, "spec/polestars.yaml");
+            field_files(&mut set);
+            strategy_files(&mut set);
+        }
+        "feature" | "verify" => {
+            let Some(f) = s.features.iter().rfind(|d| d.value.id == id) else {
+                return Err(format!("機能仕様 {id} がありません"));
+            };
+            add(&mut set, &f.path);
+            for r in &f.value.requirements {
+                let Some(t) = &r.touches else { continue };
+                if !t.context.is_empty() {
+                    add(&mut set, &format!("spec/contexts/{}/model.yaml", t.context));
+                }
+                for fl in &t.flows {
+                    add(&mut set, &pos_file(s, fl));
+                }
+                for el in &t.elements {
+                    add(&mut set, &pos_file(s, el));
+                }
+            }
+        }
+        "change" => {
+            let Some(c) = s.changes.iter().rfind(|d| d.value.id == id) else {
+                return Err(format!("変更要求 {id} がありません"));
+            };
+            add(&mut set, &c.path);
+            for a in &c.value.affects {
+                add(&mut set, &pos_file(s, a));
+            }
+        }
+        _ => {}
+    }
+    Ok(set.into_iter().collect())
+}
+
+/// ID か名前で書かれた要素がある仕様のファイルを返す。
+fn pos_file(s: &Spec, el: &str) -> String {
+    if let Some(p) = s.id_pos.get(el) {
+        return p.file.clone();
+    }
+    for k in ["aggregate", "value_object", "event", "command", "context"] {
+        if let Some(p) = s.name_pos.get(&format!("{k}:{el}")) {
+            return p.file.clone();
+        }
+    }
+    String::new()
+}
+
+/// まとまりの各ファイルの今のブロブ ID を返す。受容（acceptances.yaml）の、そのまとまりの分も含める。
+pub fn snapshot(s: &Spec, bundle: &str) -> Result<Vec<FileBlob>, String> {
+    let fs = files(s, bundle)?;
+    let mut out = vec![];
+    for f in fs {
+        let b = std::fs::read(join(&s.root, &f)).map_err(|e| e.to_string())?;
+        out.push(FileBlob { path: f, blob: blob_id(&b) });
+    }
+    if let Ok(acc) = load_acceptances(&s.root)
+        && let Some(fb) = acceptance_blob(&acc, bundle)
+    {
+        out.push(fb);
+    }
+    Ok(out)
+}
+
+/// 記録を読む。無ければ None。
+pub fn load(root: &Path, kind: &str, bundle: &str) -> Result<Option<Record>, String> {
+    let rel = record_path(kind, bundle);
+    let b = match std::fs::read(join(root, &rel)) {
+        Ok(b) => b,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(e.to_string()),
+    };
+    let r: Record = crate::yaml::from_str(&String::from_utf8_lossy(&b)).map_err(|e| format!("{rel} を読めません: {e}"))?;
+    Ok(Some(r))
+}
+
+/// 記録を書き、置き場所（根からの相対パス）を返す。
+pub fn save(root: &Path, r: &Record) -> Result<String, String> {
+    let rel = record_path(&r.kind, &r.bundle);
+    let abs = join(root, &rel);
+    if let Some(d) = abs.parent() {
+        std::fs::create_dir_all(d).map_err(|e| e.to_string())?;
+    }
+    std::fs::write(&abs, crate::yaml::emit(&r.to_yaml())).map_err(|e| e.to_string())?;
+    Ok(rel)
+}
+
+/// まとまりの状態を求める。前の工程が有効でなければ、この工程も失効として扱う（04 の「失効」）。
+pub fn evaluate(s: &Spec, bundle: &str, tool_version: &str) -> State {
+    let st = match parse(bundle) {
+        Ok((st, _)) => st,
+        Err(e) => return State { bundle: bundle.into(), status: MISSING.into(), reason: e, ..Default::default() },
+    };
+    let mut out = State { bundle: bundle.into(), kind: st.kind.into(), ..Default::default() };
+    let rec = match load(&s.root, st.kind, bundle) {
+        Ok(r) => r,
+        Err(e) => {
+            out.status = STALE.into();
+            out.reason = e;
+            return out;
+        }
+    };
+    let Some(rec) = rec else {
+        out.status = MISSING.into();
+        return out;
+    };
+    out.record = Some(rec.clone());
+    if let Some(h) = &s.harness {
+        let min = &h.value.min_tool_version;
+        if !min.is_empty() && version_less(&rec.tool_version, min) {
+            out.status = STALE.into();
+            out.reason = format!("min_tool_version {min} より古い道具（{}）での記録", rec.tool_version);
+            return out;
+        }
+    }
+    let _ = tool_version;
+    let cur = match snapshot(s, bundle) {
+        Ok(c) => c,
+        Err(e) => {
+            out.status = STALE.into();
+            out.reason = e;
+            return out;
+        }
+    };
+    let mut recorded: BTreeMap<&str, &str> = BTreeMap::new();
+    for f in &rec.files {
+        recorded.insert(&f.path, &f.blob);
+    }
+    let mut now = BTreeSet::new();
+    for f in &cur {
+        now.insert(f.path.as_str());
+        if recorded.get(f.path.as_str()).copied().unwrap_or("") != f.blob {
+            out.changed.push(f.path.clone());
+        }
+    }
+    for p in recorded.keys() {
+        if !now.contains(p) {
+            out.changed.push(p.to_string());
+        }
+    }
+    out.changed.sort();
+    if !out.changed.is_empty() {
+        out.status = STALE.into();
+        out.reason = format!("記録の後に変わったファイルがある：{}", out.changed.join("・"));
+        return out;
+    }
+    let prev = previous_bundle(bundle);
+    if !prev.is_empty() {
+        let ps = evaluate(s, &prev, tool_version);
+        if ps.status != VALID {
+            out.status = STALE.into();
+            out.reason = format!("前の工程（{prev}）の{}が有効でない", kind_text(&ps.kind));
+            return out;
+        }
+    }
+    out.status = VALID.into();
+    out
+}
+
+/// Go の fmt.Sscanf("%d") のように、先頭の整数を読む（読めなければ 0）。
+fn leading_int(s: &str) -> i64 {
+    let b = s.as_bytes();
+    let mut i = 0;
+    if i < b.len() && (b[i] == b'+' || b[i] == b'-') {
+        i += 1;
+    }
+    let st = i;
+    while i < b.len() && b[i].is_ascii_digit() {
+        i += 1;
+    }
+    if i == st {
+        return 0;
+    }
+    s[..i].parse().unwrap_or(0)
+}
+
+fn version_less(a: &str, b: &str) -> bool {
+    let pa: Vec<&str> = a.strip_prefix('v').unwrap_or(a).split('.').collect();
+    let pb: Vec<&str> = b.strip_prefix('v').unwrap_or(b).split('.').collect();
+    for i in 0..3 {
+        let x = pa.get(i).map_or(0, |s| leading_int(s));
+        let y = pb.get(i).map_or(0, |s| leading_int(s));
+        if x != y {
+            return x < y;
+        }
+    }
+    false
+}
+
+/// 仕様にあるまとまりをすべて返す（工程の順）。
+pub fn all_bundles(s: &Spec) -> Vec<String> {
+    let mut out: Vec<String> = vec!["field".into(), "strategy".into(), "model".into()];
+    for f in &s.features {
+        out.push(format!("feature:{}", f.value.id));
+        out.push(format!("verify:{}", f.value.id));
+    }
+    for c in &s.changes {
+        out.push(format!("change:{}", c.value.id));
+    }
+    out
+}
+
+/// 記録のファイル名から、まとまりの名前を戻す（feature-FEAT-0012 → feature:FEAT-0012）。
+pub fn stem(file: &str) -> String {
+    let b = base(file);
+    let b = b.strip_suffix(".yaml").unwrap_or(b);
+    if let Some((name, id)) = b.split_once('-')
+        && stage(name).is_some()
+    {
+        return format!("{name}:{id}");
+    }
+    b.to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// git と同じブロブ ID になることを確かめる（git があるときだけ）。
+    #[test]
+    fn blob_id_matches_git() {
+        use std::io::Write;
+        use std::process::{Command, Stdio};
+        let content = "format: sdh/field@1\n日本語\n";
+        let Ok(mut child) = Command::new("git").args(["hash-object", "--stdin"]).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn() else {
+            eprintln!("git がありません");
+            return;
+        };
+        child.stdin.take().unwrap().write_all(content.as_bytes()).unwrap();
+        let out = child.wait_with_output().unwrap();
+        if !out.status.success() {
+            return;
+        }
+        assert_eq!(blob_id(content.as_bytes()), String::from_utf8_lossy(&out.stdout).trim());
+    }
+
+    #[test]
+    fn parse_bundles() {
+        assert!(parse("feature").is_err(), "ID の無い feature を受け付けました");
+        assert!(parse("field:X").is_err(), "ID の付いた field を受け付けました");
+        assert_eq!(previous_bundle("verify:FEAT-0001"), "feature:FEAT-0001");
+        assert_eq!(previous_bundle("feature:FEAT-0001"), "model");
+        assert_eq!(record_path(KIND_APPROVAL, "feature:FEAT-0001"), "spec/approvals/feature-FEAT-0001.yaml");
+        assert_eq!(parse("feature").unwrap_err(), "まとまり feature には ID が要ります（例：feature:FEAT-0012）");
+        assert_eq!(parse("x").unwrap_err(), "まとまり \"x\" はありません（field・strategy・model・feature:<ID>・verify:<ID>・change:<ID>）");
+        assert_eq!(stem("spec/approvals/feature-FEAT-0012.yaml"), "feature:FEAT-0012");
+        assert_eq!(stem("spec/approvals/model.yaml"), "model");
+    }
+
+    #[test]
+    fn versions() {
+        assert!(version_less("0.1.0", "0.2.0"));
+        assert!(version_less("v0.1.9", "0.1.10"));
+        assert!(!version_less("1.0.0", "1.0"));
+        assert!(version_less("", "0.0.1"));
+    }
+
+    /// 既存の記録のファイルを読み、同じバイト列で書き戻せる。
+    #[test]
+    fn record_round_trip() {
+        let src = "format: sdh/signoff@1\nkind: approval\nbundle: feature:FEAT-0001\nby: reviewer@example.com\nat: \"2026-11-22T15:51:48Z\"\ntool_version: 0.1.0\nfiles:\n    - path: spec/contexts/ordering/model.yaml\n      blob: 879f44962c314d97fb9f5328499a1ac62feb49bf\n    - path: spec/features/FEAT-0001.yaml\n      blob: d24992d61d0fd478b4c339f9830599e062db95d0\n";
+        let r: Record = crate::yaml::from_str(src).unwrap();
+        assert_eq!(r.files.len(), 2);
+        assert_eq!(crate::yaml::emit(&r.to_yaml()), src);
+        let empty = Record { format: FORMAT.into(), ..Default::default() };
+        assert_eq!(crate::yaml::emit(&empty.to_yaml()), "format: sdh/signoff@1\nkind: \"\"\nbundle: \"\"\nby: \"\"\nat: \"\"\ntool_version: \"\"\nfiles: []\n");
+    }
+}

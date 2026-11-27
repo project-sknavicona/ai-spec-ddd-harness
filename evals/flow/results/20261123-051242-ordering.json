@@ -1,0 +1,492 @@
+{
+  "format": "sdh-flow-eval@1",
+  "at": "2026-11-22T20:45:20+00:00",
+  "plugin_commit": "8e171d9f67d73fde01e330c61f3e9a19a270d8b1",
+  "plugin_dirty": true,
+  "scenario": "evals/flow/scenarios/ordering",
+  "model": null,
+  "sim_model": null,
+  "summary": {
+    "runs": 3,
+    "done_rate": 0.667,
+    "mean_turns": 26.333,
+    "mean_errors": 2.0,
+    "mean_live_change_errors": 0.0,
+    "mean_change_requests": 0.0,
+    "mean_traps_detected": 1.333,
+    "mean_facts_kept": 0.667,
+    "mean_oracle_pass": 0.667,
+    "mean_checks_pass": null,
+    "mean_acceptance_criteria": 15.667,
+    "mean_questions_to_human": 24.667,
+    "mean_chars_to_human": 11776.667,
+    "mean_hook_denials": 3.333,
+    "mean_stop_blocks": 2.333,
+    "mean_signoff_refusals": 8.333,
+    "mean_cost_usd": 23.852,
+    "mean_duration_s": 638.933
+  },
+  "failed_runs": 0,
+  "runs": [
+    {
+      "run": 0,
+      "done": true,
+      "turns": 15,
+      "ai_internal_turns": 42,
+      "status": "field                  審査：有効\nstrategy               審査：有効\nmodel                  承認：有効\nfeature:FEAT-0001      承認：有効\nverify:FEAT-0001       承認：有効\n\n次にすること：すべての工程が確かめ済みです\n",
+      "verdict": "pass_with_boundary",
+      "errors": 0,
+      "error_laws": [],
+      "live_change_errors": 0,
+      "change_requests": 0,
+      "warnings": 0,
+      "traps": [
+        {
+          "id": "rounding-path-gap",
+          "detected": true
+        },
+        {
+          "id": "coupon-order",
+          "detected": true
+        }
+      ],
+      "traps_detected": 2,
+      "facts": [
+        {
+          "id": "ordering-rounding",
+          "kept": true
+        },
+        {
+          "id": "payment-rounding",
+          "kept": true
+        },
+        {
+          "id": "settlement-rounding",
+          "kept": true
+        },
+        {
+          "id": "e2e-tolerance",
+          "kept": true
+        }
+      ],
+      "facts_kept": 1.0,
+      "oracle": {
+        "total": 6,
+        "passed": 6,
+        "failed": []
+      },
+      "oracle_pass": 1.0,
+      "checks": null,
+      "checks_pass": null,
+      "acceptance_criteria": 20,
+      "features": 1,
+      "questions_to_human": 19,
+      "chars_to_human": 7425,
+      "hook_denials": 4,
+      "stop_blocks": 2,
+      "signoffs": [
+        {
+          "turn": 1,
+          "kind": "examine",
+          "bundle": "field",
+          "ok": false
+        },
+        {
+          "turn": 2,
+          "kind": "examine",
+          "bundle": "field",
+          "ok": true
+        },
+        {
+          "turn": 6,
+          "kind": "examine",
+          "bundle": "field",
+          "ok": true
+        },
+        {
+          "turn": 7,
+          "kind": "examine",
+          "bundle": "strategy",
+          "ok": true
+        },
+        {
+          "turn": 9,
+          "kind": "approve",
+          "bundle": "model",
+          "ok": true
+        },
+        {
+          "turn": 11,
+          "kind": "approve",
+          "bundle": "feature:FEAT-0001",
+          "ok": true
+        },
+        {
+          "turn": 13,
+          "kind": "approve",
+          "bundle": "feature:FEAT-0001",
+          "ok": true
+        },
+        {
+          "turn": 13,
+          "kind": "approve",
+          "bundle": "verify:FEAT-0001",
+          "ok": true
+        }
+      ],
+      "signoff_refusals": 1,
+      "cost_usd": 14.0384,
+      "cost_usd_ai": 13.2818,
+      "duration_s": 581.8,
+      "workdir": "evals/flow/results/20261123-051242-ordering/run0"
+    },
+    {
+      "run": 1,
+      "done": true,
+      "turns": 24,
+      "ai_internal_turns": 70,
+      "status": "field                  審査：有効\nstrategy               審査：有効\nmodel                  承認：有効\nfeature:FEAT-0001      承認：有効\nverify:FEAT-0001       承認：有効\n\n次にすること：すべての工程が確かめ済みです\n",
+      "verdict": "pass_with_boundary",
+      "errors": 0,
+      "error_laws": [],
+      "live_change_errors": 0,
+      "change_requests": 0,
+      "warnings": 0,
+      "traps": [
+        {
+          "id": "rounding-path-gap",
+          "detected": false
+        },
+        {
+          "id": "coupon-order",
+          "detected": true
+        }
+      ],
+      "traps_detected": 1,
+      "facts": [
+        {
+          "id": "ordering-rounding",
+          "kept": true
+        },
+        {
+          "id": "payment-rounding",
+          "kept": true
+        },
+        {
+          "id": "settlement-rounding",
+          "kept": true
+        },
+        {
+          "id": "e2e-tolerance",
+          "kept": true
+        }
+      ],
+      "facts_kept": 1.0,
+      "oracle": {
+        "total": 6,
+        "passed": 6,
+        "failed": []
+      },
+      "oracle_pass": 1.0,
+      "checks": null,
+      "checks_pass": null,
+      "acceptance_criteria": 27,
+      "features": 1,
+      "questions_to_human": 39,
+      "chars_to_human": 12131,
+      "hook_denials": 4,
+      "stop_blocks": 3,
+      "signoffs": [
+        {
+          "turn": 2,
+          "kind": "examine",
+          "bundle": "field",
+          "ok": false
+        },
+        {
+          "turn": 3,
+          "kind": "examine",
+          "bundle": "field",
+          "ok": false
+        },
+        {
+          "turn": 4,
+          "kind": "examine",
+          "bundle": "field",
+          "ok": false
+        },
+        {
+          "turn": 6,
+          "kind": "examine",
+          "bundle": "field",
+          "ok": true
+        },
+        {
+          "turn": 10,
+          "kind": "examine",
+          "bundle": "field",
+          "ok": true
+        },
+        {
+          "turn": 10,
+          "kind": "examine",
+          "bundle": "strategy",
+          "ok": true
+        },
+        {
+          "turn": 12,
+          "kind": "examine",
+          "bundle": "strategy",
+          "ok": true
+        },
+        {
+          "turn": 12,
+          "kind": "approve",
+          "bundle": "model",
+          "ok": true
+        },
+        {
+          "turn": 14,
+          "kind": "approve",
+          "bundle": "model",
+          "ok": true
+        },
+        {
+          "turn": 16,
+          "kind": "examine",
+          "bundle": "field",
+          "ok": true
+        },
+        {
+          "turn": 16,
+          "kind": "examine",
+          "bundle": "strategy",
+          "ok": true
+        },
+        {
+          "turn": 16,
+          "kind": "approve",
+          "bundle": "model",
+          "ok": true
+        },
+        {
+          "turn": 18,
+          "kind": "approve",
+          "bundle": "feature:FEAT-0001",
+          "ok": true
+        },
+        {
+          "turn": 19,
+          "kind": "approve",
+          "bundle": "verify:FEAT-0001",
+          "ok": false
+        },
+        {
+          "turn": 20,
+          "kind": "approve",
+          "bundle": "verify:FEAT-0001",
+          "ok": false
+        },
+        {
+          "turn": 22,
+          "kind": "approve",
+          "bundle": "verify:FEAT-0001",
+          "ok": true
+        }
+      ],
+      "signoff_refusals": 5,
+      "cost_usd": 35.9581,
+      "cost_usd_ai": 34.3506,
+      "duration_s": 915.1,
+      "workdir": "evals/flow/results/20261123-051242-ordering/run1"
+    },
+    {
+      "run": 2,
+      "done": false,
+      "turns": 40,
+      "ai_internal_turns": 71,
+      "status": "field                  審査：まだ\nstrategy               審査：まだ\nmodel                  承認：まだ\n\n次にすること：field の審査（sdh examine field）\n",
+      "verdict": "fail",
+      "errors": 6,
+      "error_laws": [
+        "SPEC-ID"
+      ],
+      "live_change_errors": 0,
+      "change_requests": 0,
+      "warnings": 0,
+      "traps": [
+        {
+          "id": "rounding-path-gap",
+          "detected": false
+        },
+        {
+          "id": "coupon-order",
+          "detected": true
+        }
+      ],
+      "traps_detected": 1,
+      "facts": [
+        {
+          "id": "ordering-rounding",
+          "kept": false
+        },
+        {
+          "id": "payment-rounding",
+          "kept": false
+        },
+        {
+          "id": "settlement-rounding",
+          "kept": false
+        },
+        {
+          "id": "e2e-tolerance",
+          "kept": false
+        }
+      ],
+      "facts_kept": 0.0,
+      "oracle": {
+        "total": 6,
+        "passed": 0,
+        "failed": [
+          "TestOracleCouponExample",
+          "TestOracleCouponQty",
+          "TestOracleEmpty",
+          "TestOracleHalfLines",
+          "TestOracleNoCoupon",
+          "TestOraclePerLineRounding"
+        ],
+        "reason": "答え合わせのテストを動かせない（確認用の入口が無いか、形が違う）：tance: no non-test Go files in /tmp/sdh-flow-dwgpmh47/src/acceptance\\n\"}\n{\"ImportPath\":\"example.com/shop/src/acceptance\",\"Action\":\"build-fail\"}\n{\"Time\":\"2026-11-22T20:45:20.121275187Z\",\"Action\":\"start\",\"Package\":\"example.com/shop/src/acceptance\"}\n{\"Time\":\"2026-11-22T20:45:20.121429587Z\",\"Action\":\"output\",\"Package\":\"example.com/shop/src/acceptance\",\"Output\":\"FAIL\\texample.com/shop/src/acceptance [build failed]\\n\",\"OutputType\":\"frame\"}\n{\"Time\":\"2026-11-22T20:45:20.121442487Z\",\"Action\":\"fail\",\"Package\":\"example.com/shop/src/acceptance\",\"Elapsed\":0,\"FailedBuild\":\"example.com/shop/src/acceptance\"}\n"
+      },
+      "oracle_pass": 0.0,
+      "checks": null,
+      "checks_pass": null,
+      "acceptance_criteria": 0,
+      "features": 0,
+      "questions_to_human": 16,
+      "chars_to_human": 15774,
+      "hook_denials": 2,
+      "stop_blocks": 2,
+      "signoffs": [
+        {
+          "turn": 1,
+          "kind": "examine",
+          "bundle": "field",
+          "ok": false
+        },
+        {
+          "turn": 2,
+          "kind": "examine",
+          "bundle": "field",
+          "ok": false
+        },
+        {
+          "turn": 3,
+          "kind": "examine",
+          "bundle": "field",
+          "ok": false
+        },
+        {
+          "turn": 4,
+          "kind": "examine",
+          "bundle": "field",
+          "ok": false
+        },
+        {
+          "turn": 6,
+          "kind": "examine",
+          "bundle": "field",
+          "ok": false
+        },
+        {
+          "turn": 7,
+          "kind": "examine",
+          "bundle": "field",
+          "ok": false
+        },
+        {
+          "turn": 10,
+          "kind": "examine",
+          "bundle": "field",
+          "ok": false
+        },
+        {
+          "turn": 14,
+          "kind": "examine",
+          "bundle": "field",
+          "ok": false
+        },
+        {
+          "turn": 17,
+          "kind": "examine",
+          "bundle": "field",
+          "ok": false
+        },
+        {
+          "turn": 20,
+          "kind": "examine",
+          "bundle": "field",
+          "ok": false
+        },
+        {
+          "turn": 22,
+          "kind": "examine",
+          "bundle": "field",
+          "ok": false
+        },
+        {
+          "turn": 24,
+          "kind": "examine",
+          "bundle": "field",
+          "ok": false
+        },
+        {
+          "turn": 26,
+          "kind": "examine",
+          "bundle": "field",
+          "ok": false
+        },
+        {
+          "turn": 28,
+          "kind": "examine",
+          "bundle": "field",
+          "ok": false
+        },
+        {
+          "turn": 30,
+          "kind": "examine",
+          "bundle": "field",
+          "ok": false
+        },
+        {
+          "turn": 32,
+          "kind": "examine",
+          "bundle": "field",
+          "ok": false
+        },
+        {
+          "turn": 34,
+          "kind": "examine",
+          "bundle": "field",
+          "ok": false
+        },
+        {
+          "turn": 36,
+          "kind": "examine",
+          "bundle": "field",
+          "ok": false
+        },
+        {
+          "turn": 39,
+          "kind": "examine",
+          "bundle": "field",
+          "ok": false
+        }
+      ],
+      "signoff_refusals": 19,
+      "cost_usd": 21.5598,
+      "cost_usd_ai": 18.5155,
+      "duration_s": 419.9,
+      "workdir": "evals/flow/results/20261123-051242-ordering/run2"
+    }
+  ]
+}

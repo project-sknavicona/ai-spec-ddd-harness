@@ -1,0 +1,13 @@
+format: sdh/feature@1
+id: FEAT-0001
+title: 注文の確定と請求
+status: live
+requirements:
+  - id: REQ-0001-01
+    ears: 注文が確定したとき、システムは請求書を作らなければならない
+    rationale: 請求漏れを防ぐため
+    touches: { context: ordering, elements: [Order] }
+acceptance:
+  - { id: AC-0001-01, requirement: REQ-0001-01, given: 注文がある, when: 確定する, then: 確定済みになる }
+  - { id: AC-0001-02, requirement: REQ-0001-01, given: 確定した注文がある, when: 請求する, then: 請求書が作られる }
+  - { id: AC-0001-03, requirement: REQ-0001-01, given: 請求書がある, when: 送る, then: 送付済みになる }

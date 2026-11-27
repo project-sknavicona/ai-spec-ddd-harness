@@ -105,9 +105,12 @@ func (w *walker) record(n *yaml.Node, t reflect.Type, present map[string]*yaml.N
 	}
 	if v, ok := present["name"]; ok && v.Kind == yaml.ScalarNode && v.Value != "" {
 		key := nameKind(t) + ":" + v.Value
+		p := Pos{File: w.file, Line: v.Line}
 		if _, seen := w.l.s.NamePos[key]; !seen {
-			w.l.s.NamePos[key] = Pos{File: w.file, Line: v.Line}
+			w.l.s.NamePos[key] = p
 		}
+		// 同じ名前が複数のファイル（コンテキスト）にあり得るので、ファイルごとの位置も覚える
+		w.l.s.NamePos[key+"@"+w.file] = p
 	}
 }
 

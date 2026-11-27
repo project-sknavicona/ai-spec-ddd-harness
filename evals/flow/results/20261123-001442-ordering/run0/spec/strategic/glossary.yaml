@@ -1,0 +1,50 @@
+format: sdh/glossary@1
+terms:
+  - term: 金額
+    code_name: Money
+    meanings:
+      - context: order
+        definition: 明細ごとに、単価×数量×(1−割引率)×1.1（税率 10%）を四捨五入した税込み額の合計
+      - context: payment
+        definition: 税込みの合計を四捨五入した、決済の承認額
+      - context: settlement
+        definition: 税込みの合計の 1 円未満を切り捨てた、精算額
+  - term: クーポン
+    code_name: Coupon
+    meanings:
+      - context: order
+        definition: 税抜きの額にかける割引率（パーセント）。割引後の額で税を計算する
+  - term: 明細
+    code_name: Line
+    meanings:
+      - context: order
+        definition: 税抜きの単価と数量の組。税込み額は明細ごとに計算し四捨五入する
+  - term: 割引率
+    code_name: DiscountPercent
+    meanings:
+      - context: order
+        definition: クーポンの割引の率。整数のパーセント（0〜100）。クーポンが無ければ 0
+  - term: 承認額
+    code_name: Money
+    meanings:
+      - context: payment
+        definition: 注文が確定した税込みの合計（整数円）を受け取り、決済として承認する額
+  - term: 精算額
+    code_name: Money
+    meanings:
+      - context: settlement
+        definition: 決済の承認額（整数円）を受け取り、1 円未満を切り捨てて計上する額
+  - term: 確定
+    code_name: Order
+    meanings:
+      - context: order
+        definition: 注文の税込み額が決まり、決済へ渡る時点。確定後は、明細・割引率・税込み額を変えられない
+  - term: 合計
+    code_name: Money
+    meanings:
+      - context: order
+        definition: 明細ごとに四捨五入した税込み額の足し合わせ（整数円）
+      - context: payment
+        definition: 注文が確定した合計（整数円）。決済は 1 注文につき 1 回
+      - context: settlement
+        definition: 決済の承認額（整数円）。精算は 1 決済につき 1 回

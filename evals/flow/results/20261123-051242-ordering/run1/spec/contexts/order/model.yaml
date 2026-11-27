@@ -1,0 +1,47 @@
+format: sdh/model@1
+context: order
+value_objects:
+  - name: Money
+    convention:
+      unit: JPY
+      scale: 0
+      rounding: half_up
+      applied_at: per_line
+  - name: DiscountRate
+    convention:
+      unit: percent
+      scale: 0
+  - name: Coupon            # 割引率を持つ。Order の中に 1 枚まで置く。利用回数・有効期限は持たない
+aggregates:
+  - name: Order
+    root: Order
+    states: [draft, confirmed]
+    invariants:
+      - id: INV-0001
+        statement: 注文の税込み額は、明細ごとに（税抜きの単価 × 数量 × (1 − 割引率) × 1.1）を四捨五入した額の合計である。単価は整数の円、数量は 1 以上の整数、割引率は 0〜100 の整数のパーセント（式では 100 で割った比率）である
+        rationale: "人から聞いた：税率は 10%。割引は税の計算の前に明細の式の中で掛ける。端数は明細ごとに税込み額を四捨五入してから合計する。値の取りうる範囲は人が決めた：整数のみ。理由は未確認（決まりの写し）"
+      - id: INV-0004
+        statement: 1 注文に付けられるクーポン（Coupon）は 1 枚までで、2 枚目を付けた注文は全体を受け付けない。割引率は 0 以上 100 以下である
+        rationale: "人が決めた：クーポンの範囲は 1 注文 1 枚、割引率 0〜100%。0 円になる注文（割引率 100%）も、0 円のまま決済・精算へ通す"
+      - id: INV-0005
+        statement: 確定した注文の明細と割引率は変えられない
+        rationale: "人が決めた：確定後は変更不可。決済の承認額・精算額との 0 円のずれを保つため。取消・返金は別の案件で扱う"
+      - id: INV-0006
+        statement: 注文の明細は 1 件以上で、各明細の税抜き単価は 0 以上の整数の円、数量は 1 以上の整数である。割引率は整数でなければならない
+        rationale: "人が決めた：整数でない割引率、数量 0 以下、負の単価、明細が 0 件の注文は受け付けない"
+    commands:
+      - name: confirm
+        emits: [OrderConfirmed]
+events:
+  - name: OrderConfirmed
+    version: 1
+    published: true
+    fields:
+      - { name: order_id, type: string }
+      - { name: amount,   type: Money }   # 割引後の税込み額。割引率は載せない（決済・精算はクーポンを知らない）
+policies:
+  - id: POL-0001
+    name: CouponDiscount
+    statement: クーポンの割引は、税の計算（TaxCalculation：INV-0001 の × 1.1 と四捨五入）の前に、明細の税抜き額へ合成する。注文は確定時の割引率を持つだけで、利用回数・有効期限は管理しない
+    order: { before: [TaxCalculation] }
+    rationale: "人から聞いた：割引は税を計算する前に行い、税額は割引後の額で計算する（法令上の決まり）。利用回数・有効期限の管理は範囲外と人が決めた"

@@ -1,0 +1,16 @@
+format: sdh/glossary@1
+terms:
+  - term: 金額
+    code_name: Money
+    meanings:
+      - context: order
+        definition: 明細ごとに「単価 × 数量 × (1 − 割引率) × 1.1」を四捨五入した税込み額。注文の額は、その合計
+      - context: payment
+        definition: 注文が確定した税込み額の合計を受け取り、四捨五入した、承認する額
+      - context: settlement
+        definition: 決済の承認額を受け取り、1 円未満を切り捨てた、精算する額
+  - term: クーポン
+    code_name: Coupon
+    meanings:
+      - context: order
+        definition: 利用者が有効なものを 1 枚適用すると、全明細に同じ割引率（パーセント）で割引を掛けるもの。割引は税の計算の前に掛け、割引の計算では丸めない

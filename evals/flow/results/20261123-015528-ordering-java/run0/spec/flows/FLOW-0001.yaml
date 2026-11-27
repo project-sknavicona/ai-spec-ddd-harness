@@ -1,0 +1,22 @@
+format: sdh/flow@1
+id: FLOW-0001
+title: 注文から精算まで
+carries: Money
+steps:
+  - context: order
+    produces: OrderConfirmed
+  - context: payment
+    via: REL-0001
+    produces: PaymentAuthorized
+  - context: settlement
+    via: REL-0002
+    produces: SettlementRecorded
+end_to_end:
+  - id: E2E-0001
+    statement: 割引率が 0〜100 のとき、精算額は、注文の明細の税込み額（クーポンの割引を税の前に適用した後の額）の合計と一致する
+    tolerance: 0
+    rationale: "人から聞いた：顧客への請求額と会計の計上額を一致させたいから"
+  - id: E2E-0002
+    statement: 割引率が 0〜100 のとき、決済の承認額は、注文の明細の税込み額（クーポンの割引を税の前に適用した後の額）の合計と一致する
+    tolerance: 0
+    rationale: "人から聞いた：受け入れの例では、承認額は注文の税込み額と同じ 990 円（手数料を引くかは決めていない。AI の案：引かない）"

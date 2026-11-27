@@ -1,0 +1,25 @@
+format: sdh/model@1
+context: settlement
+value_objects:
+  - name: Money
+    convention:
+      unit: JPY
+      scale: 0
+      rounding: floor
+      applied_at: per_total
+aggregates:
+  - name: Settlement
+    root: Settlement
+    states: [open, settled]
+    invariants:
+      - id: INV-0201
+        statement: 精算は、承認済み（authorized）か承認不要（not_required）の決済についてだけ行い、精算はその由来を持つ。精算額は決済の承認額と同じである
+        rationale: 人から聞いた：精算額は注文の明細の税込み額の合計と一致させ、ずれは 0 円にする。顧客への請求額と会計の計上額を一致させるため
+    commands:
+      - name: settle
+events: []
+policies:
+  - id: POL-0201
+    name: SettleOnAuthorization
+    statement: PaymentAuthorized（承認不要の 0 円を含む）を受けたとき、その承認額で精算を始める
+    rationale: AI の勧めを人が任せた案。精算が決済の承認だけを起点にし、注文の金額を直接参照しないようにするため

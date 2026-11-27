@@ -1,0 +1,33 @@
+format: sdh/context-map@1
+contexts:
+  - name: order
+    title: 注文
+  - name: payment
+    title: 決済
+  - name: settlement
+    title: 精算
+relations:
+  - id: REL-0001
+    upstream: order
+    downstream: payment
+    pattern: customer-supplier
+    carries: [Money]
+    translations:
+      - id: TR-0001
+        value: Money
+        source: upstream
+        from: { rounding: half_up, applied_at: per_line }
+        to:   { rounding: half_up, applied_at: per_total }
+        rationale: "人から聞いた：決済は、税込みの合計を四捨五入する。「税込みの合計」は注文が確定した明細ごとの税込み額の合計と読み、上流の確定額を受け取る（AI の読み。人の確認が要る）"
+  - id: REL-0002
+    upstream: payment
+    downstream: settlement
+    pattern: customer-supplier
+    carries: [Money]
+    translations:
+      - id: TR-0002
+        value: Money
+        source: upstream
+        from: { rounding: half_up, applied_at: per_total }
+        to:   { rounding: floor,   applied_at: per_total }
+        rationale: "人から聞いた：精算は、合計の 1 円未満を切り捨てる。決済の確定額（整数）を受け取る（AI の提案）"

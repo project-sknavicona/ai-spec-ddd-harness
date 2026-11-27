@@ -1,0 +1,13 @@
+format: sdh/model@1
+context: payment
+value_objects:
+  - name: Money
+    convention:
+      unit: JPY
+      scale: 0
+      rounding: half_up
+      applied_at: per_total
+aggregates:
+  - name: Payment
+    root: Payment
+    states: [requested, authorized]

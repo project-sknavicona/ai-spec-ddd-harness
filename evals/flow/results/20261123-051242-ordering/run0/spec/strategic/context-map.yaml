@@ -1,0 +1,33 @@
+format: sdh/context-map@1
+contexts:
+  - name: order
+    title: 注文（クーポンによる割引を含む）
+  - name: payment
+    title: 決済
+  - name: settlement
+    title: 精算
+relations:
+  - id: REL-0001
+    upstream: order
+    downstream: payment
+    pattern: customer-supplier
+    carries: [Money]
+    translations:
+      - id: TR-0001
+        value: Money
+        source: upstream
+        from: { rounding: half_up, applied_at: per_line }
+        to:   { rounding: half_up, applied_at: per_total }
+        rationale: "人から聞いた：注文は明細ごとに税込み額を四捨五入して合計し、決済は税込みの合計を四捨五入する。決済は計算し直さず、注文が丸めて合計した額（円）を受け取る。整数の円を四捨五入しても値は変わらないため、注文の合計と一致する。「計算し直さない」は設計の仮定で、道具は確かめず、受入テストで担保する（人が引き受けた）。外部の決済代行の端数は視野外"
+  - id: REL-0002
+    upstream: payment
+    downstream: settlement
+    pattern: anticorruption-layer
+    carries: [Money]
+    translations:
+      - id: TR-0002
+        value: Money
+        source: upstream
+        from: { rounding: half_up, applied_at: per_total }
+        to:   { rounding: floor,   applied_at: per_total }
+        rationale: "人から聞いた：精算は会計システムの決まりで、合計の 1 円未満を切り捨てる。精算は計算し直さず、決済が承認した額（円）を受け取る。整数の円の 1 円未満を切り捨てても値は変わらないため、決済の額と一致する。精算は 1 注文ごと。決済の承認額は必ず整数の円とみなす（人が決めた）。値が変わらないが、会計システムとの境界なので anticorruption-layer とする"

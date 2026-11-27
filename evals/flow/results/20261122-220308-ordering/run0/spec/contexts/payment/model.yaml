@@ -1,0 +1,30 @@
+format: sdh/model@1
+context: payment
+value_objects:
+  - name: Money
+    convention:
+      unit: JPY
+      scale: 0
+      rounding: half_up
+      applied_at: per_line
+aggregates:
+  - name: Payment
+    root: Payment
+    states: [completed]
+    invariants:
+      - id: INV-0004
+        statement: 請求額は、注文が確定した金額と等しく、決済では丸め直さない。請求額が負の決済は拒否する
+        rationale: 注文の合計と請求額を一致させるため
+      - id: INV-0005
+        statement: 請求額が 0 円の決済は、決済代行を呼ばずに完了とし、0 円の PaymentCompleted を出す。決済の完了は、決済代行の応答の記録（0 円のときは、ordering が確定した金額が 0 円であることの記録）であり、金額は変えない
+        rationale: 100% 割引の注文でも決済が止まらないようにするため。決済代行が 0 円を受け付けるかは確かめられていない
+    commands:
+      - name: request
+        emits: [PaymentCompleted]
+events:
+  - name: PaymentCompleted
+    version: 1
+    published: true
+    fields:
+      - { name: order_id, type: string }
+      - { name: amount,   type: Money }

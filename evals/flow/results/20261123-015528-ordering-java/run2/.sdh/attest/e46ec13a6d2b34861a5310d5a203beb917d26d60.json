@@ -1,0 +1,49 @@
+{
+  "format": "sdh/attest@1",
+  "commit": "e46ec13a6d2b34861a5310d5a203beb917d26d60",
+  "dirty": false,
+  "command": [
+    "mvn",
+    "-q",
+    "test"
+  ],
+  "exit_code": 0,
+  "at": "2026-11-22T17:27:39Z",
+  "tool_version": "0.1.0",
+  "reader": "junit-xml",
+  "results": {
+    "AC-0001-01": "pass",
+    "AC-0001-02": "pass",
+    "AC-0001-03": "pass",
+    "AC-0001-04": "pass",
+    "AC-0001-05": "pass",
+    "AC-0001-06": "pass",
+    "AC-0001-07": "pass",
+    "AC-0001-08": "pass",
+    "AC-0001-09": "pass"
+  },
+  "tests": {
+    "shop.acceptance.AcceptanceTest#discounts": "pass",
+    "shop.acceptance.AcceptanceTest#invalid": "pass",
+    "shop.acceptance.AcceptanceTest#rounding": "pass",
+    "shop.order.OrderTest#ac_0001_01": "pass",
+    "shop.order.OrderTest#ac_0001_02": "pass",
+    "shop.order.OrderTest#ac_0001_03": "pass",
+    "shop.order.OrderTest#ac_0001_04": "pass",
+    "shop.order.OrderTest#ac_0001_05": "pass",
+    "shop.order.OrderTest#ac_0001_06": "pass",
+    "shop.order.OrderTest#ac_0001_07": "pass",
+    "shop.order.OrderTest#ac_0001_08": "pass",
+    "shop.order.OrderTest#belowHalfRoundsDown": "pass",
+    "shop.order.OrderTest#discountedMultipleLines": "pass",
+    "shop.order.OrderTest#lineBounds": "pass",
+    "shop.payment.AuthorizationTest#ac_0001_08": "pass",
+    "shop.settlement.SettlementTest#ac_0001_09": "pass"
+  },
+  "reports": [
+    "target/surefire-reports/TEST-shop.acceptance.AcceptanceTest.xml",
+    "target/surefire-reports/TEST-shop.order.OrderTest.xml",
+    "target/surefire-reports/TEST-shop.payment.AuthorizationTest.xml",
+    "target/surefire-reports/TEST-shop.settlement.SettlementTest.xml"
+  ]
+}

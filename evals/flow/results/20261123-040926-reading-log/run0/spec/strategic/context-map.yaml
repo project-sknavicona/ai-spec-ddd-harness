@@ -1,0 +1,5 @@
+format: sdh/context-map@1
+contexts:
+  - name: main
+    title: 読書履歴
+    layers: [domain, application, infrastructure, presentation]

@@ -1,0 +1,21 @@
+format: sdh/glossary@1
+terms:
+  - term: 金額
+    code_name: Money
+    meanings:
+      - context: ordering
+        definition: 明細ごとに、クーポンで割り引いた後の額に税を掛け、四捨五入した税込み額。その合計が注文の金額
+      - context: payment
+        definition: 決済代行に承認を求める税込みの合計額。1 円未満は四捨五入
+      - context: settlement
+        definition: 会計システムに計上する額。合計の 1 円未満は切り捨て
+  - term: クーポン
+    code_name: Coupon
+    meanings:
+      - context: ordering
+        definition: 利用者が注文時に適用する割引。有効なものだけが適用でき、税の計算の前に割り引く
+  - term: 割引額
+    code_name: Discount
+    meanings:
+      - context: ordering
+        definition: クーポンの適用で、税の計算の前に明細の額から引く額

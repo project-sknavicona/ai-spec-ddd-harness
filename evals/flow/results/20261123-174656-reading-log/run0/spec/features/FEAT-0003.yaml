@@ -1,0 +1,179 @@
+format: sdh/feature@1
+id: FEAT-0003
+title: 読んだ記録と学んだこと
+# 日付は YYYY-MM-DD（年は 0001〜9999）。未来の日付も、買った日より前の読み始めた日も受け付ける。
+# 学んだことの文章は 5000 文字まで。文字列は前後の空白を除いて調べる。
+# 失敗の優先順：指す記録が無ければ 404、入力が正しくなければ 400、今の状態でできなければ 409。
+requirements:
+  - id: REQ-0003-01
+    ears: 利用者が本に、読み始めた日（と任意の読み終えた日）を送ったとき、システムは読んだ記録を残さなければならない
+    rationale: いつ何を読んだかを、読書中のものも含めて、あとから振り返れるようにするため
+    touches:
+      context: main
+      elements: [Reading, INV-0004, INV-0005]
+  - id: REQ-0003-02
+    ears: 利用者が読書中の読んだ記録に読み終えた日を送ったとき、システムはその日を読んだ記録に入れなければならない
+    rationale: "人が決めた：読書中の記録に、あとから読み終えた日を入れる操作を設ける"
+    touches:
+      context: main
+      elements: [Reading, INV-0005]
+  - id: REQ-0003-03
+    ears: 利用者が読んだ記録に学んだことの文章を送ったとき、システムはその読んだ記録に学んだことを足さなければならない
+    rationale: 読んで何を学んだかを、どの読書で学んだかと一緒に残すため
+    touches:
+      context: main
+      elements: [Reading, INV-0006]
+  - id: REQ-0003-04
+    ears: 利用者が本の詳細を求めたとき、システムは読んだ記録を読み始めた日の古い順（同じ日は送った順）に、それぞれの学んだことを足した順に、返さなければならない
+    rationale: 読書の経緯と学びを時の順に読めるようにするため
+    touches:
+      context: main
+      elements: [Reading, Book]
+  - id: REQ-0003-05
+    ears: 読み始めた日・読み終えた日・学んだことが正しくない、指す本や読んだ記録が無い、または読み終えた記録に読み終えた日を送ったとき、システムは記録を変えずに断らなければならない
+    rationale: "人から聞いた：読み終えた日は読み始めた日以後。読み終えた日は、読書中の記録に 1 度だけ入れる。入力ミスと入れ直しが、集計を狂わせないようにするため"
+    touches:
+      context: main
+      elements: [Reading, INV-0005, INV-0006]
+  - id: REQ-0003-06
+    ears: 利用者が読んだ記録の訂正や削除、学んだことの訂正や削除を求めたとき、システムはそれを行ってはならない
+    rationale: "人が決めた：読んだ記録と学んだことは、書いたら変えない（読み終えた日を入れる操作だけが例外）"
+    touches:
+      context: main
+      elements: [Reading, INV-0005, INV-0006]
+acceptance:
+  - id: AC-0003-01
+    requirement: REQ-0003-01
+    given: 本が 1 冊ある
+    when: 読み始めた日「2026-04-01」・読み終えた日「2026-04-10」で読んだ記録を送る
+    then: 201 と、整数の id・book_id・started・finished を持つ読んだ記録が返る
+  - id: AC-0003-02
+    requirement: REQ-0003-01
+    given: 本が 1 冊ある
+    when: 読み始めた日だけで読んだ記録を送る（読み終えた日は省略）
+    then: 201 が返り、finished は null で返る
+  - id: AC-0003-03
+    requirement: REQ-0003-01
+    given: 本が 1 冊ある
+    when: 読み始めた日と、読み終えた日 null で読んだ記録を送る
+    then: 201 が返り、finished は null で返る
+  - id: AC-0003-04
+    requirement: REQ-0003-01
+    given: 本が 1 冊あり、読んだ記録が 1 件ある
+    when: 同じ本に、もう 1 件読んだ記録を送る
+    then: 201 が返り、読んだ記録は 2 件になる
+  - id: AC-0003-05
+    requirement: REQ-0003-01
+    given: 本が 1 冊ある
+    when: 読み始めた日と読み終えた日が同じ「2026-04-01」の読んだ記録を送る
+    then: 201 が返る
+  - id: AC-0003-06
+    requirement: REQ-0003-05
+    given: 本が 1 冊ある
+    when: 読み終えた日「2026-03-31」が読み始めた日「2026-04-01」より前の読んだ記録を送る
+    then: 400（error は invalid_input）が返り、読んだ記録は増えない
+  - id: AC-0003-07
+    requirement: REQ-0003-05
+    given: 本が 1 冊ある
+    when: 読み始めた日が無い、または null の読んだ記録を送る
+    then: いずれも 400 が返り、読んだ記録は増えない
+  - id: AC-0003-08
+    requirement: REQ-0003-05
+    given: 本が 1 冊ある
+    when: 読み始めた日が暦に無い日「2026-02-30」の読んだ記録を送る
+    then: 400 が返り、読んだ記録は増えない
+  - id: AC-0003-09
+    requirement: REQ-0003-05
+    given: 本が 1 冊ある
+    when: 読み始めた日が形の違う「2026/04/01」、範囲外の「0000-01-01」の読んだ記録を、それぞれ送る
+    then: いずれも 400 が返り、読んだ記録は増えない
+  - id: AC-0003-10
+    requirement: REQ-0003-05
+    given: 本が 1 冊ある
+    when: 読み終えた日が暦に無い日「2026-04-31」、形の違う「2026/04/10」、空の文字列 "" の読んだ記録を、それぞれ送る
+    then: いずれも 400 が返り、読んだ記録は増えない
+  - id: AC-0003-11
+    requirement: REQ-0003-05
+    given: 登録されていない id、または整数でない id「abc」の本を指す
+    when: その本に読んだ記録を送る
+    then: いずれも 404 が返る
+  - id: AC-0003-12
+    requirement: REQ-0003-02
+    given: 読書中（読み終えた日が無い）で、読み始めた日が「2026-04-01」の読んだ記録がある
+    when: 読み終えた日「2026-04-20」を送る（POST /api/readings/{id}/finish、本文は {"finished"}）
+    then: 200 と、finished が「2026-04-20」になった読んだ記録が返り、本の詳細にもその日が出る
+  - id: AC-0003-13
+    requirement: REQ-0003-02
+    given: 読み始めた日が「2026-04-01」の読書中の読んだ記録がある
+    when: 読み終えた日に、読み始めた日と同じ「2026-04-01」を送る
+    then: 200 が返り、finished は「2026-04-01」になる
+  - id: AC-0003-14
+    requirement: REQ-0003-05
+    given: 読み始めた日が「2026-04-01」の読書中の読んだ記録がある
+    when: 読み始めた日より前の読み終えた日「2026-03-31」を送る
+    then: 400 が返り、finished は null のまま
+  - id: AC-0003-15
+    requirement: REQ-0003-05
+    given: 読書中の読んだ記録がある
+    when: 読み終えた日が無い、null、空の文字列 ""、暦に無い日「2026-02-30」、形の違う「2026/04/20」を、それぞれ送る
+    then: いずれも 400 が返り、finished は null のまま
+  - id: AC-0003-16
+    requirement: REQ-0003-05
+    given: すでに読み終えた読んだ記録がある（finished は「2026-04-10」）
+    when: 有効な読み終えた日「2026-04-20」を送る
+    then: 409（error は conflict）が返り、finished は「2026-04-10」のまま
+  - id: AC-0003-17
+    requirement: REQ-0003-05
+    given: すでに読み終えた読んだ記録がある
+    when: 不正な読み終えた日「2026-02-30」を送る
+    then: 409 が返る（読み終えた記録かどうかを、日付の検査より先に見る）
+  - id: AC-0003-18
+    requirement: REQ-0003-05
+    given: 登録されていない id、または整数でない id「abc」の読んだ記録を指す
+    when: 読み終えた日を送る
+    then: いずれも 404 が返る
+  - id: AC-0003-19
+    requirement: REQ-0003-03
+    given: 読書中の読んだ記録がある
+    when: 学んだこと「主人公の語りが皮肉に満ちている」を送る
+    then: 201 と、整数の id・reading_id・text を持つ学んだことが返る
+  - id: AC-0003-20
+    requirement: REQ-0003-03
+    given: すでに読み終えた読んだ記録がある
+    when: 学んだことを送る
+    then: 201 が返る（読み終えた記録にも足せる）
+  - id: AC-0003-21
+    requirement: REQ-0003-05
+    given: 読んだ記録がある
+    when: 文章が空、空白だけ、5001 文字、null、または text が無い学んだことを、それぞれ送る
+    then: いずれも 400 が返り、学んだことは増えない
+  - id: AC-0003-22
+    requirement: REQ-0003-05
+    given: 登録されていない id、または整数でない id「abc」の読んだ記録を指す
+    when: 学んだことを送る
+    then: いずれも 404 が返る
+  - id: AC-0003-23
+    requirement: REQ-0003-04
+    given: 本に、読み始めた日「2026-06-01」と「2026-04-01」の読んだ記録を、この順に送ってある
+    when: 本の詳細を求める
+    then: 200 が返り、readings は「2026-04-01」「2026-06-01」の順で並ぶ
+  - id: AC-0003-24
+    requirement: REQ-0003-04
+    given: 本に、読み始めた日が同じ読んだ記録を 2 件、先に A、次に B と送ってある
+    when: 本の詳細を求める
+    then: readings は A、B の順で並ぶ
+  - id: AC-0003-25
+    requirement: REQ-0003-04
+    given: 読んだ記録に、学んだことを A、B の順に足してある
+    when: 本の詳細を求める
+    then: その読んだ記録の notes は A、B の順に並ぶ
+  - id: AC-0003-26
+    requirement: REQ-0003-04
+    given: 学んだことが無い読んだ記録がある
+    when: 本の詳細を求める
+    then: その読んだ記録の notes は空の配列 [] で返る（null ではない）
+  - id: AC-0003-27
+    requirement: REQ-0003-06
+    given: 読んだ記録と学んだことがある
+    when: 読んだ記録や学んだことの訂正（PUT・PATCH）や削除（DELETE）を、/api/readings/{id} や /api/readings/{id}/notes/{note_id} に送る
+    then: いずれも 2xx にならず（404 か 405）、読んだ記録と学んだことは変わらない

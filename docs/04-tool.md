@@ -2,7 +2,7 @@
 
 ## 結論
 
-- `sdh` は Go で書く 1 つの実行ファイルです。ネットワークに出ず、AI を呼ばず、同じ入力なら同じ結果を返します。
+- `sdh` は Rust で書く 1 つの実行ファイルです（`cargo build --release` で作り、`target/release/sdh` をプラグインの `bin/sdh` に置きます）。ネットワークに出ず、AI を呼ばず、同じ入力なら同じ結果を返します。
 - 役目は 4 つです：**検査**（`check`）、**審査と承認**（`examine`・`approve`）、**影響範囲**（`impact`）、**フックの判定**（`hook`。フックは Claude Code で AI の操作の前後に自動で動く検査で、その許可・拒否を `sdh` が決める）。
 - 審査（書いた本人でもできる）と承認（書いた人以外しかできない）は、工程ごとに、ファイルの内容の指紋（git のブロブ ID：git がファイルの内容から計算する ID）で記録します。その時点の内容は git から取り出せるので、写しは保存しません。
 - 審査も承認も人の端末でしかできず、AI のセッションからの実行はフックで止めます。最後は CI で、承認した人と書いた人が別かを確かめます。
@@ -11,7 +11,7 @@
 
 | 方針 | 理由 |
 |---|---|
-| 1 つの実行ファイル。外部への依存は YAML の読み込みと文字コードの変換だけ | 配りやすく、版を 1 つに固定できる。5 言語を読むのに JVM・Node.js・Python などの実行環境を要らなくする |
+| 1 つの実行ファイル。外部への依存は YAML の読み込みと文字コードの変換だけ | 配りやすく、版を 1 つに固定できる。6 言語を読むのに JVM・Node.js・Python などの実行環境を要らなくする |
 | ネットワークに出ない、AI を呼ばない | 同じ入力なら同じ結果を保つ（01 の P4） |
 | 結果は JSON と、人が読む文字の 2 通り | AI は JSON を、人は文字を読む |
 | リポジトリに道具の写しを置かない | 古い写しが残って、検査が甘くなるのを防ぐ |
@@ -31,7 +31,7 @@
 | `sdh visual verify` | AI の目視の形・出典・指紋を確かめ、古いものを一覧にする |
 | `sdh visual plan` | 目視が要る部分を、今の指紋と一緒に一覧にする（目視の skill が使う）。対象は、読み方が目視の言語のファイルで新しい目視が無いものと、言語に関係なく古い目視があるもの |
 | `sdh impact <CHG または ID>` | 影響範囲を求める（後述） |
-| `sdh status` | 工程のどこにいるか、審査・承認の状態、次にすべきことを出す |
+| `sdh status` | 工程のどこにいるか、審査・承認の状態、次にすべきことを出す（変更要求の承認は、工程の順と別に「いつでもできること」として出す） |
 | `sdh examine <まとまり>` | 審査する（人の端末だけ。書いた本人でもできる。後述） |
 | `sdh approve <まとまり>` | 承認する（人の端末だけ。書いた人以外。後述） |
 | `sdh attest` | 手元で実行したテストの結果を受領証として残す |
@@ -142,13 +142,27 @@ sdh impact CHG-0003
 ## テストの受領証
 
 - `sdh attest -- <テストのコマンド>` は、テストを実行したコマンド、結果、対象のコミット、受入基準の ID ごとの合否を `.sdh/attest/<コミット>.json` に書きます。
-- 受入基準ごとの合否を読めるのは、初版では `go test -json` の出力だけです（NetCOBOL のテストも Go で書くため）。受入基準に結び付いたテストが 1 つでも落ちれば fail、1 つも実行されていなければ not_run です。ほかの言語のテストの結果の読み方は、後で足します。
+- 受入基準ごとの合否は、次の 3 つの形から読みます。受入基準に結び付いたテストが 1 つでも落ちれば fail、1 つも実行されていなければ not_run です。
+  - Go：`go test -json` の標準出力（`sdh attest -- go test -json ./...`）。NetCOBOL のテストも Go で書くので、これで読みます。
+  - Rust：`cargo test` の標準出力（`sdh attest -- cargo test`）。`test <テストのパス> ... ok`（FAILED・ignored）の行を読みます。テストのバイナリが複数あっても読めます。doctest（`src/lib.rs - f (line 3)` の形）は、行の番号で名前が変わり受入基準にも結び付かないので読みません。cargo-nextest を使うときは、その JUnit の XML を `--junit` で渡します。`cargo test` は `Cargo.lock` を作り直すことがあるので、`Cargo.lock` をコミットしてから受領証を作ります（受領証と一緒に `Cargo.lock` の変更をコミットすると、記録だけを変えたコミットではなくなり、verify の承認と `sdh recheck` が受領証を見つけられません）。
+  - Java・Python・TypeScript：テストのコマンドが書く JUnit の XML。場所を `--junit` で渡します（何度でも書けます）。
+    - Java（Maven）：`sdh attest --junit 'target/surefire-reports/*.xml' -- mvn -q test`
+    - Java（Gradle）：`sdh attest --junit 'build/test-results/test/*.xml' -- gradle test`
+    - Python：`sdh attest --junit report.xml -- pytest --junitxml=report.xml`
+    - TypeScript：jest-junit か vitest の junit の出力（例：`sdh attest --junit junit.xml -- npx vitest run --reporter=junit --outputFile=junit.xml`）
+- 標準出力の `go test -json`・`cargo test` と `--junit` の XML は、すべて読んで合わせます（受領証の `reader` は、読めた形を `go-test-json+cargo-test+junit-xml` のように + でつなぎます）。言語が混ざる案件（Go のバックエンドと TypeScript のフロントエンドなど）を、1 回の受領証で確かめるためです。
+- Rust のテストは、`cargo test` が出すパス（例：`tests::ac_0012_01_rounds`）で持ちます。望遠鏡が読んだテストの名前と完全に一致するか、`::` の後ろが一致すれば当たりとします。当たりが複数あるときは、テストのファイルから作ったモジュールのパス（`src/a/b.rs` なら `a::b`）で絞ります。
+- JUnit の XML のテストは「クラス名#テスト名」で持ち、受入基準に結び付いたテスト（望遠鏡が読んだメソッド名・関数名・it や test の題）と、次のように照らし合わせます。
+  - テスト名の引数の表示（JUnit 5 の `name()`、pytest の `name[case]`）は外して比べます。
+  - jest-junit・vitest のように、describe の名前を前に付けた題（`<describe> <題>`）は、後ろが一致すれば当たりとします。
+  - 同じ名前のテストが複数のクラスにあるときは、テストのファイル名（拡張子を除く）をクラス名に含むものに絞ります。
+- テストのコマンドを実行した後に書かれた XML だけを読みます。前の実行の XML が残っていても、古い結果で受領証を作らないためです。
 - コミットしていない変更がある状態で作った受領証は、`dirty` と記録し、verify の承認には使いません。
 - CI の `sdh recheck` は、受領証の中から決まった種で一部のテストを選んで再実行し、結果が一致するかを確かめます。全部を CI で流せない規模でも、手元の結果の偽りを見つけられるようにするためです。
   - 種はコミットの ID から作るので、同じコミットなら同じテストが選ばれます。選ぶ数は `--n`（既定 10）です。
   - 受領証には、受入基準ごとの合否に加えて、テストごとの結果も残し、それと照合します。
   - 受領証をコミットするとコミットの ID が変わるので、今のコミットに受領証が無ければ、記録（受領証・審査・承認・受容）しか変えていないコミットをさかのぼって探します（最大 5 つ）。
-  - 再実行できるのは、受領証のコマンドが `go test` のときだけです（`-run` で選んだテストだけを流します）。
+  - 再実行できるのは、受領証のコマンドが `go test`（`-run` で選んだテストだけを流す）か `cargo test`（`-- --exact <選んだテスト>…` で流す）のときです。JUnit の XML で作った受領証の再実行は、まだできません（テストの選び方がビルドの道具ごとに違うため）。
 
 ## フックの判定
 
@@ -162,28 +176,36 @@ sdh impact CHG-0003
 - `sdh` の判定を変えるときは、適合テストを足すか直します。他の言語で作り直すときも、この組で同じ結果になることを確かめます。
 - 審査・承認の指紋を例の中で固定すると、例の設定を 1 行変えただけで審査・承認の検査の結果が崩れます。例どうしで設定のファイルを共有せず、例ごとに持たせます。
 
-## パッケージの構成（案）
+## モジュールの構成
 
 ```
-cmd/sdh/            コマンドの入口
-internal/spec/      仕様の読み込みと形の検査（形式の版ごと）
-internal/fact/      観測事実の型、ID の計算、出どころ
-internal/telescope/ 望遠鏡
-  golang/           Go（標準ライブラリの構文解析）
-  java/             Java（字句解析）
-  typescript/       TypeScript（字句解析、tsconfig のパスの別名の解決）
-  python/           Python（字句解析）
-  netcobol/         NetCOBOL（字句解析、固定形式・自由形式、登録集の展開、埋め込み SQL）
-  external/         外部の望遠鏡を呼ぶ仕組み
-  encoding/         文字コードの変換（Shift_JIS など）
-internal/visual/    AI の目視の検査
-internal/law/       法則（部品内のずれ・通しのずれ・経路のずれ・仕様・審査と承認）
-internal/flow/      値の規約の計算と、流れ・道のつなぎ合わせ、反例の探索
-internal/report/    報告（合否・主張の強さ・未観測・問い）
-internal/signoff/   審査・承認・受容・受領証
-internal/impact/    影響範囲
-internal/hook/      フックの判定
-internal/forge/     ホスティングに固有の処理を 1 か所にまとめる
-  github/           GitHub（push した人の取り出し、結果の出し方）
-conformance/        適合テスト
+Cargo.toml          Rust のクレート（実行ファイル sdh と、テストから使うライブラリ）
+src/main.rs         実行ファイルの入口
+src/cli/            コマンド（オプションの読み方は Go の flag と同じ）
+src/spec/           仕様の読み込みと形の検査（形式の版ごと）
+src/yaml.rs         行番号つきの YAML の読み書き
+src/gojson.rs       JSON（Go の encoding/json と同じバイト列を出す。観測事実の ID が変わらないように）
+src/fact/           観測事実の型、ID の計算、出どころ、仕様からの観測事実
+src/telescope/      望遠鏡
+  clex.rs           C に似た言語の字句解析
+  golang.rs         Go（字句解析と、トップレベルの宣言の構文解析）
+  java.rs           Java（字句解析）
+  typescript.rs     TypeScript（字句解析、tsconfig のパスの別名の解決）
+  python.rs         Python（字句解析）
+  rust.rs           Rust（字句解析、クレートの根とモジュールのパスの解決）
+  netcobol.rs       NetCOBOL（字句解析、固定形式・自由形式、登録集の展開、埋め込み SQL）
+  encoding.rs       文字コードの変換（Shift_JIS など）
+src/visual.rs       AI の目視の検査
+src/law/            法則（部品内のずれ・通しのずれ・経路のずれ・仕様・審査と承認）
+src/flow/           値の規約の計算と、流れ・道のつなぎ合わせ、反例の探索
+src/check/          観測 → 判定 → 報告、基点との比較
+src/report.rs       報告（合否・主張の強さ・未観測・問い）
+src/signoff/        審査・承認・受容
+src/attest/         受領証（go test -json・cargo test・JUnit の XML）と再実行
+src/impact.rs       影響範囲
+src/hook/           フックの判定
+src/forge.rs        ホスティングに固有の処理（GitHub：範囲の取り出し、結果の出し方）
+conformance/        適合テスト（tests/conformance.rs が流す）
 ```
+
+外部の望遠鏡を呼ぶ仕組みは、まだ作っていません。

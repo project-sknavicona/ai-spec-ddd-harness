@@ -1,0 +1,11 @@
+format: sdh/signoff@1
+kind: approval
+bundle: feature:FEAT-0003
+by: reviewer@example.com
+at: "2026-11-22T19:27:55Z"
+tool_version: 0.1.0
+files:
+    - path: spec/contexts/main/model.yaml
+      blob: 652f2fa3b19afbf59d7ea44dc6a0f1914afe1310
+    - path: spec/features/FEAT-0003.yaml
+      blob: 1d3d2dd41743b74758c51e1db379961f93177114

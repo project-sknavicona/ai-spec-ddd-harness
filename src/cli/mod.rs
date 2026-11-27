@@ -1,0 +1,403 @@
+//! sdh のコマンド。ネットワークに出ず、AI を呼ばず、同じ入力なら同じ結果を返す。
+
+mod flags;
+mod migrate;
+mod scaffold;
+mod signoffcmd;
+
+use std::io::{BufRead, Write};
+use std::path::{Path, PathBuf};
+
+use flags::Flags;
+
+use crate::check;
+use crate::gojson::{self, ToJson, Value};
+use crate::hook;
+use crate::impact;
+use crate::report;
+use crate::signoff;
+use crate::spec;
+use crate::visual;
+
+/// 道具の版。
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+// 終了コード。
+/// 合格、条件付きの合格
+pub const EXIT_OK: i32 = 0;
+/// 不合格
+pub const EXIT_FAIL: i32 = 1;
+/// 使い方の誤り、検査ができない
+pub const EXIT_USAGE: i32 = 2;
+
+/// 入出力（テストで差し替える）。
+pub struct Io<'a> {
+    pub stdout: &'a mut dyn Write,
+    pub stderr: &'a mut dyn Write,
+    /// 確認の答えと、フックの JSON を読む入力。
+    pub stdin: &'a mut dyn BufRead,
+    /// 人の端末からかを確かめる。
+    pub check_human: &'a dyn Fn() -> Result<(), String>,
+}
+
+/// コマンドを実行し、終了コードを返す。
+pub fn run(args: &[String], io: &mut Io) -> i32 {
+    let Some(cmd) = args.first() else {
+        usage(io.stderr);
+        return EXIT_USAGE;
+    };
+    let rest = &args[1..];
+    match cmd.as_str() {
+        "check" => cmd_check(rest, io),
+        "observe" => cmd_observe(rest, io),
+        "visual" => cmd_visual(rest, io),
+        "examine" => signoffcmd::cmd_signoff(signoff::KIND_EXAMINATION, rest, io),
+        "approve" => signoffcmd::cmd_signoff(signoff::KIND_APPROVAL, rest, io),
+        "accept" => signoffcmd::cmd_accept(rest, io),
+        "status" => signoffcmd::cmd_status(rest, io),
+        "impact" => cmd_impact(rest, io),
+        "init" => scaffold::cmd_init(rest, io),
+        "new" => scaffold::cmd_new(rest, io),
+        "explain" => scaffold::cmd_explain(rest, io),
+        "attest" => signoffcmd::cmd_attest(rest, io),
+        "recheck" => signoffcmd::cmd_recheck(rest, io),
+        "ci" => signoffcmd::cmd_ci(rest, io),
+        "migrate" => migrate::cmd_migrate(rest, io),
+        "hook" => cmd_hook(rest, io),
+        "version" | "--version" => {
+            let _ = writeln!(io.stdout, "sdh {VERSION}");
+            EXIT_OK
+        }
+        "help" | "-h" | "--help" => {
+            usage(io.stdout);
+            EXIT_OK
+        }
+        other => {
+            let _ = writeln!(io.stderr, "知らないコマンドです: {other}");
+            usage(io.stderr);
+            EXIT_USAGE
+        }
+    }
+}
+
+fn usage(w: &mut dyn Write) {
+    let _ = w.write_all(
+        "使い方: sdh <コマンド> [オプション]
+
+コマンド:
+  init      spec/ のひな型を作る（作った直後に check が通る）
+  new feature|flow|change|observation|adr   ひな型を、次の ID で作る
+  explain --law <法則> [--at <位置>]   指摘の根拠の鎖を出す
+  check     観測 → 判定 → 報告 を行う（--base <基点> で基点と比べる。--new-only で新たな指摘だけ）
+  observe   観測事実を集めて出す（判定はしない）
+  visual verify   AI の目視の形・出典・指紋を確かめ、古いものを一覧にする
+  visual plan     目視が無い・古い部分を、今の指紋と一緒に一覧にする
+  impact <CHG または ID>   影響範囲を求める
+  status    工程のどこにいるか、審査・承認の状態、次にすること
+  examine <まとまり>   審査する（人の端末だけ。書いた本人でもできる）
+  approve <まとまり>   承認する（人の端末だけ。書いた人以外）
+  accept --law <法則> --at <位置> --reason <理由>   警告を受け容れる（人の端末だけ）
+  attest -- <テストのコマンド>   テストを実行して受領証を残す
+  recheck [--n <数>]   CI で、受領証のテストの一部を再実行して照合する
+  ci signoffs   CI で、足された審査・承認の記録を確かめる（承認した人と書いた人が別か）
+  migrate   仕様の形式を新しい版に移す
+  hook pre-tool-use|post-tool-use|stop   Claude Code のフックから呼ばれ、許可・拒否を返す
+  version   道具の版を出す
+
+共通のオプション:
+  --root <パス>   リポジトリの根（spec/ の親）。既定はカレント
+"
+        .as_bytes(),
+    );
+}
+
+fn root_of(f: &Flags) -> PathBuf {
+    PathBuf::from(f.str("root"))
+}
+
+fn report_err(stderr: &mut dyn Write, err: &dyn std::fmt::Display) -> i32 {
+    let msg = err.to_string();
+    if msg == spec::NoSpec.to_string() {
+        let _ = writeln!(stderr, "spec/ がありません。--root でリポジトリの根を指定してください");
+    } else {
+        let _ = writeln!(stderr, "{msg}");
+    }
+    EXIT_USAGE
+}
+
+fn cmd_check(args: &[String], io: &mut Io) -> i32 {
+    let mut fs = Flags::new("check");
+    fs.string("root", ".", "リポジトリの根")
+        .string("format", "text", "出力の形（text / json）")
+        .string("base", "", "比べる基点（git のコミット・枝・タグ）")
+        .bool("new-only", "基点から新たに生じた指摘だけを出す（基点の既定は HEAD）");
+    if !fs.parse(args, io.stderr) {
+        return EXIT_USAGE;
+    }
+    let format = fs.str("format");
+    if format != "text" && format != "json" {
+        let _ = writeln!(io.stderr, "--format は text か json です: {format}");
+        return EXIT_USAGE;
+    }
+    let new_only = fs.flag("new-only");
+    let mut base = fs.str("base");
+    if new_only && base.is_empty() {
+        base = "HEAD".into();
+    }
+    let root = root_of(&fs);
+    let r = if !base.is_empty() {
+        check::run_base(&root, &base, VERSION, new_only)
+    } else {
+        check::run(&root, VERSION).map_err(|e| e.to_string())
+    };
+    let r = match r {
+        Ok(r) => r,
+        Err(e) => return report_err(io.stderr, &e),
+    };
+    let out = if format == "json" { report::to_json(&r) } else { report::to_text(&r) };
+    let _ = io.stdout.write_all(out.as_bytes());
+    if r.verdict == report::VERDICT_FAIL { EXIT_FAIL } else { EXIT_OK }
+}
+
+fn cmd_observe(args: &[String], io: &mut Io) -> i32 {
+    let mut fs = Flags::new("observe");
+    fs.string("root", ".", "リポジトリの根").string("origin", "", "出どころで絞る（spec / telescope / visual）");
+    if !fs.parse(args, io.stderr) {
+        return EXIT_USAGE;
+    }
+    let (facts, problems) = match check::observe(&root_of(&fs), VERSION) {
+        Ok(x) => x,
+        Err(e) => return report_err(io.stderr, &e),
+    };
+    if !problems.is_empty() {
+        let _ = writeln!(io.stderr, "仕様の形の問題が {} 件あります（sdh check で見られます）。読めた範囲の観測事実を出します", problems.len());
+    }
+    let origin = fs.str("origin");
+    for f in &facts {
+        if !origin.is_empty() && f.content.evidence.origin != origin {
+            continue;
+        }
+        let _ = writeln!(io.stdout, "{}", compact_no_html(&f.to_json()));
+    }
+    EXIT_OK
+}
+
+/// Go の json.Encoder（SetEscapeHTML(false)、字下げなし）の 1 行。
+fn compact_no_html(v: &Value) -> String {
+    // marshal は HTML の文字を逃がすので、逃がさない形で書き直す
+    let s = gojson::marshal(v);
+    let bs = '\\';
+    s.replace(&format!("{bs}u003c"), "<").replace(&format!("{bs}u003e"), ">").replace(&format!("{bs}u0026"), "&")
+}
+
+fn cmd_visual(args: &[String], io: &mut Io) -> i32 {
+    let sub = args.first().map(String::as_str).unwrap_or("");
+    if sub != "verify" && sub != "plan" {
+        let _ = writeln!(io.stderr, "使い方: sdh visual verify|plan [--root <パス>] [--format text|json]");
+        return EXIT_USAGE;
+    }
+    let mut fs = Flags::new(&format!("visual {sub}"));
+    fs.string("root", ".", "リポジトリの根").string("format", "text", "出力の形（text / json）");
+    if !fs.parse(&args[1..], io.stderr) {
+        return EXIT_USAGE;
+    }
+    let root = root_of(&fs);
+    if !root.join("spec").exists() {
+        return report_err(io.stderr, &spec::NoSpec);
+    }
+    let json = fs.str("format") == "json";
+    if sub == "plan" {
+        let items = match check::visual_plan(&root) {
+            Ok(x) => x,
+            Err(e) => return report_err(io.stderr, &e),
+        };
+        if json {
+            let _ = io.stdout.write_all(gojson::encode_indent(&items.to_json()).as_bytes());
+            return EXIT_OK;
+        }
+        if items.is_empty() {
+            let _ = writeln!(io.stdout, "目視が要る部分はありません");
+        }
+        for it in &items {
+            let why = if it.reason == "stale" { "目視が古い" } else { "目視が無い" };
+            let _ = writeln!(io.stdout, "{}  {why}  {}", it.file, it.digest);
+        }
+        return EXIT_OK;
+    }
+    let entries = visual::load(&root);
+    let mut bad = 0;
+    let mut rows: Vec<(String, String, String)> = vec![];
+    for e in &entries {
+        if e.status == visual::STATUS_INVALID {
+            bad += 1;
+        }
+        if e.status != visual::STATUS_OK {
+            rows.push((format!("{}:{}", e.file, e.line), e.status.clone(), e.reason.clone()));
+        }
+    }
+    if json {
+        let v = Value::Arr(
+            rows.iter()
+                .map(|(file, status, reason)| {
+                    let mut kv = vec![("file".to_string(), Value::str(file)), ("status".to_string(), Value::str(status))];
+                    if !reason.is_empty() {
+                        kv.push(("reason".to_string(), Value::str(reason)));
+                    }
+                    Value::Obj(kv)
+                })
+                .collect(),
+        );
+        let _ = io.stdout.write_all(gojson::encode_indent(&v).as_bytes());
+    } else {
+        let _ = writeln!(io.stdout, "目視 {} 件：誤り {bad} 件、古い {} 件", entries.len(), rows.len() - bad);
+        for (file, status, reason) in &rows {
+            let label = if status == visual::STATUS_INVALID { "誤り" } else { "古い" };
+            let _ = writeln!(io.stdout, "[{label}] {file}  {reason}");
+        }
+    }
+    if bad > 0 { EXIT_FAIL } else { EXIT_OK }
+}
+
+/// sdh hook：Claude Code のフックから呼ばれ、標準入力の JSON を読んで、許可・拒否を返す。
+fn cmd_hook(args: &[String], io: &mut Io) -> i32 {
+    let ev = args.first().map(String::as_str).unwrap_or("");
+    if args.len() != 1 || !matches!(ev, "pre-tool-use" | "post-tool-use" | "stop") {
+        let _ = writeln!(io.stderr, "使い方: sdh hook pre-tool-use|post-tool-use|stop（標準入力に Claude Code のフックの JSON）");
+        return EXIT_USAGE;
+    }
+    let mut src = String::new();
+    let _ = io.stdin.read_to_string(&mut src);
+    let input = match gojson::parse(&src) {
+        Ok(v) => hook::Input::from_value(&v),
+        Err(e) => {
+            let _ = writeln!(io.stderr, "フックの入力を読めません: {e}");
+            // 読めないときは止めない（フックの故障で作業を止めないため）。最後の砦は CI
+            return EXIT_OK;
+        }
+    };
+    let Some(root) = find_root(&input.cwd) else { return EXIT_OK };
+    let emit = |io: &mut Io, v: Value| {
+        let _ = writeln!(io.stdout, "{}", compact_no_html(&v));
+    };
+    match ev {
+        "pre-tool-use" => {
+            let d = hook::pre_tool_use(&root, &input, VERSION);
+            if !d.deny.is_empty() {
+                hook::log(&root, "PreToolUse", &input.tool_name, &d.deny);
+                let inner = Value::map([
+                    ("hookEventName".to_string(), Value::str("PreToolUse")),
+                    ("permissionDecision".to_string(), Value::str("deny")),
+                    ("permissionDecisionReason".to_string(), Value::str(&d.deny)),
+                ]);
+                emit(io, Value::map([("hookSpecificOutput".to_string(), inner)]));
+            }
+        }
+        "stop" => {
+            // 作業の終了時：この作業で新たに生じたエラーが残っていれば、終わらせずに戻す（05）。
+            // 2 回目（戻した後）は止めない。止め続けると、AI が終われなくなるため。
+            if input.stop_hook_active {
+                return EXIT_OK;
+            }
+            // git が無い・コミットが無いときは判定しない
+            let Ok(r) = check::run_base(&root, "HEAD", VERSION, true) else { return EXIT_OK };
+            let mut errs: Vec<String> = r
+                .findings
+                .iter()
+                .filter(|f| f.severity == report::SEVERITY_ERROR)
+                .map(|f| format!("{} {} {}", f.law, f.trace.first().map(String::as_str).unwrap_or(""), f.message))
+                .collect();
+            if !errs.is_empty() {
+                if errs.len() > 5 {
+                    let more = errs.len() - 5;
+                    errs.truncate(5);
+                    errs.push(format!("ほか {more} 件"));
+                }
+                let reason = format!("この作業で新たに生じたエラーが残っています（sdh check --new-only）：{}", errs.join("／"));
+                hook::log(&root, "Stop", "", &reason);
+                emit(io, Value::map([("decision".to_string(), Value::str("block")), ("reason".to_string(), Value::str(&reason))]));
+            }
+        }
+        _ => {
+            let d = hook::post_tool_use(&root, &input, VERSION);
+            if !d.deny.is_empty() {
+                hook::log(&root, "PostToolUse", &input.tool_name, &d.deny);
+                emit(io, Value::map([("decision".to_string(), Value::str("block")), ("reason".to_string(), Value::str(&d.deny))]));
+            }
+        }
+    }
+    EXIT_OK
+}
+
+/// dir から上にたどって、spec/ のあるフォルダーを探す。
+fn find_root(dir: &str) -> Option<PathBuf> {
+    let mut d = if dir.is_empty() { std::env::current_dir().ok()? } else { PathBuf::from(dir) };
+    loop {
+        if d.join("spec").is_dir() {
+            return Some(d);
+        }
+        if !d.pop() {
+            return None;
+        }
+    }
+}
+
+/// sdh impact：変更要求か仕様の ID から、影響範囲を求める。
+fn cmd_impact(args: &[String], io: &mut Io) -> i32 {
+    let mut fs = Flags::new("impact");
+    fs.string("root", ".", "リポジトリの根").string("format", "text", "出力の形（text / json）");
+    if !fs.parse(args, io.stderr) {
+        return EXIT_USAGE;
+    }
+    if fs.args().len() != 1 {
+        let _ = writeln!(io.stderr, "使い方: sdh impact <CHG または ID>");
+        return EXIT_USAGE;
+    }
+    let root = root_of(&fs);
+    let s = match spec::load(&root) {
+        Ok((s, _)) => s,
+        Err(e) => return report_err(io.stderr, &e),
+    };
+    let facts = check::observe(&root, VERSION).map(|x| x.0).unwrap_or_default();
+    let r = match check::run(&root, VERSION) {
+        Ok(r) => r,
+        Err(e) => return report_err(io.stderr, &e),
+    };
+    let res = match impact::compute(&s, &facts, &r.unobserved, &fs.args()[0]) {
+        Ok(x) => x,
+        Err(e) => {
+            let _ = writeln!(io.stderr, "{e}");
+            return EXIT_USAGE;
+        }
+    };
+    if fs.str("format") == "json" {
+        let _ = io.stdout.write_all(gojson::encode_indent(&res.to_json()).as_bytes());
+        return EXIT_OK;
+    }
+    let _ = writeln!(io.stdout, "起点：{}", res.origin.join("・"));
+    let mut section = |title: &str, xs: &[String]| {
+        let _ = writeln!(io.stdout, "{title}：");
+        if xs.is_empty() {
+            let _ = writeln!(io.stdout, "  （なし）");
+        }
+        for x in xs {
+            let _ = writeln!(io.stdout, "  {x}");
+        }
+    };
+    section("影響あり（仕様）", &res.spec);
+    section("影響あり（コード）", &res.code);
+    section("影響あり（テスト）", &res.tests);
+    section("たどれない部分", &res.untraceable);
+    for n in &res.non_claims {
+        let _ = writeln!(io.stdout, "※ {n}");
+    }
+    EXIT_OK
+}
+
+fn first(xs: &[String]) -> &str {
+    xs.first().map(String::as_str).unwrap_or("")
+}
+
+#[allow(dead_code)]
+fn exists(p: &Path) -> bool {
+    p.exists()
+}

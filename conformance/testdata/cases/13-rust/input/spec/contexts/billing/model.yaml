@@ -1,0 +1,4 @@
+format: sdh/model@1
+context: billing
+aggregates:
+  - name: Invoice

@@ -1,0 +1,21 @@
+format: sdh/model@1
+context: payment
+value_objects:
+  - name: Money
+    convention:
+      unit: JPY
+      scale: 0
+      rounding: half_up
+      applied_at: per_total
+aggregates:
+  - name: Payment
+    root: Payment
+    invariants:
+      - id: INV-0003
+        statement: 承認額は、注文が確定した税込みの合計と同じである
+        rationale: 決済が受け取る額と承認する額を同じにし、通しの約束（精算額は注文の明細の税込み額の合計と一致する）の途中を守るため
+policies:
+  - id: POL-0004
+    name: PaymentRounding
+    statement: 承認額は、税込みの合計を四捨五入する
+    rationale: "人から聞いた：決済は税込みの合計を四捨五入する。受け取るのが整数円である限り値は変わらない（端数が来たときのための決まり）"

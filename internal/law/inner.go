@@ -7,6 +7,7 @@ import (
 
 	"github.com/project-sknavicona/ai-spec-ddd-harness/internal/fact"
 	"github.com/project-sknavicona/ai-spec-ddd-harness/internal/report"
+	"github.com/project-sknavicona/ai-spec-ddd-harness/internal/signoff"
 	"github.com/project-sknavicona/ai-spec-ddd-harness/internal/spec"
 	"github.com/project-sknavicona/ai-spec-ddd-harness/internal/telescope"
 )
@@ -184,7 +185,7 @@ func (modelCodeName) Check(in Input) Result {
 				continue
 			}
 			p := m.Path
-			if pos, ok := in.Spec.NamePos[e.nameKey]; ok && pos.File == m.Path {
+			if pos, ok := in.Spec.NamePos[e.nameKey+"@"+m.Path]; ok {
 				p = pos.String()
 			}
 			res.Findings = append(res.Findings, report.Finding{
@@ -206,7 +207,8 @@ type acTest struct{}
 func (acTest) ID() string { return "AC-TEST" }
 
 // Check は、受入基準ごとに、その ID を持つテストがあるかを見る。
-// 機能仕様の status で重さを変える：draft は見ない、approved（実装前・実装中）は警告、live はエラー。
+// 重さは機能仕様の状態で変える：本番で動いている（status: live）ならエラー、機能仕様の承認が有効（実装前・実装中）なら警告、
+// それ以外（書く途中）は見ない。承認済みかどうかは、審査・承認の記録から決める。
 // 例外（手順書だけのテスト）は認めない（03）。
 func (acTest) Check(in Input) Result {
 	var res Result
@@ -225,22 +227,30 @@ func (acTest) Check(in Input) Result {
 			tested[f.Subject] = append(tested[f.Subject], f)
 		}
 	}
+	approved := map[string]bool{}
+	for _, st := range in.Signoffs {
+		if st.Status == signoff.Valid && strings.HasPrefix(st.Bundle, "feature:") {
+			approved[strings.TrimPrefix(st.Bundle, "feature:")] = true
+		}
+	}
 	known := map[string]bool{}
+	missing := 0
 	for _, ft := range in.Spec.Features {
 		for _, a := range ft.Value.Acceptance {
 			known[a.ID] = true
 			if len(tested[a.ID]) > 0 {
 				continue
 			}
-			sev := ""
-			switch ft.Value.Status {
-			case "approved":
-				sev = report.SeverityWarning
-			case "live":
-				sev = report.SeverityError
+			sev, state := "", ""
+			switch {
+			case ft.Value.Status == "live":
+				sev, state = report.SeverityError, "本番で動いている"
+			case approved[ft.Value.ID]:
+				sev, state = report.SeverityWarning, "承認済み"
 			default:
 				continue
 			}
+			missing++
 			p := ft.Path
 			if pos, ok := in.Spec.IDPos[a.ID]; ok {
 				p = pos.String()
@@ -248,11 +258,21 @@ func (acTest) Check(in Input) Result {
 			res.Findings = append(res.Findings, report.Finding{
 				Law: "AC-TEST", Gap: report.GapInner, Severity: sev,
 				Degree: 1, Strength: report.StrengthVerified,
-				Message:  fmt.Sprintf("受入基準 %s を確かめるテストがありません（%s は %s）", a.ID, ft.Value.ID, ft.Value.Status),
+				Message:  fmt.Sprintf("受入基準 %s を確かめるテストがありません（%s は%s）", a.ID, ft.Value.ID, state),
 				Question: fmt.Sprintf("%s を自動のテストで確かめられますか。確かめられないなら、確かめられる形に受入基準を書き直せますか", a.ID),
 				Trace:    []string{p},
 			})
 		}
+	}
+	// テストから ID を 1 つも読めていないときは、原因（テストが視野の外にある、ID を書いていない）を示す。
+	if missing > 0 && len(tested) == 0 {
+		res.Findings = append(res.Findings, report.Finding{
+			Law: "AC-TEST", Gap: report.GapInner, Severity: report.SeverityWarning,
+			Degree: float64(missing), Strength: report.StrengthVerified,
+			Message:  "テストから受入基準の ID を 1 つも読めていません。テストのファイルが視野（code.include）の外にあるか、除かれている（code.exclude）か、テストに ID を書いていません",
+			Question: "テストのファイルを視野に入れますか。テストに受入基準の ID を書きますか",
+			Trace:    []string{"spec/field.yaml"},
+		})
 	}
 	var orphans []string
 	for id := range tested {

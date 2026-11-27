@@ -17,7 +17,8 @@ import (
 var ReAC = regexp.MustCompile(`\bAC-[0-9]{4,}-[0-9]{2,}\b`)
 
 // ReACName は、名前に書く形（多くの言語で名前に - は使えないので _ で区切る。例：test_AC_0012_01、TestAC_0012_01）。
-var ReACName = regexp.MustCompile(`AC_?([0-9]{4,})_([0-9]{2,})`)
+// Java・Python のメソッド名・関数名は小文字で書くのが普通なので、大文字と小文字を区別しない（例：ac_0012_01_rounds、test_ac_0012_01）。
+var ReACName = regexp.MustCompile(`(?i)AC_?([0-9]{4,})_([0-9]{2,})`)
 
 // ACIDs は、文字列と名前から受入基準の ID を集める（重複を除き、並べて返す）。
 func ACIDs(name string, texts ...string) []string {

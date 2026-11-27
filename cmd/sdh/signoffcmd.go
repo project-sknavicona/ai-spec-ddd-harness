@@ -354,6 +354,7 @@ func cmdStatus(args []string, stdout, stderr io.Writer) int {
 		return reportErr(stderr, err)
 	}
 	next := ""
+	var anytime []string // 前の工程の要らない承認（変更要求）。工程の順とは別に、いつでもできる
 	for _, b := range signoff.AllBundles(s) {
 		st := signoff.Evaluate(s, b, Version)
 		label := map[string]string{signoff.Valid: "有効", signoff.Stale: "失効", signoff.Missing: "まだ"}[st.Status]
@@ -362,31 +363,56 @@ func cmdStatus(args []string, stdout, stderr io.Writer) int {
 			line += "（" + st.Reason + "）"
 		}
 		fmt.Fprintln(stdout, line)
-		if next == "" && st.Status != signoff.Valid {
-			cmd := map[string]string{signoff.KindExamination: "examine", signoff.KindApproval: "approve"}[st.Kind]
-			next = fmt.Sprintf("%s の%s（sdh %s %s）", b, signoff.KindText(st.Kind), cmd, b)
+		if st.Status == signoff.Valid {
+			continue
+		}
+		cmd := map[string]string{signoff.KindExamination: "examine", signoff.KindApproval: "approve"}[st.Kind]
+		item := fmt.Sprintf("%s の%s（sdh %s %s）", b, signoff.KindText(st.Kind), cmd, b)
+		if signoff.PreviousBundle(b) == "" && strings.HasPrefix(b, "change:") {
+			anytime = append(anytime, item)
+			continue
+		}
+		if next == "" {
+			next = item
 		}
 	}
-	if next == "" {
+	switch {
+	case next == "" && len(anytime) == 0:
 		fmt.Fprintln(stdout, "\n次にすること：すべての工程が確かめ済みです")
-	} else {
+	case next == "":
+		fmt.Fprintf(stdout, "\n次にすること：%s\n", anytime[0])
+		anytime = anytime[1:]
+	default:
 		fmt.Fprintf(stdout, "\n次にすること：%s\n", next)
+	}
+	if len(anytime) > 0 {
+		// 変更要求の承認は、工程の順と別にいつでもできる。中身（affects の要素）が変わると失効するので、仕様が固まってから打つと、やり直しが少ない
+		fmt.Fprintln(stdout, "工程の順と別に、いつでもできること（変更要求の承認。仕様が固まってから打つと、やり直しが少ない）：")
+		for _, a := range anytime {
+			fmt.Fprintf(stdout, "  %s\n", a)
+		}
 	}
 	return exitOK
 }
 
 // cmdAttest は sdh attest：テストを実行して、受領証を残す。
-// 初版で受入基準ごとの合否を読めるのは、go test -json の出力だけ（NetCOBOL のテストも Go で書く）。
+// 受入基準ごとの合否は、go test -json の出力（標準出力）か、JUnit の XML（--junit で場所を指定）から読む。
+// Java・Python・TypeScript は JUnit の XML で受け取る。NetCOBOL のテストは Go で書く。
 func cmdAttest(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("attest", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	root := fs.String("root", ".", "リポジトリの根")
+	var junit multiFlag
+	fs.Var(&junit, "junit", "テストのコマンドが書く JUnit の XML の場所（リポジトリの根からの相対。* を使える。何度でも書ける）")
 	if err := fs.Parse(args); err != nil {
 		return exitUsage
 	}
 	command := fs.Args()
 	if len(command) == 0 {
-		fmt.Fprintln(stderr, "使い方: sdh attest [--root <パス>] -- <テストのコマンド>（例：sdh attest -- go test -json ./...）")
+		fmt.Fprintln(stderr, "使い方: sdh attest [--root <パス>] [--junit <XML の場所>]... -- <テストのコマンド>")
+		fmt.Fprintln(stderr, "  例：sdh attest -- go test -json ./...")
+		fmt.Fprintln(stderr, "  例：sdh attest --junit 'target/surefire-reports/*.xml' -- mvn -q test")
+		fmt.Fprintln(stderr, "  例：sdh attest --junit report.xml -- pytest --junitxml=report.xml")
 		return exitUsage
 	}
 	facts, _, err := check.Observe(*root, Version)
@@ -403,11 +429,13 @@ func cmdAttest(args []string, stdout, stderr io.Writer) int {
 	var refs []attest.TestRef
 	for _, f := range facts {
 		if f.Kind == "trace" && f.Predicate == "tested_by" {
-			if m, ok := f.Content.Value.(map[string]any); ok && m["lang"] == "go" {
-				refs = append(refs, attest.TestRef{AC: f.Subject, Test: fmt.Sprint(m["test"])})
+			if m, ok := f.Content.Value.(map[string]any); ok {
+				refs = append(refs, attest.TestRef{AC: f.Subject, Test: fmt.Sprint(m["test"]), File: fmt.Sprint(m["file"])})
 			}
 		}
 	}
+	// この実行の後に書かれた XML だけを読む。ファイルの時刻が秒単位の環境でも読めるよう、秒に切り捨てた時刻を基点にする
+	started := time.Now().Truncate(time.Second)
 	cmd := exec.Command(command[0], command[1:]...)
 	cmd.Dir = *root
 	var out bytes.Buffer
@@ -423,11 +451,36 @@ func cmdAttest(args []string, stdout, stderr io.Writer) int {
 			return exitUsage
 		}
 	}
+	// 標準出力の go test -json と、--junit の XML の両方を読み、合わせる（Go のバックエンドと TypeScript のフロントエンドを 1 回で確かめるため）
 	tests := attest.GoTestJSON(out.Bytes())
-	reader := "go-test-json"
+	var readers []string
+	if len(tests) > 0 {
+		readers = append(readers, "go-test-json")
+	}
+	var reports []string
+	if len(junit) > 0 {
+		var jt map[string]string
+		jt, reports, err = attest.ReadJUnitFiles(*root, junit, started)
+		if err != nil {
+			fmt.Fprintln(stderr, err)
+			return exitUsage
+		}
+		if len(reports) == 0 {
+			fmt.Fprintf(stderr, "テストの実行の後に書かれた JUnit の XML が、%s にありません。テストのコマンドが XML を書くか、場所が合っているかを確かめてください\n", strings.Join(junit, "・"))
+		}
+		if len(jt) > 0 {
+			readers = append(readers, "junit-xml")
+		}
+		for k, v := range jt {
+			tests[k] = v
+		}
+	}
+	reader := strings.Join(readers, "+")
 	if len(tests) == 0 {
 		reader = "none"
-		fmt.Fprintln(stderr, "テストごとの結果を読めませんでした（go test -json の出力ではない）。受入基準ごとの合否は not_run になります")
+		if len(junit) == 0 {
+			fmt.Fprintln(stderr, "テストごとの結果を読めませんでした（go test -json の出力ではない）。Go 以外のテストは、--junit で JUnit の XML の場所を渡してください。受入基準ごとの合否は not_run になります")
+		}
 	}
 	commit := gitx.Head(*root)
 	dirty := false
@@ -439,6 +492,7 @@ func cmdAttest(args []string, stdout, stderr io.Writer) int {
 		At: time.Now().Format(time.RFC3339), ToolVersion: Version, Reader: reader,
 		Results: attest.Results(acs, refs, tests),
 		Tests:   tests,
+		Reports: reports,
 	}
 	path, err := attest.Save(*root, rec)
 	if err != nil {
@@ -460,6 +514,12 @@ func cmdAttest(args []string, stdout, stderr io.Writer) int {
 	}
 	return exitOK
 }
+
+// multiFlag は、何度でも書けるオプション。
+type multiFlag []string
+
+func (m *multiFlag) String() string     { return strings.Join(*m, ",") }
+func (m *multiFlag) Set(v string) error { *m = append(*m, v); return nil }
 
 // receiptProblem は、実装と検証の承認の前に、テストの受領証が揃っているかを確かめる。
 // 受領証は、今のコミットか、その後に記録（受領証・審査・承認）しか足していないコミットのものを使う。
@@ -531,7 +591,7 @@ func cmdRecheck(args []string, stdout, stderr io.Writer) int {
 	picked := attest.Pick(names, commit, *n)
 	cmdline, ok := attest.RunFilter(rc.Command, picked)
 	if !ok {
-		fmt.Fprintf(stdout, "受領証のコマンド（%s）は go test ではないので、再実行できません\n", strings.Join(rc.Command, " "))
+		fmt.Fprintf(stdout, "受領証のコマンド（%s）は go test ではないので、再実行できません（初版で再実行できるのは go test だけ）\n", strings.Join(rc.Command, " "))
 		return exitFail
 	}
 	cmd := exec.Command(cmdline[0], cmdline[1:]...)

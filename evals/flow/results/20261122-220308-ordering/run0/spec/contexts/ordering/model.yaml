@@ -1,0 +1,56 @@
+format: sdh/model@1
+context: ordering
+value_objects:
+  - name: Money
+    convention:
+      unit: JPY
+      scale: 0
+      rounding: half_up
+      applied_at: per_line
+aggregates:
+  - name: Order
+    root: Order
+    states: [draft, confirmed]
+    invariants:
+      - id: INV-0001
+        statement: 確定した注文の明細は変えられない
+        rationale: 決済の承認額と食い違わないようにするため
+      - id: INV-0002
+        statement: 割引後の明細の額は 0 円未満にならない。確定前（draft）の注文だけがクーポンを適用できる。1 つの注文に適用できるクーポンは 1 枚で、2 枚目の適用は拒否する
+        rationale: 請求額が負にならないようにするため。確定後に割引が変わると、決済の承認額と食い違うため
+      - id: INV-0007
+        statement: クーポンの利用回数は、注文の確定の時点で 1 回消費する。確定の手順の中で、消費を先に行う。消費できなかった確定は失敗し、注文は下書きのまま残り、OrderConfirmed は出ず、利用回数も変わらない。下書きのまま放棄された注文は消費しない
+        rationale: 利用回数を、実際に確定した注文の数だけ数えるため。上限ぎりぎりで同時に確定しても、上限を超えないようにする
+      - id: INV-0008
+        statement: 注文の明細は 1 件以上で、各明細は数量 1 以上・税抜の単価 0 以上である。明細が 1 件もない注文は確定できない
+        rationale: 金額が負や不定になったり、空の注文が 0 円で決済・精算まで通ったりしないようにするため
+    commands:
+      - name: applyCoupon
+      - name: confirm
+        emits: [OrderConfirmed]
+  - name: Coupon
+    root: Coupon
+    states: [active, exhausted, expired]
+    invariants:
+      - id: INV-0003
+        statement: 利用回数は上限を超えない。期限を過ぎたクーポンは適用できない。割引率は 1% 以上 100% 以下の整数。利用回数の上限は 1 以上。利用回数の上限は、利用者ごとではなく全体で数える。有効かどうかは、適用の時点と確定の時点の両方で判定する。期限は期限日の当日を含む（日本時間）
+        rationale: 有効なクーポンだけを割引に使えるようにするため（有効とは、期限内で利用回数の上限に達していないこと）。割引率の範囲はクーポン自身の性質なので Coupon が守る
+    commands:
+      - name: redeem
+events:
+  - name: OrderConfirmed
+    version: 1
+    published: true
+    fields:
+      - { name: order_id, type: string }
+      - { name: amount,   type: Money }
+policies:
+  - id: POL-0001
+    name: CouponDiscount
+    statement: クーポンは割引率で明細の額に適用し、税の計算と決済の承認の前に合成する。端数の丸めは、割引後に税を掛けた税込みの額を、明細ごとに 1 回だけ行う
+    order: { before: [TaxCalculation, PaymentAuthorization] }
+    rationale: 税額を割引後の額で計算するのが法令上の決まりであり、税額と承認額が割引後の額でそろうようにするため
+  - id: POL-0002
+    name: TaxRate
+    statement: 税率は 10% の固定とし、軽減税率は扱わない。税は割引後の明細の額に掛ける
+    rationale: 受入の例（1,000 円・割引 10%・税込み 990 円）が 10% で成り立つため。軽減税率は、要る場面が出たときに変更要求で足す

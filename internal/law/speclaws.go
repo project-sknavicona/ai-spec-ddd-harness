@@ -372,7 +372,7 @@ func (contractVersion) Check(in Input) Result {
 		for _, m := range s.Models {
 			for _, e := range m.Value.Events {
 				p := m.Path
-				if np, ok := s.NamePos["event:"+e.Name]; ok && np.File == m.Path {
+				if np, ok := s.NamePos["event:"+e.Name+"@"+m.Path]; ok {
 					p = np.String()
 				}
 				out[m.Value.Context+"."+e.Name] = ev{e, p}

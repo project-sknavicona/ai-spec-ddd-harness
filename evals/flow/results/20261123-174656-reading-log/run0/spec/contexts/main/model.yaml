@@ -1,0 +1,89 @@
+format: sdh/model@1
+context: main
+# 利用者は 1 人でログインが無いので、利用者は集約の外の前提とし、model には置かない。
+# 買った記録・読んだ記録・学んだことは、書いたら変えない（人から聞いた：訂正・削除の操作は設けない。勧める案のとおり）。
+# 日付は、利用者が必ず入力する。サーバーの時計から「今日」を入れない（AI が決めた）。
+value_objects:
+  - name: Money
+    convention:
+      unit: JPY
+      scale: 0
+  - name: CalendarDate
+    convention:
+      format: YYYY-MM-DD
+      calendar: gregorian
+      timezone: none          # 日付だけで持ち、時刻・タイムゾーンを持たない（人から聞いた：暦年で数える）
+  - name: Isbn
+    convention:
+      form: isbn13_digits_only  # ハイフン・空白を除いた 13 桁。ISBN-10 は 13 桁にして持ち、比べる。検査桁が合わないものは受け付けない
+aggregates:
+  - name: Book
+    root: Book
+    # 項目：title、author、isbn（Isbn、任意）
+    invariants:
+      - id: INV-0001
+        statement: ISBN がある本は、同じ ISBN（Isbn の規約で比べる）の本を二重に登録できない。ISBN が無い本は重複を調べない。検査桁が合わない ISBN は登録できない
+        rationale: "人から聞いた：同じ ISBN の二重登録は断る。検査桁が合わない ISBN は打ち間違いなので受け付けない。ハイフン・空白は除き、ISBN-10 は 13 桁にして比べる。同じ本が 2 つあると、買った記録・読んだ記録・年ごとの集計の本の数が割れるため。他の本を調べるので、アプリケーション層で確かめる"
+      - id: INV-0002
+        statement: 買った記録・読んだ記録のどれかがある本は、削除できない（学んだことは読んだ記録に含まれるので、読んだ記録の有無で足りる）
+        rationale: "人から聞いた：記録のある本の削除は断る。買った記録と読んだ記録は別の集約なので、アプリケーション層で確かめる。人が引き受けた：利用者は 1 人でログインが無いので、確認の直後に記録が増える競合は起きないものとして扱う"
+    commands:
+      - name: register
+        emits: [BookRegistered]
+      - name: delete
+        emits: [BookDeleted]
+  - name: Purchase
+    root: Purchase
+    # 項目：book_id、date（CalendarDate）、place、price（Money）
+    invariants:
+      - id: INV-0003
+        statement: 買った記録は、登録されている本を指す。同じ本の買った記録は何件あってもよい。買った記録は、書いたら変えず、消さない
+        rationale: "人から聞いた：同じ本を何度買ってもよい。人が決めた（勧める案のとおり）：記録は書いたら変えない。本を指さない記録は、本ごとの履歴にも年ごとの集計にも出せないため"
+    commands:
+      - name: record
+        emits: [PurchaseRecorded]
+  - name: Reading
+    root: Reading
+    states: [in_progress, finished]   # 持つ値ではなく、読み終えた日の有無から決まる
+    # 項目：book_id、started（CalendarDate）、finished（CalendarDate、任意）。学んだこと（Note：text）を持つ
+    invariants:
+      - id: INV-0004
+        statement: 読んだ記録は、登録されている本を指す。同じ本の読んだ記録は何件あってもよい
+        rationale: "人から聞いた：同じ本を何度読んでもよい。本を指さない記録は、本ごとの履歴に出せないため"
+      - id: INV-0005
+        statement: 読み終えた日は、読み始めた日以後でなければならない。読み終えた日が無い記録は読書中（in_progress）、ある記録は読み終えた記録（finished）。読み終えた日は、読書中の記録に 1 度だけ入れられ、読み終えた記録には入れ直せない
+        rationale: "人から聞いた：読書中は、読み終えた日が空の記録で持つ。読み終えた日が読み始めより前だと、読んだ期間が成り立たない。人が決めた（勧める案のとおり）：読み終えた日を入れる操作を設け、すでに読み終えた記録には使えない（409）"
+      - id: INV-0006
+        statement: 学んだことは、必ず 1 つの読んだ記録の中にあり、その外では持たない。読書中の記録にも、読み終えた記録にも足せる。足した学んだことは、変えず、消さない
+        rationale: "人が決めた（勧める案のとおり）：読書中にも読み終えた記録にも足せる。学んだことは、どの読書で学んだかを失うと意味が無くなるので、読んだ記録の中に置く"
+    commands:
+      - name: start
+        emits: [ReadingStarted]
+      - name: finish
+        emits: [ReadingFinished]
+      - name: add_note
+        emits: [NoteAdded]
+# イベントは、他の集約やコンテキストには受けさせない。年ごとの集計は毎回計算するので、誰も購読しない（宣言漏れではない）。
+events:
+  - name: BookRegistered
+    fields: [{ name: isbn, type: Isbn }]
+  - name: BookDeleted
+    fields: []
+  - name: PurchaseRecorded
+    fields: [{ name: date, type: CalendarDate }, { name: price, type: Money }]
+  - name: ReadingStarted
+    fields: [{ name: started, type: CalendarDate }, { name: finished, type: CalendarDate }]
+  - name: ReadingFinished
+    fields: [{ name: finished, type: CalendarDate }]
+  - name: NoteAdded
+    fields: []
+policies:
+  - id: POL-0001
+    name: YearlyStatsAreDerived
+    statement: >-
+      年ごとの集計は保存せず、買った記録と読んだ記録から、聞かれるたびに計算する。
+      読み終えた本の数は、その年に読み終えた日がある読んだ記録の本の重複を除いた数、
+      読み終えた回数は、その年に読み終えた日がある読んだ記録の数とし、読書中の記録は数えない。
+      買った金額は、その年に買った日がある買った記録の金額の整数の和とする（許容差 0）。
+      記録が 1 件も無い年は、本の数 0・回数 0・金額 0 とする
+    rationale: "人から聞いた：年は暦年（タイムゾーンなし）で、読み終えた日と買った日で数える。本の数は重複を除く。読書中は集計に入れない。保存すると、記録の追加と食い違うため、保存しない"

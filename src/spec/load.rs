@@ -1,0 +1,163 @@
+//! spec/ を読み込む。形の問題は Problem として返し、読めないファイルがあっても続ける。
+
+use std::collections::BTreeMap;
+use std::path::Path;
+
+use super::schema::{Schema, Walker};
+use super::types::*;
+use super::{Doc, Pos, Problem, Spec};
+use crate::util::{glob, join, match_glob, walk_files};
+use crate::yaml::{self, FromNode};
+
+#[derive(Default)]
+pub struct Loader {
+    pub(super) problems: Vec<Problem>,
+    pub(super) id_pos: BTreeMap<String, Pos>,
+    pub(super) id_all: BTreeMap<String, Vec<Pos>>,
+    pub(super) name_pos: BTreeMap<String, Pos>,
+}
+
+impl Loader {
+    pub fn add(&mut self, law: &str, file: &str, line: usize, message: String) {
+        self.problems.push(Problem { law: law.into(), file: file.into(), line, message });
+    }
+}
+
+/// spec/ が無いなど、検査そのものができないとき。
+#[derive(Debug)]
+pub struct NoSpec;
+
+impl std::fmt::Display for NoSpec {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("spec/ がありません")
+    }
+}
+impl std::error::Error for NoSpec {}
+
+/// root/spec を読み込む。
+pub fn load(root: &Path) -> Result<(Spec, Vec<Problem>), NoSpec> {
+    if !root.join("spec").is_dir() {
+        return Err(NoSpec);
+    }
+    let mut l = Loader::default();
+    let harness = load_one::<Harness>(&mut l, root, "spec/harness.yaml", "harness", true);
+    let field = load_one::<Field>(&mut l, root, "spec/field.yaml", "field", true);
+    let context_map = load_one::<ContextMap>(&mut l, root, "spec/strategic/context-map.yaml", "context-map", true);
+    let glossary = load_one::<Glossary>(&mut l, root, "spec/strategic/glossary.yaml", "glossary", false);
+    let laws = load_one::<Laws>(&mut l, root, "spec/laws.yaml", "laws", false);
+    let polestars = load_one::<Polestars>(&mut l, root, "spec/polestars.yaml", "polestars", false);
+    let models = load_many::<Model>(&mut l, root, "spec/contexts/*/model.yaml", "model");
+    let flows = load_many::<Flow>(&mut l, root, "spec/flows/FLOW-*.yaml", "flow");
+    let features = load_many::<Feature>(&mut l, root, "spec/features/FEAT-*.yaml", "feature");
+    let changes = load_many::<Change>(&mut l, root, "spec/changes/CHG-*.yaml", "change");
+    let observations = load_many::<Observation>(&mut l, root, "spec/observations/OBS-*.yaml", "observation");
+
+    let mut unchecked = vec![];
+    for name in ["spec/strategic/quality.yaml", "spec/operations.yaml"] {
+        if join(root, name).exists() {
+            unchecked.push(name.to_string());
+        }
+    }
+    check_unknown_files(&mut l, root);
+
+    let s = Spec {
+        root: root.to_path_buf(),
+        harness,
+        field,
+        context_map,
+        glossary,
+        models,
+        flows,
+        features,
+        laws,
+        polestars,
+        changes,
+        observations,
+        unchecked,
+        id_pos: l.id_pos,
+        id_all: l.id_all,
+        name_pos: l.name_pos,
+    };
+    Ok((s, l.problems))
+}
+
+fn load_one<T: FromNode + Schema>(l: &mut Loader, root: &Path, rel: &str, kind: &str, required: bool) -> Option<Doc<T>> {
+    if !join(root, rel).exists() {
+        if required {
+            l.add("SPEC-SCHEMA", rel, 0, format!("{rel} がありません"));
+        }
+        return None;
+    }
+    load_file(l, root, rel, kind)
+}
+
+fn load_many<T: FromNode + Schema>(l: &mut Loader, root: &Path, pattern: &str, kind: &str) -> Vec<Doc<T>> {
+    glob(root, pattern).into_iter().filter_map(|rel| load_file(l, root, &rel, kind)).collect()
+}
+
+fn load_file<T: FromNode + Schema>(l: &mut Loader, root: &Path, rel: &str, kind: &str) -> Option<Doc<T>> {
+    let bytes = match std::fs::read(join(root, rel)) {
+        Ok(b) => b,
+        Err(e) => {
+            l.add("SPEC-SCHEMA", rel, 0, format!("読めません：{e}"));
+            return None;
+        }
+    };
+    let src = String::from_utf8_lossy(&bytes).into_owned();
+    let top = match yaml::parse(&src) {
+        Ok(Some(n)) => n,
+        Ok(None) => {
+            l.add("SPEC-SCHEMA", rel, 0, "中身が空です".into());
+            return None;
+        }
+        Err(e) => {
+            l.add("SPEC-SCHEMA", rel, 0, format!("YAML として読めません：{e}"));
+            return None;
+        }
+    };
+    {
+        let mut w = Walker { l, file: rel.to_string() };
+        T::walk(&top, "", &mut w);
+        w.check_format(&top, kind);
+    }
+    let mut errs = vec![];
+    let value = T::from_node(&top, &mut errs);
+    for e in errs {
+        l.add("SPEC-SCHEMA", rel, e.line, format!("値の型が違います：{}", e.message));
+    }
+    Some(Doc { path: rel.to_string(), bytes, value })
+}
+
+/// spec/ の中の、形を知らない YAML を SPEC-SCHEMA にする。決まった置き場所以外に YAML を置くと、検査されないまま残るため。
+fn check_unknown_files(l: &mut Loader, root: &Path) {
+    const KNOWN: &[&str] = &[
+        "spec/harness.yaml",
+        "spec/field.yaml",
+        "spec/strategic/context-map.yaml",
+        "spec/strategic/glossary.yaml",
+        "spec/strategic/quality.yaml",
+        "spec/contexts/*/model.yaml",
+        "spec/flows/FLOW-*.yaml",
+        "spec/features/FEAT-*.yaml",
+        "spec/laws.yaml",
+        "spec/polestars.yaml",
+        "spec/operations.yaml",
+        "spec/observations/OBS-*.yaml",
+        "spec/changes/CHG-*.yaml",
+        "spec/acceptances.yaml",
+        "spec/examinations/*.yaml",
+        "spec/approvals/*.yaml",
+    ];
+    let mut files = vec![];
+    walk_files(&root.join("spec"), &|_| false, &mut files);
+    let mut unknown: Vec<String> = files
+        .into_iter()
+        .map(|f| format!("spec/{f}"))
+        .filter(|f| f.ends_with(".yaml") || f.ends_with(".yml"))
+        .filter(|f| !KNOWN.iter().any(|k| match_glob(k, f)))
+        .collect();
+    unknown.sort();
+    for u in unknown {
+        l.add("SPEC-SCHEMA", &u, 0, "決まった置き場所でない YAML です。検査されません（置き場所は 02 の「ファイルの置き方」）".into());
+    }
+}

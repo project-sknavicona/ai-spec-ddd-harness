@@ -23,7 +23,7 @@ var exts = []string{".ts", ".tsx", ".mts", ".cts"}
 // Observe は、視野の TypeScript のファイルを読む。
 func Observe(sc *telescope.Scope, rd spec.Reader, toolVersion string) ([]fact.Fact, []telescope.Unread) {
 	e := telescope.NewEmitter(sc, "typescript", toolVersion)
-	files := e.Files(exts...)
+	files := e.Files(append(append([]string{}, exts...), ".vue")...)
 	exists := map[string]bool{}
 	for _, f := range sc.Files {
 		exists[f] = true
@@ -34,6 +34,9 @@ func Observe(sc *telescope.Scope, rd spec.Reader, toolVersion string) ([]fact.Fa
 		src, digest, ok := e.Read(f, rd.Encoding)
 		if !ok {
 			continue
+		}
+		if strings.HasSuffix(f, ".vue") {
+			src = vueScript(src)
 		}
 		toks := clex.Lex(src, clex.Options{Templates: true, Regex: true})
 		place, mapped := sc.PlaceOf(f)
@@ -81,7 +84,8 @@ func Observe(sc *telescope.Scope, rd spec.Reader, toolVersion string) ([]fact.Fa
 				}
 			case "require":
 				if i+2 < len(code) && code[i+1].Text == "(" {
-					if code[i+2].Kind == clex.String {
+					// require('x') だけを読む。require('./' + name) のように式なら、読み込む先は決まらない
+					if code[i+2].Kind == clex.String && i+3 < len(code) && code[i+3].Text == ")" {
 						rel(e, r, f, digest, code[i+2].Text, code[i+2].Line)
 					} else {
 						e.Unread(f+":"+itoa(t.Line)+" の require", "読み込む先が変数で、ソースから決まらない")
@@ -282,3 +286,23 @@ func tests(e *telescope.Emitter, f, digest string, toks []clex.Token) {
 }
 
 func itoa(n int) string { return strconv.Itoa(n) }
+
+var reVueScript = regexp.MustCompile(`(?is)<script\b[^>]*>(.*?)</script>`)
+
+// vueScript は、Vue の単一ファイル部品（.vue）から <script> の中だけを残し、ほかを空白にする（行の番号は変えない）。
+// <template> と <style> は TypeScript ではないので読まない。<script setup lang="ts"> と <script lang="ts"> の両方を読む。
+func vueScript(src string) string {
+	out := []byte(src)
+	keep := make([]bool, len(src))
+	for _, m := range reVueScript.FindAllStringSubmatchIndex(src, -1) {
+		for i := m[2]; i < m[3]; i++ {
+			keep[i] = true
+		}
+	}
+	for i := range out {
+		if !keep[i] && out[i] != '\n' {
+			out[i] = ' '
+		}
+	}
+	return string(out)
+}

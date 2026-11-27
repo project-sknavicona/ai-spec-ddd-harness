@@ -1,0 +1,17 @@
+format: sdh/signoff@1
+kind: approval
+bundle: verify:FEAT-0001
+by: reviewer@example.com
+at: "2026-11-22T13:14:08Z"
+tool_version: 0.1.0
+files:
+    - path: spec/contexts/ordering/model.yaml
+      blob: acfeb8877c5b2d8db05e4416ba8b43a63748e453
+    - path: spec/contexts/payment/model.yaml
+      blob: c2eb8bd09327125b8960a3b28788ec9425c128f1
+    - path: spec/contexts/settlement/model.yaml
+      blob: 94ed70d423912e568141665604888a30515f5ce9
+    - path: spec/features/FEAT-0001.yaml
+      blob: d3350c0f5a8b1a160016c2908315cff9f0aecb67
+    - path: spec/flows/FLOW-0001.yaml
+      blob: f7c0f1254915a305578838eb838c766769afdbae

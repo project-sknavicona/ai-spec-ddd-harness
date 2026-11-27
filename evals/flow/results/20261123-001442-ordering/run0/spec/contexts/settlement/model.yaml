@@ -1,0 +1,21 @@
+format: sdh/model@1
+context: settlement
+value_objects:
+  - name: Money
+    convention:
+      unit: JPY
+      scale: 0
+      rounding: floor
+      applied_at: per_total
+aggregates:
+  - name: Settlement
+    root: Settlement
+    invariants:
+      - id: INV-0004
+        statement: 精算額は、決済の承認額と同じである
+        rationale: 精算が受け取る額と計上する額を同じにし、通しの約束（精算額は注文の明細の税込み額の合計と一致する）の終点を守るため
+policies:
+  - id: POL-0005
+    name: SettlementFloor
+    statement: 精算額は、合計の 1 円未満を切り捨てる
+    rationale: "人から聞いた：精算は合計の 1 円未満を切り捨てる。受け取るのが整数円である限り値は変わらない（端数が来たときのための決まり）"

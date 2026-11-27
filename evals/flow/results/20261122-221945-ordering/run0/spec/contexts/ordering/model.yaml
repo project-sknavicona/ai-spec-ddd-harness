@@ -1,0 +1,69 @@
+format: sdh/model@1
+context: ordering
+value_objects:
+  - name: Money
+    convention:
+      unit: JPY
+      scale: 0
+      rounding: half_up
+      applied_at: per_line
+  - name: DiscountAmount
+    convention:
+      unit: JPY
+      scale: 0
+      rounding: half_up
+      applied_at: per_line
+aggregates:
+  - name: Order
+    root: Order
+    states: [draft, confirmed, cancelled]
+    invariants:
+      - id: INV-0001
+        statement: 確定した注文の明細は変えられない
+        rationale: 決済の承認額と食い違わないようにするため（AI の勧めを人が任せた案）
+      - id: INV-0002
+        statement: 1 つの注文に適用できるクーポンは 1 枚までである
+        rationale: AI の勧めを人が任せた案。割引の計算を単純にし、割引額の端数処理を明細ごとの 1 回に保つため
+      - id: INV-0003
+        statement: 明細の割引額は、その明細の割引前（税抜き）の額を超えない。割引額が割引前の額以上になる明細は、割引後の額を 0 円にする。超えた分は他の明細に回さない（定額が合計を超えるときは INV-0005 に従う）
+        rationale: AI の勧めを人が任せた案。税込み額が負になると、決済の承認額も負になってしまうため
+      - id: INV-0004
+        statement: draft 以外（確定・取消）の注文は、クーポンの適用を受け付けない。クーポンの取り外しはこの機能では扱わない
+        rationale: AI の勧めを人が任せた案。OrderConfirmed の金額と決済の承認額を固定し、食い違いを防ぐため。取り外しは範囲外とする
+      - id: INV-0005
+        statement: 定額クーポンの額が、明細の割引前（税抜き）の合計以下のとき、明細の並び順に累積の按分額を四捨五入して配り、各明細の割引額は前の累積との差とする（配った合計は定額と一致する）。定額が合計を超えるときは、全明細の割引後の額を 0 円にする
+        rationale: AI の勧めを人が任せた案。割引を明細ごとに保ち、割引額が負や明細額の超過にならず、合計を定額と一致させるため（端数を最後の明細に寄せる方式は負になりうる）
+      - id: INV-0006
+        statement: 定率は 0% を超え 100% 以下、定額は 1 円以上の整数でなければならない。範囲外の値のクーポンは拒否する
+        rationale: AI の勧めを人が任せた案。割引額が負になることと、0 円の無意味な適用を防ぐため
+      - id: INV-0007
+        statement: draft の注文の明細が変わったとき、適用済みのクーポンの割引額を再計算する
+        rationale: AI の勧めを人が任せた案。確定時の金額が、最新の明細とクーポンに基づくようにするため
+      - id: INV-0008
+        statement: 明細の税抜き額は 1 円以上の整数でなければならない
+        rationale: AI の勧めを人が任せた案。0 円以下の明細があると、按分した割引額が負になり、INV-0003・INV-0005 が崩れるため
+      - id: INV-0009
+        statement: 注文を取り消せるのは draft の間だけである。確定後の取消と返金は、この機能では扱わない
+        rationale: AI の勧めを人が任せた案。確定後は決済の承認額と精算額が決まっているため、取消には返金が要り、範囲外とする
+    commands:
+      - name: applyCoupon
+      - name: confirm
+        emits: [OrderConfirmed]
+      - name: cancel
+events:
+  - name: OrderConfirmed
+    version: 1
+    published: true
+    fields:
+      - { name: order_id, type: string }
+      - { name: amount,   type: Money }
+policies:
+  - id: POL-0001
+    name: CouponDiscount
+    statement: クーポンは、税の計算と決済の承認の前に、明細ごとの割引として合成する。割引額は四捨五入する。定額と定率の両方を扱う
+    order: { before: [TaxCalculation, PaymentAuthorization] }
+    rationale: 人から聞いた：法令上、割引は税を計算する前に行う（例：1,000 円の明細に 10% 割引で税込み 990 円、決済の承認額も 990 円）。明細ごと・四捨五入・定額と定率は、AI の勧めを人が任せた案
+  - id: POL-0002
+    name: TaxCalculation
+    statement: 明細の額は税抜きで持ち、税率は 10% の 1 種類だけを扱う（軽減税率は扱わない）。税は割引のあとに、明細ごとに計算する
+    rationale: AI の勧めを人が任せた案。人から聞いた例（1,000 円の明細に 10% 割引で税込み 990 円）と合う読みで、割引を税の前に行う決まりも守れる。軽減税率や内税の商品が出てきたときは、仕様を改訂する

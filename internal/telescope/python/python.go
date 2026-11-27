@@ -218,7 +218,11 @@ func Observe(sc *telescope.Scope, rd spec.Reader, toolVersion string) ([]fact.Fa
 					dots++
 					j++
 				}
-				mod, k := dotted(code, j)
+				// from . import x のように、. の直後が import なら、モジュールの名前は無い（import を名前として読まない）
+				mod, k := "", j
+				if j < len(code) && code[j].text != "import" {
+					mod, k = dotted(code, j)
+				}
 				if k >= len(code) || code[k].text != "import" {
 					continue
 				}

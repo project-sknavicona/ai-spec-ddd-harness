@@ -1,0 +1,5 @@
+[
+  {"id": "frontend-build", "dir": "frontend", "cmd": ["sh", "-c", "npm install --no-audit --no-fund --loglevel=error && npm run build"], "timeout": 900},
+  {"id": "frontend-test", "dir": "frontend", "cmd": ["sh", "-c", "npx vitest run"], "timeout": 600},
+  {"id": "backend-test", "dir": "backend", "cmd": ["go", "test", "./..."], "timeout": 600}
+]

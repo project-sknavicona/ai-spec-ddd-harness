@@ -1,0 +1,496 @@
+//! 語彙・ID・参照を確かめる。
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::LazyLock;
+
+use regex::Regex;
+
+use super::types::*;
+use super::{Pos, Problem, Spec};
+use crate::util::{base, dir, ext, join, q};
+
+// 閉じた語彙。広げるときは形式の版を上げる。
+pub const STATUSES: &[&str] = &["live", "deprecated"];
+pub const ROLES: &[&str] = &["stellar-core", "orbital"];
+pub const RELATION_PATTERN: &[&str] = &[
+    "customer-supplier",
+    "conformist",
+    "anticorruption-layer",
+    "open-host-service",
+    "published-language",
+    "shared-kernel",
+    "partnership",
+    "separate-ways",
+];
+pub const TR_SOURCES: &[&str] = &["raw", "upstream"];
+pub const READER_BY: &[&str] = &["telescope", "visual"];
+pub const TELESCOPE_LANGS: &[&str] = &["go", "java", "typescript", "python", "netcobol", "rust"];
+pub const ENCODINGS: &[&str] = &["utf-8", "shift_jis", "euc-jp"];
+pub const COBOL_FORMATS: &[&str] = &["fixed", "free"];
+pub const CHANGE_KINDS: &[&str] = &["add", "modify", "shrink", "remove"];
+pub const FACT_KINDS: &[&str] = &[
+    "component",
+    "relation",
+    "capability",
+    "state",
+    "effect",
+    "authority",
+    "contract",
+    "convention",
+    "translation",
+    "runtime",
+    "trace",
+];
+pub const LAW_SELECTOR_KEYS: &[&str] = &["context", "role", "layer"];
+
+static RE_ID: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^([A-Z][A-Z0-9]*)-([0-9]{4,})$").unwrap());
+static RE_SUB_ID: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^([A-Z][A-Z0-9]*)-([0-9]{4,})-([0-9]{2,})$").unwrap());
+
+/// 語彙・ID・参照を確かめる。tool_version は道具の版。
+pub fn validate(s: &Spec, tool_version: &str) -> Vec<Problem> {
+    let mut v = Validator { s, out: vec![] };
+    v.harness(tool_version);
+    v.duplicates();
+    let ctx = v.context_map();
+    v.field(&ctx);
+    v.glossary(&ctx);
+    let vos = v.models(&ctx);
+    v.relations(&ctx, &vos);
+    let flow_ids = v.flows(&ctx, &vos);
+    v.features(&ctx, &flow_ids);
+    v.laws(&ctx);
+    v.polestars();
+    v.changes();
+    v.observations();
+    v.out.sort_by(|a, b| a.file.cmp(&b.file).then(a.line.cmp(&b.line)));
+    v.out
+}
+
+struct Validator<'a> {
+    s: &'a Spec,
+    out: Vec<Problem>,
+}
+
+fn contains(xs: &[impl AsRef<str>], x: &str) -> bool {
+    xs.iter().any(|s| s.as_ref() == x)
+}
+
+impl Validator<'_> {
+    fn add(&mut self, law: &str, p: &Pos, message: String) {
+        self.out.push(Problem { law: law.into(), file: p.file.clone(), line: p.line, message });
+    }
+
+    fn id_pos(&self, id: &str, fallback: &str) -> Pos {
+        self.s.id_pos.get(id).cloned().unwrap_or(Pos { file: fallback.into(), line: 0 })
+    }
+
+    fn name_pos(&self, kind: &str, name: &str, fallback: &str) -> Pos {
+        self.s.name_pos.get(&format!("{kind}:{name}")).cloned().unwrap_or(Pos { file: fallback.into(), line: 0 })
+    }
+
+    fn enumv(&mut self, p: &Pos, what: &str, val: &str, allowed: &[&str]) {
+        if val.is_empty() || contains(allowed, val) {
+            return;
+        }
+        if what == "status" && (val == "draft" || val == "approved") {
+            self.add(
+                "SPEC-SCHEMA",
+                p,
+                format!(
+                    "status {} は書きません。書く途中か承認済みかは、審査・承認の記録から道具が決めます（status に書くのは live・deprecated だけ。書く途中なら status を書かない）",
+                    q(val)
+                ),
+            );
+            return;
+        }
+        self.add("SPEC-SCHEMA", p, format!("{what} {} は使えません（使えるのは {}）", q(val), allowed.join("・")));
+    }
+
+    /// ID の形と種類（接頭辞）を確かめる。parent が空でなければ、下位の ID（REQ-0012-01 など）として親の番号と揃っているかも見る。
+    fn expect_id(&mut self, id: &str, prefix: &str, parent: &str, p: &Pos) {
+        if id.is_empty() {
+            return;
+        }
+        if parent.is_empty() {
+            let Some(m) = RE_ID.captures(id) else {
+                self.add("SPEC-ID", p, format!("ID {} の形が違います（{prefix}-<4 桁以上の番号>）", q(id)));
+                return;
+            };
+            if &m[1] != prefix {
+                self.add("SPEC-ID", p, format!("ID {} の種類が違います（ここでは {prefix}-）", q(id)));
+            }
+            return;
+        }
+        let Some(m) = RE_SUB_ID.captures(id) else {
+            self.add("SPEC-ID", p, format!("ID {} の形が違います（{prefix}-<機能仕様の番号>-<2 桁以上の番号>）", q(id)));
+            return;
+        };
+        if &m[1] != prefix {
+            self.add("SPEC-ID", p, format!("ID {} の種類が違います（ここでは {prefix}-）", q(id)));
+        }
+        if let Some(pm) = RE_ID.captures(parent)
+            && pm[2] != m[2]
+        {
+            self.add("SPEC-ID", p, format!("ID {} の番号が、機能仕様 {parent} の番号と揃っていません", q(id)));
+        }
+    }
+
+    fn harness(&mut self, tool_version: &str) {
+        let Some(h) = &self.s.harness else { return };
+        if h.value.min_tool_version.is_empty() {
+            return;
+        }
+        let p = Pos { file: h.path.clone(), line: 0 };
+        let Some(need) = parse_version(&h.value.min_tool_version) else {
+            self.add("SPEC-SCHEMA", &p, format!("min_tool_version {} の形が違います（例：0.1.0）", q(&h.value.min_tool_version)));
+            return;
+        };
+        if let Some(have) = parse_version(tool_version)
+            && have < need
+        {
+            self.add("SPEC-SCHEMA", &p, format!("道具の版 {tool_version} は、min_tool_version {} より古いので使えません", h.value.min_tool_version));
+        }
+    }
+
+    fn duplicates(&mut self) {
+        for (id, ps) in &self.s.id_all {
+            if ps.len() < 2 {
+                continue;
+            }
+            for p in &ps[1..] {
+                self.add("SPEC-ID", p, format!("ID {} が重複しています（最初は {}）", q(id), ps[0]));
+            }
+        }
+    }
+
+    /// コンテキストの名前から定義への表を返す。
+    fn context_map(&mut self) -> BTreeMap<String, Context> {
+        let mut out = BTreeMap::new();
+        let Some(cm) = &self.s.context_map else { return out };
+        for c in &cm.value.contexts {
+            let p = self.name_pos("context", &c.name, &cm.path);
+            if out.contains_key(&c.name) {
+                self.add("SPEC-ID", &p, format!("コンテキスト {} が重複しています", q(&c.name)));
+                continue;
+            }
+            out.insert(c.name.clone(), c.clone());
+            self.enumv(&p, "status", &c.status, STATUSES);
+            self.enumv(&p, "role", &c.role, ROLES);
+        }
+        out
+    }
+
+    fn need_context(&mut self, ctx: &BTreeMap<String, Context>, name: &str, p: &Pos) {
+        if name.is_empty() {
+            return;
+        }
+        if !ctx.contains_key(name) {
+            self.add("SPEC-ID", p, format!("コンテキスト {} は context-map.yaml にありません", q(name)));
+        }
+    }
+
+    fn field(&mut self, ctx: &BTreeMap<String, Context>) {
+        let Some(f) = &self.s.field else { return };
+        let p = Pos { file: f.path.clone(), line: 0 };
+        for c in &f.value.contexts {
+            self.need_context(ctx, c, &p);
+        }
+        let Some(code) = &f.value.code else { return };
+        for r in &code.readers {
+            self.enumv(&p, "readers の by", &r.by, READER_BY);
+            if r.by == "telescope" {
+                self.enumv(&p, "望遠鏡で読む言語", &r.lang, TELESCOPE_LANGS);
+            }
+            self.enumv(&p, "encoding", &r.encoding, ENCODINGS);
+            if r.by == "visual" && r.extensions.is_empty() {
+                self.add("SPEC-SCHEMA", &p, format!("目視で読む言語 {} には、ファイルの拡張子（extensions）が必要です", q(&r.lang)));
+            }
+            if r.lang == "netcobol" {
+                self.enumv(&p, "NetCOBOL の format", &r.format, COBOL_FORMATS);
+            }
+        }
+        for cc in &code.contexts {
+            self.need_context(ctx, &cc.context, &p);
+            if let Some(c) = ctx.get(&cc.context)
+                && !c.layers.is_empty()
+                && !contains(&c.layers, &cc.layer)
+            {
+                self.add("SPEC-ID", &p, format!("層 {} は、コンテキスト {} の layers にありません", q(&cc.layer), q(&cc.context)));
+            }
+        }
+    }
+
+    fn glossary(&mut self, ctx: &BTreeMap<String, Context>) {
+        let Some(g) = &self.s.glossary else { return };
+        let p = Pos { file: g.path.clone(), line: 0 };
+        for t in &g.value.terms {
+            for m in &t.meanings {
+                self.need_context(ctx, &m.context, &p);
+            }
+        }
+    }
+
+    /// 値オブジェクトの名前の集まりを返す。
+    fn models(&mut self, ctx: &BTreeMap<String, Context>) -> BTreeSet<String> {
+        let mut vos = BTreeSet::new();
+        for m in &self.s.models {
+            let p = Pos { file: m.path.clone(), line: 0 };
+            let d = dir(&m.path);
+            let folder = base(&d);
+            if !m.value.context.is_empty() && m.value.context != folder {
+                self.add("SPEC-ID", &p, format!("context {} が、置き場所のフォルダー名 {} と違います", q(&m.value.context), q(folder)));
+            }
+            self.need_context(ctx, &m.value.context, &p);
+            let mut seen = BTreeSet::new();
+            for vo in &m.value.value_objects {
+                if !seen.insert(vo.name.clone()) {
+                    self.add("SPEC-ID", &p, format!("値オブジェクト {} が重複しています", q(&vo.name)));
+                }
+                vos.insert(vo.name.clone());
+            }
+            for a in &m.value.aggregates {
+                for inv in &a.invariants {
+                    let ip = self.id_pos(&inv.id, &m.path);
+                    self.expect_id(&inv.id, "INV", "", &ip);
+                }
+            }
+            for pol in &m.value.policies {
+                let pp = self.id_pos(&pol.id, &m.path);
+                self.expect_id(&pol.id, "POL", "", &pp);
+            }
+            for e in &m.value.events {
+                let ep = self.name_pos("event", &e.name, &m.path);
+                if e.published && e.fields.is_empty() {
+                    self.add(
+                        "SPEC-SCHEMA",
+                        &ep,
+                        format!("公開するイベント {} には、中身（fields）が必要です。公開の契約の版を確かめるため（CONTRACT-VERSION）", e.name),
+                    );
+                }
+                if e.published && e.version < 1 {
+                    self.add("SPEC-SCHEMA", &ep, format!("公開するイベント {} には、1 以上の版（version）が必要です", e.name));
+                }
+                let mut names = BTreeSet::new();
+                for f in &e.fields {
+                    if !names.insert(f.name.clone()) {
+                        self.add("SPEC-ID", &ep, format!("イベント {} の項目 {} が重複しています", e.name, q(&f.name)));
+                    }
+                }
+            }
+        }
+        vos
+    }
+
+    fn relations(&mut self, ctx: &BTreeMap<String, Context>, vos: &BTreeSet<String>) {
+        let Some(cm) = &self.s.context_map else { return };
+        for r in &cm.value.relations {
+            let p = self.id_pos(&r.id, &cm.path);
+            self.expect_id(&r.id, "REL", "", &p);
+            self.need_context(ctx, &r.upstream, &p);
+            self.need_context(ctx, &r.downstream, &p);
+            self.enumv(&p, "pattern", &r.pattern, RELATION_PATTERN);
+            self.enumv(&p, "status", &r.status, STATUSES);
+            for c in &r.carries {
+                if !self.s.models.is_empty() && !vos.contains(c) {
+                    self.add("SPEC-ID", &p, format!("値オブジェクト {} は、どのモデルにもありません", q(c)));
+                }
+            }
+            for t in &r.translations {
+                let tp = self.id_pos(&t.id, &cm.path);
+                self.expect_id(&t.id, "TR", "", &tp);
+                self.enumv(&tp, "source", &t.source, TR_SOURCES);
+                if !t.value.is_empty() && !contains(&r.carries, &t.value) {
+                    self.add("SPEC-ID", &tp, format!("変換の値 {} は、関係 {} の carries にありません", q(&t.value), r.id));
+                }
+            }
+        }
+    }
+
+    /// 流れの ID の集まりを返す。
+    fn flows(&mut self, ctx: &BTreeMap<String, Context>, vos: &BTreeSet<String>) -> BTreeSet<String> {
+        let mut ids = BTreeSet::new();
+        let mut rels: BTreeMap<String, Relation> = BTreeMap::new();
+        if let Some(cm) = &self.s.context_map {
+            for r in &cm.value.relations {
+                rels.insert(r.id.clone(), r.clone());
+            }
+        }
+        for f in &self.s.flows {
+            let fl = &f.value;
+            let p = self.id_pos(&fl.id, &f.path);
+            ids.insert(fl.id.clone());
+            self.expect_id(&fl.id, "FLOW", "", &p);
+            self.file_matches_id(&f.path, &fl.id, &p);
+            self.enumv(&p, "status", &fl.status, STATUSES);
+            if !fl.carries.is_empty() && !self.s.models.is_empty() && !vos.contains(&fl.carries) {
+                self.add("SPEC-ID", &p, format!("値オブジェクト {} は、どのモデルにもありません", q(&fl.carries)));
+            }
+            for (i, st) in fl.steps.iter().enumerate() {
+                let sp = Pos { file: f.path.clone(), line: 0 };
+                self.need_context(ctx, &st.context, &sp);
+                if i == 0 {
+                    if !st.via.is_empty() {
+                        self.add("SPEC-ID", &sp, "流れの最初のステップに via は書けません".into());
+                    }
+                    continue;
+                }
+                if st.via.is_empty() {
+                    self.add("SPEC-SCHEMA", &sp, format!("流れの {} 番目のステップ（{}）に via がありません", i + 1, st.context));
+                    continue;
+                }
+                let Some(r) = rels.get(&st.via) else {
+                    self.add("SPEC-ID", &sp, format!("関係 {} は context-map.yaml にありません", q(&st.via)));
+                    continue;
+                };
+                let prev = &fl.steps[i - 1].context;
+                if &r.upstream != prev || r.downstream != st.context {
+                    self.add(
+                        "SPEC-ID",
+                        &sp,
+                        format!("関係 {} は {} → {} を結んでいません（{} → {} です）", st.via, prev, st.context, r.upstream, r.downstream),
+                    );
+                }
+            }
+            for e in &fl.end_to_end {
+                let ep = self.id_pos(&e.id, &f.path);
+                self.expect_id(&e.id, "E2E", "", &ep);
+            }
+        }
+        ids
+    }
+
+    fn features(&mut self, ctx: &BTreeMap<String, Context>, flow_ids: &BTreeSet<String>) {
+        for f in &self.s.features {
+            let ft = &f.value;
+            let p = self.id_pos(&ft.id, &f.path);
+            self.expect_id(&ft.id, "FEAT", "", &p);
+            self.file_matches_id(&f.path, &ft.id, &p);
+            self.enumv(&p, "status", &ft.status, STATUSES);
+            let mut reqs = BTreeSet::new();
+            for r in &ft.requirements {
+                let rp = self.id_pos(&r.id, &f.path);
+                self.expect_id(&r.id, "REQ", &ft.id, &rp);
+                reqs.insert(r.id.clone());
+                let Some(t) = &r.touches else { continue };
+                self.need_context(ctx, &t.context, &rp);
+                for fl in &t.flows {
+                    if !flow_ids.contains(fl) {
+                        self.add("SPEC-ID", &rp, format!("流れ {} はありません", q(fl)));
+                    }
+                }
+                for el in &t.elements {
+                    if !self.element_exists(el) {
+                        self.add("SPEC-ID", &rp, format!("要素 {} は仕様にありません", q(el)));
+                    }
+                }
+            }
+            for a in &ft.acceptance {
+                let ap = self.id_pos(&a.id, &f.path);
+                self.expect_id(&a.id, "AC", &ft.id, &ap);
+                if !a.requirement.is_empty() && !reqs.contains(&a.requirement) {
+                    self.add("SPEC-ID", &ap, format!("要求 {} は、この機能仕様にありません", q(&a.requirement)));
+                }
+            }
+        }
+    }
+
+    /// ID か名前（集約・値オブジェクト・イベント・コマンド・コンテキスト）で要素があるかを見る。
+    fn element_exists(&self, el: &str) -> bool {
+        if self.s.id_pos.contains_key(el) {
+            return true;
+        }
+        ["aggregate", "value_object", "event", "command", "context"].iter().any(|k| self.s.name_pos.contains_key(&format!("{k}:{el}")))
+    }
+
+    fn laws(&mut self, ctx: &BTreeMap<String, Context>) {
+        let Some(l) = &self.s.laws else { return };
+        for law in &l.value.laws {
+            let p = self.id_pos(&law.id, &l.path);
+            self.expect_id(&law.id, "LAW", "", &p);
+            let Some(fb) = &law.forbid else { continue };
+            self.enumv(&p, "forbid の kind", &fb.kind, FACT_KINDS);
+            for sel in [&fb.subject, &fb.object] {
+                for (k, val) in sel {
+                    match k.as_str() {
+                        "context" => self.need_context(ctx, val, &p),
+                        "role" => self.enumv(&p, "role", val, ROLES),
+                        "layer" => {}
+                        _ => {
+                            self.add("SPEC-SCHEMA", &p, format!("選び方 {} は使えません（使えるのは {}）", q(k), LAW_SELECTOR_KEYS.join("・")));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    fn polestars(&mut self) {
+        let Some(ps) = &self.s.polestars else { return };
+        for p in &ps.value.polestars {
+            if p.path.is_empty() {
+                continue;
+            }
+            if !join(&self.s.root, &p.path).exists() {
+                self.add("SPEC-ID", &Pos { file: ps.path.clone(), line: 0 }, format!("北極星のファイル {} がありません", q(&p.path)));
+            }
+        }
+    }
+
+    fn changes(&mut self) {
+        for c in &self.s.changes {
+            let ch = &c.value;
+            let p = self.id_pos(&ch.id, &c.path);
+            self.expect_id(&ch.id, "CHG", "", &p);
+            self.file_matches_id(&c.path, &ch.id, &p);
+            self.enumv(&p, "kind", &ch.kind, CHANGE_KINDS);
+            for src in &ch.sources {
+                if src.starts_with("OBS-") && !self.s.id_pos.contains_key(src) {
+                    self.add("SPEC-ID", &p, format!("観測記録 {} はありません", q(src)));
+                }
+            }
+            for a in &ch.affects {
+                if !self.element_exists(a) {
+                    self.add("SPEC-ID", &p, format!("要素 {} は仕様にありません", q(a)));
+                }
+            }
+        }
+    }
+
+    fn observations(&mut self) {
+        for o in &self.s.observations {
+            let p = self.id_pos(&o.value.id, &o.path);
+            self.expect_id(&o.value.id, "OBS", "", &p);
+            self.file_matches_id(&o.path, &o.value.id, &p);
+            for r in &o.value.relates_to {
+                if !self.element_exists(r) {
+                    self.add("SPEC-ID", &p, format!("要素 {} は仕様にありません", q(r)));
+                }
+            }
+        }
+    }
+
+    /// ファイル名が ID と揃っているかを見る（FLOW-0001.yaml の中の ID は FLOW-0001）。
+    fn file_matches_id(&mut self, file: &str, id: &str, p: &Pos) {
+        if id.is_empty() {
+            return;
+        }
+        let b = base(file);
+        let stem = b.strip_suffix(ext(file)).unwrap_or(b);
+        if stem != id {
+            self.add("SPEC-ID", p, format!("ファイル名 {} と ID {} が揃っていません", q(b), q(id)));
+        }
+    }
+}
+
+/// "0.1.0" を数の組にする（先頭の v は除く）。
+pub fn parse_version(s: &str) -> Option<[u64; 3]> {
+    let parts: Vec<&str> = s.strip_prefix('v').unwrap_or(s).split('.').collect();
+    if parts.len() != 3 {
+        return None;
+    }
+    let mut out = [0u64; 3];
+    for (i, p) in parts.iter().enumerate() {
+        out[i] = p.parse().ok()?;
+    }
+    Some(out)
+}

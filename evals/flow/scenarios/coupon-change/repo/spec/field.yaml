@@ -1,0 +1,26 @@
+format: sdh/field@1
+contexts: [ordering, payment, settlement]
+laws: [builtin/*, project/*]
+flows: [FLOW-*]
+code:
+  include: [src/**]
+  exclude: [src/acceptance/**]
+  readers:
+    - { lang: go, by: telescope }
+  contexts:
+    # テスト（*_test.go）は、テスト対象と同じ層のフォルダに置く。置き場が違うとコンテキストに結び付かない
+    # 層は application・domain・infrastructure の 3 つだけ。これら以外の場所には、コードを置かない
+    - { match: "src/ordering/application/**", context: ordering, layer: application }
+    - { match: "src/ordering/domain/**",          context: ordering,   layer: domain }
+    - { match: "src/ordering/infrastructure/**",  context: ordering,   layer: infrastructure }
+    - { match: "src/payment/application/**", context: payment, layer: application }
+    - { match: "src/payment/domain/**",           context: payment,    layer: domain }
+    - { match: "src/payment/infrastructure/**",   context: payment,    layer: infrastructure }
+    - { match: "src/settlement/application/**", context: settlement, layer: application }
+    - { match: "src/settlement/domain/**",        context: settlement, layer: domain }
+    - { match: "src/settlement/infrastructure/**", context: settlement, layer: infrastructure }
+out_of_field:
+  - item: 外部の決済代行の内部
+    reason: ソースが無く、観測できない
+  - item: 受け入れ確認の入口（src/acceptance）
+    reason: 各コンテキストを呼ぶだけの薄い入口で、業務の規則を持たない。規則は各コンテキストの中で判定する

@@ -20,7 +20,7 @@
       "question": "参照先の名前か ID を変えましたか。重複しているなら、どちらが正しい要素ですか",
       "facts": [],
       "trace": [
-        "spec/features/FEAT-0001.yaml:6"
+        "spec/features/FEAT-0001.yaml:5"
       ]
     },
     {
@@ -33,7 +33,7 @@
       "question": "参照先の名前か ID を変えましたか。重複しているなら、どちらが正しい要素ですか",
       "facts": [],
       "trace": [
-        "spec/features/FEAT-0001.yaml:6"
+        "spec/features/FEAT-0001.yaml:5"
       ]
     },
     {
@@ -46,7 +46,7 @@
       "question": "参照先の名前か ID を変えましたか。重複しているなら、どちらが正しい要素ですか",
       "facts": [],
       "trace": [
-        "spec/features/FEAT-0001.yaml:6"
+        "spec/features/FEAT-0001.yaml:5"
       ]
     },
     {

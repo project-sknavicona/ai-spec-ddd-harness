@@ -1,0 +1,280 @@
+//! sdh init・sdh new・sdh explain。
+//! ひな型は、作った直後に sdh check が通る形にする（02 の「ID の規則」）。書く途中の項目は「（書く）」としておく。
+
+use std::collections::BTreeMap;
+use std::path::Path;
+
+use regex::Regex;
+
+use super::flags::Flags;
+use super::{EXIT_FAIL, EXIT_OK, EXIT_USAGE, Io, VERSION, first, report_err, root_of};
+use crate::check;
+use crate::gojson::Value;
+use crate::spec::{self, Spec};
+use crate::util::{glob, join};
+
+const INIT_FILES: &[(&str, &str)] = &[
+    ("spec/field.yaml", "format: sdh/field@1
+contexts: [main]          # 判定で見るコンテキスト
+laws: [builtin/*, project/*]
+flows: [FLOW-*]
+# code:
+#   include: [src/**]
+#   readers:
+#     - { lang: go, by: telescope }
+#   contexts:
+#     - { match: \"src/main/domain/**\", context: main, layer: domain }
+"),
+    ("spec/harness.yaml", "format: sdh/harness@1\nmin_tool_version: 0.1.0\n"),
+    ("spec/strategic/context-map.yaml", "format: sdh/context-map@1
+contexts:
+  - name: main
+    title: （コンテキストの名前を書く）
+    # status: live            # 本番で動き出したら書く（書く途中・承認済みは、道具が審査・承認の記録から決める）
+"),
+];
+
+pub fn cmd_init(args: &[String], io: &mut Io) -> i32 {
+    let mut fs = Flags::new("init");
+    fs.string("root", ".", "リポジトリの根");
+    if !fs.parse(args, io.stderr) {
+        return EXIT_USAGE;
+    }
+    let root = root_of(&fs);
+    if root.join("spec").exists() {
+        let _ = writeln!(io.stderr, "spec/ はもうあります。上書きしません");
+        return EXIT_USAGE;
+    }
+    for (name, content) in INIT_FILES {
+        if let Err(e) = write_new(&root, name, content) {
+            let _ = writeln!(io.stderr, "{e}");
+            return EXIT_USAGE;
+        }
+        let _ = writeln!(io.stdout, "作りました：{name}");
+    }
+    EXIT_OK
+}
+
+fn write_new(root: &Path, rel: &str, content: &str) -> Result<(), String> {
+    let abs = join(root, rel);
+    if abs.exists() {
+        return Err(format!("{rel} はもうあります"));
+    }
+    if let Some(p) = abs.parent() {
+        std::fs::create_dir_all(p).map_err(|e| e.to_string())?;
+    }
+    std::fs::write(&abs, content).map_err(|e| e.to_string())
+}
+
+/// ID の種類ごとに、使われていない次の番号を返す。消した ID も再利用しないよう、
+/// 今の仕様にある番号の最大の次を使う（廃止は消さずに deprecated にする決まりなので、最大は残っている）。
+fn next_id(s: &Spec, prefix: &str) -> String {
+    let re = Regex::new(&format!("^{prefix}-([0-9]{{4,}})$")).unwrap();
+    let mut max: u64 = 0;
+    for id in s.id_pos.keys() {
+        if let Some(m) = re.captures(id)
+            && let Ok(n) = m[1].parse::<u64>()
+        {
+            max = max.max(n);
+        }
+    }
+    // ADR は Markdown なので、ファイル名から数える
+    if prefix == "ADR" {
+        for m in glob(&s.root, "spec/decisions/ADR-*.md") {
+            let name = crate::util::base(&m);
+            if let Some(n) = name.strip_prefix("ADR-").and_then(|x| x.strip_suffix(".md")).and_then(|x| x.parse::<u64>().ok()) {
+                max = max.max(n);
+            }
+        }
+    }
+    format!("{prefix}-{:04}", max + 1)
+}
+
+pub fn cmd_new(args: &[String], io: &mut Io) -> i32 {
+    let Some(kind) = args.first() else {
+        let _ = writeln!(io.stderr, "使い方: sdh new feature|flow|change|observation|adr [オプション]");
+        return EXIT_USAGE;
+    };
+    let mut fs = Flags::new(&format!("new {kind}"));
+    fs.string("root", ".", "リポジトリの根")
+        .string("affects", "", "変更要求が影響する要素（コンマ区切り。change のとき必須）")
+        .string("source", "", "変更要求の出典（観測記録の ID か課題の番号。change のとき必須）");
+    if !fs.parse(&args[1..], io.stderr) {
+        return EXIT_USAGE;
+    }
+    let root = root_of(&fs);
+    let s = match spec::load(&root) {
+        Ok((s, _)) => s,
+        Err(e) => return report_err(io.stderr, &e),
+    };
+    let (rel, content) = match kind.as_str() {
+        "feature" => {
+            let id = next_id(&s, "FEAT");
+            let num = id.trim_start_matches("FEAT-").to_string();
+            (
+                format!("spec/features/{id}.yaml"),
+                format!(
+                    "format: sdh/feature@1
+id: {id}
+title: （機能の名前を書く）
+requirements:
+  - id: REQ-{num}-01
+    ears: （〜とき、システムは〜しなければならない）
+    rationale: （なぜ要るかを書く）
+    # touches:                 # 触れる要素を書くと、ピンぼけ（SPEC-BLUR）の警告が消える
+    #   context: …
+    #   elements: […]
+    #   flows: […]
+acceptance:
+  - id: AC-{num}-01
+    requirement: REQ-{num}-01
+    given: （前提を書く）
+    when: （操作を書く）
+    then: （結果を書く）
+"
+                ),
+            )
+        }
+        "flow" => {
+            let id = next_id(&s, "FLOW");
+            let ctx = s.context_map.as_ref().and_then(|c| c.value.contexts.first()).map(|c| c.name.clone()).unwrap_or_else(|| "main".into());
+            let vo = s.models.iter().find_map(|m| m.value.value_objects.first()).map(|v| v.name.clone()).unwrap_or_else(|| "Money".into());
+            (
+                format!("spec/flows/{id}.yaml"),
+                format!(
+                    "format: sdh/flow@1
+id: {id}
+title: （流れの名前を書く）
+carries: {vo}               # 流れが運ぶ値オブジェクト
+steps:
+  - context: {ctx}
+  # - context: …
+  #   via: REL-…            # 前のステップから来る関係
+# end_to_end:               # 通しの約束（必ず聞く）
+#   - id: E2E-…
+#     statement: …
+#     tolerance: 0
+#     rationale: …
+"
+                ),
+            )
+        }
+        "change" => {
+            let (affects, source) = (fs.str("affects"), fs.str("source"));
+            if affects.is_empty() || source.is_empty() {
+                let _ = writeln!(io.stderr, "sdh new change には --affects（影響する要素）と --source（出典）が要ります");
+                return EXIT_USAGE;
+            }
+            let id = next_id(&s, "CHG");
+            let items: Vec<&str> = affects.split(',').map(str::trim).collect();
+            (
+                format!("spec/changes/{id}.yaml"),
+                format!(
+                    "format: sdh/change@1\nid: {id}\ntitle: （変更の名前を書く）\nsources: [{source}]\nkind: modify              # add / modify / shrink / remove\naffects: [{}]\nrationale: （なぜ変えるかを書く）\n",
+                    items.join(", ")
+                ),
+            )
+        }
+        "observation" => {
+            let id = next_id(&s, "OBS");
+            (
+                format!("spec/observations/{id}.yaml"),
+                format!("format: sdh/observation@1\nid: {id}\ntitle: （分かったことを書く）\nsource: （出典：障害・問い合わせ・計測と日付）\nrelates_to: []\n"),
+            )
+        }
+        "adr" => {
+            let id = next_id(&s, "ADR");
+            let today = chrono::Local::now().format("%Y-%m-%d");
+            (format!("spec/decisions/{id}.md"), format!("# {id} （判断の名前）\n\n- 日付：{today}\n\n## 背景\n\n## 選んだもの\n\n## 選ばなかったもの\n\n## 結果\n"))
+        }
+        other => {
+            let _ = writeln!(io.stderr, "知らない種類です: {other}（feature・flow・change・observation・adr）");
+            return EXIT_USAGE;
+        }
+    };
+    if let Err(e) = write_new(&root, &rel, &content) {
+        let _ = writeln!(io.stderr, "{e}");
+        return EXIT_USAGE;
+    }
+    let _ = writeln!(io.stdout, "作りました：{rel}");
+    EXIT_OK
+}
+
+/// sdh explain：指摘の根拠の鎖（観測事実 → ソースの位置、仕様の位置）を出す。
+pub fn cmd_explain(args: &[String], io: &mut Io) -> i32 {
+    let mut fs = Flags::new("explain");
+    fs.string("root", ".", "リポジトリの根").string("law", "", "法則の ID").string("at", "", "指摘の位置（sdh check の結果の位置）");
+    if !fs.parse(args, io.stderr) {
+        return EXIT_USAGE;
+    }
+    let (law, at) = (fs.str("law"), fs.str("at"));
+    if law.is_empty() {
+        let _ = writeln!(io.stderr, "使い方: sdh explain --law <法則> [--at <位置>]");
+        return EXIT_USAGE;
+    }
+    let root = root_of(&fs);
+    let r = match check::run(&root, VERSION) {
+        Ok(r) => r,
+        Err(e) => return report_err(io.stderr, &e),
+    };
+    let facts = check::observe(&root, VERSION).map(|x| x.0).unwrap_or_default();
+    let by_id: BTreeMap<&str, usize> = facts.iter().enumerate().map(|(i, f)| (f.id.as_str(), i)).collect();
+    let mut n = 0;
+    for f in &r.findings {
+        if f.law != law || (!at.is_empty() && first(&f.trace) != at) {
+            continue;
+        }
+        n += 1;
+        let _ = writeln!(io.stdout, "[{}] {}（{}、主張の強さ：{}）", f.law, f.message, f.gap, f.strength);
+        if let Some(c) = &f.counterexample {
+            let _ = writeln!(io.stdout, "  反例：{}", go_v(c));
+        }
+        for id in &f.facts {
+            match by_id.get(id.as_str()) {
+                Some(&i) => {
+                    let x = &facts[i];
+                    let ev = &x.content.evidence;
+                    let _ = writeln!(
+                        io.stdout,
+                        "  観測事実 {id}：{} {} {} {}\n    出どころ：{}（{}、{}）",
+                        x.kind,
+                        x.subject,
+                        x.predicate,
+                        go_v(&x.content.value),
+                        ev.source,
+                        ev.origin,
+                        ev.observer
+                    );
+                }
+                None => {
+                    let _ = writeln!(io.stdout, "  観測事実 {id}");
+                }
+            }
+        }
+        for t in &f.trace {
+            let _ = writeln!(io.stdout, "  位置：{t}");
+        }
+    }
+    if n == 0 {
+        let _ = writeln!(io.stderr, "その法則と位置の指摘はありません");
+        return EXIT_FAIL;
+    }
+    EXIT_OK
+}
+
+/// Go の %v に近い書き方（map は map[キー:値]、配列は [a b]）。
+fn go_v(v: &Value) -> String {
+    match v {
+        Value::Null => "<nil>".into(),
+        Value::Bool(b) => b.to_string(),
+        Value::Int(i) => i.to_string(),
+        Value::Float(f) => crate::gojson::format_float(*f),
+        Value::Str(s) => s.clone(),
+        Value::Arr(a) => format!("[{}]", a.iter().map(go_v).collect::<Vec<_>>().join(" ")),
+        Value::Obj(kv) => {
+            let mut kv: Vec<_> = kv.iter().collect();
+            kv.sort_by(|a, b| a.0.cmp(&b.0));
+            format!("map[{}]", kv.iter().map(|(k, x)| format!("{k}:{}", go_v(x))).collect::<Vec<_>>().join(" "))
+        }
+    }
+}

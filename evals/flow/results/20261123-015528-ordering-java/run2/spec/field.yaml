@@ -1,0 +1,29 @@
+format: sdh/field@1
+contexts: [order, payment, settlement]
+laws: [builtin/*, project/*]
+flows: [FLOW-*]
+code:
+  include: [src/main/java/**, src/test/java/**]
+  exclude: [src/main/java/shop/acceptance/**, src/test/java/shop/acceptance/**]
+  readers:
+    - { lang: java, by: telescope, encoding: utf-8 }
+  contexts:
+    - { match: "src/main/java/shop/order/**",      context: order,      layer: domain }
+    - { match: "src/main/java/shop/payment/**",    context: payment,    layer: domain }
+    - { match: "src/main/java/shop/settlement/**", context: settlement, layer: domain }
+    - { match: "src/test/java/shop/order/**",      context: order,      layer: test }
+    - { match: "src/test/java/shop/payment/**",    context: payment,    layer: test }
+    - { match: "src/test/java/shop/settlement/**", context: settlement, layer: test }
+out_of_field:
+  - item: 外部の決済代行の中身
+    reason: ソースが無く、観測できない
+  - item: pom.xml と target/
+    reason: 見るコードは src/ の下の Java だけ
+  - item: src/main/resources と src/test/resources
+    reason: 見るコードは Java だけ。業務ルールは Java のコードに置く（設定ファイルに置かない）
+  - item: shop.acceptance（受入確認用の薄い入口。本体もテストも）
+    reason: 3 つのコンテキストを呼び出すだけで、業務の判断を持たない。コンテキストに属さない
+# 判断の記録:
+# - クーポンは独立したコンテキストにせず order に含める。理由: 割引は注文の金額の決め方の一部で、今は order と別の不変条件や変更の頻度を持たない。
+#   クーポン原資の負担者は未決。戦略設計（sdh-strategy）で聞く。決まり方しだいでコンテキストを分け直す。
+# - shop.acceptance は受入確認用の入口として視野外。通しの約束は戦略設計の流れ（FLOW）で書く。

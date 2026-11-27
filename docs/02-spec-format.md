@@ -53,6 +53,7 @@ derives_from:                 # この詳細が導かれた人の領域の要素
 - `derives_from` は必須です。どの決定から導いたかが分からない詳細は置きません。
 - 人の領域の元のファイルが変わると、その詳細は古くなります（DETAIL-STALE。03）。
 - 詳細を書いていて、人が決めるべきことが見つかったら、ここには書かず、問いとして人に出します。
+- AI が決めた技術の細部（状態コードの優先順位、入力の形式の細部、置き場所など。01 の P7 の「問わないこと」）は、`## AI が決めたこと` の見出しの下に、決めたことと理由を 1 行ずつ書きます。人は読んで、いつでも覆せます。覆されたら、人の領域に書きます。
 
 ## ID の規則
 
@@ -63,14 +64,16 @@ derives_from:                 # この詳細が導かれた人の領域の要素
 
 ## 状態
 
-仕様の要素はすべて `status` を持ちます。
+仕様の要素の状態は 4 つです。人が `status` に書くのは、`live` と `deprecated` だけです。
 
-| status | 意味 | 変え方 |
-|---|---|---|
-| draft | 書いている途中 | 自由に直してよい |
-| approved | 審査か承認を受けた・実装前または実装中 | 直すと審査・承認が失効し、確かめ直す |
-| live | 本番で動いている | 変更要求（CHG）を通してしか変えない |
-| deprecated | 廃止 | 消さない |
+| 状態 | 意味 | どう決まるか | 変え方 |
+|---|---|---|---|
+| 書く途中 | 書いている途中 | `status` を書かない。まとまりの審査・承認が無いか、失効している | 自由に直してよい |
+| 確かめ済み | 審査か承認を受けた・実装前または実装中 | `status` を書かない。まとまりの審査・承認が有効（道具が記録から決める） | 直すと審査・承認が失効し、確かめ直す |
+| live | 本番で動いている | `status: live` と書く | 変更要求（CHG）を通してしか変えない |
+| deprecated | 廃止 | `status: deprecated` と書く | 消さない |
+
+書く途中か確かめ済みかを人に書かせないのは、`status` を書き換えるとファイルが変わり、その承認が失効してしまうからです。手で書く状態と記録が二重にあると、食い違います（`status: approved` のまま承認が失効している、など）。`status` に `draft`・`approved` を書くと、SPEC-SCHEMA のエラーにします。
 
 ## 戦略設計
 
@@ -218,7 +221,6 @@ end_to_end:                   # 通しの約束：端から端まで通して守
 format: sdh/feature@1
 id: FEAT-0012
 title: クーポンによる割引
-status: draft
 requirements:
   - id: REQ-0012-01
     ears: 利用者が有効なクーポンを適用したとき、システムは税の計算の前に割引を合成しなければならない
@@ -257,7 +259,7 @@ flows: [FLOW-*]
 code:
   include: [src/**]
   exclude: [src/legacy/**]
-  readers:                     # 言語ごとの読み方。望遠鏡（道具が機械で読む）が使える 5 言語は telescope
+  readers:                     # 言語ごとの読み方。望遠鏡（道具が機械で読む）が使える 6 言語は telescope
     - { lang: go,         by: telescope }
     - { lang: java,       by: telescope, encoding: utf-8 }
     - { lang: typescript, by: telescope, tsconfig: tsconfig.json }
@@ -273,7 +275,7 @@ out_of_field:                  # 視野外：理由と一緒に書く
     reason: ソースが無く、観測できない
 ```
 
-- `readers` の `by` は、`telescope`（望遠鏡）か `visual`（目視）です。望遠鏡が読めるのは Go・Java・TypeScript・Python・NetCOBOL の 5 言語です（03 の「望遠鏡が読む言語」）。それ以外の言語は `visual` にし、そのファイルの拡張子を `extensions` に書きます（例：`{ lang: csharp, by: visual, extensions: [.cs] }`）。
+- `readers` の `by` は、`telescope`（望遠鏡）か `visual`（目視）です。望遠鏡が読めるのは Go・Java・TypeScript・Python・NetCOBOL・Rust の 6 言語です（03 の「望遠鏡が読む言語」）。それ以外の言語は `visual` にし、そのファイルの拡張子を `extensions` に書きます（例：`{ lang: csharp, by: visual, extensions: [.cs] }`）。
 - `encoding` は、ソースの文字コードです。NetCOBOL や古い Java のソースは Shift_JIS のことが多いので、言語ごとに書けるようにします。既定は UTF-8 です。
 - `contexts` は、コードのどの場所がどのコンテキスト・層に属するかの対応です。言語によって部品の単位（パッケージ・モジュール・プログラム）が違うので、場所で対応させます。どの対応にも当てはまらないコードは、部品内のずれの法則で判定できないので、未観測（理由：コンテキストの対応が無い）として出します。
 - NetCOBOL のように型の無い言語では、仕様の集約・値オブジェクトの名前とコードの名前を照らすために、命名の決まりを `code.names` に書きます（例：`{ lang: netcobol, aggregate: Order, program: "ORD*" }`、値オブジェクトなら `value_object:`）。`program` はプログラムの名前（PROGRAM-ID）のパターンで、大文字と小文字は区別しません。書かなければ、名前の照らし合わせ（MODEL-CODE-NAME）は未観測になります。
@@ -360,11 +362,11 @@ rationale: 月次で 1 円の差が出ており、照合の手作業が発生し
 
 | 項目 | 使える値 |
 |---|---|
-| `status` | draft・approved・live・deprecated |
+| `status` | live・deprecated（書く途中・確かめ済みは書かない） |
 | コンテキストの `role` | stellar-core・orbital |
 | 関係の `pattern` | customer-supplier・conformist・anticorruption-layer・open-host-service・published-language・shared-kernel・partnership・separate-ways |
 | 変換の `source` | raw・upstream |
-| 視野の `readers` の `by` | telescope・visual（telescope のときの `lang` は go・java・typescript・python・netcobol） |
+| 視野の `readers` の `by` | telescope・visual（telescope のときの `lang` は go・java・typescript・python・netcobol・rust） |
 | 視野の `readers` の `encoding` | utf-8・shift_jis・euc-jp |
 | NetCOBOL の `format` | fixed・free |
 | 変更要求の `kind` | add・modify・shrink・remove |

@@ -1,7 +1,6 @@
 format: sdh/feature@1
 id: FEAT-0001
 title: 配送
-status: draft
 requirements:
   - id: REQ-0001-01
     ears: 注文が確定したとき、システムは配送を手配しなければならない

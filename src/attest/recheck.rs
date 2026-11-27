@@ -1,0 +1,225 @@
+//! CI での受領証の照合（sdh recheck）に使う処理。
+
+use std::collections::BTreeMap;
+use std::path::Path;
+
+use sha2::{Digest, Sha256};
+
+use super::{DIR, Receipt, cargo_test, go_test_json};
+use crate::gojson;
+use crate::util::join;
+
+/// コミットの受領証を読む。
+pub fn load_receipt(root: &Path, commit: &str) -> Result<Receipt, String> {
+    let b = std::fs::read(join(root, &format!("{DIR}/{commit}.json"))).map_err(|e| e.to_string())?;
+    let v = gojson::parse(&String::from_utf8_lossy(&b)).map_err(|e| format!("受領証を読めません: {e}"))?;
+    Receipt::from_json(&v).map_err(|e| format!("受領証を読めません: {e}"))
+}
+
+/// 受領証のテストから、決まった種で一部を選ぶ。種はコミットの ID から作るので、同じコミットなら同じ組が選ばれる。
+/// 全部を CI で流せない規模でも、手元の結果の偽りを見つけられるようにするため（04）。
+pub fn pick(tests: &[String], commit: &str, n: usize) -> Vec<String> {
+    let mut sorted = tests.to_vec();
+    sorted.sort();
+    if n >= sorted.len() {
+        return sorted;
+    }
+    let mut ss: Vec<(u64, String)> = sorted
+        .into_iter()
+        .map(|t| {
+            let h = Sha256::digest(format!("{commit}\0{t}").as_bytes());
+            (u64::from_be_bytes(h[..8].try_into().unwrap()), t)
+        })
+        .collect();
+    ss.sort_by_key(|x| x.0);
+    let mut out: Vec<String> = ss.into_iter().take(n).map(|x| x.1).collect();
+    out.sort();
+    out
+}
+
+/// Go の regexp.QuoteMeta。
+fn quote_meta(s: &str) -> String {
+    let mut out = String::new();
+    for c in s.chars() {
+        if "\\.+*?()|[]{}^$".contains(c) {
+            out.push('\\');
+        }
+        out.push(c);
+    }
+    out
+}
+
+/// コマンドが cargo test なら、test の位置を返す（cargo +toolchain test にも対応する）。
+fn cargo_test_at(command: &[String]) -> Option<usize> {
+    if command.first().map(String::as_str) != Some("cargo") {
+        return None;
+    }
+    let i = if command.get(1).is_some_and(|a| a.starts_with('+')) { 2 } else { 1 };
+    (command.get(i).map(String::as_str) == Some("test")).then_some(i)
+}
+
+/// テストのコマンドに、選んだテストだけを流す指定を足す。
+///   - go test：-run '^(A|B)$' を足し（元の -run は外す）、-json が無ければ足す
+///   - cargo test：-- の後に --exact と、選んだテストのパスを足す（元の --skip・--exact は外す）
+///
+/// どちらでもなければ None。
+pub fn run_filter(command: &[String], tests: &[String]) -> Option<Vec<String>> {
+    if let Some(i) = cargo_test_at(command) {
+        let mut out: Vec<String> = command[..=i].to_vec();
+        let rest = &command[i + 1..];
+        let sep = rest.iter().position(|a| a == "--");
+        let (cargo_args, lib_args) = match sep {
+            Some(p) => (&rest[..p], &rest[p + 1..]),
+            None => (rest, &rest[rest.len()..]),
+        };
+        out.extend(cargo_args.iter().cloned());
+        out.push("--".into());
+        let mut skip = false;
+        for a in lib_args {
+            if skip {
+                skip = false;
+                continue;
+            }
+            if a == "--skip" {
+                skip = true;
+                continue;
+            }
+            if a.starts_with("--skip=") || a == "--exact" {
+                continue;
+            }
+            out.push(a.clone());
+        }
+        out.push("--exact".into());
+        out.extend(tests.iter().cloned());
+        return Some(out);
+    }
+    if command.len() < 2 || command[0] != "go" || command[1] != "test" {
+        return None;
+    }
+    let quoted: Vec<String> = tests.iter().map(|t| quote_meta(t)).collect();
+    let mut out: Vec<String> = vec!["go".into(), "test".into()];
+    let mut skip = false;
+    for a in &command[2..] {
+        if skip {
+            skip = false;
+            continue;
+        }
+        if a == "-run" {
+            skip = true; // 元の -run は外す
+            continue;
+        }
+        if a.starts_with("-run=") {
+            continue;
+        }
+        out.push(a.clone());
+    }
+    // -run はパッケージの指定より前に置く
+    let pkg_start = (2..out.len()).find(|&i| !out[i].starts_with('-')).unwrap_or(out.len());
+    let mut filtered: Vec<String> = out[..pkg_start].to_vec();
+    filtered.push("-run".into());
+    filtered.push(format!("^({})$", quoted.join("|")));
+    filtered.extend(out[pkg_start..].iter().cloned());
+    if !filtered.iter().any(|a| a == "-json") {
+        filtered.insert(2, "-json".into());
+    }
+    Some(filtered)
+}
+
+/// 再実行の出力から、テストごとの結果を読む（cargo test なら cargo test の出力、それ以外は go test -json）。
+pub fn rerun_results(command: &[String], out: &[u8]) -> BTreeMap<String, String> {
+    if cargo_test_at(command).is_some() { cargo_test(out) } else { go_test_json(out) }
+}
+
+/// 今のコミットの受領証を探す。受領証をコミットするとコミットの ID が変わるので、
+/// 今のコミットに無ければ、記録（受領証・審査・承認・受容）しか変えていないコミットをさかのぼって探す（最大 5 つ）。
+/// 戻り値は、受領証と、受領証のコミット。
+pub fn find_receipt(root: &Path, git: &dyn Fn(&[&str]) -> Result<String, String>) -> Result<(Receipt, String), String> {
+    const NONE: &str = "今のコミットのテストの受領証が無い（sdh attest で作り、コミットする）";
+    let commit = git(&["rev-parse", "HEAD"]).unwrap_or_default();
+    let mut commit = commit.trim().to_string();
+    if commit.is_empty() {
+        return Err("git のコミットが無い".into());
+    }
+    for _ in 0..5 {
+        if let Ok(r) = load_receipt(root, &commit) {
+            return Ok((r, commit));
+        }
+        let prev_ref = format!("{commit}~1");
+        let Ok(changed) = git(&["diff", "--name-only", &prev_ref, &commit]) else { break };
+        for f in changed.trim().split('\n') {
+            if !f.is_empty() && !record_path(f) {
+                return Err(NONE.into());
+            }
+        }
+        let Ok(prev) = git(&["rev-parse", &prev_ref]) else { break };
+        commit = prev.trim().to_string();
+    }
+    Err(NONE.into())
+}
+
+fn record_path(f: &str) -> bool {
+    f.starts_with(&format!("{DIR}/")) || f.starts_with("spec/approvals/") || f.starts_with("spec/examinations/") || f == "spec/acceptances.yaml"
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn v(xs: &[&str]) -> Vec<String> {
+        xs.iter().map(|x| x.to_string()).collect()
+    }
+
+    #[test]
+    fn filters() {
+        assert_eq!(
+            run_filter(&v(&["go", "test", "-count=1", "-run", "X", "./...", "-v"]), &v(&["TestA", "TestB.x"])).unwrap(),
+            v(&["go", "test", "-json", "-count=1", "-run", "^(TestA|TestB\\.x)$", "./...", "-v"])
+        );
+        assert_eq!(run_filter(&v(&["go", "test", "-json"]), &v(&["T"])).unwrap(), v(&["go", "test", "-json", "-run", "^(T)$"]));
+        assert_eq!(
+            run_filter(&v(&["cargo", "test", "--workspace", "--", "--skip", "slow", "--test-threads=2"]), &v(&["tests::a", "b"])).unwrap(),
+            v(&["cargo", "test", "--workspace", "--", "--test-threads=2", "--exact", "tests::a", "b"])
+        );
+        assert_eq!(run_filter(&v(&["cargo", "+nightly", "test"]), &v(&["a"])).unwrap(), v(&["cargo", "+nightly", "test", "--", "--exact", "a"]));
+        assert!(run_filter(&v(&["mvn", "test"]), &v(&["a"])).is_none());
+        assert!(run_filter(&v(&["cargo", "build"]), &v(&["a"])).is_none());
+    }
+
+    #[test]
+    fn picks_stably() {
+        let names = v(&["a", "b", "c", "d", "e"]);
+        let p = pick(&names, "abc", 2);
+        assert_eq!(p.len(), 2);
+        assert_eq!(p, pick(&names, "abc", 2));
+        assert_eq!(pick(&names, "abc", 10), names);
+    }
+
+    #[test]
+    fn finds_receipt_through_record_commits() {
+        let root = std::env::temp_dir().join(format!("sdh-find-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let rc = Receipt { commit: "c1".into(), format: "sdh/attest@1".into(), ..Default::default() };
+        super::super::save(&root, &rc).unwrap();
+        let git = |args: &[&str]| -> Result<String, String> {
+            match args {
+                ["rev-parse", "HEAD"] => Ok("c3\n".into()),
+                ["diff", "--name-only", "c3~1", "c3"] => Ok("spec/approvals/model.yaml\n".into()),
+                ["rev-parse", "c3~1"] => Ok("c2".into()),
+                ["diff", "--name-only", "c2~1", "c2"] => Ok(".sdh/attest/c1.json".into()),
+                ["rev-parse", "c2~1"] => Ok("c1".into()),
+                _ => Err("x".into()),
+            }
+        };
+        let (r, c) = find_receipt(&root, &git).unwrap();
+        assert_eq!((r.commit.as_str(), c.as_str()), ("c1", "c1"));
+        let git2 = |args: &[&str]| -> Result<String, String> {
+            match args {
+                ["rev-parse", "HEAD"] => Ok("c3".into()),
+                ["diff", ..] => Ok("src/a.go".into()),
+                _ => Err("x".into()),
+            }
+        };
+        assert_eq!(find_receipt(&root, &git2).unwrap_err(), "今のコミットのテストの受領証が無い（sdh attest で作り、コミットする）");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+}

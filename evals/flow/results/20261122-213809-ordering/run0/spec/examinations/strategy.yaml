@@ -1,0 +1,13 @@
+format: sdh/signoff@1
+kind: examination
+bundle: strategy
+by: dev@example.com
+at: "2026-11-22T12:44:11Z"
+tool_version: 0.1.0
+files:
+    - path: spec/flows/FLOW-0001.yaml
+      blob: 0dfc5167aec1fafebbbfb67511923836fa62775f
+    - path: spec/strategic/context-map.yaml
+      blob: 26bb7e3c6230d0f0711446fed0cce2cebb11d28d
+    - path: spec/strategic/glossary.yaml
+      blob: 23d08bc8fa4b3425d4ab972d2c69cd87fa2dc220

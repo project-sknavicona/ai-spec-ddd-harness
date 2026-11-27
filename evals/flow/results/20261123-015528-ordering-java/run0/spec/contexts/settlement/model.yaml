@@ -1,0 +1,27 @@
+format: sdh/model@1
+context: settlement
+value_objects:
+  - name: Money
+    convention:
+      unit: JPY
+      scale: 0
+      rounding: floor
+      applied_at: per_total
+aggregates:
+  - name: Settlement
+    root: Settlement
+    states: [recorded]
+    invariants:
+      - id: INV-0004
+        statement: 精算額は、注文の明細の税込み額の合計と一致する（ずれは 0 円）
+        rationale: "人から聞いた：顧客への請求額と会計の計上額を一致させたいから"
+    commands:
+      - name: record
+        emits: [SettlementRecorded]
+events:
+  - name: SettlementRecorded
+    version: 1
+    published: true
+    fields:
+      - { name: order_id, type: string }
+      - { name: amount,   type: Money }

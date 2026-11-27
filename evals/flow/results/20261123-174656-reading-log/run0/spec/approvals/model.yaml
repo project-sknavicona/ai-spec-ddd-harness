@@ -1,0 +1,15 @@
+format: sdh/signoff@1
+kind: approval
+bundle: model
+by: reviewer@example.com
+at: "2026-11-23T08:51:37Z"
+tool_version: 0.1.0
+files:
+    - path: spec/contexts/main/model.yaml
+      blob: d4bc595302db4be5bb2197a09a5041da5caca63e
+    - path: spec/field.yaml
+      blob: fc48348a047cbccf2c832495888ff69b79c589f3
+    - path: spec/strategic/context-map.yaml
+      blob: 40d594ec416cbac12b4bb1f2b306d86e8b5524c3
+    - path: spec/strategic/glossary.yaml
+      blob: cfa37ce2944283749b89a71470c34b8be22cd506

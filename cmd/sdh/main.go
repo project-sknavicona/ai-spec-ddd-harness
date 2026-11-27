@@ -296,6 +296,7 @@ func cmdHook(args []string, stdout, stderr io.Writer) int {
 	enc.SetEscapeHTML(false)
 	if args[0] == "pre-tool-use" {
 		if d := hook.PreToolUse(root, in, Version); d.Deny != "" {
+			hook.Log(root, "PreToolUse", in.ToolName, d.Deny)
 			_ = enc.Encode(map[string]any{"hookSpecificOutput": map[string]any{
 				"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": d.Deny,
 			}})
@@ -322,11 +323,14 @@ func cmdHook(args []string, stdout, stderr io.Writer) int {
 			if len(errs) > 5 {
 				errs = append(errs[:5], fmt.Sprintf("ほか %d 件", len(errs)-5))
 			}
-			_ = enc.Encode(map[string]any{"decision": "block", "reason": "この作業で新たに生じたエラーが残っています（sdh check --new-only）：" + strings.Join(errs, "／")})
+			reason := "この作業で新たに生じたエラーが残っています（sdh check --new-only）：" + strings.Join(errs, "／")
+			hook.Log(root, "Stop", "", reason)
+			_ = enc.Encode(map[string]any{"decision": "block", "reason": reason})
 		}
 		return exitOK
 	}
-	if d := hook.PostToolUse(root, in); d.Deny != "" {
+	if d := hook.PostToolUse(root, in, Version); d.Deny != "" {
+		hook.Log(root, "PostToolUse", in.ToolName, d.Deny)
 		_ = enc.Encode(map[string]any{"decision": "block", "reason": d.Deny})
 	}
 	return exitOK

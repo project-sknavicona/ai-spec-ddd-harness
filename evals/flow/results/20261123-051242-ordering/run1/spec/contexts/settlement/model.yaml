@@ -1,0 +1,17 @@
+format: sdh/model@1
+context: settlement
+value_objects:
+  - name: Money
+    convention:
+      unit: JPY
+      scale: 0
+      rounding: floor
+      applied_at: per_total
+aggregates:
+  - name: Settlement
+    root: Settlement
+    states: [open, settled]
+    invariants:
+      - id: INV-0003
+        statement: 精算額は、決済の承認額（整数の円）と同じである。手数料は引く前の額で扱う
+        rationale: "人から聞いた：精算先の会計システムは合計の 1 円未満を切り捨てるが、受け取る額は整数の円なので結果に影響せず、精算額は注文の税込み額の合計とずれ 0 円で一致する。手数料は未決のため、引く前の額とした（人が決めた）"

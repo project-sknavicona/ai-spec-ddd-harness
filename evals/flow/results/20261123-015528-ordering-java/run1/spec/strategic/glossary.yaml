@@ -1,0 +1,26 @@
+format: sdh/glossary@1
+terms:
+  - term: 金額
+    code_name: Money
+    meanings:
+      - context: ordering
+        definition: 明細ごとに「単価 × 数量 ×（1 − 割引率）× 1.1」を四捨五入した税込み額の合計。割引額・税額は別に丸めず、明細ごとに 1 回だけ丸める
+      - context: payment
+        definition: 決済代行に渡す額（承認額と呼ぶ）。注文の税込み額の合計を、そのまま（四捨五入しても変わらない整数として）受け取る
+      - context: settlement
+        definition: 会計システムに計上する額（精算額と呼ぶ）。合計の 1 円未満は切り捨てる
+  - term: クーポン
+    code_name: Coupon
+    meanings:
+      - context: ordering
+        definition: 割引率（パーセント）で注文の明細を割り引く。税の計算の前に合成する。クーポンが無ければ割引率は 0
+  - term: 割引率
+    code_name: discountPercent
+    meanings:
+      - context: ordering
+        definition: クーポンの割引率（クーポンの有効性の判定は範囲外で、割引率は入力として渡される）。0〜100 の整数パーセント。1 注文に 1 枚で、全明細に掛かる（AI の提案を人が任せた）
+  - term: 税込み額
+    code_name: TaxIncludedAmount
+    meanings:
+      - context: ordering
+        definition: 明細 1 件の「単価 × 数量 ×（1 − 割引率）× 1.1」を、十進の正確な値で計算し、0.5 ちょうどを切り上げて整数にした額。税率は 10% の 1 種類（人から聞いた）

@@ -1,0 +1,29 @@
+[package]
+name = "sdh"
+version = "0.1.0"
+edition = "2024"
+description = "spec-driven + DDD harness の道具"
+publish = false
+
+[[bin]]
+name = "sdh"
+path = "src/main.rs"
+
+[lib]
+name = "sdh"
+path = "src/lib.rs"
+
+[dependencies]
+yaml-rust2 = "0.13"
+regex = "1"
+encoding_rs = "0.8"
+sha2 = "0.10"
+quick-xml = "0.38"
+sha1_smol = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+
+[dev-dependencies]
+
+[profile.release]
+strip = true
+lto = true

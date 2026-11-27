@@ -35,7 +35,7 @@ flows: [FLOW-*]
 contexts:
   - name: main
     title: （コンテキストの名前を書く）
-    status: draft
+    # status: live            # 本番で動き出したら書く（書く途中・承認済みは、道具が審査・承認の記録から決める）
 `,
 }
 
@@ -127,7 +127,6 @@ func cmdNew(args []string, stdout, stderr io.Writer) int {
 		content = fmt.Sprintf(`format: sdh/feature@1
 id: %s
 title: （機能の名前を書く）
-status: draft
 requirements:
   - id: REQ-%s-01
     ears: （〜とき、システムは〜しなければならない）
@@ -159,7 +158,6 @@ acceptance:
 		content = fmt.Sprintf(`format: sdh/flow@1
 id: %s
 title: （流れの名前を書く）
-status: draft
 carries: %s               # 流れが運ぶ値オブジェクト
 steps:
   - context: %s

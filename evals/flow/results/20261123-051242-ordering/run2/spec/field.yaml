@@ -1,0 +1,15 @@
+format: sdh/field@1
+contexts: [order, payment, settlement]   # 判定で見るコンテキスト
+laws: [builtin/*, project/*]
+flows: [FLOW-*]
+code:
+  include: [src/**]
+  exclude: [src/acceptance/**]
+  readers:
+    - { lang: go, by: telescope, encoding: utf-8 }
+  contexts:                    # 今は各コンテキストに層が 1 つ（domain）だけ。層が分かれたら対応を分ける
+    - { match: "src/order/**", context: order, layer: domain }
+    - { match: "src/payment/**", context: payment, layer: domain }
+    - { match: "src/settlement/**", context: settlement, layer: domain }
+out_of_field:
+  - { item: "src/acceptance/**", reason: "受け入れ確認の薄い入口で、3 つのコンテキストを呼ぶだけ。業務の判断が入っても道具は見ないことを引き受ける" }

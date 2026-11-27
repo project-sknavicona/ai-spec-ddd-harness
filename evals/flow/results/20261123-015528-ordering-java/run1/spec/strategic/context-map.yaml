@@ -1,0 +1,34 @@
+format: sdh/context-map@1
+contexts:
+  - name: ordering
+    title: 注文
+  - name: payment
+    title: 決済
+  - name: settlement
+    title: 精算
+# SSA の role（stellar-core・orbital）は採らない（AI の提案を人が任せた）。3 つの小さなコンテキストで、役割の原則を判定する必要がまだ無いため。採るときは変更として扱う。
+relations:
+  - id: REL-0001
+    upstream: ordering
+    downstream: payment
+    pattern: customer-supplier
+    carries: [Money]
+    translations:
+      - id: TR-0001
+        value: Money
+        source: upstream
+        from: { rounding: half_up, applied_at: per_line }
+        to:   { rounding: half_up, applied_at: per_total }
+        rationale: "人から聞いた：決済代行は合計額しか受け付けず、決済は税込みの合計を四捨五入する。／AI の提案を人が任せた：決済は注文が決めた税込み額の合計（整数）を受け取り、合計として四捨五入するが整数なので額は変わらない。元の値からは計算し直さない（source: upstream）。計算し直すと、明細ごとに丸めた合計とずれ、精算額と注文の税込み合計のずれが 0 円にならないため"
+  - id: REL-0002
+    upstream: payment
+    downstream: settlement
+    pattern: anticorruption-layer
+    carries: [Money]
+    translations:
+      - id: TR-0002
+        value: Money
+        source: upstream
+        from: { rounding: half_up, applied_at: per_total }
+        to:   { rounding: floor,   applied_at: per_total }
+        rationale: "人から聞いた：精算は会計システムの決まりで、合計の 1 円未満を切り捨てる。／精算は 1 注文ごとに、決済の承認額（整数）を受け取る。切り捨ては今は額を変えないが、会計の規約として置く（人が決めた）。AI の提案を人が任せた：精算側に守りを置き、会計の規約を決済の都合から切り離す"

@@ -1,0 +1,189 @@
+format: sdh/feature@1
+id: FEAT-0001
+title: クーポンによる割引
+requirements:
+  - id: REQ-0001-01
+    ears: 利用者が注文を確定するとき、システムは、明細ごとに（税抜きの単価 × 数量 × (1 − 割引率) × 1.1）を四捨五入した額の合計を、注文の税込み額としなければならない（クーポンが無ければ割引率は 0%）
+    rationale: "人から聞いた：割引は税を計算する前に明細の式の中で掛け、税額は割引後の額で計算する（法令上の決まり）。税率は 10%。端数は明細ごとに四捨五入してから合計する。割引額だけを別に切り捨てる決まりは、決めていない"
+    touches:
+      context: order
+      elements: [Order, Money, DiscountRate, Coupon, POL-0001, INV-0001]
+      flows: [FLOW-0001]
+  - id: REQ-0001-02
+    ears: 注文が確定したとき（OrderConfirmed）、システムは決済の承認額を、OrderConfirmed の税込み額と同じ額にしなければならない
+    rationale: "人から聞いた：決済の承認額は注文の税込み額と 1 円も違わない（ずれ 0 円）。クーポンの割引は注文が計算し、決済はクーポンを知らない"
+    touches:
+      context: payment
+      elements: [Payment, Money, INV-0002, REL-0001, TR-0001]
+      flows: [FLOW-0001]
+  - id: REQ-0001-03
+    ears: 決済が承認されたとき（PaymentAuthorized）、システムは精算額を、承認額と同じ額にしなければならない。手数料は引かない
+    rationale: "人から聞いた：精算額は注文の税込み額の合計と一致し、ずれは 0 円。手数料は未決で、引く前の額とした（人が決めた）"
+    touches:
+      context: settlement
+      elements: [Settlement, Money, INV-0003, REL-0002, TR-0002]
+      flows: [FLOW-0001]
+  - id: REQ-0001-04
+    ears: 割引率（数値として受け取る）が 0 から 100 までの整数でないとき、システムは注文を受け付けてはならない
+    rationale: "人が決めた：割引率は 0〜100 の整数のパーセント"
+    touches:
+      context: order
+      elements: [Order, DiscountRate, Coupon, INV-0004, INV-0006]
+      flows: [FLOW-0001]
+  - id: REQ-0001-05
+    ears: 注文が確定した後は、システムは明細と割引率の変更を受け付けてはならない
+    rationale: "人が決めた：確定後は変更不可。決済の承認額・精算額との 0 円のずれを保つため。取消・返金は別の案件"
+    touches:
+      context: order
+      elements: [Order, DiscountRate, Coupon, INV-0005, OrderConfirmed]
+      flows: [FLOW-0001]
+  - id: REQ-0001-06
+    ears: 2 枚目のクーポンが付けられた注文を確定しようとするとき、システムは注文の全体を受け付けてはならない
+    rationale: "人が決めた：クーポンは 1 注文に 1 枚まで。2 枚目は、注文全体を受け付けない"
+    touches:
+      context: order
+      elements: [Order, Coupon, INV-0004]
+      flows: [FLOW-0001]
+  - id: REQ-0001-07
+    ears: 明細が 0 件のとき、数量が 1 未満または整数でないとき、または税抜きの単価が負または整数でないとき、システムは注文を受け付けてはならない
+    rationale: "人が決めた：数量 0 以下、負の単価、明細が 0 件の注文は受け付けない。単価と数量は整数のみ"
+    touches:
+      context: order
+      elements: [Order, INV-0006]
+      flows: [FLOW-0001]
+acceptance:
+  - id: AC-0001-01
+    requirement: REQ-0001-01
+    given: 税抜き 1,000 円・数量 1 の明細が 1 件あり、割引率が 10% である
+    when: 注文を確定する
+    then: 注文の税込み額は 990 円である
+  - id: AC-0001-02
+    requirement: REQ-0001-01
+    given: 税抜き 100 円・数量 3 の明細が 1 件あり、割引率が 5% である
+    when: 注文を確定する
+    then: 注文の税込み額は 314 円である（100 × 3 × 0.95 × 1.1 = 313.5 を四捨五入。整数の演算で求め、浮動小数点の誤差で外さない）
+  - id: AC-0001-03
+    requirement: REQ-0001-01
+    given: 税抜き 5 円・数量 1 の明細が 2 件あり、割引率が 0% である
+    when: 注文を確定する
+    then: 注文の税込み額は 12 円である（5.5 を明細ごとに 6 円に四捨五入して合計する。合計 10 円に 1.1 を掛けて 11 円にするのではない）
+  - id: AC-0001-04
+    requirement: REQ-0001-01
+    given: 税抜き 1,000 円・数量 1 の明細と、税抜き 5 円・数量 1 の明細があり、割引率が 10% である
+    when: 注文を確定する
+    then: 注文の税込み額は 995 円である（990 円と、5 × 0.9 × 1.1 = 4.95 を四捨五入した 5 円の合計）
+  - id: AC-0001-05
+    requirement: REQ-0001-01
+    given: 税抜き 1,000 円・数量 1 の明細が 1 件あり、割引率が 100% である
+    when: 注文を確定する
+    then: 注文の税込み額は 0 円である
+  - id: AC-0001-06
+    requirement: REQ-0001-01
+    given: 税抜き 1,000 円・数量 1 の明細が 1 件あり、クーポンが無い（割引率 0%）
+    when: 注文を確定する
+    then: 注文の税込み額は 1,100 円である
+  - id: AC-0001-07
+    requirement: REQ-0001-02
+    given: 注文が確定し、OrderConfirmed の税込み額が 990 円である
+    when: 決済を承認する
+    then: 決済の承認額は 990 円である
+  - id: AC-0001-08
+    requirement: REQ-0001-02
+    given: 注文が確定し、OrderConfirmed の税込み額が 12 円である（税抜き 5 円・数量 1 の明細が 2 件、割引率 0%）
+    when: 決済を承認する
+    then: 決済の承認額は 12 円である（合計から 11 円に丸め直さない）
+  - id: AC-0001-09
+    requirement: REQ-0001-02
+    given: 注文が確定し、OrderConfirmed の税込み額が 0 円である（割引率 100%）
+    when: 決済を承認する
+    then: 決済の承認額は 0 円である
+  - id: AC-0001-10
+    requirement: REQ-0001-03
+    given: PaymentAuthorized の承認額が 990 円である
+    when: 精算する
+    then: 精算額は 990 円である
+  - id: AC-0001-11
+    requirement: REQ-0001-03
+    given: PaymentAuthorized の承認額が 12 円である（税抜き 5 円・数量 1 の明細が 2 件、割引率 0%）
+    when: 精算する
+    then: 精算額は 12 円である（合計から 11 円に丸め直さない）
+  - id: AC-0001-12
+    requirement: REQ-0001-03
+    given: PaymentAuthorized の承認額が 0 円である（割引率 100%）
+    when: 精算する
+    then: 精算額は 0 円である
+  - id: AC-0001-13
+    requirement: REQ-0001-03
+    given: 税抜き 1,000 円・数量 1 の明細と、税抜き 5 円・数量 1 の明細があり、割引率が 10% である
+    when: 注文の確定から決済の承認、精算まで通す
+    then: 注文の税込み額・決済の承認額・精算額は、すべて 995 円である（通しの約束 E2E-0001・E2E-0002 を、直接確かめる基準。REQ-0001-02 も確かめる）
+  - id: AC-0001-14
+    requirement: REQ-0001-04
+    given: 割引率が 101% である
+    when: 注文を確定しようとする
+    then: エラーになり、注文は作られない（取り出せず、OrderConfirmed も発行されない）
+  - id: AC-0001-15
+    requirement: REQ-0001-04
+    given: 割引率が -1% である
+    when: 注文を確定しようとする
+    then: エラーになり、注文は作られない（取り出せず、OrderConfirmed も発行されない）
+  - id: AC-0001-16
+    requirement: REQ-0001-04
+    given: 割引率が 5.5% である（整数でない）
+    when: 注文を確定しようとする
+    then: エラーになり、注文は作られない（取り出せず、OrderConfirmed も発行されない）
+  - id: AC-0001-17
+    requirement: REQ-0001-04
+    given: 税抜き 1,000 円・数量 1 の明細が 1 件あり、割引率が 0% である
+    when: 注文を確定する
+    then: 注文は受け付けられ、税込み額は 1,100 円である（割引率の下限 0 は受け付ける）
+  - id: AC-0001-18
+    requirement: REQ-0001-05
+    given: 確定した注文がある
+    when: 明細を変更しようとする
+    then: エラーになり、再び取り出した注文の明細と税込み額は変わらない
+  - id: AC-0001-19
+    requirement: REQ-0001-05
+    given: 確定した注文がある
+    when: 割引率を変更しようとする
+    then: エラーになり、再び取り出した注文の割引率と税込み額は変わらない
+  - id: AC-0001-20
+    requirement: REQ-0001-06
+    given: 1 枚目のクーポンが付いた注文に、2 枚目のクーポンを付ける
+    when: 注文を確定しようとする
+    then: エラーになり、注文は作られない（取り出せず、OrderConfirmed も発行されない。1 枚目だけで確定することもない）
+  - id: AC-0001-21
+    requirement: REQ-0001-07
+    given: 明細が 0 件である
+    when: 注文を確定しようとする
+    then: エラーになり、注文は作られない（取り出せず、OrderConfirmed も発行されない）
+  - id: AC-0001-22
+    requirement: REQ-0001-07
+    given: 数量が 0 の明細がある
+    when: 注文を確定しようとする
+    then: エラーになり、注文は作られない（取り出せず、OrderConfirmed も発行されない）
+  - id: AC-0001-23
+    requirement: REQ-0001-07
+    given: 税抜きの単価が -1 円の明細がある
+    when: 注文を確定しようとする
+    then: エラーになり、注文は作られない（取り出せず、OrderConfirmed も発行されない）
+  - id: AC-0001-24
+    requirement: REQ-0001-07
+    given: 税抜きの単価が 100.5 円の明細がある
+    when: 注文を確定しようとする
+    then: エラーになり、注文は作られない（取り出せず、OrderConfirmed も発行されない）
+  - id: AC-0001-25
+    requirement: REQ-0001-07
+    given: 数量が 1.5 の明細がある
+    when: 注文を確定しようとする
+    then: エラーになり、注文は作られない（取り出せず、OrderConfirmed も発行されない）
+  - id: AC-0001-26
+    requirement: REQ-0001-01
+    given: 税抜き 1,000 円・数量 1 の明細が 1 件あり、割引率が 99% である
+    when: 注文を確定する
+    then: 注文の税込み額は 11 円である（1000 × 0.01 × 1.1 = 11）
+  - id: AC-0001-27
+    requirement: REQ-0001-07
+    given: 税抜きの単価が 0 円・数量 1 の明細が 1 件あり、割引率が 0% である
+    when: 注文を確定する
+    then: 注文は受け付けられ、税込み額は 0 円である（単価 0 の明細は受け付ける）

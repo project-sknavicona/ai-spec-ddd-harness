@@ -37,6 +37,9 @@ func (b *builder) idPos(id, file string) spec.Pos {
 }
 
 func (b *builder) namePos(kind, name, file string) spec.Pos {
+	if p, ok := b.s.NamePos[kind+":"+name+"@"+file]; ok {
+		return p
+	}
 	if p, ok := b.s.NamePos[kind+":"+name]; ok {
 		return p
 	}

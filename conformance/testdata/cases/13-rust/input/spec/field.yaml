@@ -1,0 +1,12 @@
+format: sdh/field@1
+contexts: [ordering, billing]
+laws: [builtin/*]
+code:
+  include: [src/**, tests/**]
+  readers:
+    - { lang: rust, by: telescope }
+  contexts:
+    - { match: "src/ordering/domain.rs",         context: ordering, layer: domain }
+    - { match: "src/ordering/infrastructure.rs", context: ordering, layer: infrastructure }
+    - { match: "src/ordering/mod.rs",            context: ordering, layer: domain }
+    - { match: "src/billing/**",                 context: billing,  layer: domain }
