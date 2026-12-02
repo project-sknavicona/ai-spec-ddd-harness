@@ -1,11 +1,11 @@
 ---
 name: sdh-setup
-description: 人が端末で sdh を打てるよう、シェルの設定ファイルに PATH を足す。審査・承認（sdh examine・sdh approve）は人の端末でしか打てないので、プラグインを入れた後に 1 回行う。足す行を示し、了承を得てから書く。
+description: 人が端末で sdh を打てるよう、シェルの設定ファイル（Windows ではユーザーの環境変数も）に PATH を足す。審査・承認（sdh examine・sdh approve）は人の端末でしか打てないので、プラグインを入れた後に 1 回行う。足す行を示し、了承を得てから書く。
 ---
 
 # 端末で sdh を打てるようにする（sdh-setup）
 
-審査・承認（`sdh examine`・`sdh approve`）は、人が自分の端末で打つコマンドです。Claude Code のセッションの中ではプラグインの `bin/` が PATH に入りますが、人の端末には入りません。そこで、プラグインが置く `sdh`（`~/.local/share/sdh/bin/sdh`。プラグインを更新すると、新しい版を指すように書き直される）の場所を、シェルの設定ファイルで PATH に足します。
+審査・承認（`sdh examine`・`sdh approve`）は、人が自分の端末で打つコマンドです。Claude Code のセッションの中ではプラグインの `bin/` が PATH に入りますが、人の端末には入りません。そこで、プラグインが置く `sdh`（`~/.local/share/sdh/bin/sdh`。プラグインを更新すると、新しい版を指すように書き直される）の場所を、シェルの設定ファイルで PATH に足します。Windows では、同じ場所に PowerShell・コマンドプロンプト用の `sdh.exe` も置かれるので、ユーザーの環境変数 PATH にも足します（手順 6）。
 
 ## 手順
 
@@ -24,7 +24,7 @@ description: 人が端末で sdh を打てるよう、シェルの設定ファ�
    | zsh | どれでも | `~/.zshrc` | `export PATH="<場所>:$PATH"` |
    | fish | どれでも | `~/.config/fish/config.fish` | `fish_add_path "<場所>"` |
 
-   `<場所>` は、`${XDG_DATA_HOME:-$HOME/.local/share}/sdh/bin` を展開したものです。先頭が `$HOME` と同じなら、その部分は `$HOME` と書きます（例：`$HOME/.local/share/sdh/bin`）。表に無いシェル（PowerShell・コマンドプロンプトなど）では書きません。その場合は、`<場所>` を利用者の PATH に足してほしいことと、`<場所>` そのものを伝えて終わります。
+   `<場所>` は、`${XDG_DATA_HOME:-$HOME/.local/share}/sdh/bin` を展開したものです。先頭が `$HOME` と同じなら、その部分は `$HOME` と書きます（例：`$HOME/.local/share/sdh/bin`）。表に無いシェルでは書かず、`<場所>` を利用者の PATH に足してほしいことと、`<場所>` そのものを伝えます。Windows では、`$SHELL` が何であっても `~/.bashrc`（Git Bash 用）を書く先にし、手順 6 も行います。
 
 3. 書く先に、印の行 `# sdh（ai-spec-ddd-harness）：端末で sdh を打つため` がすでにあれば、足してあるので書きません。「足してあります」とだけ伝え、手順 6 へ進みます。
 
@@ -37,10 +37,36 @@ description: 人が端末で sdh を打てるよう、シェルの設定ファ�
 
 5. 了承を得たら、書く先の末尾に 2 行を足します（ファイルが無ければ作ります）。末尾が改行で終わっていなければ、先に改行を 1 つ入れます。ほかの行には触れません。
 
-6. 「新しい端末を開いて `sdh --version` を打つと、版が出ます」と伝えて終わります。
+6. **Windows だけ**（`uname -s` が MINGW・MSYS・CYGWIN・CLANG・UCRT で始まる）：PowerShell・コマンドプロンプトから打てるよう、ユーザーの環境変数 PATH に `<Windows の場所>` を足します。`<Windows の場所>` は `cygpath -w "${XDG_DATA_HOME:-$HOME/.local/share}/sdh/bin"` の結果です。
+   1. `<Windows の場所>` に `sdh.exe` があることを、`ls` で確かめます（手順 1 で置かれます）。
+   2. 足してあるかを確かめます。`yes` なら足してあるので、「足してあります」とだけ伝えて手順 7 へ進みます。
+
+      ```sh
+      powershell.exe -NoProfile -Command '
+      $d = "<Windows の場所>"
+      $p = (Get-Item "HKCU:\Environment").GetValue("Path", "", "DoNotExpandEnvironmentNames")
+      if (($p -split ";") -contains $d) { "yes" } else { "no" }'
+      ```
+
+   3. 「ユーザーの環境変数 PATH の末尾に `<Windows の場所>` を足します。ほかの値には触れません」と示し、足してよいかを聞きます。答えを待ちます。
+   4. 了承を得たら、次を実行します。PATH の中の `%USERPROFILE%` のような書き方を崩さないよう、展開しないで読み、展開できる形（REG_EXPAND_SZ）のまま書きます。最後の 2 行は、開き直した端末が新しい PATH を読むよう、Windows に変更を知らせるためのものです。
+
+      ```sh
+      powershell.exe -NoProfile -Command '
+      $d = "<Windows の場所>"
+      $p = (Get-Item "HKCU:\Environment").GetValue("Path", "", "DoNotExpandEnvironmentNames")
+      if (($p -split ";") -contains $d) { "yes"; exit 0 }
+      $new = if ($p) { $p.TrimEnd(";") + ";" + $d } else { $d }
+      [Microsoft.Win32.Registry]::SetValue("HKEY_CURRENT_USER\Environment", "Path", $new, [Microsoft.Win32.RegistryValueKind]::ExpandString)
+      [Environment]::SetEnvironmentVariable("SDH_SETUP_NOTIFY", "1", "User")
+      [Environment]::SetEnvironmentVariable("SDH_SETUP_NOTIFY", $null, "User")
+      "added"'
+      ```
+
+7. 「新しい端末を開いて `sdh --version` を打つと、版が出ます」と伝えて終わります。Windows では「Windows Terminal は、開いているウィンドウをすべて閉じてから開き直してください（タブを足すだけでは、新しい PATH を読みません）」も添えます。
 
 ## しないこと
 
 - 了承を得ずに、設定ファイルに書きません。
 - 設定ファイルの既存の行を、直したり消したりしません。足すだけです。
-- Windows のユーザーの環境変数（レジストリ）や、PowerShell のプロファイルは書き換えません。
+- Windows では、ユーザーの環境変数 PATH に 1 つ足すほかは、環境変数（レジストリ）や PowerShell のプロファイルを書き換えません。システムの環境変数には触れません。

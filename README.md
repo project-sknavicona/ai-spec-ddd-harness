@@ -53,7 +53,7 @@
    ```
 
 2. Claude Code を起動し直します。
-3. 審査・承認（`sdh examine`・`sdh approve`）は、人が自分の端末で打つコマンドです。端末で `sdh` を打てるよう、Claude Code で `/sdh:sdh-setup` を 1 回実行します。シェルの設定ファイル（`~/.bashrc`・`~/.zshrc` など）に PATH を足す 1 行を示すので、了承すると書き込まれます。新しい端末で `sdh --version` と打って、版が出れば済みです。PATH に足すのは `~/.local/share/sdh/bin` で、ここにある `sdh` はプラグインを更新すると新しい版を指すように書き直されるので、足し直す必要はありません。
+3. 審査・承認（`sdh examine`・`sdh approve`）は、人が自分の端末で打つコマンドです。端末で `sdh` を打てるよう、Claude Code で `/sdh:sdh-setup` を 1 回実行します。シェルの設定ファイル（`~/.bashrc`・`~/.zshrc` など）に PATH を足す 1 行を示すので、了承すると書き込まれます。Windows では、PowerShell・コマンドプロンプトからも打てるよう、ユーザーの環境変数 PATH にも足します（こちらも了承を得てから）。新しい端末で `sdh --version` と打って、版が出れば済みです。PATH に足すのは `~/.local/share/sdh/bin` で、ここにある `sdh` はプラグインを更新すると新しい版を指すように書き直されるので、足し直す必要はありません。
 4. 案件のリポジトリで Claude Code を起動し、初めての案件では `/sdh:sdh-field`（工程 1。`sdh init` で `spec/` のひな型を作ってから視野を決める）を、作業の途中の案件では `/sdh:sdh-status`（工程の位置と次にすることを示す）を実行します。
 
 更新は `/plugin update sdh@ai-spec-ddd-harness` の後、Claude Code を起動し直します。

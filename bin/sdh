@@ -7,34 +7,26 @@
 #   2. このリポジトリを手元でビルドした target/release/sdh があれば、それを使う（開発中・評価のコンテナ）
 #   3. libexec/sdh-<ターゲット> を使う（マーケットプレイスから入れたとき。scripts/build-dist.sh が作る）
 #
-# 人が端末で sdh を打てるよう、~/.local/share/sdh/bin/sdh に、このスクリプトを呼ぶ小さなスクリプトを置く
-# （プラグインを更新すると置き場所が変わるので、呼ばれるたびに確かめて書き直す）。
+# 人が端末で sdh を打てるよう、端末用の置き場（~/.local/share/sdh/bin。PATH に足すのは /sdh:sdh-setup）に次を置く。
+# プラグインを更新すると置き場所が変わるので、呼ばれるたびに確かめて書き直す。
+#   - sdh：このスクリプトを呼ぶ小さなスクリプト（bash・zsh・fish、Windows の Git Bash から使う）
+#   - sdh.exe：Windows だけ。選んだ実行ファイルの写し（PowerShell・コマンドプロンプトから使う。
+#     実行ファイルの場所を書いた .cmd にしないのは、ユーザー名などに日本語があると、コマンドプロンプトが読み違えるため）
 set -eu
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-
-shim_dir="${XDG_DATA_HOME:-$HOME/.local/share}/sdh/bin"
-shim="$shim_dir/sdh"
-shim_body="#!/usr/bin/env bash
-# sdh プラグインの bin/sdh が置いたもの。プラグインを更新すると書き直される。
-exec \"$here/bin/sdh\" \"\$@\""
-if [ "$(cat "$shim" 2>/dev/null || true)" != "$shim_body" ]; then
-  { mkdir -p "$shim_dir" && printf '%s\n' "$shim_body" > "$shim.tmp" && chmod +x "$shim.tmp" && mv -f "$shim.tmp" "$shim"; } 2>/dev/null || true
-fi
-
-if [ -n "${SDH_BIN:-}" ]; then
-  exec "$SDH_BIN" "$@"
-fi
 
 case "$(uname -m)" in
   x86_64 | amd64) arch=x86_64 ;;
   arm64 | aarch64) arch=aarch64 ;;
   *) arch= ;;
 esac
+windows=
 case "$(uname -s)" in
   Linux) target="$arch-unknown-linux-musl"; ext= ;;
   Darwin) target="$arch-apple-darwin"; ext= ;;
   MINGW* | MSYS* | CYGWIN* | CLANG* | UCRT*)
+    windows=1
     ext=.exe
     case "$arch" in
       aarch64) target=aarch64-pc-windows-gnullvm ;;
@@ -43,15 +35,38 @@ case "$(uname -s)" in
   *) target=; ext= ;;
 esac
 
-if [ -x "$here/target/release/sdh$ext" ]; then
-  exec "$here/target/release/sdh$ext" "$@"
+if [ -n "${SDH_BIN:-}" ]; then
+  bin="$SDH_BIN"
+elif [ -x "$here/target/release/sdh$ext" ]; then
+  bin="$here/target/release/sdh$ext"
+else
+  bin="$here/libexec/sdh-$target$ext"
+  if [ -z "$arch" ] || [ -z "$target" ] || [ ! -f "$bin" ]; then
+    echo "sdh: この OS・CPU（$(uname -s) $(uname -m)）向けの実行ファイルがありません（探した場所：$bin）。" >&2
+    echo "sdh: 対応しているのは Linux・Windows・macOS の、x86_64 と ARM64 です。" >&2
+    exit 1
+  fi
 fi
 
-bin="$here/libexec/sdh-$target$ext"
-if [ -n "$arch" ] && [ -n "$target" ] && [ -f "$bin" ]; then
-  exec "$bin" "$@"
-fi
+# 端末用の置き場。書けなくても、sdh の実行は止めない
+shim_dir="${XDG_DATA_HOME:-$HOME/.local/share}/sdh/bin"
+{
+  shim="$shim_dir/sdh"
+  shim_body="#!/usr/bin/env bash
+# sdh プラグインの bin/sdh が置いたもの。プラグインを更新すると書き直される。
+exec \"$here/bin/sdh\" \"\$@\""
+  if [ "$(cat "$shim" 2>/dev/null || true)" != "$shim_body" ]; then
+    mkdir -p "$shim_dir" && printf '%s\n' "$shim_body" > "$shim.tmp" && chmod +x "$shim.tmp" && mv -f "$shim.tmp" "$shim"
+  fi
+  if [ -n "$windows" ]; then
+    # 写した元（場所と更新の時刻）を印に残し、元が変わったときだけ写し直す。
+    # 人が端末で sdh.exe を動かしている間は上書きできないので、そのときは次に呼ばれたときに写す
+    stamp="$shim_dir/.sdh.exe.from"
+    from="$bin $(stat -c %Y "$bin" 2>/dev/null || echo 0)"
+    if [ "$(cat "$stamp" 2>/dev/null || true)" != "$from" ] || [ ! -f "$shim_dir/sdh.exe" ]; then
+      mkdir -p "$shim_dir" && cp -f "$bin" "$shim_dir/sdh.exe.tmp" && mv -f "$shim_dir/sdh.exe.tmp" "$shim_dir/sdh.exe" && printf '%s\n' "$from" > "$stamp"
+    fi
+  fi
+} 2>/dev/null || true
 
-echo "sdh: この OS・CPU（$(uname -s) $(uname -m)）向けの実行ファイルがありません（探した場所：$bin）。" >&2
-echo "sdh: 対応しているのは Linux・Windows・macOS の、x86_64 と ARM64 です。" >&2
-exit 1
+exec "$bin" "$@"
