@@ -184,7 +184,7 @@ steps:
         }
         "adr" => {
             let id = next_id(&s, "ADR");
-            let today = chrono::Local::now().format("%Y-%m-%d");
+            let today = crate::util::local_now().format("%Y-%m-%d");
             (format!("spec/decisions/{id}.md"), format!("# {id} （判断の名前）\n\n- 日付：{today}\n\n## 背景\n\n## 選んだもの\n\n## 選ばなかったもの\n\n## 結果\n"))
         }
         other => {

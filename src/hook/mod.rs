@@ -250,7 +250,7 @@ fn mark_bash_start(root: &Path) {
         return;
     }
     // Go の time.RFC3339Nano と同じく、秒の端数の後ろの 0 は書かない
-    let mut t = chrono::Local::now().to_rfc3339_opts(chrono::SecondsFormat::Nanos, true);
+    let mut t = crate::util::local_now().to_rfc3339_opts(chrono::SecondsFormat::Nanos, true);
     if let Some(dot) = t.find('.') {
         let end = t[dot..].find(|c: char| !c.is_ascii_digit() && c != '.').map_or(t.len(), |i| dot + i);
         let frac = t[dot + 1..end].trim_end_matches('0').to_string();

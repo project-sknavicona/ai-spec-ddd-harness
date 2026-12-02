@@ -811,16 +811,12 @@ def summarize(runs):
 
 
 def build_sdh():
-    """道具 sdh（Rust）を作り、bin/sdh に置いてその場所を返す。cargo が無い環境（測定のコンテナ）では、作ってある bin/sdh を使う。"""
-    bin_dir = os.path.join(PLUGIN, "bin")
-    os.makedirs(bin_dir, exist_ok=True)
-    sdh = os.path.join(bin_dir, "sdh")
+    """道具 sdh（Rust）を作り、入口の bin/sdh の場所を返す。
+    bin/sdh は、手元で作った target/release/sdh があればそれを、無ければ libexec/ の配る実行ファイルを動かす。
+    cargo が無い環境（測定のコンテナ）では、作ってある target/release/sdh か libexec/ のものを使う。"""
     if shutil.which("cargo"):
         sh(["cargo", "build", "--release", "--quiet"], cwd=PLUGIN)
-        shutil.copy2(os.path.join(PLUGIN, "target", "release", "sdh"), sdh)
-    elif not os.path.exists(sdh):
-        sys.exit("道具 sdh がありません。cargo build --release で作り、target/release/sdh を bin/sdh に置いてください")
-    return sdh
+    return os.path.join(PLUGIN, "bin", "sdh")
 
 
 def main():

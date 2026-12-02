@@ -1,0 +1,13 @@
+{
+  "name": "ai-spec-ddd-harness",
+  "owner": {
+    "name": "project-sknavicona"
+  },
+  "plugins": [
+    {
+      "name": "sdh",
+      "source": "./",
+      "description": "仕様駆動＋ドメイン駆動のハーネス。仕様とコードのずれ（部品内・通し・経路）を、道具 sdh で検査する"
+    }
+  ]
+}

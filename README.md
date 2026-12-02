@@ -40,3 +40,32 @@
 | 4 | [docs/04-tool.md](docs/04-tool.md) | 道具 `sdh`（Rust）の設計。コマンド、審査と承認、出力 |
 | 5 | [docs/05-plugin.md](docs/05-plugin.md) | Claude Code プラグインの設計。工程、skill、サブエージェント、フック |
 | 6 | [docs/06-open-questions.md](docs/06-open-questions.md) | 未決の事項と、作る順番の案 |
+
+## 導入
+
+マーケットプレイスから入れます。道具 `sdh` の実行ファイルはプラグインに入っているので、Rust などの準備は要りません。対応している環境は、Linux（WSL を含む）・Windows・macOS の、それぞれ x86_64 と ARM64（macOS は Intel と Apple シリコン）です。
+
+1. Claude Code で、次の 2 行を実行します。リポジトリは private なので、GitHub でこのリポジトリを読める権限（git の認証）が要ります。
+
+   ```
+   /plugin marketplace add project-sknavicona/ai-spec-ddd-harness
+   /plugin install sdh@ai-spec-ddd-harness
+   ```
+
+2. Claude Code を起動し直します。
+3. 審査・承認（`sdh examine`・`sdh approve`）は、人が自分の端末で打つコマンドです。端末で `sdh` を打てるよう、`~/.local/share/sdh/bin` を PATH に足します（例：`~/.bashrc` に `export PATH="$HOME/.local/share/sdh/bin:$PATH"`）。ここにある `sdh` は、プラグインが初めて動いたときに自動で置かれ、プラグインを更新すると新しい版を指すように書き直されます。
+4. 案件のリポジトリで Claude Code を起動し、初めての案件では `/sdh:sdh-field`（工程 1。`sdh init` で `spec/` のひな型を作ってから視野を決める）を、作業の途中の案件では `/sdh:sdh-status`（工程の位置と次にすることを示す）を実行します。
+
+更新は `/plugin update sdh@ai-spec-ddd-harness` の後、Claude Code を起動し直します。
+
+CI で使うときは、[templates/github/sdh.yml](templates/github/sdh.yml) を案件のリポジトリの `.github/workflows/sdh.yml` に写します。
+
+### 道具を直す人へ（版の上げ方）
+
+プラグインの `bin/sdh` は、OS と CPU に合う実行ファイルを `libexec/` から選んで動かす入口です。`libexec/` の実行ファイルは、手元でまとめて作ってコミットします（CI は使いません）。
+
+1. `src/` などの変更をコミットし、`Cargo.toml` と `.claude-plugin/plugin.json` の `version` をそろえて上げます。
+2. `scripts/build-dist.sh` で、6 つの実行ファイル（Linux・Windows・macOS の、それぞれ x86_64 と ARM64）を 1 台の Linux（WSL を含む）から作ります。要るのは Rust・[cargo-zigbuild](https://github.com/rust-cross/cargo-zigbuild)（`cargo install --locked cargo-zigbuild`）・zig（`pip install ziglang` など）です。Mac は要りません。
+3. `libexec/` をコミットして push します。`scripts/build-dist.sh --check` で、`libexec/` が今のソースから作ったものかを確かめられます。
+
+開発中にこのリポジトリを直接読み込むときは、`cargo build --release` の後、`claude --plugin-dir <このリポジトリのパス>` で起動します。`bin/sdh` は、`target/release/sdh` があればそちらを優先して動かします。

@@ -60,7 +60,8 @@ USER root
 COPY --chown=eval:eval . /work
 WORKDIR /work
 USER eval
-COPY --from=sdh --chown=eval:eval /src/target/release/sdh /work/bin/sdh
+# 入口の bin/sdh は、target/release/sdh があればそれを動かす（今のソースで作ったものを測るため）
+COPY --from=sdh --chown=eval:eval /src/target/release/sdh /work/target/release/sdh
 RUN git config --global --add safe.directory '*' \
  && git config --global init.defaultBranch main
 

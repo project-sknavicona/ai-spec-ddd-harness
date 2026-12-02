@@ -245,7 +245,41 @@ pub fn walk_files(root: &Path, skip_dir: &dyn Fn(&str) -> bool, out: &mut Vec<St
 
 /// 今の時刻を、Go の time.Now().Format(time.RFC3339) と同じ形で返す（手元の時間帯。UTC なら Z）。
 pub fn now_rfc3339() -> String {
-    chrono::Local::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, true)
+    local_now().to_rfc3339_opts(chrono::SecondsFormat::Secs, true)
+}
+
+/// 今の時刻を、手元の時間帯で返す。
+/// Unix 系（Linux・macOS）では、時差を OS の localtime_r から取る。chrono::Local（chrono の clock 機能）は
+/// macOS で CoreFoundation を要し、macOS 向けを Mac 以外でビルドできなくなるため使わない。
+pub fn local_now() -> chrono::DateTime<chrono::FixedOffset> {
+    #[cfg(windows)]
+    {
+        chrono::Local::now().fixed_offset()
+    }
+    #[cfg(not(windows))]
+    {
+        let now = chrono::Utc::now();
+        let offset = chrono::FixedOffset::east_opt(local_offset_secs(now.timestamp())).unwrap_or_else(|| chrono::FixedOffset::east_opt(0).unwrap());
+        now.with_timezone(&offset)
+    }
+}
+
+/// UTC からの時差（秒）を、OS の時間帯の設定（TZ・/etc/localtime）から求める。求められなければ 0。
+#[cfg(not(windows))]
+fn local_offset_secs(ts: i64) -> i32 {
+    unsafe extern "C" {
+        fn tzset();
+    }
+    let t = ts as libc::time_t;
+    let mut tm: libc::tm = unsafe { std::mem::zeroed() };
+    // SAFETY: tzset は引数を取らない。localtime_r には有効な time_t と tm の場所を渡す
+    unsafe {
+        tzset();
+        if libc::localtime_r(&t, &mut tm).is_null() {
+            return 0;
+        }
+    }
+    tm.tm_gmtoff as i32
 }
 
 #[cfg(test)]
