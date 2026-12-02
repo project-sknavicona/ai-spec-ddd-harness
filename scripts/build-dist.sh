@@ -38,8 +38,12 @@ for t in $targets; do
   rustup target add "$t" >/dev/null
 done
 
-# zig の既定のキャッシュに書けない環境があるので、置き場所を target/ の中に決める
-export ZIG_GLOBAL_CACHE_DIR="$PWD/target/zig-cache" ZIG_LOCAL_CACHE_DIR="$PWD/target/zig-cache"
+# zig のキャッシュは、既定の置き場所（koya の中）や、WSL から見た Windows のドライブ（/mnt/c・/d など）の上だと、
+# 2 回目以降に結果を置けず AccessDenied で失敗することがある（ホームが Windows のドライブの上にある環境もある）。
+# 既定は一時フォルダー（/tmp）の中にする。SDH_ZIG_CACHE で変えられる
+zig_cache="${SDH_ZIG_CACHE:-${TMPDIR:-/tmp}/sdh-build-zig-$(id -u)}"
+mkdir -p "$zig_cache"
+export ZIG_GLOBAL_CACHE_DIR="$zig_cache" ZIG_LOCAL_CACHE_DIR="$zig_cache"
 # Windows の ARM 版（gnullvm）は、例外処理の部品（libunwind）を明示してリンクしないと、_Unwind_Resume などが見つからず失敗する
 export CARGO_TARGET_AARCH64_PC_WINDOWS_GNULLVM_RUSTFLAGS="-C link-arg=-lunwind"
 
