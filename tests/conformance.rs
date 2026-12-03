@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-/// 適合テストで使う道具の版。版が上がっても期待する結果が変わらないように固定する。
+/// 適合テストで使う sdh コマンドの版。版が上がっても期待する結果が変わらないように固定する。
 const TOOL_VERSION: &str = "0.1.0";
 
 fn cases() -> Vec<PathBuf> {

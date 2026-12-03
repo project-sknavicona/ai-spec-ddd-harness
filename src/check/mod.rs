@@ -169,7 +169,7 @@ type Observer = fn(&Scope, &Reader, &str) -> (Vec<Fact>, Vec<Unread>);
 
 /// 言語ごとの望遠鏡。
 fn observer(lang: &str) -> Option<Observer> {
-    use crate::telescope::{golang, java, netcobol, python, rust, typescript};
+    use crate::telescope::{cedar, golang, java, netcobol, python, rust, typescript};
     Some(match lang {
         "go" => |sc: &Scope, _: &Reader, v: &str| golang::observe(sc, v),
         "java" => java::observe,
@@ -177,6 +177,7 @@ fn observer(lang: &str) -> Option<Observer> {
         "python" => python::observe,
         "netcobol" => netcobol::observe,
         "rust" => rust::observe,
+        "cedar" => cedar::observe,
         _ => return None,
     })
 }
@@ -253,7 +254,7 @@ fn visual_langs(code: &FieldCode) -> BTreeMap<String, Vec<String>> {
     out
 }
 
-/// 目視の観測事実に、道具が決める項目（出典の場所が属するコンテキストと層）を足す。
+/// 目視の観測事実に、sdh コマンドが決める項目（出典の場所が属するコンテキストと層）を足す。
 /// コンテキストと層は field.yaml の対応から決まるので、AI に書かせない。
 fn enrich(sc: &Scope, e: &visual::Entry) -> Fact {
     let f = &e.fact;

@@ -119,6 +119,8 @@ fn signoff_flow() {
 
     let (code, out) = sdh("y\n", &["examine", "--root", r, "field"]);
     assert_eq!(code, 0, "書いた本人の審査ができません: {out}");
+    // 要チェック項目（sdh コマンドの規則が見つけた、人が決めること）は、審査・承認のときに示す
+    assert!(out.contains("■ 要チェック項目"), "{out}");
     let (code, out) = sdh("y\n", &["examine", "--root", r, "strategy"]);
     assert_eq!(code, 0, "strategy の審査ができません: {out}");
     let (code, out) = sdh("y\n", &["approve", "--root", r, "field"]);

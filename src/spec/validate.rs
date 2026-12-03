@@ -24,7 +24,7 @@ pub const RELATION_PATTERN: &[&str] = &[
 ];
 pub const TR_SOURCES: &[&str] = &["raw", "upstream"];
 pub const READER_BY: &[&str] = &["telescope", "visual"];
-pub const TELESCOPE_LANGS: &[&str] = &["go", "java", "typescript", "python", "netcobol", "rust"];
+pub const TELESCOPE_LANGS: &[&str] = &["go", "java", "typescript", "python", "netcobol", "rust", "cedar"];
 pub const ENCODINGS: &[&str] = &["utf-8", "shift_jis", "euc-jp"];
 pub const COBOL_FORMATS: &[&str] = &["fixed", "free"];
 pub const CHANGE_KINDS: &[&str] = &["add", "modify", "shrink", "remove"];
@@ -46,7 +46,7 @@ pub const LAW_SELECTOR_KEYS: &[&str] = &["context", "role", "layer"];
 static RE_ID: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^([A-Z][A-Z0-9]*)-([0-9]{4,})$").unwrap());
 static RE_SUB_ID: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^([A-Z][A-Z0-9]*)-([0-9]{4,})-([0-9]{2,})$").unwrap());
 
-/// 語彙・ID・参照を確かめる。tool_version は道具の版。
+/// 語彙・ID・参照を確かめる。tool_version は sdh コマンドの版。
 pub fn validate(s: &Spec, tool_version: &str) -> Vec<Problem> {
     let mut v = Validator { s, out: vec![] };
     v.harness(tool_version);
@@ -97,7 +97,7 @@ impl Validator<'_> {
                 "SPEC-SCHEMA",
                 p,
                 format!(
-                    "status {} は書きません。書く途中か承認済みかは、審査・承認の記録から道具が決めます（status に書くのは live・deprecated だけ。書く途中なら status を書かない）",
+                    "status {} は書きません。書く途中か承認済みかは、審査・承認の記録から sdh コマンドが決めます（status に書くのは live・deprecated だけ。書く途中なら status を書かない）",
                     q(val)
                 ),
             );
@@ -148,7 +148,7 @@ impl Validator<'_> {
         if let Some(have) = parse_version(tool_version)
             && have < need
         {
-            self.add("SPEC-SCHEMA", &p, format!("道具の版 {tool_version} は、min_tool_version {} より古いので使えません", h.value.min_tool_version));
+            self.add("SPEC-SCHEMA", &p, format!("sdh コマンドの版 {tool_version} は、min_tool_version {} より古いので使えません", h.value.min_tool_version));
         }
     }
 

@@ -11,7 +11,7 @@ pub const ACCEPTANCES_PATH: &str = "spec/acceptances.yaml";
 
 const ACCEPTANCES_FORMAT: &str = "sdh/acceptances@1";
 
-/// spec/acceptances.yaml。道具だけが書く。
+/// spec/acceptances.yaml。sdh コマンドだけが書く。
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Acceptances {
     pub format: String,
@@ -25,7 +25,7 @@ pub struct Acceptance {
     pub trace: String,
     pub message: String,
     pub reason: String,
-    /// どの工程のまとまりで確かめるか
+    /// どの工程の部分集合で確かめるか
     pub bundle: String,
     pub by: String,
     pub at: String,
@@ -94,8 +94,8 @@ pub fn save_acceptances(root: &Path, a: &mut Acceptances) -> Result<(), String> 
     std::fs::write(&abs, emit(&a.to_yaml())).map_err(|e| e.to_string())
 }
 
-/// まとまりに属する受容だけから計算した ID を、仮のファイルとして返す。
-/// acceptances.yaml 全体のブロブ ID を使うと、別のまとまりの受容を足しただけで、すべての承認が失効してしまうため。
+/// 部分集合に属する受容だけから計算した ID を、仮のファイルとして返す。
+/// acceptances.yaml 全体のブロブ ID を使うと、別の部分集合の受容を足しただけで、すべての承認が失効してしまうため。
 pub(super) fn acceptance_blob(a: &Acceptances, bundle: &str) -> Option<FileBlob> {
     let mine: Vec<Out> = a.acceptances.iter().filter(|x| x.bundle == bundle).map(Acceptance::to_yaml).collect();
     if mine.is_empty() {

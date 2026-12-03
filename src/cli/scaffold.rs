@@ -1,4 +1,4 @@
-//! sdh init・sdh new・sdh explain。
+//! sdh init・sdh new・sdh why。
 //! ひな型は、作った直後に sdh check が通る形にする（02 の「ID の規則」）。書く途中の項目は「（書く）」としておく。
 
 use std::collections::BTreeMap;
@@ -15,7 +15,7 @@ use crate::util::{glob, join};
 
 const INIT_FILES: &[(&str, &str)] = &[
     ("spec/field.yaml", "format: sdh/field@1
-contexts: [main]          # 判定で見るコンテキスト
+contexts: [main]          # 検査するコンテキスト
 laws: [builtin/*, project/*]
 flows: [FLOW-*]
 # code:
@@ -30,7 +30,7 @@ flows: [FLOW-*]
 contexts:
   - name: main
     title: （コンテキストの名前を書く）
-    # status: live            # 本番で動き出したら書く（書く途中・承認済みは、道具が審査・承認の記録から決める）
+    # status: live            # 本番で動き出したら書く（書く途中・承認済みは、sdh コマンドが審査・承認の記録から決める）
 "),
 ];
 
@@ -200,16 +200,16 @@ steps:
     EXIT_OK
 }
 
-/// sdh explain：指摘の根拠の鎖（観測事実 → ソースの位置、仕様の位置）を出す。
-pub fn cmd_explain(args: &[String], io: &mut Io) -> i32 {
-    let mut fs = Flags::new("explain");
+/// sdh why：指摘の根拠の鎖（観測事実 → ソースの位置、仕様の位置）を出す。
+pub fn cmd_why(args: &[String], io: &mut Io) -> i32 {
+    let mut fs = Flags::new("why");
     fs.string("root", ".", "リポジトリの根").string("law", "", "法則の ID").string("at", "", "指摘の位置（sdh check の結果の位置）");
     if !fs.parse(args, io.stderr) {
         return EXIT_USAGE;
     }
     let (law, at) = (fs.str("law"), fs.str("at"));
     if law.is_empty() {
-        let _ = writeln!(io.stderr, "使い方: sdh explain --law <法則> [--at <位置>]");
+        let _ = writeln!(io.stderr, "使い方: sdh why --law <法則> [--at <位置>]");
         return EXIT_USAGE;
     }
     let root = root_of(&fs);

@@ -15,7 +15,7 @@ pub struct Problem {
 /// 範囲（base..head。base が空なら全履歴）で足されたか変えられた審査・承認の記録を確かめる。
 ///   - 記録が、今の内容に対して有効か（失効した記録を足していないか）
 ///   - 記録をコミットした人が、記録の by（確かめた人）と同じか
-///   - 承認の記録なら、まとまりのファイルを最後に変えたコミットの作者が、承認した人と違うか
+///   - 承認の記録なら、部分集合のファイルを最後に変えたコミットの作者が、承認した人と違うか
 ///
 /// 人の同一性は、git のコミットの作者のメールアドレスで比べる。作者は書き換えられるので、
 /// 署名付きのコミットの必須化や、記録とワークフローのファイルの所有者レビュー（CODEOWNERS）と組み合わせる。
@@ -46,7 +46,7 @@ pub fn check_records(s: &Spec, git: &dyn Fn(&[&str]) -> Result<String, String>, 
             }
         };
         if rec.kind != kind || rec.bundle != bundle || rec.format != FORMAT {
-            out.push(p("記録の形（format・kind・bundle）が、置き場所と合っていません。道具以外で書かれた疑いがあります".into()));
+            out.push(p("記録の形（format・kind・bundle）が、置き場所と合っていません。sdh コマンド以外で書かれた疑いがあります".into()));
             continue;
         }
         let st = evaluate(s, &bundle, tool_version);

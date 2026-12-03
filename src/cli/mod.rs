@@ -1,4 +1,5 @@
-//! sdh のコマンド。ネットワークに出ず、AI を呼ばず、同じ入力なら同じ結果を返す。
+//! sdh のコマンド。判定・要チェック項目・本文の HTML は、入力だけで決まる（ネットワーク・AI・時刻・乱数など、入力の外にあるものを使わない）。
+//! 例外は sdh explain の音声だけ（判定に関わらないので、VOICEVOX と話し、要ればコンテナを起動する）。
 
 mod flags;
 mod migrate;
@@ -11,15 +12,19 @@ use std::path::{Path, PathBuf};
 use flags::Flags;
 
 use crate::check;
+use crate::gitx;
 use crate::gojson::{self, ToJson, Value};
 use crate::hook;
 use crate::impact;
 use crate::report;
+use crate::show;
 use crate::signoff;
 use crate::spec;
 use crate::visual;
+use crate::serve;
+use crate::voice;
 
-/// 道具の版。
+/// sdh コマンドの版。
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 // 終了コード。
@@ -58,7 +63,8 @@ pub fn run(args: &[String], io: &mut Io) -> i32 {
         "impact" => cmd_impact(rest, io),
         "init" => scaffold::cmd_init(rest, io),
         "new" => scaffold::cmd_new(rest, io),
-        "explain" => scaffold::cmd_explain(rest, io),
+        "why" => scaffold::cmd_why(rest, io),
+        "explain" => cmd_explain(rest, io),
         "attest" => signoffcmd::cmd_attest(rest, io),
         "recheck" => signoffcmd::cmd_recheck(rest, io),
         "ci" => signoffcmd::cmd_ci(rest, io),
@@ -87,22 +93,23 @@ fn usage(w: &mut dyn Write) {
 コマンド:
   init      spec/ のひな型を作る（作った直後に check が通る）
   new feature|flow|change|observation|adr   ひな型を、次の ID で作る
-  explain --law <法則> [--at <位置>]   指摘の根拠の鎖を出す
+  why --law <法則> [--at <位置>]   指摘の根拠の鎖を出す
   check     観測 → 判定 → 報告 を行う（--base <基点> で基点と比べる。--new-only で新たな指摘だけ）
   observe   観測事実を集めて出す（判定はしない）
   visual verify   AI の目視の形・出典・指紋を確かめ、古いものを一覧にする
   visual plan     目視が無い・古い部分を、今の指紋と一緒に一覧にする
   impact <CHG または ID>   影響範囲を求める
   status    工程のどこにいるか、審査・承認の状態、次にすること
-  examine <まとまり>   審査する（人の端末だけ。書いた本人でもできる）
-  approve <まとまり>   承認する（人の端末だけ。書いた人以外）
+  explain   サーバーを立て、ブラウザーで、部分集合の中身と解説（音声付き）を見る。--targets|--check|--kana <部分集合> は台本を書くため
+  examine <部分集合>   審査する（人の端末だけ。書いた本人でもできる）
+  approve <部分集合>   承認する（人の端末だけ。書いた人以外）
   accept --law <法則> --at <位置> --reason <理由>   警告を受け容れる（人の端末だけ）
   attest -- <テストのコマンド>   テストを実行して受領証を残す
   recheck [--n <数>]   CI で、受領証のテストの一部を再実行して照合する
   ci signoffs   CI で、足された審査・承認の記録を確かめる（承認した人と書いた人が別か）
   migrate   仕様の形式を新しい版に移す
   hook pre-tool-use|post-tool-use|stop   Claude Code のフックから呼ばれ、許可・拒否を返す
-  version   道具の版を出す
+  version   sdh コマンドの版を出す
 
 共通のオプション:
   --root <パス>   リポジトリの根（spec/ の親）。既定はカレント
@@ -123,6 +130,176 @@ fn report_err(stderr: &mut dyn Write, err: &dyn std::fmt::Display) -> i32 {
         let _ = writeln!(stderr, "{msg}");
     }
     EXIT_USAGE
+}
+
+/// sdh explain。サーバーを立て、ブラウザーで、部分集合の中身と解説（台本を、本文を指しながら読み上げる）を見られるようにする。
+/// 音声はサーバーが VOICEVOX で作る。判定に関わらないので、sdh で唯一、入力の外（VOICEVOX・コンテナの実行環境）を使う。
+/// AI が台本を書くための --targets・--check・--kana は、部分集合を指定する。
+fn cmd_explain(args: &[String], io: &mut Io) -> i32 {
+    let url_default = std::env::var("VOICEVOX_URL").ok().filter(|v| !v.is_empty()).unwrap_or_else(|| voice::DEFAULT_URL.to_string());
+    let mut fs = Flags::new("explain");
+    fs.string("root", ".", "リポジトリの根")
+        .int("port", 8765, "待ち受けるポート（使われていれば、次の番号を順に 10 個まで試す。127.0.0.1 だけで待ち受ける）")
+        .bool("no-open", "ブラウザーを開かない")
+        .string("url", &url_default, "VOICEVOX ENGINE の URL（環境変数 VOICEVOX_URL でも指定できる。開発コンテナの中からは http://host.docker.internal:50021）")
+        .string("runtime", "", "VOICEVOX を起動するコンテナの実行環境（docker・podman・nerdctl）。既定は、動いているものを順に探す")
+        .int("wait", 180, "VOICEVOX の起動を待つ秒数（イメージの取得の時間は含まない）")
+        .bool("targets", "台本を書くために、本文の指紋と、台本が指せる本文の場所（id と見出し）を出す（部分集合を指定）")
+        .string("base", "", "--targets で、変える前と比べる基点（git のコミット・枝・タグ）。変更の解説を書くときに使う")
+        .bool("check", "台本の形と指紋を確かめる（部分集合を指定）")
+        .bool("kana", "台本の読み（カナ）を出す。読み違いを探す（部分集合を指定。VOICEVOX を使う）")
+        .bool("stop", "sdh コマンドが起動した VOICEVOX のコンテナを止める");
+    if !fs.parse(args, io.stderr) {
+        return EXIT_USAGE;
+    }
+    let usage = "使い方: sdh explain（サーバーを立てる）| sdh explain --targets|--check|--kana <部分集合> | sdh explain --stop";
+    if fs.flag("stop") {
+        if voice::stop(&fs.str("runtime")) {
+            let _ = writeln!(io.stderr, "止めました：{}", voice::CONTAINER);
+        } else {
+            let _ = writeln!(io.stderr, "sdh コマンドが起動したコンテナ（{}）は動いていません", voice::CONTAINER);
+        }
+        return EXIT_OK;
+    }
+    let u = match voice::Url::parse(&fs.str("url")) {
+        Ok(u) => u,
+        Err(e) => {
+            let _ = writeln!(io.stderr, "{e}");
+            return EXIT_USAGE;
+        }
+    };
+    let wait = std::time::Duration::from_secs(fs.int_value("wait").max(0) as u64);
+    let root = root_of(&fs);
+    let s = match spec::load(&root) {
+        Ok((s, _)) => s,
+        Err(e) => return report_err(io.stderr, &e),
+    };
+    let helper = fs.flag("targets") || fs.flag("check") || fs.flag("kana");
+    if !helper {
+        if !fs.args().is_empty() {
+            let _ = writeln!(io.stderr, "{usage}（部分集合は、ブラウザーの一覧から選びます）");
+            return EXIT_USAGE;
+        }
+        let port = fs.int_value("port").clamp(1, 65535) as u16;
+        let l = match serve::listen(port) {
+            Ok(l) => l,
+            Err(e) => {
+                let _ = writeln!(io.stderr, "待ち受けられません（127.0.0.1:{port} から 10 個）：{e}");
+                return EXIT_USAGE;
+            }
+        };
+        let addr = l.local_addr().map(|a| a.port()).unwrap_or(port);
+        let page = format!("http://127.0.0.1:{addr}/");
+        let _ = writeln!(io.stdout, "{page} を開いてください（止めるときは Ctrl+C。起動した VOICEVOX は、音声を作り終えたら止めます。音声を作っている途中で止めて VOICEVOX が残ったときは sdh explain --stop）");
+        let _ = io.stdout.flush();
+        if !fs.flag("no-open") {
+            open_browser(&page);
+        }
+        let cfg = serve::Config { root, version: VERSION.to_string(), url: u, runtime: fs.str("runtime"), wait };
+        serve::run(cfg, l, true, io.stderr);
+        return EXIT_OK;
+    }
+    if fs.args().len() != 1 {
+        let _ = writeln!(io.stderr, "{usage}");
+        return EXIT_USAGE;
+    }
+    let v = match show::build(&s, &fs.args()[0]) {
+        Ok(v) => v,
+        Err(e) => {
+            let _ = writeln!(io.stderr, "{e}");
+            return EXIT_USAGE;
+        }
+    };
+    let path = show::script_path(&root, &v.bundle);
+    if fs.flag("targets") {
+        let base = fs.str("base");
+        // 台本には、動かないコミットの ID を書く（枝やタグは動くので）
+        let base = if base.is_empty() { base } else {
+            match gitx::rev_parse(&root, &base) {
+                Ok(id) => id,
+                Err(e) => {
+                    let _ = writeln!(io.stderr, "{e}");
+                    return EXIT_USAGE;
+                }
+            }
+        };
+        let targets = match show::targets_with_base(&s, &v, &base) {
+            Ok(t) => t,
+            Err(e) => {
+                let _ = writeln!(io.stderr, "{e}");
+                return EXIT_USAGE;
+            }
+        };
+        let _ = writeln!(io.stdout, "台本\t{}", path.display());
+        let _ = writeln!(io.stdout, "fingerprint\t{}", show::fingerprint(&v));
+        if !base.is_empty() {
+            let _ = writeln!(io.stdout, "base\t{base}");
+        }
+        for (id, label) in targets {
+            let _ = writeln!(io.stdout, "{id}\t{label}");
+        }
+        return EXIT_OK;
+    }
+    let e = match show::script_state(&s, &v.bundle) {
+        show::ScriptState::Ok(e) => e,
+        show::ScriptState::None => {
+            let _ = writeln!(io.stderr, "台本がありません：{}", path.display());
+            return EXIT_FAIL;
+        }
+        show::ScriptState::Problems(errs) => {
+            let _ = writeln!(io.stderr, "台本 {} に問題があります：", path.display());
+            for e in errs {
+                let _ = writeln!(io.stderr, "  {e}");
+            }
+            return EXIT_FAIL;
+        }
+    };
+    if fs.flag("check") {
+        let _ = writeln!(io.stdout, "台本の形と指紋は合っています：{}（{} セリフ）", path.display(), e.steps.len());
+        return EXIT_OK;
+    }
+    // --kana
+    let jobs = show::voice_jobs(&e);
+    if jobs.is_empty() {
+        let _ = writeln!(io.stderr, "台本に、音声で話す人（speaker のある voices）がいません");
+        return EXIT_OK;
+    }
+    let started = match voice::ensure(&u, &fs.str("runtime"), wait, io.stderr) {
+        Ok(r) => {
+            let _ = writeln!(io.stderr, "VOICEVOX {}（{u}）", r.version);
+            r.started
+        }
+        Err(e) => {
+            let _ = writeln!(io.stderr, "{e}");
+            return EXIT_USAGE;
+        }
+    };
+    let bad = voice::kana_list(&u, &jobs, io.stdout, io.stderr);
+    // 起動したコンテナは、使い終わったら止める（人が動かしていた VOICEVOX は止めない）
+    if let Some(rt) = started
+        && voice::stop(&rt)
+    {
+        let _ = writeln!(io.stderr, "起動した VOICEVOX を止めました");
+    }
+    if bad > 0 { EXIT_FAIL } else { EXIT_OK }
+}
+
+/// ブラウザーで開く（開けなくても止めない）。
+fn open_browser(url: &str) {
+    use std::process::{Command, Stdio};
+    let tries: &[(&str, &[&str])] = if cfg!(windows) {
+        &[("cmd", &["/C", "start", ""])]
+    } else if cfg!(target_os = "macos") {
+        &[("open", &[])]
+    } else {
+        &[("xdg-open", &[]), ("wslview", &[])]
+    };
+    for (cmd, pre) in tries {
+        let ok = Command::new(cmd).args(*pre).arg(url).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn().is_ok();
+        if ok {
+            return;
+        }
+    }
 }
 
 fn cmd_check(args: &[String], io: &mut Io) -> i32 {

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 160" width="120" height="160">
+  <!-- トイ（sdh のマスコット。聞く役）。ハテナのアンテナで問いを立てる小さなロボット -->
+<path d="M52 44 C52 30 72 30 72 40 C72 47 62 47 62 54" stroke="#8a96a8" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+<circle cx="60" cy="96" r="38" fill="#eef1f6" stroke="#b9c2d0" stroke-width="2"/>
+<rect x="36" y="76" width="48" height="34" rx="14" fill="#2b2f45"/>
+<ellipse cx="50" cy="92" rx="5" ry="6" fill="#ffb86b"/><ellipse cx="70" cy="92" rx="5" ry="6" fill="#ffb86b"/>
+<circle cx="60" cy="103" r="2.5" fill="#ffb86b"/>
+<path d="M36 160 C36 140 44 132 60 132 C76 132 84 140 84 160 Z" fill="#f08a3c"/>
+<circle cx="22" cy="104" r="7" fill="#f08a3c"/><circle cx="98" cy="104" r="7" fill="#f08a3c"/>
+</svg>

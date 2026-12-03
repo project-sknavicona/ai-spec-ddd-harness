@@ -72,7 +72,7 @@ fn deny(s: String) -> Decision {
     Decision { deny: s }
 }
 
-/// AI が書き換えてはならない場所（道具だけが書く記録）。
+/// AI が書き換えてはならない場所（sdh コマンドだけが書く記録）。
 const PROTECTED: &[&str] = &["spec/examinations/", "spec/approvals/", ACCEPTANCES_PATH, ".sdh/attest/"];
 
 /// AI のセッションから実行してはならない sdh のコマンド。
@@ -184,7 +184,7 @@ fn rel_path(root: &Path, p: &str) -> Option<String> {
 fn protected_path(rel: &str) -> Decision {
     for p in PROTECTED {
         if rel == *p || (p.ends_with('/') && rel.starts_with(p)) {
-            return deny(format!("{rel} は道具（sdh）だけが書く記録です。AI は書き換えません"));
+            return deny(format!("{rel} は sdh コマンドだけが書く記録です。AI は書き換えません"));
         }
     }
     Decision::default()
@@ -261,7 +261,7 @@ fn mark_bash_start(root: &Path) {
 }
 
 /// Bash の実行の後に、その間に書き換わったファイルのうち、工程の順に反するもの
-/// （承認の有効な機能仕様が無いのに書いたコード、道具だけが書く記録など）を返す。
+/// （承認の有効な機能仕様が無いのに書いたコード、sdh コマンドだけが書く記録など）を返す。
 /// python -c やスクリプトで書いた場合のように、コマンドの語からは書き込みが分からないものを見つけるため。
 /// 書き換わったかは、ファイルの更新の時刻が、実行の直前の印より後かで決める。
 pub fn bash_written(root: &Path, tool_version: &str) -> Vec<String> {
@@ -290,7 +290,7 @@ pub fn bash_written(root: &Path, tool_version: &str) -> Vec<String> {
         }
         let d = protected_path(&rel);
         if !d.deny.is_empty() {
-            // sdh attest は AI が実行してよい（受領証は道具が書く）。Bash の中で道具が書いた記録は、ここでは咎めない
+            // sdh attest は AI が実行してよい（受領証は sdh コマンドが書く）。Bash の中で sdh コマンドが書いた記録は、ここでは咎めない
             if rel.starts_with(".sdh/attest/") {
                 continue;
             }

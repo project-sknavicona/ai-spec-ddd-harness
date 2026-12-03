@@ -7,7 +7,7 @@ use super::load::Loader;
 use crate::util::q;
 use crate::yaml::{Kind, Node};
 
-/// この版の道具が読める形式の版。
+/// この版の sdh コマンドが読める形式の版。
 pub const FORMAT_VERSION: &str = "1";
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -161,7 +161,7 @@ impl Walker<'_> {
                     "SPEC-SCHEMA",
                     &self.file,
                     v.line,
-                    format!("形式の版 {} は、この版の道具では読めません（読めるのは {}）。`sdh migrate` で移します", q(&v.value), q(&want)),
+                    format!("形式の版 {} は、この版の sdh コマンドでは読めません（読めるのは {}）。`sdh migrate` で移します", q(&v.value), q(&want)),
                 );
             } else {
                 self.l.add("SPEC-SCHEMA", &self.file, v.line, format!("format は {} でなければなりません（今は {}）", q(&want), q(&v.value)));
