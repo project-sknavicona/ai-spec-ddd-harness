@@ -157,7 +157,8 @@ value_objects:
 aggregates:
   - name: Order
     root: Order
-    states: [draft, confirmed, cancelled]
+    states: [draft, confirmed, cancelled]   # 状態。先頭が最初の状態
+    terminal: [cancelled]    # 任意。終端の状態：そこから出る遷移が無くてよい状態
     invariants:
       - id: INV-0001
         statement: 確定した注文の明細は変えられない
@@ -165,6 +166,11 @@ aggregates:
     commands:
       - name: confirm
         emits: [OrderConfirmed]
+        from: [draft]        # 任意。遷移元：この操作を受け付ける状態（複数書ける）
+        to: confirmed        # 任意。遷移先：操作の後の状態
+      - name: cancel
+        from: [draft, confirmed]
+        to: cancelled
 events:
   - name: OrderConfirmed
     version: 1               # 公開の契約には版を付ける
@@ -183,6 +189,21 @@ policies:
 - 不変条件・方針には `rationale`（理由）が必須です。
 - 公開するイベント（`published: true`）には、1 以上の `version` と、中身の `fields`（項目の名前と型）が必須です。中身を変えたら版を上げます（CONTRACT-VERSION）。型は自由に書けます（sdh コマンドは文字として比べるだけです）。
 - `convention`（値の規約）は、単位・桁・端数処理・端数を処理する時点・暦・時刻の帯・書式などです。通しのずれ・経路のずれの検査はこれを読みます。
+
+### 状態の遷移
+
+**遷移**は、集約がある状態から別の状態へ移ることです。どの操作で、どの状態からどの状態へ移るかを、操作（`commands`）に書きます。遷移は業務の規則なので、人が決めます（01 の P7）。
+
+- `from`（遷移元）は、その操作を受け付ける状態の並びです。`to`（遷移先）は、操作の後の状態 1 つです。上の例の `cancel` は、「draft からも confirmed からも cancelled へ移る」という 2 本の遷移です。
+- `from` と `to` は組で書きます。片方だけなら SPEC-SCHEMA のエラーです。状態を変えない操作と、集約を新しく作る操作には、どちらも書きません。
+- **最初の状態**（集約を作った直後の状態）は、`states` の先頭です。
+- `terminal`（**終端の状態**）は、業務がそこで終わり、出る遷移が無くてよい状態です。
+- sdh コマンドは、遷移を点（状態）と矢印（遷移）のグラフとして読み、次の 3 つを検査します（03 の STATE-UNDECLARED・STATE-UNREACHABLE・STATE-DEAD-END）。
+  - 遷移と `terminal` が、`states` に無い状態を指していないか
+  - 最初の状態から遷移をたどって着けない状態が無いか
+  - 終端でないのに、出る遷移の無い状態が無いか（終端と書いた状態から遷移が出ている場合も指摘します）
+- `from`・`to`・`terminal` は任意です。どれも書いていない集約は検査せず、状態が 2 つ以上あれば未観測（理由：遷移が書かれていない）として出します。1 つでも書いた集約は、すべての状態を検査します。
+- 検査するのは、仕様に書いた遷移のグラフだけです。コードが仕様どおりに遷移するかは検査しません（受入基準のテストで確かめます）。
 
 ## 流れ：flows/FLOW-*.yaml
 
@@ -381,3 +402,4 @@ rationale: 月次で 1 円の差が出ており、照合の手作業が発生し
 
 - 各ファイルの先頭の `format: sdh/<種類>@<版>` で形式の版を示します。
 - 形式を変えるときは版を上げ、旧い版から新しい版へ移す手順を sdh コマンドに入れます（`sdh migrate`）。
+- 状態の遷移の項目（操作の `from`・`to` と、集約の `terminal`）は、任意の項目として版 1 のまま追加しました。書いていない `model.yaml` は、そのまま読めます。

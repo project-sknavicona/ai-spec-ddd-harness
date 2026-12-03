@@ -1,0 +1,20 @@
+format: sdh/model@1
+context: payment
+aggregates:
+  # 通る例：どの状態にも着けて、出口の無い状態はすべて終端
+  - name: Payment
+    root: Payment
+    states: [requested, authorized, failed]
+    terminal: [authorized, failed]
+    commands:
+      - name: request
+      - name: authorize
+        from: [requested]
+        to: authorized
+      - name: fail
+        from: [requested]
+        to: failed
+  # 状態が 1 つだけの集約は、判定するグラフが無い（未観測にもしない）
+  - name: Receipt
+    root: Receipt
+    states: [issued]

@@ -407,6 +407,45 @@ acceptance:
     assert_eq!(code, 0, "受領証のとおりなのに recheck が落ちます: {out}");
 }
 
+// 状態の遷移：着けない状態・出口の無い状態・宣言の無い状態はエラー、直せば通る。遷移を書いていない仕様は、今までどおり読める。
+#[test]
+fn state_transitions() {
+    let _l = lock();
+    let td = tempdir();
+    let root = td.path();
+    let r = s(root);
+    let model = |body: &str| format!("format: sdh/model@1\ncontext: a\naggregates:\n  - name: Order\n    states: [draft, confirmed, cancelled]\n{body}");
+    w(root, "spec/harness.yaml", "format: sdh/harness@1\n");
+    w(root, "spec/field.yaml", "format: sdh/field@1\ncontexts: [a]\nlaws: [SPEC-*, STATE-*]\n");
+    w(root, "spec/strategic/context-map.yaml", "format: sdh/context-map@1\ncontexts:\n  - { name: a }\n");
+
+    // 遷移を書いていない（今までの書き方）：エラーにせず、未観測として出す
+    w(root, "spec/contexts/a/model.yaml", &model("    commands:\n      - name: confirm\n"));
+    let (code, out) = sdh("", &["check", "--root", r, "--format", "json"]);
+    assert!(code == 0 && !out.contains("\"law\": \"STATE-") && out.contains("a.Order の状態の遷移"), "遷移の無い仕様の扱いが違います: {out}");
+
+    // cancelled に着けず、confirmed に出口が無い
+    w(root, "spec/contexts/a/model.yaml", &model("    commands:\n      - name: confirm\n        from: [draft]\n        to: confirmed\n"));
+    let (code, out) = sdh("", &["check", "--root", r]);
+    assert!(code != 0 && out.contains("STATE-UNREACHABLE") && out.contains("STATE-DEAD-END"), "着けない状態・出口の無い状態を見逃しました: {out}");
+    assert!(!out.contains("STATE-UNDECLARED"), "宣言のある状態を、宣言が無いと言っています: {out}");
+
+    // states に無い状態への遷移
+    w(root, "spec/contexts/a/model.yaml", &model("    terminal: [cancelled]\n    commands:\n      - name: confirm\n        from: [draft]\n        to: confirmd\n      - name: cancel\n        from: [draft, confirmed]\n        to: cancelled\n"));
+    let (code, out) = sdh("", &["check", "--root", r]);
+    assert!(code != 0 && out.contains("STATE-UNDECLARED") && out.contains("confirmd"), "宣言の無い状態への遷移を見逃しました: {out}");
+
+    // from だけの遷移は、形の誤り
+    w(root, "spec/contexts/a/model.yaml", &model("    commands:\n      - name: confirm\n        from: [draft]\n"));
+    let (code, out) = sdh("", &["check", "--root", r]);
+    assert!(code != 0 && out.contains("SPEC-SCHEMA") && out.contains("from だけ"), "片方だけの遷移を見逃しました: {out}");
+
+    // 直すと通る
+    w(root, "spec/contexts/a/model.yaml", &model("    terminal: [cancelled]\n    commands:\n      - name: confirm\n        from: [draft]\n        to: confirmed\n      - name: cancel\n        from: [draft, confirmed]\n        to: cancelled\n"));
+    let (code, out) = sdh("", &["check", "--root", r, "--format", "json"]);
+    assert!(code == 0 && !out.contains("STATE-") && !out.contains("状態の遷移"), "正しい遷移なのに指摘か未観測があります: {out}");
+}
+
 // 公開の契約：中身を変えて版を上げないとエラー、版を上げれば通る。
 #[test]
 fn contract_version() {
