@@ -121,6 +121,8 @@ requirements:
   - id: REQ-{num}-01
     ears: （〜とき、システムは〜しなければならない）
     rationale: （なぜ要るかを書く）
+    # basis:                   # 理由が法令・契約・規格・内部の規則によるときだけ、出典を書く（任意）
+    #   - {{ kind: law, ref: … }}   # kind は law / contract / standard / internal-rule
     # touches:                 # 触れる要素を書くと、ピンぼけ（SPEC-BLUR）の警告が消える
     #   context: …
     #   elements: […]

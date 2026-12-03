@@ -144,7 +144,17 @@ spec_struct!(Translation("translation") {
     from: BTreeMap<String, String> = "from" required,
     to: BTreeMap<String, String> = "to" required,
     rationale: String = "rationale" rationale,
+    basis: Vec<Basis> = "basis" optional,
 });
+
+spec_struct!(
+    /// 根拠：理由（rationale）の拠りどころになる、仕様の外の文書（法令・契約・規格・内部の規則）。
+    /// 要求・不変条件・方針・変換に、任意で書く。`sdh impact --basis` が参照先から逆に引く。
+    Basis("basis") {
+        kind: String = "kind" required,
+        r#ref: String = "ref" required,
+    }
+);
 
 spec_struct!(
     /// spec/strategic/glossary.yaml。
@@ -194,6 +204,7 @@ spec_struct!(Invariant("invariant") {
     id: String = "id" required,
     statement: String = "statement" required,
     rationale: String = "rationale" rationale,
+    basis: Vec<Basis> = "basis" optional,
 });
 
 spec_struct!(Command("command") {
@@ -219,6 +230,7 @@ spec_struct!(Policy("policy") {
     statement: String = "statement" required,
     order: Option<PolicyOrder> = "order" optional,
     rationale: String = "rationale" rationale,
+    basis: Vec<Basis> = "basis" optional,
 });
 
 spec_struct!(PolicyOrder("policyorder") {
@@ -281,6 +293,7 @@ spec_struct!(Requirement("requirement") {
     id: String = "id" required,
     ears: String = "ears" required,
     rationale: String = "rationale" rationale,
+    basis: Vec<Basis> = "basis" optional,
     touches: Option<Touches> = "touches" optional,
 });
 

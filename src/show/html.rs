@@ -42,6 +42,14 @@ fn or_dash(s: &str) -> String {
     if s.is_empty() { "―".into() } else { esc(s) }
 }
 
+/// 理由の欄。根拠（basis）があれば、理由の下に添える。
+fn rationale_cell(rationale: &str, basis: &[crate::spec::Basis]) -> String {
+    if basis.is_empty() {
+        return or_dash(rationale);
+    }
+    format!("{}<div class=\"dim\">根拠　{}</div>", or_dash(rationale), esc(&crate::spec::basis_text(basis)))
+}
+
 fn num(x: f64) -> String {
     if x.fract() == 0.0 { format!("{}", x as i64) } else { format!("{x}") }
 }
@@ -625,7 +633,7 @@ fn context_map(w: &mut W, s: &Spec, src: &Src) {
                     esc(&t.value),
                     format!("{}{}", esc(&t.source), if st.is_empty() { String::new() } else { format!("<div class=\"dim\">{st}</div>") }),
                     change,
-                    or_dash(&t.rationale),
+                    rationale_cell(&t.rationale, &t.basis),
                 ];
                 w.tr(&format!("tr-{}", t.id), &format!("変換 {}", t.id), &cells);
             }
@@ -848,7 +856,7 @@ fn models(w: &mut W, s: &Spec, v: &View) {
                 for (ii, inv) in a.invariants.iter().enumerate() {
                     let p = ai.to_string();
                     let ns = src.item_notes(&["aggregates", &p, "invariants"], ii);
-                    w.tr(&format!("inv-{}", inv.id), &format!("不変条件 {}", inv.id), &[code(&inv.id), format!("{}{}", esc(&inv.statement), inline_notes(&ns)), or_dash(&inv.rationale)]);
+                    w.tr(&format!("inv-{}", inv.id), &format!("不変条件 {}", inv.id), &[code(&inv.id), format!("{}{}", esc(&inv.statement), inline_notes(&ns)), rationale_cell(&inv.rationale, &inv.basis)]);
                 }
                 w.table_end();
             }
@@ -880,7 +888,7 @@ fn models(w: &mut W, s: &Spec, v: &View) {
                     }
                     None => "―".into(),
                 };
-                w.tr(&format!("pol-{}", p.id), &format!("方針 {}", p.id), &[code(&p.id), esc(&p.name), format!("{}{}", esc(&p.statement), inline_notes(&ns)), order, or_dash(&p.rationale)]);
+                w.tr(&format!("pol-{}", p.id), &format!("方針 {}", p.id), &[code(&p.id), esc(&p.name), format!("{}{}", esc(&p.statement), inline_notes(&ns)), order, rationale_cell(&p.rationale, &p.basis)]);
             }
             w.table_end();
         }
@@ -926,7 +934,7 @@ fn feature(w: &mut W, f: &crate::spec::Feature, src: &Src) {
             Some(t) => format!("コンテキスト {}　要素 {}　流れ {}", or_dash(&t.context), codes(&t.elements), codes(&t.flows)),
             None => "―".into(),
         };
-        w.p(&format!("<table class=\"kv\"><tr><th>要求</th><td>{}</td></tr><tr><th>理由</th><td>{}</td></tr><tr><th>触れるもの</th><td>{touches}</td></tr></table>", esc(&r.ears), or_dash(&r.rationale)));
+        w.p(&format!("<table class=\"kv\"><tr><th>要求</th><td>{}</td></tr><tr><th>理由</th><td>{}</td></tr><tr><th>触れるもの</th><td>{touches}</td></tr></table>", esc(&r.ears), rationale_cell(&r.rationale, &r.basis)));
         let acs: Vec<&crate::spec::Acceptance> = f.acceptance.iter().filter(|a| a.requirement == r.id).collect();
         if !acs.is_empty() {
             w.table_head(&["受入基準", "前提", "操作", "結果"]);
@@ -1290,4 +1298,19 @@ pub fn pct(s: &str) -> String {
         }
     }
     o
+}
+
+#[cfg(test)]
+mod basis_tests {
+    use super::rationale_cell;
+    use crate::spec::Basis;
+
+    /// 根拠があれば理由の下に添え、無ければ今までどおり理由だけを出す。
+    #[test]
+    fn rationale_with_basis() {
+        assert_eq!(rationale_cell("会計の決まり", &[]), "会計の決まり");
+        assert_eq!(rationale_cell("", &[]), "―");
+        let bs = vec![Basis { kind: "law".into(), r#ref: "消費税法 第 28 条".into() }, Basis { kind: "internal-rule".into(), r#ref: "経理規程 <3.2>".into() }];
+        assert_eq!(rationale_cell("会計の決まり", &bs), "会計の決まり<div class=\"dim\">根拠　法令：消費税法 第 28 条、内部の規則：経理規程 &lt;3.2&gt;</div>");
+    }
 }

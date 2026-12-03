@@ -146,7 +146,7 @@ law(facts, field) → [ { law_id, degree, facts: [fact_id…], message, question
 |---|---|---|
 | 仕様 | SPEC-SCHEMA | 仕様の形が形式どおりか |
 | 仕様 | SPEC-ID | ID の形、重複、再利用、消えた ID |
-| 仕様 | SPEC-RATIONALE | 要求・不変条件・方針・変換に理由があるか |
+| 仕様 | SPEC-RATIONALE | 要求・不変条件・方針・変換に理由があるか（根拠（02 の `basis`）は任意で、有無は見ない。書いてあれば、形を SPEC-SCHEMA が見る） |
 | 仕様 | SPEC-LIVE-CHANGE | 稼働中の仕様が、変更要求なしに変わっていないか（基点と比べるときだけ。要素ごとに比べ、変更要求の affects にその要素の ID か名前があれば変えてよい） |
 | 仕様 | SPEC-BLUR | 仕様がピンぼけでないか（02 の「ピンぼけ」）。警告。順序の言葉は「前に」「後に」「してから」「より先」「の後」「before」「after」 |
 | 部品内のずれ | LAYER-DIRECTION | 層の依存の向き（ドメイン層は他の層に依存しない。初版はこの向きだけを検査する） |

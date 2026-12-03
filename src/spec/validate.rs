@@ -28,6 +28,8 @@ pub const TELESCOPE_LANGS: &[&str] = &["go", "java", "typescript", "python", "ne
 pub const ENCODINGS: &[&str] = &["utf-8", "shift_jis", "euc-jp"];
 pub const COBOL_FORMATS: &[&str] = &["fixed", "free"];
 pub const CHANGE_KINDS: &[&str] = &["add", "modify", "shrink", "remove"];
+/// 根拠（basis）の種類：法令・契約・規格・内部の規則。
+pub const BASIS_KINDS: &[&str] = &["law", "contract", "standard", "internal-rule"];
 pub const FACT_KINDS: &[&str] = &[
     "component",
     "relation",
@@ -180,6 +182,13 @@ impl Validator<'_> {
         out
     }
 
+    /// 根拠（basis）の種類が、閉じた語彙にあるかを見る。種類と参照先が書いてあるかは、形の検査が見る。
+    fn basis(&mut self, p: &Pos, bs: &[Basis]) {
+        for b in bs {
+            self.enumv(p, "basis の kind", &b.kind, BASIS_KINDS);
+        }
+    }
+
     fn need_context(&mut self, ctx: &BTreeMap<String, Context>, name: &str, p: &Pos) {
         if name.is_empty() {
             return;
@@ -252,11 +261,13 @@ impl Validator<'_> {
                 for inv in &a.invariants {
                     let ip = self.id_pos(&inv.id, &m.path);
                     self.expect_id(&inv.id, "INV", "", &ip);
+                    self.basis(&ip, &inv.basis);
                 }
             }
             for pol in &m.value.policies {
                 let pp = self.id_pos(&pol.id, &m.path);
                 self.expect_id(&pol.id, "POL", "", &pp);
+                self.basis(&pp, &pol.basis);
             }
             for e in &m.value.events {
                 let ep = self.name_pos("event", &e.name, &m.path);
@@ -299,6 +310,7 @@ impl Validator<'_> {
                 let tp = self.id_pos(&t.id, &cm.path);
                 self.expect_id(&t.id, "TR", "", &tp);
                 self.enumv(&tp, "source", &t.source, TR_SOURCES);
+                self.basis(&tp, &t.basis);
                 if !t.value.is_empty() && !contains(&r.carries, &t.value) {
                     self.add("SPEC-ID", &tp, format!("変換の値 {} は、関係 {} の carries にありません", q(&t.value), r.id));
                 }
@@ -371,6 +383,7 @@ impl Validator<'_> {
                 let rp = self.id_pos(&r.id, &f.path);
                 self.expect_id(&r.id, "REQ", &ft.id, &rp);
                 reqs.insert(r.id.clone());
+                self.basis(&rp, &r.basis);
                 let Some(t) = &r.touches else { continue };
                 self.need_context(ctx, &t.context, &rp);
                 for fl in &t.flows {
@@ -493,4 +506,20 @@ pub fn parse_version(s: &str) -> Option<[u64; 3]> {
         out[i] = p.parse().ok()?;
     }
     Some(out)
+}
+
+/// 根拠の種類の、人が読む呼び名。
+pub fn basis_kind_label(kind: &str) -> &str {
+    match kind {
+        "law" => "法令",
+        "contract" => "契約",
+        "standard" => "規格",
+        "internal-rule" => "内部の規則",
+        other => other,
+    }
+}
+
+/// 根拠を 1 行にする（例：「法令：消費税法 第 29 条」）。複数あれば「、」でつなぐ。
+pub fn basis_text(bs: &[Basis]) -> String {
+    bs.iter().map(|b| format!("{}：{}", basis_kind_label(&b.kind), b.r#ref)).collect::<Vec<_>>().join("、")
 }

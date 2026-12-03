@@ -1,0 +1,19 @@
+format: sdh/context-map@1
+contexts:
+  - name: ordering
+  - name: payment
+relations:
+  - id: REL-0001
+    upstream: ordering
+    downstream: payment
+    pattern: customer-supplier
+    carries: [Money]
+    translations:
+      - id: TR-0001
+        value: Money
+        source: raw
+        from: { rounding: half_up }
+        to:   { rounding: floor }
+        rationale: 決済代行は合計額しか受け付けないため
+        basis:                 # 通る：種類と参照先がある
+          - { kind: contract, ref: 決済代行との加盟店契約 第 12 条 }
