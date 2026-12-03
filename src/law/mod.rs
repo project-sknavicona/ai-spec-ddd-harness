@@ -30,7 +30,7 @@ pub struct Input<'a> {
     pub tests_read: bool,
     /// 目視のファイルの各行を確かめた結果。
     pub visual: &'a [visual::Entry],
-    /// まとまりごとの審査・承認の状態。
+    /// 部分集合ごとの審査・承認の状態。
     pub signoffs: &'a [signoff::State],
 }
 
@@ -72,7 +72,7 @@ pub const BUILTIN: &[&str] = &[
     "SIGNOFF-STALE",
 ];
 
-/// この版の道具で実装済みの法則。
+/// この版の sdh コマンドで実装済みの法則。
 pub fn implemented() -> Vec<Box<dyn Law>> {
     vec![
         Box::new(ProblemLaw {
@@ -217,7 +217,7 @@ impl Law for SignoffStale {
                 degree: st.changed.len() as f64,
                 strength: report::STRENGTH_VERIFIED.into(),
                 message: format!(
-                    "まとまり {} の{}が失効しています（{}）",
+                    "部分集合 {} の{}が失効しています（{}）",
                     st.bundle,
                     signoff::kind_text(&st.kind),
                     st.reason

@@ -12,6 +12,7 @@ use crate::check;
 use crate::forge;
 use crate::gitx;
 use crate::report::{self, Finding};
+use crate::show;
 use crate::signoff::{self, FileBlob, Record};
 use crate::spec::{self, Spec};
 use crate::util::{join, now_rfc3339};
@@ -36,7 +37,7 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
         return EXIT_USAGE;
     }
     if fs.args().len() != 1 {
-        let _ = writeln!(io.stderr, "使い方: sdh {name} <まとまり>（field・strategy・model・feature:<ID>・verify:<ID>・change:<ID>）");
+        let _ = writeln!(io.stderr, "使い方: sdh {name} <部分集合>（field・strategy・model・feature:<ID>・verify:<ID>・change:<ID>）");
         return EXIT_USAGE;
     }
     let bundle = fs.args()[0].clone();
@@ -52,7 +53,7 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
         }
     };
     if st.kind != kind {
-        let _ = writeln!(io.stderr, "まとまり {bundle} は{}で確かめます（sdh {} {bundle}）", signoff::kind_text(st.kind), cmd_name(st.kind));
+        let _ = writeln!(io.stderr, "部分集合 {bundle} は{}で確かめます（sdh {} {bundle}）", signoff::kind_text(st.kind), cmd_name(st.kind));
         return EXIT_USAGE;
     }
     let root = root_of(&fs);
@@ -122,7 +123,7 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
         }
     }
     if !blocking.is_empty() {
-        let _ = writeln!(io.stdout, "このまとまりに関わるエラーが {} 件あります。直してから確かめてください", blocking.len());
+        let _ = writeln!(io.stdout, "{bundle} に関わるエラーが {} 件あります。直してから確かめてください", blocking.len());
         for f in &blocking {
             let _ = writeln!(io.stdout, "  [エラー] {} {} {}", f.law, first(&f.trace), f.message);
         }
@@ -131,6 +132,13 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
 
     // 01 の P7：人が決めることだけを示す。
     let _ = writeln!(io.stdout, "{bundle} の{}", signoff::kind_text(kind));
+    // 要チェック項目（sdh コマンドの規則が見つけた、人が決めること）。審査・承認のときに示す
+    if let Ok(v) = show::build(&s, &bundle)
+        && !v.questions.is_empty()
+    {
+        let _ = writeln!(io.stdout, "\n■ 要チェック項目（sdh コマンドの規則が見つけた、人が決めること）");
+        let _ = write!(io.stdout, "{}", show::checks_text(&v));
+    }
     if !decide.is_empty() {
         let _ = writeln!(io.stdout, "\n■ 決めること");
         for f in &decide {
@@ -142,13 +150,13 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
         }
     }
     if !r.assumptions.is_empty() {
-        let _ = writeln!(io.stdout, "\n■ 仮定（道具はこれを前提に判定しています）");
+        let _ = writeln!(io.stdout, "\n■ 仮定（sdh コマンドはこれを前提に判定しています）");
         for a in &r.assumptions {
             let _ = writeln!(io.stdout, "  - {a}");
         }
     }
     if !r.unobserved.is_empty() {
-        let _ = writeln!(io.stdout, "\n■ 未観測（道具が確かめていない範囲）");
+        let _ = writeln!(io.stdout, "\n■ 未観測（sdh コマンドが検査していない範囲）");
         for u in &r.unobserved {
             let _ = writeln!(io.stdout, "  - {}：{}", u.what, u.reason);
         }
@@ -302,13 +310,13 @@ pub fn cmd_accept(args: &[String], io: &mut Io) -> i32 {
         }
     }
     if bundle.is_empty() {
-        let _ = writeln!(io.stderr, "{file} が、どの工程のまとまりにも入っていません");
+        let _ = writeln!(io.stderr, "{file} が、どの工程の部分集合にも入っていません");
         return EXIT_FAIL;
     }
     for f in &hits {
         let _ = writeln!(io.stdout, "[警告] {} {at} {}", f.law, f.message);
     }
-    let _ = write!(io.stdout, "上の {} 件を受け容れます。まとまり {bundle} の確かめ直しが要ります。よいですか？ [y/N] ", hits.len());
+    let _ = write!(io.stdout, "上の {} 件を受け容れます。部分集合 {bundle} の確かめ直しが要ります。よいですか？ [y/N] ", hits.len());
     let _ = io.stdout.flush();
     if !read_answer(io) {
         let _ = writeln!(io.stdout, "やめました");
@@ -355,6 +363,8 @@ pub fn cmd_status(args: &[String], io: &mut Io) -> i32 {
     let mut next = String::new();
     // 前の工程の要らない承認（変更要求）。工程の順とは別に、いつでもできる
     let mut anytime: Vec<String> = vec![];
+    // 書き直しが要る解説の台本。承認済みの変更要求の台本は、その時点の記録なので書き直さない（古くて当然）
+    let mut scripts: Vec<String> = vec![];
     for b in signoff::all_bundles(&s) {
         let st = signoff::evaluate(&s, &b, VERSION);
         let label = match st.status.as_str() {
@@ -367,6 +377,11 @@ pub fn cmd_status(args: &[String], io: &mut Io) -> i32 {
             line += &format!("（{}）", st.reason);
         }
         let _ = writeln!(io.stdout, "{line}");
+        let approved_change = b.starts_with("change:") && st.status == signoff::VALID;
+        if !approved_change && let show::ScriptState::Problems(ps) = show::script_state(&s, &b) {
+            let why = if ps.iter().any(|p| p.starts_with("台本が古い")) { "古い（本文が変わった）" } else { "問題がある" };
+            scripts.push(format!("{b}：{why}（{}）", show::script_path(&s.root, &b).display()));
+        }
         if st.status == signoff::VALID {
             continue;
         }
@@ -391,6 +406,12 @@ pub fn cmd_status(args: &[String], io: &mut Io) -> i32 {
         let _ = writeln!(io.stdout, "工程の順と別に、いつでもできること（変更要求の承認。仕様が固まってから打つと、やり直しが少ない）：");
         for a in &anytime {
             let _ = writeln!(io.stdout, "  {a}");
+        }
+    }
+    if !scripts.is_empty() {
+        let _ = writeln!(io.stdout, "解説の台本の書き直しが要るもの（AI が /sdh:sdh-explain で書き直す。sdh explain --check <部分集合> で詳しく見られる）：");
+        for x in &scripts {
+            let _ = writeln!(io.stdout, "  {x}");
         }
     }
     EXIT_OK

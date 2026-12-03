@@ -1,5 +1,5 @@
 //! 目視（AI が読んで書いた観測事実。.sdh/visual/*.ndjson）を読み、確かめる（03 の「目視の固定」）。
-//! 道具は AI を呼ばない。目視をやり直すのは、プラグインの skill の役目（05）。
+//! sdh コマンドは AI を呼ばない。目視をやり直すのは、プラグインの skill の役目（05）。
 
 use std::collections::BTreeMap;
 use std::path::Path;

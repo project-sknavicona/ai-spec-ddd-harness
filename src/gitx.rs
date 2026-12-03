@@ -36,3 +36,8 @@ pub fn head(root: &Path) -> String {
 pub fn show(root: &Path, blob: &str) -> Option<String> {
     run(root, &["cat-file", "-p", blob]).ok()
 }
+
+/// 基点（コミット・枝・タグ）を、コミットの ID にする。
+pub fn rev_parse(root: &Path, r#ref: &str) -> Result<String, String> {
+    run(root, &["rev-parse", "--verify", &format!("{ref}^{{commit}}")]).map(|s| s.trim().to_string()).map_err(|e| format!("基点 {ref} がありません: {e}"))
+}

@@ -1,4 +1,4 @@
-//! sdh migrate：spec/ の YAML の形式を、この版の道具が読める版に移す。--dry-run なら書き換えない。
+//! sdh migrate：spec/ の YAML の形式を、この版の sdh コマンドが読める版に移す。--dry-run なら書き換えない。
 
 use std::sync::LazyLock;
 
@@ -45,7 +45,7 @@ pub fn cmd_migrate(args: &[String], io: &mut Io) -> i32 {
             continue;
         }
         if ver.parse::<u64>().unwrap_or(0) > current {
-            let _ = writeln!(io.stdout, "{rel}：形式 sdh/{kind}@{ver} は、この版の道具（{VERSION}）より新しい版です。道具を新しくしてください");
+            let _ = writeln!(io.stdout, "{rel}：形式 sdh/{kind}@{ver} は、この版の sdh コマンド（{VERSION}）より新しい版です。sdh コマンドを新しくしてください");
             newer += 1;
             continue;
         }

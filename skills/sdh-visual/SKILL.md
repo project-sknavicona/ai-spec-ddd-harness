@@ -1,6 +1,6 @@
 ---
 name: sdh-visual
-description: AI の目視を更新する。sdh visual plan が示した、目視が無い・古い部分ごとに visual-observer エージェントを起動し、結果を sdh visual verify で確かめる。実装の後や、sdh check に「目視が古い」「目視が無い」と出たときに使う。
+description: AI の目視を更新する。sdh visual plan が示した、目視が無い・古い部分ごとに visual-observer エージェントを起動し、結果を sdh visual verify で検査する。実装の後や、sdh check に「目視が古い」「目視が無い」と出たときに使う。
 ---
 
 # 目視を更新する（sdh-visual）
@@ -12,7 +12,7 @@ description: AI の目視を更新する。sdh visual plan が示した、目視
 3. 部分ごとに `visual-observer` エージェントを起動し、その部分の一覧（file・digest・reason）をそのまま渡します。**仕様（`spec/`）の中身は渡しません。**
 4. すべての部分が終わったら、`sdh visual verify` を実行します。
    - 誤り（形・出典）があれば、その行を書いたエージェントに、誤りの内容を渡して直させます。2 回直して残るものは、手順 6 で人に示します。
-5. `sdh visual plan` をもう一度実行し、目視が要る部分が残っていないことを確かめます。
+5. `sdh visual plan` をもう一度実行し、目視が要る部分が残っていないことを確認します。
 
 ## しないこと
 

@@ -239,7 +239,7 @@ pub fn to_json(r: &Result) -> String {
 }
 
 /// 人が読む形で出す。01 の P7 に従い、人が決めることだけを出す：
-/// エラーと警告は問いと一緒に出し、未観測・仮定は件数だけを出す。詳細は JSON か sdh explain で引く。
+/// エラーと警告は問いと一緒に出し、未観測・仮定は件数だけを出す。詳細は JSON か sdh why で引く。
 pub fn to_text(r: &Result) -> String {
     let mut b = String::new();
     let _ = writeln!(b, "結果: {}", verdict_text(&r.verdict));

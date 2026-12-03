@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 160" width="120" height="160">
+  <!-- ミル（sdh のマスコット。説明する役）。指し棒で本文を指して説明するロボット -->
+<path d="M60 30 V16" stroke="#8a96a8" stroke-width="3" stroke-linecap="round"/><circle cx="60" cy="13" r="5" fill="#f2b705"/>
+<rect x="26" y="30" width="68" height="60" rx="16" fill="#eef1f6" stroke="#b9c2d0" stroke-width="2"/>
+<rect x="34" y="40" width="52" height="38" rx="10" fill="#1f3a6e"/>
+<path d="M44 60 Q49 53 54 60 M66 60 Q71 53 76 60" stroke="#7fe3ff" stroke-width="3" fill="none" stroke-linecap="round"/>
+<path d="M54 68 Q60 72 66 68" stroke="#7fe3ff" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<rect x="18" y="52" width="8" height="18" rx="4" fill="#3d5ba9"/><rect x="94" y="52" width="8" height="18" rx="4" fill="#3d5ba9"/>
+<rect x="52" y="90" width="16" height="8" fill="#b9c2d0"/>
+<path d="M28 160 V118 C28 106 38 98 50 98 H70 C82 98 92 106 92 118 V160 Z" fill="#3d5ba9"/>
+<rect x="48" y="112" width="24" height="14" rx="4" fill="#f2b705"/>
+<path d="M96 132 L114 84" stroke="#8a96a8" stroke-width="3" stroke-linecap="round"/><circle cx="114.5" cy="82" r="4" fill="#f2b705"/>
+<circle cx="95" cy="134" r="7" fill="#2f4a8f"/>
+</svg>

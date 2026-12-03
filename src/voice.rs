@@ -1,0 +1,358 @@
+//! 解説の音声を、VOICEVOX ENGINE で作る（sdh explain のサーバーと --kana が使う）。
+//!
+//! 判定・要チェック項目・本文の HTML には関わらない（音声は理解の助けで、判断の対象ではない）。
+//! そのため、sdh の中でここだけが、入力の外にあるもの（VOICEVOX とコンテナの実行環境）を使う。
+//!   - VOICEVOX は同梱しない。指定の URL（既定は localhost）の VOICEVOX ENGINE に、HTTP で文を送る。
+//!   - 届かず、URL がこの PC（127.0.0.1・localhost）なら、公式のコンテナのイメージ（Docker Hub の
+//!     voicevox/voicevox_engine）を、利用者の docker・podman・nerdctl で起動する。ポートは 127.0.0.1 だけで開く。
+//!   - HTTP は標準ライブラリだけで話す（HTTP/1.1、1 回ごとに接続を切る）。
+//!
+//! 声の利用規約（使う声・クレジット）は NOTICE.md と skill の sdh-explain を見る。
+
+use std::io::{Read, Write};
+use std::net::{TcpStream, ToSocketAddrs};
+use std::path::Path;
+use std::process::{Command, Stdio};
+use std::time::{Duration, Instant};
+
+use crate::show::VoiceJob;
+
+/// 起動するイメージ（版を固定する）。
+pub const IMAGE: &str = "voicevox/voicevox_engine:cpu-0.26.1";
+/// sdh コマンドが起動したコンテナの名前。止めるのはこの名前のものだけ。
+pub const CONTAINER: &str = "sdh-voicevox";
+/// 既定の URL。
+pub const DEFAULT_URL: &str = "http://127.0.0.1:50021";
+/// 試す実行環境の順。
+const RUNTIMES: [&str; 3] = ["docker", "podman", "nerdctl"];
+
+/// VOICEVOX ENGINE の場所。
+#[derive(Debug, Clone, PartialEq)]
+pub struct Url {
+    pub host: String,
+    pub port: u16,
+    /// パスの前置き（末尾の / は無し。無ければ空）
+    pub base: String,
+}
+
+impl Url {
+    /// `http://host[:port][/path]` を読む。https は扱わない。
+    pub fn parse(s: &str) -> Result<Url, String> {
+        let rest = s.strip_prefix("http://").ok_or_else(|| format!("URL は http:// で始めてください：{s}"))?;
+        let (hp, base) = match rest.find('/') {
+            Some(i) => (&rest[..i], rest[i..].trim_end_matches('/')),
+            None => (rest, ""),
+        };
+        // [::1]:50021 のような IPv6 は、] の後ろだけをポートとして見る
+        let split = match hp.rfind(']') {
+            Some(i) => hp[i..].rfind(':').map(|j| i + j),
+            None => hp.rfind(':'),
+        };
+        let (host, port) = match split {
+            Some(i) => (&hp[..i], hp[i + 1..].parse::<u16>().map_err(|_| format!("ポートが読めません：{s}"))?),
+            None => (hp, 80),
+        };
+        let host = host.trim_start_matches('[').trim_end_matches(']');
+        if host.is_empty() {
+            return Err(format!("ホストがありません：{s}"));
+        }
+        Ok(Url { host: host.to_string(), port, base: base.to_string() })
+    }
+
+    /// この PC か（コンテナを起動してよいか）。
+    pub fn is_local(&self) -> bool {
+        matches!(self.host.as_str(), "127.0.0.1" | "localhost" | "::1")
+    }
+}
+
+impl std::fmt::Display for Url {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        if self.host.contains(':') {
+            write!(f, "http://[{}]:{}{}", self.host, self.port, self.base)
+        } else {
+            write!(f, "http://{}:{}{}", self.host, self.port, self.base)
+        }
+    }
+}
+
+/// HTTP の応答。
+struct Response {
+    status: u16,
+    body: Vec<u8>,
+}
+
+/// 1 回の HTTP の要求。
+fn request(u: &Url, method: &str, path: &str, body: &[u8], timeout: Duration) -> Result<Response, String> {
+    let addrs: Vec<_> = (u.host.as_str(), u.port).to_socket_addrs().map_err(|e| format!("{u} の名前を引けません：{e}"))?.collect();
+    let mut last = String::from("宛先がありません");
+    let mut stream = None;
+    for a in addrs {
+        match TcpStream::connect_timeout(&a, Duration::from_secs(5)) {
+            Ok(s) => {
+                stream = Some(s);
+                break;
+            }
+            Err(e) => last = e.to_string(),
+        }
+    }
+    let mut s = stream.ok_or_else(|| format!("{u} に届きません：{last}"))?;
+    let _ = s.set_read_timeout(Some(timeout));
+    let _ = s.set_write_timeout(Some(timeout));
+    let host = if u.host.contains(':') { format!("[{}]", u.host) } else { u.host.clone() };
+    let head = format!(
+        "{method} {}{path} HTTP/1.1\r\nHost: {host}:{}\r\nConnection: close\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n",
+        u.base,
+        u.port,
+        body.len()
+    );
+    s.write_all(head.as_bytes()).and_then(|_| s.write_all(body)).map_err(|e| format!("{u} に送れません：{e}"))?;
+    let mut raw = Vec::new();
+    s.read_to_end(&mut raw).map_err(|e| format!("{u} から受け取れません：{e}"))?;
+    parse_response(&raw)
+}
+
+/// HTTP の応答を読む（Content-Length と chunked に対応）。
+fn parse_response(raw: &[u8]) -> Result<Response, String> {
+    let end = raw.windows(4).position(|w| w == b"\r\n\r\n").ok_or("応答の形が違います（見出しの終わりがない）")?;
+    let head = String::from_utf8_lossy(&raw[..end]);
+    let mut lines = head.split("\r\n");
+    let status = lines
+        .next()
+        .and_then(|l| l.split_whitespace().nth(1))
+        .and_then(|c| c.parse::<u16>().ok())
+        .ok_or("応答の形が違います（状態の行が読めない）")?;
+    let mut chunked = false;
+    let mut length = None;
+    for l in lines {
+        if let Some((k, v)) = l.split_once(':') {
+            let (k, v) = (k.trim().to_ascii_lowercase(), v.trim());
+            if k == "transfer-encoding" && v.to_ascii_lowercase().contains("chunked") {
+                chunked = true;
+            } else if k == "content-length" {
+                length = v.parse::<usize>().ok();
+            }
+        }
+    }
+    let rest = &raw[end + 4..];
+    let body = if chunked {
+        dechunk(rest)?
+    } else if let Some(n) = length {
+        rest.get(..n).ok_or("応答が途中で切れています")?.to_vec()
+    } else {
+        rest.to_vec()
+    };
+    Ok(Response { status, body })
+}
+
+fn dechunk(mut b: &[u8]) -> Result<Vec<u8>, String> {
+    let mut out = Vec::new();
+    loop {
+        let i = b.windows(2).position(|w| w == b"\r\n").ok_or("chunked の形が違います")?;
+        let size_s = String::from_utf8_lossy(&b[..i]);
+        let size = usize::from_str_radix(size_s.split(';').next().unwrap_or("").trim(), 16).map_err(|_| "chunked の大きさが読めません")?;
+        b = &b[i + 2..];
+        if size == 0 {
+            return Ok(out);
+        }
+        out.extend_from_slice(b.get(..size).ok_or("chunked が途中で切れています")?);
+        b = b.get(size + 2..).ok_or("chunked が途中で切れています")?;
+    }
+}
+
+/// URL の問い合わせ部分に入れる形にする。
+fn encode(s: &str) -> String {
+    let mut o = String::new();
+    for b in s.bytes() {
+        match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => o.push(b as char),
+            _ => o.push_str(&format!("%{b:02X}")),
+        }
+    }
+    o
+}
+
+/// VOICEVOX の版。届かなければ None。
+pub fn version(u: &Url) -> Option<String> {
+    let r = request(u, "GET", "/version", b"", Duration::from_secs(5)).ok()?;
+    (r.status == 200).then(|| String::from_utf8_lossy(&r.body).trim().trim_matches('"').to_string())
+}
+
+/// 読み上げの設定（audio_query）を作る。
+pub fn audio_query(u: &Url, speaker: &str, text: &str) -> Result<String, String> {
+    let r = request(u, "POST", &format!("/audio_query?speaker={}&text={}", encode(speaker), encode(text)), b"", Duration::from_secs(30))?;
+    if r.status != 200 {
+        return Err(format!("audio_query が {} を返しました：{}", r.status, String::from_utf8_lossy(&r.body)));
+    }
+    String::from_utf8(r.body).map_err(|_| "audio_query の応答が UTF-8 ではありません".to_string())
+}
+
+/// 音声（wav）を作る。
+pub fn synthesis(u: &Url, speaker: &str, query: &str) -> Result<Vec<u8>, String> {
+    let r = request(u, "POST", &format!("/synthesis?speaker={}", encode(speaker)), query.as_bytes(), Duration::from_secs(120))?;
+    if r.status != 200 {
+        return Err(format!("synthesis が {} を返しました：{}", r.status, String::from_utf8_lossy(&r.body)));
+    }
+    Ok(r.body)
+}
+
+/// 読み上げの設定の速さを変える。
+pub fn set_speed(query: &str, speed: f64) -> String {
+    let re = regex::Regex::new(r#""speedScale"\s*:\s*[-+0-9.eE]+"#).expect("正規表現");
+    re.replace(query, format!("\"speedScale\":{speed}").as_str()).into_owned()
+}
+
+/// 読み上げの設定から、読み（カナ）を取り出す。
+pub fn kana(query: &str) -> String {
+    let re = regex::Regex::new(r#""kana"\s*:\s*"((?:[^"\\]|\\.)*)""#).expect("正規表現");
+    let Some(c) = re.captures(query) else { return String::new() };
+    unescape(&c[1])
+}
+
+fn unescape(s: &str) -> String {
+    let mut o = String::new();
+    let mut it = s.chars();
+    while let Some(c) = it.next() {
+        if c != '\\' {
+            o.push(c);
+            continue;
+        }
+        match it.next() {
+            Some('u') => {
+                let h: String = it.by_ref().take(4).collect();
+                if let Some(ch) = u32::from_str_radix(&h, 16).ok().and_then(char::from_u32) {
+                    o.push(ch);
+                }
+            }
+            Some('n') => o.push('\n'),
+            Some('t') => o.push('\t'),
+            Some(c) => o.push(c),
+            None => {}
+        }
+    }
+    o
+}
+
+/// 動いているコンテナの実行環境を選ぶ（指定 > docker > podman > nerdctl）。
+pub fn pick_runtime(given: &str) -> Option<String> {
+    if !given.is_empty() {
+        return Some(given.to_string());
+    }
+    RUNTIMES
+        .iter()
+        .find(|r| Command::new(r).arg("info").stdout(Stdio::null()).stderr(Stdio::null()).status().is_ok_and(|s| s.success()))
+        .map(|r| r.to_string())
+}
+
+/// VOICEVOX に届くようになった結果。
+#[derive(Debug)]
+pub struct Ready {
+    /// VOICEVOX の版
+    pub version: String,
+    /// sdh コマンドがコンテナを起動したときは、その実行環境（docker など）。使い終わったら stop で止める
+    pub started: Option<String>,
+}
+
+/// VOICEVOX に届くようにする。届かなければ、この PC ならコンテナで起動して、応答を待つ。
+pub fn ensure(u: &Url, runtime: &str, wait: Duration, log: &mut dyn Write) -> Result<Ready, String> {
+    if let Some(version) = version(u) {
+        return Ok(Ready { version, started: None });
+    }
+    if !u.is_local() {
+        return Err(format!("VOICEVOX に届きません（{u}）。この PC の外なので、起動できません。{u} の VOICEVOX を起動してください"));
+    }
+    let Some(rt) = pick_runtime(runtime) else {
+        return Err(format!(
+            "VOICEVOX に届かず（{u}）、起動に使える docker・podman・nerdctl がありません（入っていないか、動いていない）。\nコンテナの実行環境を起動するか、VOICEVOX を自分で起動してください（例：docker run --rm -d -p 127.0.0.1:{}:50021 {IMAGE}）",
+            u.port
+        ));
+    };
+    let _ = writeln!(log, "VOICEVOX に届かないので、{rt} で起動します（{IMAGE}。初回はイメージの取得に数分かかります）");
+    let restarted = Command::new(&rt).args(["start", CONTAINER]).stdout(Stdio::null()).stderr(Stdio::null()).status().is_ok_and(|s| s.success());
+    if !restarted {
+        let port = format!("127.0.0.1:{}:50021", u.port);
+        let out = Command::new(&rt)
+            .args(["run", "-d", "--rm", "--name", CONTAINER, "-p", &port, IMAGE])
+            .stdout(Stdio::null())
+            .output()
+            .map_err(|e| format!("{rt} を実行できません：{e}"))?;
+        if !out.status.success() {
+            return Err(format!(
+                "VOICEVOX を起動できません（{rt} run が失敗。ポート {} がほかで使われていないか確かめてください）：{}",
+                u.port,
+                String::from_utf8_lossy(&out.stderr).trim()
+            ));
+        }
+    }
+    let t0 = Instant::now();
+    while t0.elapsed() < wait {
+        if let Some(version) = version(u) {
+            let _ = writeln!(log, "起動しました");
+            return Ok(Ready { version, started: Some(rt) });
+        }
+        std::thread::sleep(Duration::from_secs(2));
+    }
+    Err(format!("VOICEVOX を起動しましたが、{} 秒待っても応答がありません（{rt} logs {CONTAINER} で確かめてください）", wait.as_secs()))
+}
+
+/// sdh コマンドが起動したコンテナ（sdh-voicevox）を止める。人が自分で動かしていた VOICEVOX は止めない。止めたら true。
+pub fn stop(runtime: &str) -> bool {
+    let Some(rt) = pick_runtime(runtime) else { return false };
+    Command::new(rt).args(["stop", CONTAINER]).stdout(Stdio::null()).stderr(Stdio::null()).status().is_ok_and(|s| s.success())
+}
+
+/// 1 件の音声を作り、dir（.sdh/explain）からの相対パスに置く。
+/// 作りかけのファイルを残さないよう、別の名前に書いてから置き換える。
+pub fn make_one(u: &Url, j: &VoiceJob, dir: &Path) -> Result<(), String> {
+    if j.speaker.is_empty() {
+        return Err(format!("話者の番号（voices の speaker）がありません：{}", j.audio));
+    }
+    let q = audio_query(u, &j.speaker, &j.say).map_err(|e| format!("読みを作れません：{}（{e}）", j.audio))?;
+    let wav = synthesis(u, &j.speaker, &set_speed(&q, j.speed)).map_err(|e| format!("音声を作れません：{}（{e}）", j.audio))?;
+    let path = dir.join(&j.audio);
+    let tmp = path.with_extension(format!("part{}", std::process::id()));
+    let written = path.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|_| std::fs::write(&tmp, &wav)).and_then(|_| std::fs::rename(&tmp, &path));
+    written.map_err(|e| {
+        let _ = std::fs::remove_file(&tmp);
+        format!("{} に書けません：{e}", path.display())
+    })
+}
+
+/// 一覧の音声のうち、まだ無いものを作る。返すのは失敗の数。
+pub fn make_missing(u: &Url, jobs: &[VoiceJob], dir: &Path, log: &mut dyn Write) -> usize {
+    let mut fail = 0;
+    for j in jobs {
+        if std::fs::metadata(dir.join(&j.audio)).is_ok_and(|m| m.len() > 0) {
+            continue;
+        }
+        match make_one(u, j, dir) {
+            Ok(()) => {
+                let _ = writeln!(log, "音声を作りました：{}", j.audio);
+            }
+            Err(e) => {
+                let _ = writeln!(log, "{e}");
+                fail += 1;
+            }
+        }
+    }
+    fail
+}
+
+/// 一覧の読み（カナ）を出す。返すのは失敗の数。
+pub fn kana_list(u: &Url, jobs: &[VoiceJob], out: &mut dyn Write, log: &mut dyn Write) -> usize {
+    let mut fail = 0;
+    for j in jobs {
+        match audio_query(u, &j.speaker, &j.say) {
+            Ok(q) => {
+                let _ = writeln!(out, "{}\n\t{}", j.say, kana(&q));
+            }
+            Err(e) => {
+                let _ = writeln!(log, "読みを作れません：{}（{e}）", j.say);
+                fail += 1;
+            }
+        }
+    }
+    fail
+}
+
+#[cfg(test)]
+mod tests;

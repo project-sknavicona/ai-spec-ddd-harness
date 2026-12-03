@@ -53,7 +53,7 @@ macro_rules! spec_struct {
 }
 
 spec_struct!(
-    /// spec/harness.yaml（道具の設定）。
+    /// spec/harness.yaml（sdh コマンドの設定）。
     Harness("harness") {
         format: String = "format" required,
         min_tool_version: String = "min_tool_version" optional,
