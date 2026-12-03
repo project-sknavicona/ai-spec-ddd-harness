@@ -637,3 +637,111 @@ acceptance:
     let b = std::fs::read_to_string(&m[0]).unwrap();
     assert!(b.contains(r#""reader": "go-test-json+junit-xml""#), "読んだ形が違います: {b}");
 }
+
+// 受容の見直しの期限：sdh accept --until で付け、sdh check --today で渡した日付が期限を過ぎていれば警告に戻る。
+// 今日の日付は引数で渡すので、テストを実行する日に左右されない（期限は 2999 年以降の日付にして、sdh accept の「今日より前」の確認にも掛からないようにする）。
+#[test]
+fn accept_until() {
+    let _l = lock();
+    if !has("git") {
+        eprintln!("git がありません");
+        return;
+    }
+    let _e = EnvGuard::set(&[("CLAUDECODE", ""), ("CLAUDE_CODE_ENTRYPOINT", "")]);
+    let td = tempdir();
+    let root = td.path();
+    let r = s(root);
+    w(root, "spec/harness.yaml", "format: sdh/harness@1\n");
+    w(root, "spec/field.yaml", "format: sdh/field@1\ncontexts: [a]\nlaws: [SPEC-*]\n");
+    w(root, "spec/strategic/context-map.yaml", "format: sdh/context-map@1\ncontexts:\n  - { name: a }\n");
+    w(
+        root,
+        "spec/features/FEAT-0001.yaml",
+        "format: sdh/feature@1\nid: FEAT-0001\ntitle: t\nrequirements:\n  - { id: REQ-0001-01, ears: x, rationale: y }\nacceptance:\n  - { id: AC-0001-01, requirement: REQ-0001-01, given: a, when: b, then: c }\n",
+    );
+    git_init(root, "dev", "dev@example.com");
+    git(root, &["add", "."]);
+    git(root, &["commit", "-q", "-m", "spec"]);
+    let at = "spec/features/FEAT-0001.yaml:5";
+    let accept = |answer: &str, more: &[&str]| {
+        let mut args = vec!["accept", "--root", r, "--law", "SPEC-BLUR", "--at", at, "--reason", "次の機能仕様で決める"];
+        args.extend_from_slice(more);
+        sdh(answer, &args)
+    };
+    let acceptances = || std::fs::read_to_string(root.join("spec/acceptances.yaml")).unwrap_or_default();
+
+    let (_, out) = sdh("", &["check", "--root", r]);
+    assert!(out.contains(&format!("[警告] SPEC-BLUR {at}")), "警告が出ていません: {out}");
+
+    // 日付として読めない期限と、今日より前の期限は、記録しない
+    for bad in ["2999-02-30", "2999/12/31", "2000-01-01"] {
+        let (code, out) = accept("y\n", &["--until", bad]);
+        assert_eq!(code, 2, "--until {bad} を受け付けました: {out}");
+    }
+    let (_, out) = accept("y\n", &["--until", "2000-01-01"]);
+    assert!(out.contains("より前です"), "{out}");
+    assert_eq!(acceptances(), "", "誤った期限で記録しました");
+
+    // 期限を付けて受け容れる
+    let (code, out) = accept("y\n", &["--until", "2999-12-31"]);
+    assert!(code == 0 && out.contains("見直しの期限 2999-12-31"), "{out}");
+    assert!(acceptances().contains("      until: \"2999-12-31\"\n"), "{}", acceptances());
+
+    // 今日の日付を渡さないと、期限を確かめない（受容済みのまま出し、未観測に出す）
+    let (code, out) = sdh("", &["check", "--root", r]);
+    assert!(code == 0 && out.contains("[警告・受容済み（見直しの期限 2999-12-31）] SPEC-BLUR"), "{out}");
+    let (_, out) = sdh("", &["check", "--root", r, "--format", "json"]);
+    assert!(out.contains("受容の見直しの期限（1 件）") && out.contains("\"accepted_until\": \"2999-12-31\""), "{out}");
+
+    // 期限の当日までは受容済み。未観測にも出ない
+    let (_, out) = sdh("", &["check", "--root", r, "--today", "2999-12-31", "--format", "json"]);
+    assert!(out.contains("\"accepted\": true") && !out.contains("acceptance_expired") && !out.contains("受容の見直しの期限"), "{out}");
+
+    // 期限の次の日からは警告に戻り、問いも出る。警告なので不合格にはならない。同じ日付なら、何度実行しても同じ結果
+    let (code, out) = sdh("", &["check", "--root", r, "--today", "3000-01-01"]);
+    assert!(code == 0 && out.contains("[警告・受容の期限切れ（見直しの期限 2999-12-31）] SPEC-BLUR") && out.contains("問い:"), "{out}");
+    let (_, json) = sdh("", &["check", "--root", r, "--today", "3000-01-01", "--format", "json"]);
+    assert!(json.contains("\"acceptance_expired\": true") && !json.contains("\"accepted\": true"), "{json}");
+    assert_eq!(json, sdh("", &["check", "--root", r, "--today", "3000-01-01", "--format", "json"]).1);
+    // 基点と比べるときも、同じ日付で確かめる
+    let (_, out) = sdh("", &["check", "--root", r, "--base", "HEAD", "--today", "3000-01-01"]);
+    assert!(out.contains("[警告・受容の期限切れ（見直しの期限 2999-12-31）]"), "{out}");
+
+    // --today は、桁を揃えた日付だけ
+    let (code, out) = sdh("", &["check", "--root", r, "--today", "3000-1-1"]);
+    assert!(code == 2 && out.contains("--today は YYYY-MM-DD の日付です"), "{out}");
+
+    // 承認のときも、--today を渡せば、期限を過ぎた受容が警告として出る
+    git(root, &["add", "."]);
+    git(root, &["commit", "-q", "-m", "acceptance"]);
+    sdh("y\n", &["examine", "--root", r, "field"]);
+    sdh("y\n", &["examine", "--root", r, "strategy"]);
+    git(root, &["add", "."]);
+    git(root, &["commit", "-q", "-m", "examinations"]);
+    git(root, &["config", "user.email", "rev@example.com"]);
+    let (code, out) = sdh("y\n", &["approve", "--root", r, "model"]);
+    assert_eq!(code, 0, "{out}");
+    let (_, out) = sdh("n\n", &["approve", "--root", r, "--today", "3000-01-01", "feature:FEAT-0001"]);
+    assert!(out.contains("[警告・受容の期限切れ（見直しの期限 2999-12-31）] SPEC-BLUR") && out.contains("問い:"), "{out}");
+    let (_, out) = sdh("n\n", &["approve", "--root", r, "--today", "2999-12-31", "feature:FEAT-0001"]);
+    assert!(out.contains("[受容済み（見直しの期限 2999-12-31）] SPEC-BLUR"), "{out}");
+
+    // 期限のある受容は受け容れ直せる。前の受容は置き換わる（重ならない）
+    let (code, out) = accept("y\n", &["--until", "3999-12-31"]);
+    assert!(code == 0 && out.contains("[受容済み（見直しの期限 2999-12-31）] SPEC-BLUR"), "{out}");
+    let a = acceptances();
+    assert!(a.matches("- law:").count() == 1 && a.contains("until: \"3999-12-31\"") && a.contains("by: rev@example.com"), "{a}");
+    let (_, out) = sdh("", &["check", "--root", r, "--today", "3000-01-01"]);
+    assert!(out.contains("[警告・受容済み（見直しの期限 3999-12-31）]"), "{out}");
+
+    // 期限の無い受容（until を足す前の記録）は、そのまま読めて、いつまでも受容済み。--until を付けなければ受け容れ直せない
+    let old: String = a.lines().filter(|l| !l.contains("until:")).map(|l| format!("{l}\n")).collect();
+    w(root, "spec/acceptances.yaml", &old);
+    let (_, out) = sdh("", &["check", "--root", r, "--today", "3000-01-01", "--format", "json"]);
+    assert!(out.contains("\"accepted\": true") && !out.contains("accepted_until") && !out.contains("受容の見直しの期限"), "{out}");
+    let (code, out) = accept("y\n", &[]);
+    assert!(code == 1 && out.contains("受け容れていない警告で"), "{out}");
+    assert_eq!(acceptances(), old);
+    let (code, out) = accept("y\n", &["--until", "2999-12-31"]);
+    assert!(code == 0 && acceptances().contains("until: \"2999-12-31\""), "{out}");
+}
