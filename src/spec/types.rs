@@ -342,6 +342,7 @@ spec_struct!(
         title: String = "title" required,
         sources: Vec<String> = "sources" required,
         kind: String = "kind" required,
+        cause: String = "cause" optional,
         affects: Vec<String> = "affects" required,
         rationale: String = "rationale" rationale,
     }

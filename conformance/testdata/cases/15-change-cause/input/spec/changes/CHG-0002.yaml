@@ -1,0 +1,7 @@
+format: sdh/change@1
+id: CHG-0002
+title: 原因の種類を書いていない変更要求（任意なので、そのまま読める）
+sources: ["#13"]
+kind: modify
+affects: [Order]
+rationale: 上限を見直す

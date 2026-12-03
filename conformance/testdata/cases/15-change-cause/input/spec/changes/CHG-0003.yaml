@@ -1,0 +1,8 @@
+format: sdh/change@1
+id: CHG-0003
+title: 原因の種類が、決まった値でない変更要求
+sources: ["#14"]
+kind: modify
+cause: mistake
+affects: [Order]
+rationale: 語彙に無い値を書いた

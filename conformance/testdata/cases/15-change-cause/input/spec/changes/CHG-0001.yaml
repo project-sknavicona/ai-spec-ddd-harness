@@ -1,0 +1,8 @@
+format: sdh/change@1
+id: CHG-0001
+title: 原因の種類を書いた変更要求
+sources: ["#12"]
+kind: modify
+cause: correction             # environment / learning / correction
+affects: [Order]
+rationale: 注文の取り消しの条件が、要求を決めたときに抜けていた

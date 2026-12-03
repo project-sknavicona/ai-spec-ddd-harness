@@ -28,6 +28,11 @@ pub const TELESCOPE_LANGS: &[&str] = &["go", "java", "typescript", "python", "ne
 pub const ENCODINGS: &[&str] = &["utf-8", "shift_jis", "euc-jp"];
 pub const COBOL_FORMATS: &[&str] = &["fixed", "free"];
 pub const CHANGE_KINDS: &[&str] = &["add", "modify", "shrink", "remove"];
+/// 変更要求の原因の種類：環境の変化・学習・初期の要求定義の不備の訂正。
+pub const CAUSE_ENVIRONMENT: &str = "environment";
+pub const CAUSE_LEARNING: &str = "learning";
+pub const CAUSE_CORRECTION: &str = "correction";
+pub const CHANGE_CAUSES: &[&str] = &[CAUSE_ENVIRONMENT, CAUSE_LEARNING, CAUSE_CORRECTION];
 pub const FACT_KINDS: &[&str] = &[
     "component",
     "relation",
@@ -443,6 +448,7 @@ impl Validator<'_> {
             self.expect_id(&ch.id, "CHG", "", &p);
             self.file_matches_id(&c.path, &ch.id, &p);
             self.enumv(&p, "kind", &ch.kind, CHANGE_KINDS);
+            self.enumv(&p, "cause", &ch.cause, CHANGE_CAUSES);
             for src in &ch.sources {
                 if src.starts_with("OBS-") && !self.s.id_pos.contains_key(src) {
                     self.add("SPEC-ID", &p, format!("観測記録 {} はありません", q(src)));

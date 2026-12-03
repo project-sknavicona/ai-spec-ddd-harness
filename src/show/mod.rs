@@ -1,6 +1,7 @@
 //! 部分集合の見せ方：部分集合を人が読む形にする（sdh explain の本文と要チェック項目のページ、sdh examine・sdh approve の要チェック項目）。
 //!
-//! 入力は spec/ の YAML だけ。プロジェクトごとの知識は持たない。同じ入力なら同じ出力（AI を呼ばない）。
+//! 入力は spec/ の YAML だけ（変更要求の規則 C2 だけは、影響範囲の「たどれない部分」を求めるためにコードの観測も使う）。
+//! プロジェクトごとの知識は持たない。同じ入力なら同じ出力（AI を呼ばない）。
 //!   - HTML（html.rs）：YAML の中身を、形式ごとの決まった図・表に起こす。値は YAML に書かれたものだけで、要約や言い換えはしない。
 //!     YAML のコメントは「補足：…」として、その要素の隣に出す（読む人に YAML を意識させないよう、出どころは書かない）。
 //!   - 要チェック項目：仕様の形式の上で決まる規則から作り、文言は規則ごとに固定。本文とは別のページに出し、各項目から本文の該当する場所へ移れる。
@@ -65,7 +66,7 @@ pub struct View {
 
 /// 部分集合の表示を作る。
 pub fn build(s: &Spec, bundle: &str) -> Result<View, String> {
-    let (st, _) = signoff::parse(bundle)?;
+    let (st, id) = signoff::parse(bundle)?;
     let mut files = vec![];
     for f in signoff::files(s, bundle)? {
         let text = std::fs::read_to_string(join(&s.root, &f)).map_err(|e| format!("{f} を読めません: {e}"))?;
@@ -74,6 +75,7 @@ pub fn build(s: &Spec, bundle: &str) -> Result<View, String> {
     let (questions, no_rules) = match st.name {
         "field" => (rules_field(s), false),
         "strategy" => (rules_strategy(s), false),
+        "change" => (rules_change(s, &id)?, false),
         _ => (vec![], true),
     };
     Ok(View { bundle: bundle.to_string(), questions, no_rules, files })
@@ -327,6 +329,105 @@ fn rules_strategy(s: &Spec) -> Vec<Question> {
         }
     }
     qs
+}
+
+// ---------------------------------------------------------------- 変更要求の規則
+
+/// 原因の種類の、人が読む形（閉じた語彙に無い値は、そのまま出す）。
+pub(crate) fn cause_label(cause: &str) -> String {
+    match cause {
+        crate::spec::CAUSE_ENVIRONMENT => "environment（環境の変化）".into(),
+        crate::spec::CAUSE_LEARNING => "learning（学習）".into(),
+        crate::spec::CAUSE_CORRECTION => "correction（初期の要求定義の不備の訂正）".into(),
+        x => x.to_string(),
+    }
+}
+
+/// 要素が物差し（通しの約束・法則・コンテキスト）なら、その種類を返す。
+fn ruler_kind(s: &Spec, el: &str) -> Option<&'static str> {
+    if s.flows.iter().any(|f| f.value.end_to_end.iter().any(|e| e.id == el)) {
+        return Some("通しの約束");
+    }
+    if s.laws.as_ref().is_some_and(|l| l.value.laws.iter().any(|x| x.id == el)) {
+        return Some("法則");
+    }
+    if s.context_map.as_ref().is_some_and(|c| c.value.contexts.iter().any(|x| x.name == el)) {
+        return Some("コンテキスト");
+    }
+    None
+}
+
+fn rules_change(s: &Spec, id: &str) -> Result<Vec<Question>, String> {
+    let Some(d) = s.changes.iter().rfind(|d| d.value.id == id) else {
+        return Err(format!("変更要求 {id} がありません"));
+    };
+    let c = &d.value;
+    let target = format!("chg-{}", c.id);
+    let mut qs = vec![];
+
+    // C1：影響する要素に、物差し（通しの約束・法則・コンテキスト）がある
+    let rulers: Vec<(String, String)> = c.affects.iter().filter_map(|a| ruler_kind(s, a).map(|k| (a.clone(), k.to_string()))).collect();
+    if !rulers.is_empty() {
+        qs.push(Question {
+            rule: "C1",
+            kind: P7_RULER,
+            title: format!("この変更は、判定の物差し（通しの約束・法則・コンテキスト）を {} 件変えます。", rulers.len()),
+            advice: "物差しを変えると、これまでの合否が変わる。変える理由が出典にあるかと、`sdh impact` が出す戻る工程から確認し直すことを確かめる。".into(),
+            items: rulers,
+            place: "affects".into(),
+            target: target.clone(),
+            ..Default::default()
+        });
+    }
+
+    // C2：影響範囲に、たどれない部分がある
+    let im = crate::impact::observe_and_compute(s, crate::cli::VERSION, &c.id)?;
+    if !im.untraceable.is_empty() {
+        qs.push(Question {
+            rule: "C2",
+            kind: P7_UNOBSERVED,
+            title: format!("影響範囲に、たどれない部分が {} 件あります。影響が無いとは言えないまま進めてよいですか。", im.untraceable.len()),
+            advice: "それぞれについて、この変更の影響を代わりにどこで確認するかを決める。".into(),
+            items: im.untraceable.iter().map(|u| (u.clone(), String::new())).collect(),
+            place: "affects".into(),
+            target: target.clone(),
+            ..Default::default()
+        });
+    }
+
+    // C3：縮小・削除
+    let word = match c.kind.as_str() {
+        "shrink" => "縮小",
+        "remove" => "削除",
+        _ => "",
+    };
+    if !word.is_empty() {
+        qs.push(Question {
+            rule: "C3",
+            kind: P7_OUTSIDE,
+            title: format!("この変更は、稼働中の仕様を{word}します（kind: {}）。", c.kind),
+            advice: "いま使っている利用者やほかのシステムが残っていないかを、仕様とコードの外（運用の記録・契約）で確認する。".into(),
+            evidence: vec![("影響する要素".into(), c.affects.join("・")), ("理由".into(), or_none(&c.rationale))],
+            place: "kind".into(),
+            target: target.clone(),
+            ..Default::default()
+        });
+    }
+
+    // C4：原因の種類が書かれていない
+    if c.cause.is_empty() {
+        qs.push(Question {
+            rule: "C4",
+            kind: P7_OUTSIDE,
+            title: "原因の種類（cause）が書かれていません。".into(),
+            advice: "出典から、environment（環境の変化）・learning（学習）・correction（初期の要求定義の不備の訂正）のどれかを決めて書く。".into(),
+            evidence: vec![("出典".into(), c.sources.join("・"))],
+            place: "cause".into(),
+            target,
+            ..Default::default()
+        });
+    }
+    Ok(qs)
 }
 
 fn or_none(s: &str) -> String {

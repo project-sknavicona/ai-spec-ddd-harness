@@ -408,6 +408,18 @@ pub fn cmd_status(args: &[String], io: &mut Io) -> i32 {
             let _ = writeln!(io.stdout, "  {a}");
         }
     }
+    // 不備の訂正（cause: correction）の溜まり。数えるだけで、兆しかどうかは人が決める（sdh-observe が観測記録にまとめる）
+    let cor = crate::impact::corrections(&s);
+    if !cor.changes.is_empty() {
+        let _ = writeln!(io.stdout, "不備の訂正（cause: correction）の変更要求：{} 件（{}）", cor.changes.len(), cor.changes.join("・"));
+        let steps: Vec<String> = cor.by_step.iter().map(|(st, n)| format!("{} {n} 件", st.label())).collect();
+        let _ = writeln!(io.stdout, "  工程ごと：{}", if steps.is_empty() { "（なし）".to_string() } else { steps.join("、") });
+        let els: Vec<String> = cor.by_element.iter().map(|(e, n)| format!("{e} {n} 件")).collect();
+        let _ = writeln!(io.stdout, "  要素ごと：{}", els.join("、"));
+        if cor.without_cause > 0 {
+            let _ = writeln!(io.stdout, "  原因の種類（cause）が無い変更要求 {} 件は、数えていません", cor.without_cause);
+        }
+    }
     if !scripts.is_empty() {
         let _ = writeln!(io.stdout, "解説の台本の書き直しが要るもの（AI が /sdh:sdh-explain で書き直す。sdh explain --check <部分集合> で詳しく見られる）：");
         for x in &scripts {
