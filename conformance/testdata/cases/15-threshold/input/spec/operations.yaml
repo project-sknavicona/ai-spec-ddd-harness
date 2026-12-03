@@ -1,0 +1,14 @@
+format: sdh/operations@1
+items:
+  - id: OPS-0001
+    statement: 月次の精算のバッチは、30 分以内に終わる
+    measured_by: ジョブの実行履歴
+    unit: 分
+    threshold: { max: 30 }
+    relates_to: [FLOW-0001]
+  - id: OPS-0002
+    statement: 決済の受け付けは、月に 99.9% 以上動いている
+    measured_by: 外形監視の月次の集計
+    unit: "%"
+    threshold: { min: 99.9 }
+    relates_to: [payment]

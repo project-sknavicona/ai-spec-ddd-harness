@@ -1,0 +1,6 @@
+format: sdh/observation@1
+id: OBS-0004
+title: 決済の受け付けが 11 月に 4 時間止まった
+source: 障害 2026-11-12（外形監視）
+measurements:
+  - { target: OPS-0002, value: 99.5 }

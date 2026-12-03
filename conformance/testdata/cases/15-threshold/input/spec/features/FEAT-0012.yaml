@@ -1,0 +1,17 @@
+format: sdh/feature@1
+id: FEAT-0012
+title: クーポンによる割引
+requirements:
+  - id: REQ-0012-01
+    ears: 利用者が有効なクーポンを適用したとき、システムは税の計算の前に割引を合成しなければならない
+    rationale: 税額を割引後の額で計算する法令上の要請
+    touches:
+      context: ordering
+      elements: [Order, POL-0001]
+      flows: [FLOW-0001]
+acceptance:
+  - id: AC-0012-01
+    requirement: REQ-0012-01
+    given: 1,000 円の明細 1 件と、10% 割引のクーポンがある
+    when: クーポンを適用して注文を確定する
+    then: 税込み額は 990 円で、決済の承認額も 990 円である

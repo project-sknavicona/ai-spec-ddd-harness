@@ -250,6 +250,107 @@ fn impact_direction() {
     assert!(errs.is_empty(), "{}", errs.join("\n"));
 }
 
+// 影響範囲は、変える要素に関わる目標（品質の目標・運用の項目）まで届く。
+#[test]
+fn impact_reaches_monitoring() {
+    let _l = lock();
+    let input = Path::new(env!("CARGO_MANIFEST_DIR")).join("conformance/testdata/cases/15-threshold/input");
+    let (code, out) = sdh("", &["impact", "--root", s(&input), "CHG-0001"]);
+    assert!(code == 0 && out.contains("影響あり（監視）") && out.contains("OPS-0001（運用の項目）") && out.contains("QLT-0002（品質の目標）"), "監視まで届いていません:\n{out}");
+    assert!(!out.contains("OPS-0002"), "関わらない目標まで広がっています:\n{out}");
+    let (_, out) = sdh("", &["impact", "--root", s(&input), "--format", "json", "TR-0001"]);
+    assert!(out.contains("\"monitoring\"") && out.contains("OPS-0002（運用の項目）"), "下流のコンテキストを見張る目標に届いていません:\n{out}");
+}
+
+fn threshold_spec(root: &Path) {
+    w(root, "spec/harness.yaml", "format: sdh/harness@1\n");
+    w(root, "spec/field.yaml", "format: sdh/field@1\ncontexts: [a]\nlaws: [SPEC-*, THRESHOLD-CHANGE]\n");
+    w(root, "spec/strategic/context-map.yaml", "format: sdh/context-map@1\ncontexts:\n  - { name: a }\n");
+    w(
+        root,
+        "spec/strategic/quality.yaml",
+        "format: sdh/quality@1\ngoals:\n  - { id: QLT-0001, statement: 応答は 2 秒以内, measured_by: 日次の集計, unit: 秒, threshold: { max: 2 }, relates_to: [a] }\n",
+    );
+}
+
+// しきい値を外れた観測記録に変更要求が無ければ警告する。変更要求の出典に挙げると消える。範囲の中なら出ない。
+#[test]
+fn threshold_change() {
+    let _l = lock();
+    let td = tempdir();
+    let root = td.path();
+    let r = s(root);
+    threshold_spec(root);
+    let obs = |v: &str| format!("format: sdh/observation@1\nid: OBS-0001\ntitle: 遅い\nsource: 計測 2026-11-30\nmeasurements:\n  - {{ target: QLT-0001, value: {v} }}\n");
+
+    w(root, "spec/observations/OBS-0001.yaml", &obs("2"));
+    let (code, out) = sdh("", &["check", "--root", r]);
+    assert!(code == 0 && !out.contains("THRESHOLD-CHANGE"), "しきい値ちょうどで警告が出ています: {out}");
+
+    w(root, "spec/observations/OBS-0001.yaml", &obs("2.8"));
+    let (code, out) = sdh("", &["check", "--root", r]);
+    assert!(code == 0 && out.contains("[警告] THRESHOLD-CHANGE spec/observations/OBS-0001.yaml:2") && out.contains("測った値 2.8 秒が、QLT-0001 のしきい値（2 秒以下）を外れています"), "警告が出ていません: {out}");
+
+    w(root, "spec/changes/CHG-0001.yaml", "format: sdh/change@1\nid: CHG-0001\ntitle: 速くする\nsources: [OBS-0001]\nkind: modify\naffects: [a]\nrationale: 応答が目標を超えたため\n");
+    let (code, out) = sdh("", &["check", "--root", r]);
+    assert!(code == 0 && !out.contains("THRESHOLD-CHANGE"), "変更要求があるのに警告が出ています: {out}");
+
+    // 視野の laws に入れなければ、この法則は走らない
+    std::fs::remove_file(root.join("spec/changes/CHG-0001.yaml")).unwrap();
+    w(root, "spec/field.yaml", "format: sdh/field@1\ncontexts: [a]\nlaws: [SPEC-*]\n");
+    let (_, out) = sdh("", &["check", "--root", r]);
+    assert!(!out.contains("THRESHOLD-CHANGE"), "視野に無い法則が走っています: {out}");
+}
+
+// 目標と測った値の形の誤りは、エラーにする。
+#[test]
+fn threshold_schema_errors() {
+    let _l = lock();
+    let td = tempdir();
+    let root = td.path();
+    let r = s(root);
+    threshold_spec(root);
+    w(
+        root,
+        "spec/strategic/quality.yaml",
+        "format: sdh/quality@1\ngoals:\n  - { id: OPS-0001, statement: s, threshold: { min: 5, max: 1 } }\n  - { id: QLT-0002, statement: s, threshold: {}, relates_to: [NOPE-0001] }\n  - { id: QLT-0003, measured_by: m }\n",
+    );
+    w(root, "spec/operations.yaml", "format: sdh/operations@1\nitems:\n  - { id: OPS-0002, statement: s, limit: 3 }\n");
+    w(root, "spec/observations/OBS-0001.yaml", "format: sdh/observation@1\nid: OBS-0001\ntitle: t\nsource: 計測 2026-11-30\nmeasurements:\n  - { target: QLT-0099, value: 1 }\n  - { target: QLT-0002 }\n");
+    let (code, out) = sdh("", &["check", "--root", r]);
+    assert!(code != 0, "形の誤りがエラーになっていません: {out}");
+    for want in [
+        "ID \"OPS-0001\" の種類が違います（ここでは QLT-）",
+        "min（5）が max（1）より大きくなっています",
+        "QLT-0002 のしきい値（threshold）に min も max もありません",
+        "要素 \"NOPE-0001\" は仕様にありません",
+        "goals[2]：必須の項目 \"statement\" がありません",
+        "items[0]：知らない項目 \"limit\" です",
+        "目標 \"QLT-0099\" は quality.yaml・operations.yaml にありません",
+        "measurements[1]：必須の項目 \"value\" がありません",
+    ] {
+        assert!(out.contains(want), "{want} がありません:\n{out}");
+    }
+}
+
+// 形を決める前に書かれた（format の無い）quality.yaml・operations.yaml は、エラーにせず、未観測として出す。
+#[test]
+fn unformed_quality_stays_readable() {
+    let _l = lock();
+    let td = tempdir();
+    let root = td.path();
+    let r = s(root);
+    threshold_spec(root);
+    w(root, "spec/strategic/quality.yaml", "goals:\n  - name: 応答時間\n    measured_by: 日次の集計\n");
+    w(root, "spec/operations.yaml", "backup: 毎日\n");
+    let (code, out) = sdh("", &["check", "--root", r, "--format", "json"]);
+    assert!(code == 0 && !out.contains("\"severity\": \"error\""), "旧い形のファイルがエラーになっています: {out}");
+    for f in ["spec/strategic/quality.yaml", "spec/operations.yaml"] {
+        assert!(out.contains(&format!("\"what\": \"{f}\"")), "{f} が未観測に出ていません: {out}");
+    }
+    assert!(out.contains("format が無いので、形を検査していない"), "{out}");
+}
+
 // CI の確かめ：承認した人が記録をコミットしていれば通る。別の人が記録を書いてコミットしたり、書いた人が承認したりすると止まる。
 #[test]
 fn ci_signoffs() {

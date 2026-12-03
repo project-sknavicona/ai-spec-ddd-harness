@@ -70,6 +70,7 @@ pub const BUILTIN: &[&str] = &[
     "DETAIL-REF",
     "DETAIL-STALE",
     "SIGNOFF-STALE",
+    "THRESHOLD-CHANGE",
 ];
 
 /// この版の sdh コマンドで実装済みの法則。
@@ -103,6 +104,7 @@ pub fn implemented() -> Vec<Box<dyn Law>> {
         Box::new(speclaws::ContractVersion),
         Box::new(speclaws::DetailLaw { id: "DETAIL-REF" }),
         Box::new(speclaws::DetailLaw { id: "DETAIL-STALE" }),
+        Box::new(speclaws::ThresholdChange),
     ]
 }
 

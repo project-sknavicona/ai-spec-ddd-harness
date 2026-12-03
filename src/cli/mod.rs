@@ -563,6 +563,7 @@ fn cmd_impact(args: &[String], io: &mut Io) -> i32 {
     section("影響あり（仕様）", &res.spec);
     section("影響あり（コード）", &res.code);
     section("影響あり（テスト）", &res.tests);
+    section("影響あり（監視）", &res.monitoring);
     section("たどれない部分", &res.untraceable);
     for n in &res.non_claims {
         let _ = writeln!(io.stdout, "※ {n}");

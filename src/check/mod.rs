@@ -121,7 +121,7 @@ pub fn run_with(root: &Path, tool_version: &str, base_spec: Option<&Spec>) -> Re
     field_info(&s, &mut r, &states);
     mark_accepted(&s, &mut r);
     for u in &s.unchecked {
-        r.unobserved.push(Unobserved { what: u.clone(), reason: "形を定めていないので、形を検査していない".into() });
+        r.unobserved.push(Unobserved { what: u.clone(), reason: "format が無いので、形を検査していない（形は 02 の quality.yaml・operations.yaml）".into() });
     }
     r.finalize();
     Ok(r)

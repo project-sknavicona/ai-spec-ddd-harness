@@ -17,6 +17,8 @@ pub struct Impact {
     /// 影響ありのコード（出どころ付き）
     pub code: Vec<String>,
     pub tests: Vec<String>,
+    /// 影響ありの目標（品質の目標・運用の項目）。変えた後に見張る所。
+    pub monitoring: Vec<String>,
     /// たどれない部分
     pub untraceable: Vec<String>,
     pub non_claims: Vec<String>,
@@ -29,6 +31,7 @@ impl ToJson for Impact {
             ("spec".into(), Value::strs(&self.spec)),
             ("code".into(), Value::strs(&self.code)),
             ("tests".into(), Value::strs(&self.tests)),
+            ("monitoring".into(), Value::strs(&self.monitoring)),
             ("untraceable".into(), Value::strs(&self.untraceable)),
             ("non_claims".into(), Value::strs(&self.non_claims)),
         ])
@@ -54,7 +57,7 @@ impl Graph {
     }
 }
 
-// 節点の名前：仕様の ID はそのまま、コンテキストは ctx:、名前で呼ぶ要素は el:ctx.Name、コードは code:、テストは test:。
+// 節点の名前：仕様の ID はそのまま、コンテキストは ctx:、名前で呼ぶ要素は el:ctx.Name、コードは code:、テストは test:、目標は mon:。
 fn ctx_n(c: &str) -> String {
     format!("ctx:{c}")
 }
@@ -126,6 +129,28 @@ pub fn compute(s: &Spec, facts: &[Fact], unobserved: &[Unobserved], origin: &str
             g.add(fid, &a.id);
         }
     }
+    // 目標（品質の目標・運用の項目）。関わる要素を変えると、その目標で見張っているものに及ぶ。目標から先へはたどらない。
+    let mut mon_label: BTreeMap<String, String> = BTreeMap::new();
+    for (file, t) in s.targets() {
+        if t.id.is_empty() {
+            continue;
+        }
+        let n = format!("mon:{}", t.id);
+        let what = if s.quality.as_ref().is_some_and(|d| d.path == file) { "品質の目標" } else { "運用の項目" };
+        mon_label.insert(n.clone(), format!("{}（{what}）", t.id));
+        g.edges.entry(n.clone()).or_default();
+        for el in &t.relates_to {
+            if s.id_pos.contains_key(el) {
+                g.add(el, &n);
+            }
+            for e in names.get(el).into_iter().flatten() {
+                g.add(e, &n);
+            }
+            if s.name_pos.contains_key(&format!("context:{el}")) {
+                g.add(&ctx_n(el), &n);
+            }
+        }
+    }
     let mut code_label: BTreeMap<String, String> = BTreeMap::new();
     for f in facts {
         let v = &f.content.value;
@@ -170,6 +195,8 @@ pub fn compute(s: &Spec, facts: &[Fact], unobserved: &[Unobserved], origin: &str
     for st in &starts {
         if g.has(st) {
             nodes.push(st.clone());
+        } else if g.has(&format!("mon:{st}")) {
+            nodes.push(format!("mon:{st}"));
         } else if let Some(ns) = names.get(st).filter(|ns| !ns.is_empty()) {
             nodes.extend(ns.iter().cloned());
         } else if g.has(&ctx_n(st)) {
@@ -182,7 +209,7 @@ pub fn compute(s: &Spec, facts: &[Fact], unobserved: &[Unobserved], origin: &str
         return Err(format!("起点 {origin} が、仕様にも変更要求にもありません"));
     }
 
-    // たどる。コンテキストからは、そのコンテキストのコードとテストへだけ進み、ほかの要素へは広げない
+    // たどる。コンテキストからは、そのコンテキストのコードとテスト、そのコンテキストを見張る目標へだけ進み、ほかの要素へは広げない
     // （コンテキストを経由すると、ほぼすべてに届いてしまい、影響範囲の意味がなくなるため）。
     let mut seen: BTreeSet<String> = nodes.iter().cloned().collect();
     let mut queue: VecDeque<String> = nodes.into_iter().collect();
@@ -191,7 +218,7 @@ pub fn compute(s: &Spec, facts: &[Fact], unobserved: &[Unobserved], origin: &str
             if seen.contains(m) {
                 continue;
             }
-            if n.starts_with("ctx:") && !m.starts_with("code:") {
+            if n.starts_with("ctx:") && !m.starts_with("code:") && !m.starts_with("mon:") {
                 continue;
             }
             seen.insert(m.clone());
@@ -206,6 +233,8 @@ pub fn compute(s: &Spec, facts: &[Fact], unobserved: &[Unobserved], origin: &str
             res.code.push(code_label.get(n).cloned().unwrap_or_default());
         } else if n.starts_with("test:") {
             res.tests.push(code_label.get(n).cloned().unwrap_or_default());
+        } else if n.starts_with("mon:") {
+            res.monitoring.push(mon_label.get(n).cloned().unwrap_or_default());
         } else if let Some(c) = n.strip_prefix("ctx:") {
             reached.insert(c.to_string());
         } else if let Some(e) = n.strip_prefix("el:") {
@@ -220,6 +249,7 @@ pub fn compute(s: &Spec, facts: &[Fact], unobserved: &[Unobserved], origin: &str
     res.spec.sort();
     res.code.sort();
     res.tests.sort();
+    res.monitoring.sort();
 
     if let Some(fd) = &s.field {
         for o in &fd.value.out_of_field {
@@ -268,6 +298,8 @@ mod tests {
             "format: sdh/feature@1\nid: FEAT-0001\ntitle: t\nrequirements:\n  - id: REQ-0001\n    ears: e\n    rationale: r\n    touches: { context: a, elements: [Order] }\nacceptance:\n  - { id: AC-0001-01, requirement: REQ-0001, given: g, when: w, then: t }\n",
         );
         w("spec/changes/CHG-0001.yaml", "format: sdh/change@1\nid: CHG-0001\ntitle: t\nsources: [x]\nkind: k\naffects: [Order]\nrationale: r\n");
+        w("spec/strategic/quality.yaml", "format: sdh/quality@1\ngoals:\n  - { id: QLT-0001, statement: s, relates_to: [REQ-0001] }\n  - { id: QLT-0002, statement: s, relates_to: [b] }\n");
+        w("spec/operations.yaml", "format: sdh/operations@1\nitems:\n  - { id: OPS-0001, statement: s, relates_to: [Order] }\n  - { id: OPS-0002, statement: s }\n");
         let (s, _) = crate::spec::load(&root).unwrap();
         let ev = Evidence { origin: fact::ORIGIN_TELESCOPE.into(), source: "src/a/order.go:1".into(), ..Default::default() };
         let facts = vec![
@@ -281,6 +313,11 @@ mod tests {
         assert_eq!(r.spec, vec!["AC-0001-01", "FEAT-0001", "REQ-0001", "a.Order", "コンテキスト a"]);
         assert_eq!(r.code, vec!["src/a（望遠鏡）"]);
         assert_eq!(r.tests, vec!["src/a/order_test.go"]);
+        // 関わる要素（要求・集約）から目標に届く。関わらない目標（QLT-0002・OPS-0002）には届かない
+        assert_eq!(r.monitoring, vec!["OPS-0001（運用の項目）", "QLT-0001（品質の目標）"]);
+        // 目標を起点にすると、その目標だけ（目標から先へはたどらない）
+        let m = compute(&s, &facts, &un, "OPS-0002").unwrap();
+        assert_eq!((m.spec.len(), m.monitoring), (0, vec!["OPS-0002（運用の項目）".to_string()]));
         assert_eq!(r.untraceable, vec!["src/a/x.cob（読めない）", "外部（視野外）"]);
         assert_eq!(compute(&s, &facts, &un, "NOPE").unwrap_err(), "起点 NOPE が、仕様にも変更要求にもありません");
         let _ = std::fs::remove_dir_all(&root);
