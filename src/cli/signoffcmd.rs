@@ -414,7 +414,61 @@ pub fn cmd_status(args: &[String], io: &mut Io) -> i32 {
             let _ = writeln!(io.stdout, "  {x}");
         }
     }
+    let unclaimed = unclaimed_observations(&s);
+    if !unclaimed.is_empty() {
+        let _ = writeln!(
+            io.stdout,
+            "どの変更要求の出典（sources）にもなっていない観測記録（通しの約束・不変条件・法則に関わるものが先。直す（修復）か、仕様を変える（変更要求）かは、AI が /sdh:sdh-observe で切り分ける）："
+        );
+        for u in &unclaimed {
+            let _ = writeln!(io.stdout, "  {u}");
+        }
+    }
     EXIT_OK
+}
+
+/// どの変更要求の出典（sources）にも無い観測記録を、1 件 1 行にして返す。
+/// 通しの約束（流れの end_to_end）・不変条件（集約の invariants）・法則（laws.yaml）に関わる（relates_to に挙げた）ものを先に並べ、
+/// その中は ID の番号の順にする。入力は仕様だけなので、同じ仕様なら同じ一覧になる。
+fn unclaimed_observations(s: &Spec) -> Vec<String> {
+    // 関わると先に並べる要素の ID と、その種類の呼び名
+    let mut heavy: BTreeMap<&str, &str> = BTreeMap::new();
+    for e in s.flows.iter().flat_map(|f| &f.value.end_to_end) {
+        heavy.insert(&e.id, "通しの約束");
+    }
+    for i in s.models.iter().flat_map(|m| &m.value.aggregates).flat_map(|a| &a.invariants) {
+        heavy.insert(&i.id, "不変条件");
+    }
+    for l in s.laws.iter().flat_map(|l| &l.value.laws) {
+        heavy.insert(&l.id, "法則");
+    }
+    let claimed: BTreeSet<&str> = s.changes.iter().flat_map(|c| &c.value.sources).map(String::as_str).collect();
+    let mut rows: Vec<(bool, u64, &str, String)> = vec![];
+    for o in &s.observations {
+        let ob = &o.value;
+        // ID の無い観測記録は、変更要求から指せない。形の誤りとして sdh check が出すので、ここでは場所で示す
+        let name = if ob.id.is_empty() { o.path.as_str() } else { ob.id.as_str() };
+        if claimed.contains(ob.id.as_str()) && !ob.id.is_empty() {
+            continue;
+        }
+        let mut hits: Vec<String> = vec![];
+        for r in &ob.relates_to {
+            if let Some(kind) = heavy.get(r.as_str()) {
+                let hit = format!("{kind} {r}");
+                if !hits.contains(&hit) {
+                    hits.push(hit);
+                }
+            }
+        }
+        let mut line = format!("{name} {}", ob.title);
+        if !hits.is_empty() {
+            line += &format!("（{} に関わる）", hits.join("・"));
+        }
+        let number = ob.id.rsplit('-').next().and_then(|n| n.parse().ok()).unwrap_or(u64::MAX);
+        rows.push((hits.is_empty(), number, name, line));
+    }
+    rows.sort();
+    rows.into_iter().map(|r| r.3).collect()
 }
 
 /// sdh attest：テストを実行して、受領証を残す。
