@@ -63,6 +63,7 @@ pub fn validate(s: &Spec, tool_version: &str) -> Vec<Problem> {
     v.laws(&ctx);
     v.polestars();
     v.changes();
+    v.targets();
     v.observations();
     v.out.sort_by(|a, b| a.file.cmp(&b.file).then(a.line.cmp(&b.line)));
     v.out
@@ -262,6 +263,18 @@ impl Validator<'_> {
                     let ip = self.id_pos(&inv.id, &m.path);
                     self.expect_id(&inv.id, "INV", "", &ip);
                     self.basis(&ip, &inv.basis);
+                }
+                for c in &a.commands {
+                    // 遷移は、遷移元（from）と遷移先（to）の組で書く。片方だけでは遷移にならず、遷移の法則（STATE-*）が読めない
+                    if c.from.is_empty() != c.to.is_empty() {
+                        let cp = self.s.name_pos.get(&format!("command:{}@{}", c.name, m.path)).cloned().unwrap_or(p.clone());
+                        let (have, lack) = if c.to.is_empty() { ("from", "to") } else { ("to", "from") };
+                        self.add(
+                            "SPEC-SCHEMA",
+                            &cp,
+                            format!("集約 {} の操作 {} に {have} だけがあります。遷移は from（遷移元）と to（遷移先）の両方を書きます（{lack} がありません）", a.name, c.name),
+                        );
+                    }
                 }
             }
             for pol in &m.value.policies {
@@ -475,6 +488,34 @@ impl Validator<'_> {
             self.expect_id(&o.value.id, "OBS", "", &p);
             self.file_matches_id(&o.path, &o.value.id, &p);
             for r in &o.value.relates_to {
+                if !self.element_exists(r) {
+                    self.add("SPEC-ID", &p, format!("要素 {} は仕様にありません", q(r)));
+                }
+            }
+            let known: BTreeSet<&str> = self.s.targets().iter().map(|(_, t)| t.id.as_str()).collect();
+            for m in &o.value.measurements {
+                if !m.target.is_empty() && !known.contains(m.target.as_str()) {
+                    self.add("SPEC-ID", &p, format!("目標 {} は quality.yaml・operations.yaml にありません", q(&m.target)));
+                }
+            }
+        }
+    }
+
+    /// 目標（品質の目標 QLT-・運用の項目 OPS-）の ID・状態・しきい値・関わる要素を確かめる。
+    fn targets(&mut self) {
+        for (file, t) in self.s.targets() {
+            let prefix = if self.s.quality.as_ref().is_some_and(|d| d.path == file) { "QLT" } else { "OPS" };
+            let p = self.id_pos(&t.id, file);
+            self.expect_id(&t.id, prefix, "", &p);
+            self.enumv(&p, "status", &t.status, STATUSES);
+            if let Some(th) = &t.threshold {
+                match (th.min, th.max) {
+                    (None, None) => self.add("SPEC-SCHEMA", &p, format!("{} のしきい値（threshold）に min も max もありません", t.id)),
+                    (Some(a), Some(b)) if a > b => self.add("SPEC-SCHEMA", &p, format!("{} のしきい値は、min（{a}）が max（{b}）より大きくなっています", t.id)),
+                    _ => {}
+                }
+            }
+            for r in &t.relates_to {
                 if !self.element_exists(r) {
                     self.add("SPEC-ID", &p, format!("要素 {} は仕様にありません", q(r)));
                 }

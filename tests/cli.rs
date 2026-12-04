@@ -237,7 +237,8 @@ fn impact_direction() {
     let input = Path::new(env!("CARGO_MANIFEST_DIR")).join("conformance/testdata/cases/01-example-valid/input");
     let (_, out) = sdh("", &["impact", "--root", s(&input), "TR-0002"]);
     let mut errs = vec![];
-    for want in ["FLOW-0001", "E2E-0001", "FEAT-0012", "AC-0012-01", "コンテキスト settlement", "外部の決済代行"] {
+    // この例にはテストが無いので、影響ありの受入基準は「結び付いたテストがありません」と出る
+    for want in ["FLOW-0001", "E2E-0001", "FEAT-0012", "AC-0012-01", "コンテキスト settlement", "外部の決済代行", "AC-0012-01  （結び付いたテストがありません）"] {
         if !out.contains(want) {
             errs.push(format!("{want} がありません:\n{out}"));
         }
@@ -328,6 +329,227 @@ fn basis_schema() {
         assert_ne!(code, 0, "落ちるはずの根拠 {bad:?} で check が通ります:\n{out}");
         assert!(out.contains("SPEC-SCHEMA") && out.contains(want), "{want} がありません:\n{out}");
     }
+}
+
+// 影響範囲は、変える要素に関わる目標（品質の目標・運用の項目）まで届く。
+#[test]
+fn impact_reaches_monitoring() {
+    let _l = lock();
+    let input = Path::new(env!("CARGO_MANIFEST_DIR")).join("conformance/testdata/cases/18-threshold/input");
+    let (code, out) = sdh("", &["impact", "--root", s(&input), "CHG-0001"]);
+    assert!(code == 0 && out.contains("影響あり（監視）") && out.contains("OPS-0001（運用の項目）") && out.contains("QLT-0002（品質の目標）"), "監視まで届いていません:\n{out}");
+    assert!(!out.contains("OPS-0002"), "関わらない目標まで広がっています:\n{out}");
+    let (_, out) = sdh("", &["impact", "--root", s(&input), "--format", "json", "TR-0001"]);
+    assert!(out.contains("\"monitoring\"") && out.contains("OPS-0002（運用の項目）"), "下流のコンテキストを見張る目標に届いていません:\n{out}");
+}
+
+fn threshold_spec(root: &Path) {
+    w(root, "spec/harness.yaml", "format: sdh/harness@1\n");
+    w(root, "spec/field.yaml", "format: sdh/field@1\ncontexts: [a]\nlaws: [SPEC-*, THRESHOLD-CHANGE]\n");
+    w(root, "spec/strategic/context-map.yaml", "format: sdh/context-map@1\ncontexts:\n  - { name: a }\n");
+    w(
+        root,
+        "spec/strategic/quality.yaml",
+        "format: sdh/quality@1\ngoals:\n  - { id: QLT-0001, statement: 応答は 2 秒以内, measured_by: 日次の集計, unit: 秒, threshold: { max: 2 }, relates_to: [a] }\n",
+    );
+}
+
+// しきい値を外れた観測記録に変更要求が無ければ警告する。変更要求の出典に挙げると消える。範囲の中なら出ない。
+#[test]
+fn threshold_change() {
+    let _l = lock();
+    let td = tempdir();
+    let root = td.path();
+    let r = s(root);
+    threshold_spec(root);
+    let obs = |v: &str| format!("format: sdh/observation@1\nid: OBS-0001\ntitle: 遅い\nsource: 計測 2026-11-30\nmeasurements:\n  - {{ target: QLT-0001, value: {v} }}\n");
+
+    w(root, "spec/observations/OBS-0001.yaml", &obs("2"));
+    let (code, out) = sdh("", &["check", "--root", r]);
+    assert!(code == 0 && !out.contains("THRESHOLD-CHANGE"), "しきい値ちょうどで警告が出ています: {out}");
+
+    w(root, "spec/observations/OBS-0001.yaml", &obs("2.8"));
+    let (code, out) = sdh("", &["check", "--root", r]);
+    assert!(code == 0 && out.contains("[警告] THRESHOLD-CHANGE spec/observations/OBS-0001.yaml:2") && out.contains("測った値 2.8 秒が、QLT-0001 のしきい値（2 秒以下）を外れています"), "警告が出ていません: {out}");
+
+    w(root, "spec/changes/CHG-0001.yaml", "format: sdh/change@1\nid: CHG-0001\ntitle: 速くする\nsources: [OBS-0001]\nkind: modify\naffects: [a]\nrationale: 応答が目標を超えたため\n");
+    let (code, out) = sdh("", &["check", "--root", r]);
+    assert!(code == 0 && !out.contains("THRESHOLD-CHANGE"), "変更要求があるのに警告が出ています: {out}");
+
+    // 視野の laws に入れなければ、この法則は走らない
+    std::fs::remove_file(root.join("spec/changes/CHG-0001.yaml")).unwrap();
+    w(root, "spec/field.yaml", "format: sdh/field@1\ncontexts: [a]\nlaws: [SPEC-*]\n");
+    let (_, out) = sdh("", &["check", "--root", r]);
+    assert!(!out.contains("THRESHOLD-CHANGE"), "視野に無い法則が走っています: {out}");
+}
+
+// 目標と測った値の形の誤りは、エラーにする。
+#[test]
+fn threshold_schema_errors() {
+    let _l = lock();
+    let td = tempdir();
+    let root = td.path();
+    let r = s(root);
+    threshold_spec(root);
+    w(
+        root,
+        "spec/strategic/quality.yaml",
+        "format: sdh/quality@1\ngoals:\n  - { id: OPS-0001, statement: s, threshold: { min: 5, max: 1 } }\n  - { id: QLT-0002, statement: s, threshold: {}, relates_to: [NOPE-0001] }\n  - { id: QLT-0003, measured_by: m }\n",
+    );
+    w(root, "spec/operations.yaml", "format: sdh/operations@1\nitems:\n  - { id: OPS-0002, statement: s, limit: 3 }\n");
+    w(root, "spec/observations/OBS-0001.yaml", "format: sdh/observation@1\nid: OBS-0001\ntitle: t\nsource: 計測 2026-11-30\nmeasurements:\n  - { target: QLT-0099, value: 1 }\n  - { target: QLT-0002 }\n");
+    let (code, out) = sdh("", &["check", "--root", r]);
+    assert!(code != 0, "形の誤りがエラーになっていません: {out}");
+    for want in [
+        "ID \"OPS-0001\" の種類が違います（ここでは QLT-）",
+        "min（5）が max（1）より大きくなっています",
+        "QLT-0002 のしきい値（threshold）に min も max もありません",
+        "要素 \"NOPE-0001\" は仕様にありません",
+        "goals[2]：必須の項目 \"statement\" がありません",
+        "items[0]：知らない項目 \"limit\" です",
+        "目標 \"QLT-0099\" は quality.yaml・operations.yaml にありません",
+        "measurements[1]：必須の項目 \"value\" がありません",
+    ] {
+        assert!(out.contains(want), "{want} がありません:\n{out}");
+    }
+}
+
+// 形を決める前に書かれた（format の無い）quality.yaml・operations.yaml は、エラーにせず、未観測として出す。
+#[test]
+fn unformed_quality_stays_readable() {
+    let _l = lock();
+    let td = tempdir();
+    let root = td.path();
+    let r = s(root);
+    threshold_spec(root);
+    w(root, "spec/strategic/quality.yaml", "goals:\n  - name: 応答時間\n    measured_by: 日次の集計\n");
+    w(root, "spec/operations.yaml", "backup: 毎日\n");
+    let (code, out) = sdh("", &["check", "--root", r, "--format", "json"]);
+    assert!(code == 0 && !out.contains("\"severity\": \"error\""), "旧い形のファイルがエラーになっています: {out}");
+    for f in ["spec/strategic/quality.yaml", "spec/operations.yaml"] {
+        assert!(out.contains(&format!("\"what\": \"{f}\"")), "{f} が未観測に出ていません: {out}");
+    }
+    assert!(out.contains("format が無いので、形を検査していない"), "{out}");
+}
+
+// 変更要求の承認：影響範囲に入る受入基準が、今のコミットの受領証ですべて通っていないと承認できない。
+// 影響範囲に入らない受入基準（別の機能仕様）は見ない。影響範囲に受入基準が無い変更要求は、受領証が無くても承認できる。
+#[test]
+fn change_approval_needs_receipt() {
+    let _l = lock();
+    if !has("git") {
+        eprintln!("git がありません");
+        return;
+    }
+    if !has("sh") {
+        eprintln!("sh がありません");
+        return;
+    }
+    let _e = EnvGuard::set(&[("CLAUDECODE", ""), ("CLAUDE_CODE_ENTRYPOINT", "")]);
+    let td = tempdir();
+    let root = td.path();
+    let r = s(root);
+    w(root, "spec/harness.yaml", "format: sdh/harness@1\n");
+    w(root, "spec/field.yaml", "format: sdh/field@1\ncontexts: [a, b, c]\nlaws: [SPEC-*]\ncode:\n  include: [test/**]\n  readers:\n    - { lang: go, by: telescope }\n");
+    w(root, "spec/strategic/context-map.yaml", "format: sdh/context-map@1\ncontexts:\n  - { name: a }\n  - { name: b }\n  - { name: c }\n");
+    w(root, "spec/contexts/a/model.yaml", "format: sdh/model@1\ncontext: a\naggregates:\n  - name: Order\n");
+    w(root, "spec/contexts/b/model.yaml", "format: sdh/model@1\ncontext: b\naggregates:\n  - name: Stock\n");
+    w(
+        root,
+        "spec/features/FEAT-0001.yaml",
+        "format: sdh/feature@1
+id: FEAT-0001
+title: t
+requirements:
+  - id: REQ-0001-01
+    ears: x
+    rationale: y
+    touches: { context: a, elements: [Order] }
+acceptance:
+  - { id: AC-0001-01, requirement: REQ-0001-01, given: a, when: b, then: c }
+  - { id: AC-0001-02, requirement: REQ-0001-01, given: a, when: b, then: c }
+",
+    );
+    // Order に触れない機能仕様。テストが無い（not_run）が、CHG-0001 の影響範囲に入らないので、承認を止めない
+    w(
+        root,
+        "spec/features/FEAT-0002.yaml",
+        "format: sdh/feature@1\nid: FEAT-0002\ntitle: t\nrequirements:\n  - { id: REQ-0002-01, ears: x, rationale: y }\nacceptance:\n  - { id: AC-0002-01, requirement: REQ-0002-01, given: a, when: b, then: c }\n",
+    );
+    w(root, "spec/observations/OBS-0001.yaml", "format: sdh/observation@1\nid: OBS-0001\ntitle: 問い合わせ\nsource: 問い合わせ 2026-11-01\n");
+    w(root, "spec/changes/CHG-0001.yaml", "format: sdh/change@1\nid: CHG-0001\ntitle: 注文を変える\nsources: [OBS-0001]\nkind: modify\naffects: [Order]\nrationale: r\n");
+    w(root, "spec/changes/CHG-0002.yaml", "format: sdh/change@1\nid: CHG-0002\ntitle: 在庫を変える\nsources: [OBS-0001]\nkind: modify\naffects: [Stock]\nrationale: r\n");
+    // 関係もモデルもコードも無いコンテキスト。影響範囲をたどれない（sdh impact は「起点が…ありません」と返す）
+    w(root, "spec/changes/CHG-0003.yaml", "format: sdh/change@1\nid: CHG-0003\ntitle: c を変える\nsources: [OBS-0001]\nkind: modify\naffects: [c]\nrationale: r\n");
+    w(root, "test/a/a_test.go", "package a\n\nimport \"testing\"\n\n// AC-0001-01\nfunc TestOne(t *testing.T) {}\n\nfunc TestAC_0001_02_Two(t *testing.T) {}\n");
+    // テストのコマンドの代わりに、go test -json の出力を書いたファイルを出す（go が無くても動くように）
+    w(root, "fail.txt", "{\"Action\":\"pass\",\"Test\":\"TestOne\"}\n{\"Action\":\"fail\",\"Test\":\"TestAC_0001_02_Two\"}\n");
+    w(root, "pass.txt", "{\"Action\":\"pass\",\"Test\":\"TestOne\"}\n{\"Action\":\"pass\",\"Test\":\"TestAC_0001_02_Two\"}\n");
+    git_init(root, "dev", "dev@example.com");
+    git(root, &["add", "."]);
+    git(root, &["commit", "-q", "-m", "spec"]);
+    git(root, &["config", "user.email", "reviewer@example.com"]);
+
+    // sdh impact は、再実行するテストを受入基準ごとに出す
+    let (code, out) = sdh("", &["impact", "--root", r, "CHG-0001"]);
+    assert!(
+        code == 0
+            && out.contains("再実行するテスト")
+            && out.contains("AC-0001-01  TestOne（test/a/a_test.go）")
+            && out.contains("AC-0001-02  TestAC_0001_02_Two（test/a/a_test.go）")
+            && !out.contains("AC-0002-01"),
+        "再実行するテストの一覧が違います: {out}"
+    );
+    let (_, out) = sdh("", &["impact", "--root", r, "--format", "json", "CHG-0001"]);
+    assert!(out.contains(r#""acceptance": ["#) && out.contains(r#""test": "TestOne""#), "JSON に再実行するテストがありません: {out}");
+
+    // 影響範囲に受入基準が無い変更要求は、受領証が無くても承認できる。受領証で検査していないことを示す
+    let (code, out) = sdh("y\n", &["approve", "--root", r, "change:CHG-0002"]);
+    assert!(code == 0 && out.contains("受領証で検査していないこと") && out.contains("影響範囲に受入基準が無い"), "影響範囲に受入基準が無い変更要求を承認できません: {out}");
+    // affects の要素から何もたどれない変更要求も、これまでどおり承認できる。受領証で検査していないことを示す
+    let (code, out) = sdh("y\n", &["approve", "--root", r, "change:CHG-0003"]);
+    assert!(code == 0 && out.contains("影響範囲をたどれない"), "影響範囲をたどれない変更要求を承認できません: {out}");
+    git(root, &["add", "."]);
+    git(root, &["commit", "-q", "-m", "approval"]);
+
+    // 受領証が無ければ、承認できない
+    let (code, out) = sdh("y\n", &["approve", "--root", r, "change:CHG-0001"]);
+    assert!(code != 0 && out.contains("受領証が無い"), "受領証が無いのに承認できました: {out}");
+    assert!(!root.join("spec/approvals/change-CHG-0001.yaml").exists(), "受領証が無いのに記録しました");
+
+    // 影響範囲に入る受入基準が落ちていれば、承認できない
+    let (_, out) = sdh("", &["attest", "--root", r, "--", "sh", "-c", "cat fail.txt"]);
+    assert!(out.contains("fail 1"), "受領証が違います: {out}");
+    git(root, &["add", "."]);
+    git(root, &["commit", "-q", "-m", "receipt"]);
+    let (code, out) = sdh("y\n", &["approve", "--root", r, "change:CHG-0001"]);
+    assert!(
+        code != 0 && out.contains("変更要求 CHG-0001 の影響範囲") && out.contains("AC-0001-02：fail") && !out.contains("AC-0001-01") && !out.contains("AC-0002-01"),
+        "落ちた受入基準があるのに承認できたか、示し方が違います: {out}"
+    );
+    assert!(!root.join("spec/approvals/change-CHG-0001.yaml").exists(), "落ちた受入基準があるのに記録しました");
+
+    // すべて通っていれば、承認できる（影響範囲に入らない AC-0002-01 は not_run のままでよい）
+    let (code, out) = sdh("", &["attest", "--root", r, "--", "sh", "-c", "cat pass.txt"]);
+    assert!(code == 0 && out.contains("pass 2") && out.contains("not_run 1"), "受領証が違います: {out}");
+    git(root, &["add", "."]);
+    git(root, &["commit", "-q", "-m", "receipt"]);
+    let (code, out) = sdh("y\n", &["approve", "--root", r, "change:CHG-0001"]);
+    assert_eq!(code, 0, "受領証で通っているのに承認できません: {out}");
+    assert!(!out.contains("受領証で検査していないこと"), "{out}");
+    assert!(root.join("spec/approvals/change-CHG-0001.yaml").exists(), "承認の記録がありません");
+
+    // コミットしていない変更がある状態で作った受領証（dirty）は使わない
+    git(root, &["add", "."]);
+    git(root, &["commit", "-q", "-m", "approval"]);
+    w(root, "note.txt", "x\n");
+    let (_, out) = sdh("", &["attest", "--root", r, "--", "sh", "-c", "cat pass.txt"]);
+    assert!(out.contains("pass 2"), "受領証が違います: {out}");
+    let m = receipts(root);
+    let dirty = m.iter().filter(|p| std::fs::read_to_string(p).unwrap().contains(r#""dirty": true"#)).count();
+    assert_eq!(dirty, 1, "コミットしていない変更があるのに、dirty と記録していません");
+    let (code, out) = sdh("y\n", &["approve", "--root", r, "change:CHG-0001"]);
+    assert!(code != 0 && out.contains("コミットしていない変更がある状態で作られています"), "dirty の受領証で承認できました: {out}");
 }
 
 // CI の確かめ：承認した人が記録をコミットしていれば通る。別の人が記録を書いてコミットしたり、書いた人が承認したりすると止まる。
@@ -487,6 +709,45 @@ acceptance:
     assert_eq!(code, 0, "受領証のとおりなのに recheck が落ちます: {out}");
 }
 
+// 状態の遷移：着けない状態・出口の無い状態・宣言の無い状態はエラー、直せば通る。遷移を書いていない仕様は、今までどおり読める。
+#[test]
+fn state_transitions() {
+    let _l = lock();
+    let td = tempdir();
+    let root = td.path();
+    let r = s(root);
+    let model = |body: &str| format!("format: sdh/model@1\ncontext: a\naggregates:\n  - name: Order\n    states: [draft, confirmed, cancelled]\n{body}");
+    w(root, "spec/harness.yaml", "format: sdh/harness@1\n");
+    w(root, "spec/field.yaml", "format: sdh/field@1\ncontexts: [a]\nlaws: [SPEC-*, STATE-*]\n");
+    w(root, "spec/strategic/context-map.yaml", "format: sdh/context-map@1\ncontexts:\n  - { name: a }\n");
+
+    // 遷移を書いていない（今までの書き方）：エラーにせず、未観測として出す
+    w(root, "spec/contexts/a/model.yaml", &model("    commands:\n      - name: confirm\n"));
+    let (code, out) = sdh("", &["check", "--root", r, "--format", "json"]);
+    assert!(code == 0 && !out.contains("\"law\": \"STATE-") && out.contains("a.Order の状態の遷移"), "遷移の無い仕様の扱いが違います: {out}");
+
+    // cancelled に着けず、confirmed に出口が無い
+    w(root, "spec/contexts/a/model.yaml", &model("    commands:\n      - name: confirm\n        from: [draft]\n        to: confirmed\n"));
+    let (code, out) = sdh("", &["check", "--root", r]);
+    assert!(code != 0 && out.contains("STATE-UNREACHABLE") && out.contains("STATE-DEAD-END"), "着けない状態・出口の無い状態を見逃しました: {out}");
+    assert!(!out.contains("STATE-UNDECLARED"), "宣言のある状態を、宣言が無いと言っています: {out}");
+
+    // states に無い状態への遷移
+    w(root, "spec/contexts/a/model.yaml", &model("    terminal: [cancelled]\n    commands:\n      - name: confirm\n        from: [draft]\n        to: confirmd\n      - name: cancel\n        from: [draft, confirmed]\n        to: cancelled\n"));
+    let (code, out) = sdh("", &["check", "--root", r]);
+    assert!(code != 0 && out.contains("STATE-UNDECLARED") && out.contains("confirmd"), "宣言の無い状態への遷移を見逃しました: {out}");
+
+    // from だけの遷移は、形の誤り
+    w(root, "spec/contexts/a/model.yaml", &model("    commands:\n      - name: confirm\n        from: [draft]\n"));
+    let (code, out) = sdh("", &["check", "--root", r]);
+    assert!(code != 0 && out.contains("SPEC-SCHEMA") && out.contains("from だけ"), "片方だけの遷移を見逃しました: {out}");
+
+    // 直すと通る
+    w(root, "spec/contexts/a/model.yaml", &model("    terminal: [cancelled]\n    commands:\n      - name: confirm\n        from: [draft]\n        to: confirmed\n      - name: cancel\n        from: [draft, confirmed]\n        to: cancelled\n"));
+    let (code, out) = sdh("", &["check", "--root", r, "--format", "json"]);
+    assert!(code == 0 && !out.contains("STATE-") && !out.contains("状態の遷移"), "正しい遷移なのに指摘か未観測があります: {out}");
+}
+
 // 公開の契約：中身を変えて版を上げないとエラー、版を上げれば通る。
 #[test]
 fn contract_version() {
@@ -562,6 +823,137 @@ fn status_derived_from_signoffs() {
     w(root, "spec/strategic/context-map.yaml", "format: sdh/context-map@1\ncontexts:\n  - { name: a, status: draft }\n");
     let (_, out) = sdh("", &["check", "--root", r]);
     assert!(out.contains("status \"draft\" は書きません"), "status: draft を見逃しました: {out}");
+}
+
+// 検証できない語：要求の ears と受入基準の then にあると SPEC-BLUR の警告になる。語を無くすと消える。理由を書けば受け容れられ、文を変えると受容が外れる。
+#[test]
+fn vague_words_warned_and_accepted() {
+    let _l = lock();
+    if !has("git") {
+        eprintln!("git がありません");
+        return;
+    }
+    let _e = EnvGuard::set(&[("CLAUDECODE", ""), ("CLAUDE_CODE_ENTRYPOINT", "")]);
+    let td = tempdir();
+    let root = td.path();
+    let r = s(root);
+    let feature = |ears: &str, then: &str| {
+        format!(
+            "format: sdh/feature@1\nid: FEAT-0001\ntitle: t\nrequirements:\n  - id: REQ-0001-01\n    ears: {ears}\n    rationale: y\n    touches: {{ context: a, elements: [Thing] }}\nacceptance:\n  - id: AC-0001-01\n    requirement: REQ-0001-01\n    given: a\n    when: b\n    then: {then}\n"
+        )
+    };
+    w(root, "spec/harness.yaml", "format: sdh/harness@1\n");
+    w(root, "spec/field.yaml", "format: sdh/field@1\ncontexts: [a]\nlaws: [SPEC-*]\n");
+    w(root, "spec/strategic/context-map.yaml", "format: sdh/context-map@1\ncontexts:\n  - { name: a }\n");
+    w(root, "spec/contexts/a/model.yaml", "format: sdh/model@1\ncontext: a\naggregates:\n  - name: Thing\n");
+    git_init(root, "dev", "dev@example.com");
+
+    // 語が無ければ警告は出ない
+    w(root, "spec/features/FEAT-0001.yaml", &feature("注文を受けたとき、システムは 5 秒以内に受付番号を返さなければならない", "受付番号が 1 つ返る"));
+    let (code, out) = sdh("", &["check", "--root", r]);
+    assert!(code == 0 && !out.contains("SPEC-BLUR"), "語が無いのに警告が出ました: {out}");
+
+    // ears と then のそれぞれに警告が出る（エラーではないので、検査は通る）
+    w(root, "spec/features/FEAT-0001.yaml", &feature("注文を受けたとき、システムは速やかに受付番号を返さなければならない", "適切な受付番号が返る"));
+    let (code, out) = sdh("", &["check", "--root", r]);
+    assert_eq!(code, 0, "警告だけなのに検査が落ちました: {out}");
+    assert!(
+        out.contains("[警告] SPEC-BLUR spec/features/FEAT-0001.yaml:5  REQ-0001-01：ears に、検証できない語があります（「速やかに」）"),
+        "ears の警告がありません: {out}"
+    );
+    assert!(
+        out.contains("[警告] SPEC-BLUR spec/features/FEAT-0001.yaml:10  AC-0001-01：then に、検証できない語があります（「適切な」）"),
+        "then の警告がありません: {out}"
+    );
+
+    // 理由を書いて受け容れる。受け容れるのは、その位置の警告だけ
+    let (code, out) = sdh("y\n", &["accept", "--root", r, "--law", "SPEC-BLUR", "--at", "spec/features/FEAT-0001.yaml:5", "--reason", "応答の時間は、運用の合意で別に決めるため"]);
+    assert_eq!(code, 0, "受け容れられません: {out}");
+    let (_, out) = sdh("", &["check", "--root", r]);
+    assert!(out.contains("[警告・受容済み] SPEC-BLUR spec/features/FEAT-0001.yaml:5"), "ears の警告が受容済みになっていません: {out}");
+    assert!(out.contains("[警告] SPEC-BLUR spec/features/FEAT-0001.yaml:10"), "then の警告まで消えました: {out}");
+
+    // 文を変えて語が増えると、メッセージが変わるので、受容は外れる
+    w(root, "spec/features/FEAT-0001.yaml", &feature("注文を受けたとき、システムは原則として速やかに受付番号を返さなければならない", "受付番号が 1 つ返る"));
+    let (_, out) = sdh("", &["check", "--root", r]);
+    assert!(
+        out.contains("[警告] SPEC-BLUR spec/features/FEAT-0001.yaml:5  REQ-0001-01：ears に、検証できない語があります（「速やかに」「原則として」）"),
+        "語が増えたのに、受容が残っています: {out}"
+    );
+    assert!(!out.contains("AC-0001-01"), "語を無くした then の警告が残っています: {out}");
+}
+
+// sdh status：どの変更要求の出典（sources）にも無い観測記録を出す。通しの約束・不変条件・法則に関わるものが先で、その中は番号の順。
+// 変更要求が出典に挙げた観測記録は出さない。すべて挙げられていれば、見出しも出さない。
+#[test]
+fn status_unclaimed_observations() {
+    let _l = lock();
+    let td = tempdir();
+    let root = td.path();
+    let r = s(root);
+    w(root, "spec/harness.yaml", "format: sdh/harness@1\n");
+    w(root, "spec/field.yaml", "format: sdh/field@1\ncontexts: [a]\nlaws: [builtin/*]\n");
+    w(root, "spec/strategic/context-map.yaml", "format: sdh/context-map@1\ncontexts:\n  - { name: a }\n");
+    w(
+        root,
+        "spec/contexts/a/model.yaml",
+        "format: sdh/model@1\ncontext: a\naggregates:\n  - name: Thing\n    invariants:\n      - { id: INV-0001, statement: x, rationale: y }\n",
+    );
+    w(
+        root,
+        "spec/flows/FLOW-0001.yaml",
+        "format: sdh/flow@1\nid: FLOW-0001\ntitle: t\ncarries: Money\nsteps:\n  - { context: a }\nend_to_end:\n  - { id: E2E-0001, statement: x, rationale: y }\n",
+    );
+    w(
+        root,
+        "spec/laws.yaml",
+        "format: sdh/laws@1\nlaws:\n  - id: LAW-0001\n    title: t\n    forbid: { kind: relation, subject: { context: a }, object: { context: a } }\n    rationale: y\n",
+    );
+    let obs = |n: &str, title: &str, relates: &str| {
+        w(root, &format!("spec/observations/OBS-{n}.yaml"), &format!("format: sdh/observation@1\nid: OBS-{n}\ntitle: {title}\nsource: 問い合わせ 2026-10-31\nrelates_to: [{relates}]\n"));
+    };
+    obs("0001", "集約だけに関わる", "Thing");
+    obs("0002", "変更要求が拾った", "E2E-0001");
+    obs("0003", "法則に関わる", "LAW-0001");
+    obs("0004", "関わる要素が無い", "");
+    obs("0005", "約束と不変条件に関わる", "FLOW-0001, E2E-0001, INV-0001");
+    obs("10000", "番号が 5 桁", "INV-0001");
+    w(root, "spec/changes/CHG-0001.yaml", "format: sdh/change@1\nid: CHG-0001\ntitle: t\nsources: [OBS-0002, \"課題 12\"]\nkind: modify\naffects: [Thing]\nrationale: r\n");
+
+    let (code, out) = sdh("", &["status", "--root", r]);
+    assert_eq!(code, 0, "{out}");
+    let head = "どの変更要求の出典（sources）にもなっていない観測記録";
+    let list: Vec<&str> = out.lines().skip_while(|l| !l.starts_with(head)).skip(1).collect();
+    assert_eq!(
+        list,
+        [
+            "  OBS-0003 法則に関わる（法則 LAW-0001 に関わる）",
+            "  OBS-0005 約束と不変条件に関わる（通しの約束 E2E-0001・不変条件 INV-0001 に関わる）",
+            "  OBS-10000 番号が 5 桁（不変条件 INV-0001 に関わる）",
+            "  OBS-0001 集約だけに関わる",
+            "  OBS-0004 関わる要素が無い",
+        ],
+        "拾われていない観測記録の一覧が違います: {out}"
+    );
+    // 同じ仕様なら、同じ出力（01 の P4）
+    assert_eq!(out, sdh("", &["status", "--root", r]).1);
+
+    // 残りもすべて変更要求の出典にすると、見出しごと出なくなる
+    w(
+        root,
+        "spec/changes/CHG-0002.yaml",
+        "format: sdh/change@1\nid: CHG-0002\ntitle: t\nsources: [OBS-0001, OBS-0003, OBS-0004, OBS-0005, OBS-10000]\nkind: modify\naffects: [Thing]\nrationale: r\n",
+    );
+    let (code, out) = sdh("", &["status", "--root", r]);
+    assert_eq!(code, 0, "{out}");
+    assert!(!out.contains(head) && !out.contains("OBS-"), "拾われた観測記録が出ています: {out}");
+
+    // 観測記録が無い仕様でも、見出しは出ない
+    std::fs::remove_dir_all(root.join("spec/observations")).unwrap();
+    std::fs::remove_dir_all(root.join("spec/changes")).unwrap();
+    let (code, out) = sdh("", &["status", "--root", r]);
+    assert_eq!(code, 0, "{out}");
+    assert!(!out.contains(head), "観測記録が無いのに見出しが出ています: {out}");
 }
 
 // 受領証（JUnit の XML）：Java のテストと受入基準を結び付け、テストのコマンドが書いた XML から合否を読む。
@@ -716,4 +1108,112 @@ acceptance:
     let m = receipts(root);
     let b = std::fs::read_to_string(&m[0]).unwrap();
     assert!(b.contains(r#""reader": "go-test-json+junit-xml""#), "読んだ形が違います: {b}");
+}
+
+// 受容の見直しの期限：sdh accept --until で付け、sdh check --today で渡した日付が期限を過ぎていれば警告に戻る。
+// 今日の日付は引数で渡すので、テストを実行する日に左右されない（期限は 2999 年以降の日付にして、sdh accept の「今日より前」の確認にも掛からないようにする）。
+#[test]
+fn accept_until() {
+    let _l = lock();
+    if !has("git") {
+        eprintln!("git がありません");
+        return;
+    }
+    let _e = EnvGuard::set(&[("CLAUDECODE", ""), ("CLAUDE_CODE_ENTRYPOINT", "")]);
+    let td = tempdir();
+    let root = td.path();
+    let r = s(root);
+    w(root, "spec/harness.yaml", "format: sdh/harness@1\n");
+    w(root, "spec/field.yaml", "format: sdh/field@1\ncontexts: [a]\nlaws: [SPEC-*]\n");
+    w(root, "spec/strategic/context-map.yaml", "format: sdh/context-map@1\ncontexts:\n  - { name: a }\n");
+    w(
+        root,
+        "spec/features/FEAT-0001.yaml",
+        "format: sdh/feature@1\nid: FEAT-0001\ntitle: t\nrequirements:\n  - { id: REQ-0001-01, ears: x, rationale: y }\nacceptance:\n  - { id: AC-0001-01, requirement: REQ-0001-01, given: a, when: b, then: c }\n",
+    );
+    git_init(root, "dev", "dev@example.com");
+    git(root, &["add", "."]);
+    git(root, &["commit", "-q", "-m", "spec"]);
+    let at = "spec/features/FEAT-0001.yaml:5";
+    let accept = |answer: &str, more: &[&str]| {
+        let mut args = vec!["accept", "--root", r, "--law", "SPEC-BLUR", "--at", at, "--reason", "次の機能仕様で決める"];
+        args.extend_from_slice(more);
+        sdh(answer, &args)
+    };
+    let acceptances = || std::fs::read_to_string(root.join("spec/acceptances.yaml")).unwrap_or_default();
+
+    let (_, out) = sdh("", &["check", "--root", r]);
+    assert!(out.contains(&format!("[警告] SPEC-BLUR {at}")), "警告が出ていません: {out}");
+
+    // 日付として読めない期限と、今日より前の期限は、記録しない
+    for bad in ["2999-02-30", "2999/12/31", "2000-01-01"] {
+        let (code, out) = accept("y\n", &["--until", bad]);
+        assert_eq!(code, 2, "--until {bad} を受け付けました: {out}");
+    }
+    let (_, out) = accept("y\n", &["--until", "2000-01-01"]);
+    assert!(out.contains("より前です"), "{out}");
+    assert_eq!(acceptances(), "", "誤った期限で記録しました");
+
+    // 期限を付けて受け容れる
+    let (code, out) = accept("y\n", &["--until", "2999-12-31"]);
+    assert!(code == 0 && out.contains("見直しの期限 2999-12-31"), "{out}");
+    assert!(acceptances().contains("      until: \"2999-12-31\"\n"), "{}", acceptances());
+
+    // 今日の日付を渡さないと、期限を確かめない（受容済みのまま出し、未観測に出す）
+    let (code, out) = sdh("", &["check", "--root", r]);
+    assert!(code == 0 && out.contains("[警告・受容済み（見直しの期限 2999-12-31）] SPEC-BLUR"), "{out}");
+    let (_, out) = sdh("", &["check", "--root", r, "--format", "json"]);
+    assert!(out.contains("受容の見直しの期限（1 件）") && out.contains("\"accepted_until\": \"2999-12-31\""), "{out}");
+
+    // 期限の当日までは受容済み。未観測にも出ない
+    let (_, out) = sdh("", &["check", "--root", r, "--today", "2999-12-31", "--format", "json"]);
+    assert!(out.contains("\"accepted\": true") && !out.contains("acceptance_expired") && !out.contains("受容の見直しの期限"), "{out}");
+
+    // 期限の次の日からは警告に戻り、問いも出る。警告なので不合格にはならない。同じ日付なら、何度実行しても同じ結果
+    let (code, out) = sdh("", &["check", "--root", r, "--today", "3000-01-01"]);
+    assert!(code == 0 && out.contains("[警告・受容の期限切れ（見直しの期限 2999-12-31）] SPEC-BLUR") && out.contains("問い:"), "{out}");
+    let (_, json) = sdh("", &["check", "--root", r, "--today", "3000-01-01", "--format", "json"]);
+    assert!(json.contains("\"acceptance_expired\": true") && !json.contains("\"accepted\": true"), "{json}");
+    assert_eq!(json, sdh("", &["check", "--root", r, "--today", "3000-01-01", "--format", "json"]).1);
+    // 基点と比べるときも、同じ日付で確かめる
+    let (_, out) = sdh("", &["check", "--root", r, "--base", "HEAD", "--today", "3000-01-01"]);
+    assert!(out.contains("[警告・受容の期限切れ（見直しの期限 2999-12-31）]"), "{out}");
+
+    // --today は、桁を揃えた日付だけ
+    let (code, out) = sdh("", &["check", "--root", r, "--today", "3000-1-1"]);
+    assert!(code == 2 && out.contains("--today は YYYY-MM-DD の日付です"), "{out}");
+
+    // 承認のときも、--today を渡せば、期限を過ぎた受容が警告として出る
+    git(root, &["add", "."]);
+    git(root, &["commit", "-q", "-m", "acceptance"]);
+    sdh("y\n", &["examine", "--root", r, "field"]);
+    sdh("y\n", &["examine", "--root", r, "strategy"]);
+    git(root, &["add", "."]);
+    git(root, &["commit", "-q", "-m", "examinations"]);
+    git(root, &["config", "user.email", "rev@example.com"]);
+    let (code, out) = sdh("y\n", &["approve", "--root", r, "model"]);
+    assert_eq!(code, 0, "{out}");
+    let (_, out) = sdh("n\n", &["approve", "--root", r, "--today", "3000-01-01", "feature:FEAT-0001"]);
+    assert!(out.contains("[警告・受容の期限切れ（見直しの期限 2999-12-31）] SPEC-BLUR") && out.contains("問い:"), "{out}");
+    let (_, out) = sdh("n\n", &["approve", "--root", r, "--today", "2999-12-31", "feature:FEAT-0001"]);
+    assert!(out.contains("[受容済み（見直しの期限 2999-12-31）] SPEC-BLUR"), "{out}");
+
+    // 期限のある受容は受け容れ直せる。前の受容は置き換わる（重ならない）
+    let (code, out) = accept("y\n", &["--until", "3999-12-31"]);
+    assert!(code == 0 && out.contains("[受容済み（見直しの期限 2999-12-31）] SPEC-BLUR"), "{out}");
+    let a = acceptances();
+    assert!(a.matches("- law:").count() == 1 && a.contains("until: \"3999-12-31\"") && a.contains("by: rev@example.com"), "{a}");
+    let (_, out) = sdh("", &["check", "--root", r, "--today", "3000-01-01"]);
+    assert!(out.contains("[警告・受容済み（見直しの期限 3999-12-31）]"), "{out}");
+
+    // 期限の無い受容（until を足す前の記録）は、そのまま読めて、いつまでも受容済み。--until を付けなければ受け容れ直せない
+    let old: String = a.lines().filter(|l| !l.contains("until:")).map(|l| format!("{l}\n")).collect();
+    w(root, "spec/acceptances.yaml", &old);
+    let (_, out) = sdh("", &["check", "--root", r, "--today", "3000-01-01", "--format", "json"]);
+    assert!(out.contains("\"accepted\": true") && !out.contains("accepted_until") && !out.contains("受容の見直しの期限"), "{out}");
+    let (code, out) = accept("y\n", &[]);
+    assert!(code == 1 && out.contains("受け容れていない警告で"), "{out}");
+    assert_eq!(acceptances(), old);
+    let (code, out) = accept("y\n", &["--until", "2999-12-31"]);
+    assert!(code == 0 && acceptances().contains("until: \"2999-12-31\""), "{out}");
 }

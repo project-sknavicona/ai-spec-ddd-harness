@@ -19,9 +19,41 @@ pub struct Impact {
     /// 影響ありのコード（出どころ付き）
     pub code: Vec<String>,
     pub tests: Vec<String>,
+    /// 影響ありの受入基準（spec のうち、受入基準の ID だけ）。変更要求の承認の前に、受領証で通っていることを確かめる対象
+    pub acceptance: Vec<String>,
+    /// 再実行するテスト（影響ありの受入基準に結び付いたテスト）
+    pub retests: Vec<Retest>,
+    /// 影響ありの目標（品質の目標・運用の項目）。変えた後に見張る所。
+    pub monitoring: Vec<String>,
     /// たどれない部分
     pub untraceable: Vec<String>,
     pub non_claims: Vec<String>,
+}
+
+/// 再実行するテスト。受入基準と、それに結び付いたテストの名前・ファイル。
+#[derive(Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Retest {
+    pub acceptance: String,
+    /// テストの名前（望遠鏡が読んだもの。受領証を作るときに照らし合わせる名前と同じ）
+    pub test: String,
+    pub file: String,
+}
+
+impl ToJson for Retest {
+    fn to_json(&self) -> Value {
+        Value::Obj(vec![
+            ("acceptance".into(), Value::str(&self.acceptance)),
+            ("test".into(), Value::str(&self.test)),
+            ("file".into(), Value::str(&self.file)),
+        ])
+    }
+}
+
+impl Impact {
+    /// 影響ありの受入基準のうち、結び付いたテストが 1 つも無いもの。
+    pub fn untested(&self) -> Vec<String> {
+        self.acceptance.iter().filter(|a| !self.retests.iter().any(|r| &r.acceptance == *a)).cloned().collect()
+    }
 }
 
 impl ToJson for Impact {
@@ -32,6 +64,9 @@ impl ToJson for Impact {
             ("spec".into(), Value::strs(&self.spec)),
             ("code".into(), Value::strs(&self.code)),
             ("tests".into(), Value::strs(&self.tests)),
+            ("acceptance".into(), Value::strs(&self.acceptance)),
+            ("retests".into(), self.retests.to_json()),
+            ("monitoring".into(), Value::strs(&self.monitoring)),
             ("untraceable".into(), Value::strs(&self.untraceable)),
             ("non_claims".into(), Value::strs(&self.non_claims)),
         ])
@@ -57,7 +92,7 @@ impl Graph {
     }
 }
 
-// 節点の名前：仕様の ID はそのまま、コンテキストは ctx:、名前で呼ぶ要素は el:ctx.Name、コードは code:、テストは test:。
+// 節点の名前：仕様の ID はそのまま、コンテキストは ctx:、名前で呼ぶ要素は el:ctx.Name、コードは code:、テストは test:、目標は mon:。
 fn ctx_n(c: &str) -> String {
     format!("ctx:{c}")
 }
@@ -167,6 +202,28 @@ pub fn compute(s: &Spec, facts: &[Fact], unobserved: &[Unobserved], origin: Orig
             g.add(&a.requirement, &a.id); // 要求を変えると、その受入基準に及ぶ
         }
     }
+    // 目標（品質の目標・運用の項目）。関わる要素を変えると、その目標で見張っているものに及ぶ。目標から先へはたどらない。
+    let mut mon_label: BTreeMap<String, String> = BTreeMap::new();
+    for (file, t) in s.targets() {
+        if t.id.is_empty() {
+            continue;
+        }
+        let n = format!("mon:{}", t.id);
+        let what = if s.quality.as_ref().is_some_and(|d| d.path == file) { "品質の目標" } else { "運用の項目" };
+        mon_label.insert(n.clone(), format!("{}（{what}）", t.id));
+        g.edges.entry(n.clone()).or_default();
+        for el in &t.relates_to {
+            if s.id_pos.contains_key(el) {
+                g.add(el, &n);
+            }
+            for e in names.get(el).into_iter().flatten() {
+                g.add(e, &n);
+            }
+            if s.name_pos.contains_key(&format!("context:{el}")) {
+                g.add(&ctx_n(el), &n);
+            }
+        }
+    }
     let mut code_label: BTreeMap<String, String> = BTreeMap::new();
     for f in facts {
         let v = &f.content.value;
@@ -243,6 +300,8 @@ pub fn compute(s: &Spec, facts: &[Fact], unobserved: &[Unobserved], origin: Orig
     for st in &starts {
         if g.has(st) {
             nodes.push(st.clone());
+        } else if g.has(&format!("mon:{st}")) {
+            nodes.push(format!("mon:{st}"));
         } else if let Some(ns) = names.get(st).filter(|ns| !ns.is_empty()) {
             nodes.extend(ns.iter().cloned());
         } else if g.has(&ctx_n(st)) {
@@ -262,7 +321,7 @@ pub fn compute(s: &Spec, facts: &[Fact], unobserved: &[Unobserved], origin: Orig
         }
     }
 
-    // たどる。コンテキストからは、そのコンテキストのコードとテストへだけ進み、ほかの要素へは広げない
+    // たどる。コンテキストからは、そのコンテキストのコードとテスト、そのコンテキストを見張る目標へだけ進み、ほかの要素へは広げない
     // （コンテキストを経由すると、ほぼすべてに届いてしまい、影響範囲の意味がなくなるため）。
     let mut seen: BTreeSet<String> = nodes.iter().cloned().collect();
     let mut queue: VecDeque<String> = nodes.into_iter().collect();
@@ -271,7 +330,7 @@ pub fn compute(s: &Spec, facts: &[Fact], unobserved: &[Unobserved], origin: Orig
             if seen.contains(m) {
                 continue;
             }
-            if n.starts_with("ctx:") && !m.starts_with("code:") {
+            if n.starts_with("ctx:") && !m.starts_with("code:") && !m.starts_with("mon:") {
                 continue;
             }
             seen.insert(m.clone());
@@ -286,6 +345,8 @@ pub fn compute(s: &Spec, facts: &[Fact], unobserved: &[Unobserved], origin: Orig
             res.code.push(code_label.get(n).cloned().unwrap_or_default());
         } else if n.starts_with("test:") {
             res.tests.push(code_label.get(n).cloned().unwrap_or_default());
+        } else if n.starts_with("mon:") {
+            res.monitoring.push(mon_label.get(n).cloned().unwrap_or_default());
         } else if let Some(c) = n.strip_prefix("ctx:") {
             reached.insert(c.to_string());
         } else if let Some(e) = n.strip_prefix("el:") {
@@ -300,6 +361,25 @@ pub fn compute(s: &Spec, facts: &[Fact], unobserved: &[Unobserved], origin: Orig
     res.spec.sort();
     res.code.sort();
     res.tests.sort();
+    res.monitoring.sort();
+
+    // 影響ありの受入基準と、再実行するテスト（受入基準に結び付いたテスト）
+    for f in &s.features {
+        for a in &f.value.acceptance {
+            if seen.contains(&a.id) {
+                res.acceptance.push(a.id.clone());
+            }
+        }
+    }
+    res.acceptance.sort();
+    res.acceptance.dedup();
+    for f in facts {
+        if f.kind == "trace" && f.predicate == "tested_by" && res.acceptance.binary_search(&f.subject).is_ok() {
+            res.retests.push(Retest { acceptance: f.subject.clone(), test: f.str_value("test").to_string(), file: f.str_value("file").to_string() });
+        }
+    }
+    res.retests.sort();
+    res.retests.dedup();
 
     if let Some(fd) = &s.field {
         for o in &fd.value.out_of_field {
@@ -347,12 +427,20 @@ mod tests {
             "spec/features/FEAT-0001.yaml",
             "format: sdh/feature@1\nid: FEAT-0001\ntitle: t\nrequirements:\n  - id: REQ-0001\n    ears: e\n    rationale: r\n    touches: { context: a, elements: [Order] }\nacceptance:\n  - { id: AC-0001-01, requirement: REQ-0001, given: g, when: w, then: t }\n",
         );
+        w(
+            "spec/features/FEAT-0002.yaml",
+            "format: sdh/feature@1\nid: FEAT-0002\ntitle: t\nrequirements:\n  - id: REQ-0002\n    ears: e\n    rationale: r\n    touches: { context: b }\nacceptance:\n  - { id: AC-0002-01, requirement: REQ-0002, given: g, when: w, then: t }\n",
+        );
         w("spec/changes/CHG-0001.yaml", "format: sdh/change@1\nid: CHG-0001\ntitle: t\nsources: [x]\nkind: k\naffects: [Order]\nrationale: r\n");
+        w("spec/strategic/quality.yaml", "format: sdh/quality@1\ngoals:\n  - { id: QLT-0001, statement: s, relates_to: [REQ-0001] }\n  - { id: QLT-0002, statement: s, relates_to: [b] }\n");
+        w("spec/operations.yaml", "format: sdh/operations@1\nitems:\n  - { id: OPS-0001, statement: s, relates_to: [Order] }\n  - { id: OPS-0002, statement: s }\n");
         let (s, _) = crate::spec::load(&root).unwrap();
         let ev = Evidence { origin: fact::ORIGIN_TELESCOPE.into(), source: "src/a/order.go:1".into(), ..Default::default() };
         let facts = vec![
             Fact::new("component", "structure", "src/a", "is_package", vmap! {"context" => "a"}, ev.clone()),
             Fact::new("trace", "verification", "AC-0001-01", "tested_by", vmap! {"test" => "TestX", "file" => "src/a/order_test.go"}, ev.clone()),
+            Fact::new("trace", "verification", "AC-0001-01", "tested_by", vmap! {"test" => "TestY", "file" => "src/a/order_test.go"}, ev.clone()),
+            Fact::new("trace", "verification", "AC-0002-01", "tested_by", vmap! {"test" => "TestZ", "file" => "src/b/b_test.go"}, ev.clone()),
             Fact::new("component", "structure", "src/b", "is_package", vmap! {"context" => "b"}, ev),
         ];
         let un = vec![Unobserved { what: "src/a/x.cob".into(), reason: "読めない".into() }, Unobserved { what: "zzz".into(), reason: "r".into() }];
@@ -361,6 +449,19 @@ mod tests {
         assert_eq!(r.spec, vec!["AC-0001-01", "FEAT-0001", "REQ-0001", "a.Order", "コンテキスト a"]);
         assert_eq!(r.code, vec!["src/a（望遠鏡）"]);
         assert_eq!(r.tests, vec!["src/a/order_test.go"]);
+        // 影響ありの受入基準と、それに結び付いたテストだけを、再実行するテストとして出す（影響の無い FEAT-0002 のテストは出さない）
+        assert_eq!(r.acceptance, vec!["AC-0001-01"]);
+        let rt = |t: &str| Retest { acceptance: "AC-0001-01".into(), test: t.into(), file: "src/a/order_test.go".into() };
+        assert_eq!(r.retests, vec![rt("TestX"), rt("TestY")]);
+        assert!(r.untested().is_empty());
+        // テストの無い受入基準は、再実行するテストが無いものとして分かる
+        let r2 = compute(&s, &facts[..1], &un, Origin::Id("CHG-0001")).unwrap();
+        assert_eq!((r2.acceptance.clone(), r2.retests.len(), r2.untested()), (vec!["AC-0001-01".to_string()], 0, vec!["AC-0001-01".to_string()]));
+        // 関わる要素（要求・集約）から目標に届く。関わらない目標（QLT-0002・OPS-0002）には届かない
+        assert_eq!(r.monitoring, vec!["OPS-0001（運用の項目）", "QLT-0001（品質の目標）"]);
+        // 目標を起点にすると、その目標だけ（目標から先へはたどらない）
+        let m = compute(&s, &facts, &un, Origin::Id("OPS-0002")).unwrap();
+        assert_eq!((m.spec.len(), m.monitoring), (0, vec!["OPS-0002（運用の項目）".to_string()]));
         assert_eq!(r.untraceable, vec!["src/a/x.cob（読めない）", "外部（視野外）"]);
         assert_eq!(compute(&s, &facts, &un, Origin::Id("NOPE")).unwrap_err(), "起点 NOPE が、仕様にも変更要求にもありません");
         let _ = std::fs::remove_dir_all(&root);

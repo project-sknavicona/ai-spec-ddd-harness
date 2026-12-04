@@ -181,7 +181,7 @@ steps:
             let id = next_id(&s, "OBS");
             (
                 format!("spec/observations/{id}.yaml"),
-                format!("format: sdh/observation@1\nid: {id}\ntitle: （分かったことを書く）\nsource: （出典：障害・問い合わせ・計測と日付）\nrelates_to: []\n"),
+                format!("format: sdh/observation@1\nid: {id}\ntitle: （分かったことを書く）\nsource: （出典：障害・問い合わせ・計測と日付）\nrelates_to: []\n# measurements:            # 目標（品質の目標・運用の項目）の値を測ったとき\n#   - {{ target: QLT-…, value: … }}\n"),
             )
         }
         "adr" => {

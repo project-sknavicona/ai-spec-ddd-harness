@@ -841,15 +841,26 @@ fn models(w: &mut W, s: &Spec, v: &View) {
         for (ai, a) in m.aggregates.iter().enumerate() {
             w.h3(&format!("agg-{}-{}", m.context, a.name), &format!("集約 {}", a.name));
             w.p(&inline_notes(&src.item_notes(&["aggregates"], ai)));
+            // 遷移と終端の状態は、書いてある集約にだけ行を足す
+            let mut transitions = String::new();
+            let moves: Vec<String> =
+                a.commands.iter().filter(|c| !c.to.is_empty()).map(|c| format!("{}：{} → {}", code(&c.name), codes(&c.from), code(&c.to))).collect();
+            if !moves.is_empty() {
+                transitions.push_str(&format!("<tr><th>遷移（操作：遷移元 → 遷移先）</th><td>{}</td></tr>", moves.join("<br>")));
+            }
+            if !a.terminal.is_empty() {
+                transitions.push_str(&format!("<tr><th>終端の状態</th><td>{}</td></tr>", a.terminal.iter().map(|x| code(x)).collect::<Vec<_>>().join("・")));
+            }
             w.p(&format!(
-                "<table class=\"kv\"><tr><th>根</th><td>{}</td></tr><tr><th>状態</th><td>{}</td></tr><tr><th>操作 → 出来事</th><td>{}</td></tr></table>",
+                "<table class=\"kv\"><tr><th>根</th><td>{}</td></tr><tr><th>状態</th><td>{}</td></tr><tr><th>操作 → 出来事</th><td>{}</td></tr>{}</table>",
                 or_dash(&a.root),
                 if a.states.is_empty() { "―".into() } else { a.states.iter().map(|x| code(x)).collect::<Vec<_>>().join("・") },
                 if a.commands.is_empty() {
                     "―".into()
                 } else {
                     a.commands.iter().map(|c| format!("{} → {}", code(&c.name), codes(&c.emits))).collect::<Vec<_>>().join("<br>")
-                }
+                },
+                transitions
             ));
             if !a.invariants.is_empty() {
                 w.table_head(&["不変条件", "決まり", "理由"]);

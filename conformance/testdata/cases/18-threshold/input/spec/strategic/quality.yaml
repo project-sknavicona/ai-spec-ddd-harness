@@ -1,0 +1,12 @@
+format: sdh/quality@1
+goals:
+  - id: QLT-0001
+    statement: 注文の確定は、95% が 2 秒以内に応答する
+    measured_by: 応答時間の 95 パーセンタイル（1 日ごと）
+    unit: 秒
+    threshold: { max: 2 }
+    relates_to: [REQ-0012-01]
+    rationale: 2 秒を超えると、確定の押し直しによる二重の注文が増えるため
+  - id: QLT-0002
+    statement: 月次の精算で、注文との差が出ない
+    relates_to: [E2E-0001]

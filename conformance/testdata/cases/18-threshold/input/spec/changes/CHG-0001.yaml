@@ -1,0 +1,7 @@
+format: sdh/change@1
+id: CHG-0001
+title: 月次の精算のバッチを分割する
+sources: [OBS-0002]
+kind: modify
+affects: [FLOW-0001]
+rationale: 件数が増え、バッチが 30 分に収まらなくなったため
