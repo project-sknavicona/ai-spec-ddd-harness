@@ -1,0 +1,17 @@
+format: sdh/feature@1
+id: FEAT-0001
+title: 受容の見直しの期限
+requirements:
+  # 期限（2026-06-30）を過ぎた受容。today（2026-07-01）では警告に戻る
+  - { id: REQ-0001-01, ears: 注文を受け付ける, rationale: 期限を過ぎた受容の例 }
+  # 期限（2026-07-01）の当日の受容。受容済みのまま
+  - { id: REQ-0001-02, ears: 注文を取り消す, rationale: 期限の当日の受容の例 }
+  # 期限の無い受容。受容済みのまま
+  - { id: REQ-0001-03, ears: 注文を照会する, rationale: 期限の無い受容の例 }
+  # 受容していない警告
+  - { id: REQ-0001-04, ears: 注文を変更する, rationale: 受容していない警告の例 }
+acceptance:
+  - { id: AC-0001-01, requirement: REQ-0001-01, given: a, when: b, then: c }
+  - { id: AC-0001-02, requirement: REQ-0001-02, given: a, when: b, then: c }
+  - { id: AC-0001-03, requirement: REQ-0001-03, given: a, when: b, then: c }
+  - { id: AC-0001-04, requirement: REQ-0001-04, given: a, when: b, then: c }

@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use super::{FileBlob, blob_id};
-use crate::util::join;
+use crate::util::{is_date, join};
 use crate::yaml::{Out, emit};
 
 /// 警告の受容の記録の置き場所。
@@ -29,6 +29,8 @@ pub struct Acceptance {
     pub bundle: String,
     pub by: String,
     pub at: String,
+    /// 見直しの期限（YYYY-MM-DD。この日までは受容済み）。空なら期限なし。空のときはファイルに書かない
+    pub until: String,
 }
 
 crate::yaml_struct!(Acceptances { format: String = "format", acceptances: Vec<Acceptance> = "acceptances" });
@@ -40,12 +42,13 @@ crate::yaml_struct!(Acceptance {
     bundle: String = "bundle",
     by: String = "by",
     at: String = "at",
+    until: String = "until",
 });
 
 impl Acceptance {
     pub fn to_yaml(&self) -> Out {
         let s = |k: &str, v: &str| (k.to_string(), Out::Str(v.to_string()));
-        Out::Map(vec![
+        let mut kv = vec![
             s("law", &self.law),
             s("trace", &self.trace),
             s("message", &self.message),
@@ -53,7 +56,12 @@ impl Acceptance {
             s("bundle", &self.bundle),
             s("by", &self.by),
             s("at", &self.at),
-        ])
+        ];
+        // 期限の無い受容は、欄を足す前と同じ中身で書く（部分集合の ID が変わって、承認が失効しないように）
+        if !self.until.is_empty() {
+            kv.push(s("until", &self.until));
+        }
+        Out::Map(kv)
     }
 }
 
@@ -80,7 +88,18 @@ pub fn load_acceptances(root: &Path) -> Result<Acceptances, String> {
         }
         Err(e) => return Err(e.to_string()),
     };
-    crate::yaml::from_str(&String::from_utf8_lossy(&b)).map_err(|e| format!("{ACCEPTANCES_PATH} を読めません: {e}"))
+    let a: Acceptances = crate::yaml::from_str(&String::from_utf8_lossy(&b)).map_err(|e| format!("{ACCEPTANCES_PATH} を読めません: {e}"))?;
+    for x in &a.acceptances {
+        if !x.until.is_empty() && !is_date(&x.until) {
+            return Err(format!("{ACCEPTANCES_PATH} を読めません: until（{}）が YYYY-MM-DD の日付ではありません（{} {}）", x.until, x.law, x.trace));
+        }
+    }
+    Ok(a)
+}
+
+/// 見直しの期限を過ぎたか。期限の日までは受容済みで、次の日から過ぎたとする。
+pub fn expired(until: &str, today: &str) -> bool {
+    !until.is_empty() && today > until
 }
 
 /// 受容の記録を書く（並べ替えてから書く）。
@@ -114,8 +133,8 @@ mod tests {
         let mut a = Acceptances {
             format: String::new(),
             acceptances: vec![
-                Acceptance { law: "B".into(), trace: "x:1".into(), message: "m：x".into(), reason: "r".into(), bundle: "model".into(), by: "a@b".into(), at: "2026-11-22T15:51:48Z".into() },
-                Acceptance { law: "A".into(), trace: "y".into(), message: "m".into(), reason: "r".into(), bundle: "field".into(), by: "a@b".into(), at: "t".into() },
+                Acceptance { law: "B".into(), trace: "x:1".into(), message: "m：x".into(), reason: "r".into(), bundle: "model".into(), by: "a@b".into(), at: "2026-11-22T15:51:48Z".into(), until: String::new() },
+                Acceptance { law: "A".into(), trace: "y".into(), message: "m".into(), reason: "r".into(), bundle: "field".into(), by: "a@b".into(), at: "t".into(), until: String::new() },
             ],
         };
         let dir = std::env::temp_dir().join(format!("sdh-acc-{}", std::process::id()));
@@ -131,5 +150,34 @@ mod tests {
         assert_eq!(fb.path, "spec/acceptances.yaml#field");
         assert_eq!(fb.blob, blob_id(b"- law: A\n  trace: \"y\"\n  message: m\n  reason: r\n  bundle: field\n  by: a@b\n  at: t\n"));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+    // 期限のある受容は until を書き、読み戻せる。期限の無い受容の中身（部分集合の ID）は、欄を足す前と変わらない。
+    #[test]
+    fn until_is_optional() {
+        let acc = |until: &str| Acceptance { law: "A".into(), trace: "y".into(), message: "m".into(), reason: "r".into(), bundle: "field".into(), by: "a@b".into(), at: "t".into(), until: until.into() };
+        let dir = std::env::temp_dir().join(format!("sdh-acc-until-{}", std::process::id()));
+        let mut a = Acceptances { format: String::new(), acceptances: vec![acc("2027-03-31")] };
+        save_acceptances(&dir, &mut a).unwrap();
+        let s = std::fs::read_to_string(join(&dir, ACCEPTANCES_PATH)).unwrap();
+        assert!(s.ends_with("      at: t\n      until: \"2027-03-31\"\n"), "{s}");
+        assert_eq!(load_acceptances(&dir).unwrap(), a);
+
+        let old = Acceptances { format: String::new(), acceptances: vec![acc("")] };
+        assert_eq!(acceptance_blob(&old, "field").unwrap().blob, blob_id(b"- law: A\n  trace: \"y\"\n  message: m\n  reason: r\n  bundle: field\n  by: a@b\n  at: t\n"));
+        assert_ne!(acceptance_blob(&a, "field").unwrap().blob, acceptance_blob(&old, "field").unwrap().blob);
+
+        // 日付として読めない期限は、黙って受容済みにしない
+        std::fs::write(join(&dir, ACCEPTANCES_PATH), s.replace("2027-03-31", "2027-02-30")).unwrap();
+        assert!(load_acceptances(&dir).unwrap_err().contains("until（2027-02-30）"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn expired_from_the_next_day() {
+        assert!(!expired("", "2026-07-01"));
+        assert!(!expired("2026-06-30", "2026-06-29"));
+        assert!(!expired("2026-06-30", "2026-06-30"));
+        assert!(expired("2026-06-30", "2026-07-01"));
+        assert!(expired("2026-12-31", "2027-01-01"));
     }
 }

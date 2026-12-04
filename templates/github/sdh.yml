@@ -28,8 +28,9 @@ jobs:
       - name: sdh を入れる
         run: cargo install --locked --git https://github.com/project-sknavicona/ai-spec-ddd-harness --tag v0.1.0 sdh
 
+      # 今日の日付は、sdh が時計を読まずに済むよう、ここで渡す（受容の見直しの期限を過ぎたかの判定に使う。04 の「警告の受容」）
       - name: 検査（sdh check）
-        run: sdh check
+        run: sdh check --today "$(date -u +%F)"
 
       - name: 審査・承認の記録（承認した人と書いた人が別か）
         run: sdh ci signoffs

@@ -394,7 +394,7 @@ rationale: 月次で 1 円の差が出ており、照合の手作業が発生し
 | 法則の `forbid` の `kind` | 03 の観測事実の種類 |
 | 法則の `subject`・`object` の選び方 | context・role・layer |
 
-`spec/` の中で、決まった置き場所（「ファイルの置き方」）以外に置いた YAML は、検査されないまま残るのを防ぐため、SPEC-SCHEMA のエラーにします。形をまだ決めていない `quality.yaml`・`operations.yaml`・`acceptances.yaml` は、形を検査せず、未観測として出します。
+`spec/` の中で、決まった置き場所（「ファイルの置き方」）以外に置いた YAML は、検査されないまま残るのを防ぐため、SPEC-SCHEMA のエラーにします。形をまだ決めていない `quality.yaml`・`operations.yaml` は、形を検査せず、未観測として出します。`acceptances.yaml` は sdh コマンドだけが書く記録で、形は 04 の「警告の受容」にあります。読めないときは、未観測として出します。
 
 ## 形式の版
 
