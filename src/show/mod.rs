@@ -279,6 +279,9 @@ fn rules_strategy(s: &Spec) -> Vec<Question> {
                 .map(|k| ((*k).clone(), format!("{} → {}", t.from.get(*k).map_or("―", |v| v), t.to.get(*k).map_or("―", |v| v))))
                 .collect();
             ev.push(("理由".into(), or_none(&t.rationale)));
+            if !t.basis.is_empty() {
+                ev.push(("根拠".into(), crate::spec::basis_text(&t.basis)));
+            }
             qs.push(Question {
                 rule: "S3",
                 kind: P7_OUTSIDE,
@@ -381,7 +384,7 @@ fn rules_change(s: &Spec, id: &str) -> Result<Vec<Question>, String> {
     }
 
     // C2：影響範囲に、たどれない部分がある
-    let im = crate::impact::observe_and_compute(s, crate::cli::VERSION, &c.id)?;
+    let im = crate::impact::observe_and_compute(s, crate::cli::VERSION, crate::impact::Origin::Id(&c.id))?;
     if !im.untraceable.is_empty() {
         qs.push(Question {
             rule: "C2",

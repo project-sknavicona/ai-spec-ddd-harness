@@ -1,0 +1,4 @@
+format: sdh/context-map@1
+contexts:
+  - { name: ordering, title: 注文 }
+  - { name: payment, title: 決済 }

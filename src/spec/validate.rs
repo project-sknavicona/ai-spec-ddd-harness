@@ -33,6 +33,8 @@ pub const CAUSE_ENVIRONMENT: &str = "environment";
 pub const CAUSE_LEARNING: &str = "learning";
 pub const CAUSE_CORRECTION: &str = "correction";
 pub const CHANGE_CAUSES: &[&str] = &[CAUSE_ENVIRONMENT, CAUSE_LEARNING, CAUSE_CORRECTION];
+/// 根拠（basis）の種類：法令・契約・規格・内部の規則。
+pub const BASIS_KINDS: &[&str] = &["law", "contract", "standard", "internal-rule"];
 pub const FACT_KINDS: &[&str] = &[
     "component",
     "relation",
@@ -66,6 +68,7 @@ pub fn validate(s: &Spec, tool_version: &str) -> Vec<Problem> {
     v.laws(&ctx);
     v.polestars();
     v.changes();
+    v.targets();
     v.observations();
     v.out.sort_by(|a, b| a.file.cmp(&b.file).then(a.line.cmp(&b.line)));
     v.out
@@ -185,6 +188,13 @@ impl Validator<'_> {
         out
     }
 
+    /// 根拠（basis）の種類が、閉じた語彙にあるかを見る。種類と参照先が書いてあるかは、形の検査が見る。
+    fn basis(&mut self, p: &Pos, bs: &[Basis]) {
+        for b in bs {
+            self.enumv(p, "basis の kind", &b.kind, BASIS_KINDS);
+        }
+    }
+
     fn need_context(&mut self, ctx: &BTreeMap<String, Context>, name: &str, p: &Pos) {
         if name.is_empty() {
             return;
@@ -257,11 +267,25 @@ impl Validator<'_> {
                 for inv in &a.invariants {
                     let ip = self.id_pos(&inv.id, &m.path);
                     self.expect_id(&inv.id, "INV", "", &ip);
+                    self.basis(&ip, &inv.basis);
+                }
+                for c in &a.commands {
+                    // 遷移は、遷移元（from）と遷移先（to）の組で書く。片方だけでは遷移にならず、遷移の法則（STATE-*）が読めない
+                    if c.from.is_empty() != c.to.is_empty() {
+                        let cp = self.s.name_pos.get(&format!("command:{}@{}", c.name, m.path)).cloned().unwrap_or(p.clone());
+                        let (have, lack) = if c.to.is_empty() { ("from", "to") } else { ("to", "from") };
+                        self.add(
+                            "SPEC-SCHEMA",
+                            &cp,
+                            format!("集約 {} の操作 {} に {have} だけがあります。遷移は from（遷移元）と to（遷移先）の両方を書きます（{lack} がありません）", a.name, c.name),
+                        );
+                    }
                 }
             }
             for pol in &m.value.policies {
                 let pp = self.id_pos(&pol.id, &m.path);
                 self.expect_id(&pol.id, "POL", "", &pp);
+                self.basis(&pp, &pol.basis);
             }
             for e in &m.value.events {
                 let ep = self.name_pos("event", &e.name, &m.path);
@@ -304,6 +328,7 @@ impl Validator<'_> {
                 let tp = self.id_pos(&t.id, &cm.path);
                 self.expect_id(&t.id, "TR", "", &tp);
                 self.enumv(&tp, "source", &t.source, TR_SOURCES);
+                self.basis(&tp, &t.basis);
                 if !t.value.is_empty() && !contains(&r.carries, &t.value) {
                     self.add("SPEC-ID", &tp, format!("変換の値 {} は、関係 {} の carries にありません", q(&t.value), r.id));
                 }
@@ -376,6 +401,7 @@ impl Validator<'_> {
                 let rp = self.id_pos(&r.id, &f.path);
                 self.expect_id(&r.id, "REQ", &ft.id, &rp);
                 reqs.insert(r.id.clone());
+                self.basis(&rp, &r.basis);
                 let Some(t) = &r.touches else { continue };
                 self.need_context(ctx, &t.context, &rp);
                 for fl in &t.flows {
@@ -472,6 +498,34 @@ impl Validator<'_> {
                     self.add("SPEC-ID", &p, format!("要素 {} は仕様にありません", q(r)));
                 }
             }
+            let known: BTreeSet<&str> = self.s.targets().iter().map(|(_, t)| t.id.as_str()).collect();
+            for m in &o.value.measurements {
+                if !m.target.is_empty() && !known.contains(m.target.as_str()) {
+                    self.add("SPEC-ID", &p, format!("目標 {} は quality.yaml・operations.yaml にありません", q(&m.target)));
+                }
+            }
+        }
+    }
+
+    /// 目標（品質の目標 QLT-・運用の項目 OPS-）の ID・状態・しきい値・関わる要素を確かめる。
+    fn targets(&mut self) {
+        for (file, t) in self.s.targets() {
+            let prefix = if self.s.quality.as_ref().is_some_and(|d| d.path == file) { "QLT" } else { "OPS" };
+            let p = self.id_pos(&t.id, file);
+            self.expect_id(&t.id, prefix, "", &p);
+            self.enumv(&p, "status", &t.status, STATUSES);
+            if let Some(th) = &t.threshold {
+                match (th.min, th.max) {
+                    (None, None) => self.add("SPEC-SCHEMA", &p, format!("{} のしきい値（threshold）に min も max もありません", t.id)),
+                    (Some(a), Some(b)) if a > b => self.add("SPEC-SCHEMA", &p, format!("{} のしきい値は、min（{a}）が max（{b}）より大きくなっています", t.id)),
+                    _ => {}
+                }
+            }
+            for r in &t.relates_to {
+                if !self.element_exists(r) {
+                    self.add("SPEC-ID", &p, format!("要素 {} は仕様にありません", q(r)));
+                }
+            }
         }
     }
 
@@ -499,4 +553,20 @@ pub fn parse_version(s: &str) -> Option<[u64; 3]> {
         out[i] = p.parse().ok()?;
     }
     Some(out)
+}
+
+/// 根拠の種類の、人が読む呼び名。
+pub fn basis_kind_label(kind: &str) -> &str {
+    match kind {
+        "law" => "法令",
+        "contract" => "契約",
+        "standard" => "規格",
+        "internal-rule" => "内部の規則",
+        other => other,
+    }
+}
+
+/// 根拠を 1 行にする（例：「法令：消費税法 第 29 条」）。複数あれば「、」でつなぐ。
+pub fn basis_text(bs: &[Basis]) -> String {
+    bs.iter().map(|b| format!("{}：{}", basis_kind_label(&b.kind), b.r#ref)).collect::<Vec<_>>().join("、")
 }

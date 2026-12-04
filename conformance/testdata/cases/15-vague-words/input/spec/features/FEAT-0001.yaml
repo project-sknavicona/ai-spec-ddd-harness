@@ -1,0 +1,35 @@
+format: sdh/feature@1
+id: FEAT-0001
+title: 注文の受付
+requirements:
+  - id: REQ-0001-01
+    ears: 利用者が注文を確定したとき、システムは速やかに、適切な受付の通知を返さなければならない
+    rationale: 注文が届いたことを利用者が確かめられるようにするため
+    touches:
+      context: ordering
+      elements: [Order]
+  - id: REQ-0001-02
+    ears: 利用者が注文を確定したとき、システムは受付番号を 1 つ発行しなければならない
+    rationale: 問い合わせで注文を特定するため
+    touches:
+      context: ordering
+      elements: [Order]
+  - id: REQ-0001-03
+    ears: システムは、原則として法令を遵守して注文を保管しなければならない
+    rationale: 保管の義務があるため
+acceptance:
+  - id: AC-0001-01
+    requirement: REQ-0001-01
+    given: 明細が 1 件の注文がある
+    when: 注文を確定する
+    then: 必要に応じて、使いやすい通知が表示される
+  - id: AC-0001-02
+    requirement: REQ-0001-02
+    given: 明細が 1 件の注文がある
+    when: 注文を確定する
+    then: 受付番号が 1 つ返り、同じ注文をもう一度確定しても番号は変わらない
+  - id: AC-0001-03
+    requirement: REQ-0001-03
+    given: 確定した注文がある
+    when: 確定から 7 年後に注文を検索する
+    then: 注文が見つかる

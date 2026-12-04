@@ -122,6 +122,8 @@ requirements:
   - id: REQ-{num}-01
     ears: （〜とき、システムは〜しなければならない）
     rationale: （なぜ要るかを書く）
+    # basis:                   # 理由が法令・契約・規格・内部の規則によるときだけ、出典を書く（任意）
+    #   - {{ kind: law, ref: … }}   # kind は law / contract / standard / internal-rule
     # touches:                 # 触れる要素を書くと、ピンぼけ（SPEC-BLUR）の警告が消える
     #   context: …
     #   elements: […]
@@ -191,7 +193,7 @@ steps:
             let id = next_id(&s, "OBS");
             (
                 format!("spec/observations/{id}.yaml"),
-                format!("format: sdh/observation@1\nid: {id}\ntitle: （分かったことを書く）\nsource: （出典：障害・問い合わせ・計測と日付）\nrelates_to: []\n"),
+                format!("format: sdh/observation@1\nid: {id}\ntitle: （分かったことを書く）\nsource: （出典：障害・問い合わせ・計測と日付）\nrelates_to: []\n# measurements:            # 目標（品質の目標・運用の項目）の値を測ったとき\n#   - {{ target: QLT-…, value: … }}\n"),
             )
         }
         "adr" => {

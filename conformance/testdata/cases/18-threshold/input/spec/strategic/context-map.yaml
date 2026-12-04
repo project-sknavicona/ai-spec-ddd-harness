@@ -1,0 +1,38 @@
+format: sdh/context-map@1
+contexts:
+  - name: ordering
+    title: 注文
+    status: live
+    role: stellar-core
+    layers: [domain, application, infrastructure, presentation]
+  - name: payment
+    title: 決済
+    status: live
+  - name: settlement
+    title: 精算
+    status: live
+relations:
+  - id: REL-0001
+    upstream: ordering
+    downstream: payment
+    pattern: customer-supplier
+    carries: [Money]
+    translations:
+      - id: TR-0001
+        value: Money
+        source: raw
+        from: { rounding: half_up, applied_at: per_line }
+        to:   { rounding: half_up, applied_at: per_total }
+        rationale: 決済代行は合計額しか受け付けないため
+  - id: REL-0002
+    upstream: payment
+    downstream: settlement
+    pattern: anticorruption-layer
+    carries: [Money]
+    translations:
+      - id: TR-0002
+        value: Money
+        source: raw
+        from: { rounding: half_up, applied_at: per_total }
+        to:   { rounding: floor,   applied_at: per_total }
+        rationale: 精算先の会計システムの規約

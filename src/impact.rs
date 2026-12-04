@@ -7,17 +7,25 @@ use crate::fact::{self, Fact};
 use crate::gojson::{ToJson, Value};
 use crate::report::Unobserved;
 use crate::signoff;
-use crate::spec::Spec;
+use crate::spec::{Basis, Spec};
 
 /// 影響範囲。
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Impact {
     pub origin: Vec<String>,
+    /// 根拠から引いたときの、一致した根拠（「ID（種類：参照先）」の形）。ID から引いたときは空。
+    pub basis: Vec<String>,
     /// 影響ありの仕様の要素
     pub spec: Vec<String>,
     /// 影響ありのコード（出どころ付き）
     pub code: Vec<String>,
     pub tests: Vec<String>,
+    /// 影響ありの受入基準（spec のうち、受入基準の ID だけ）。変更要求の承認の前に、受領証で通っていることを確かめる対象
+    pub acceptance: Vec<String>,
+    /// 再実行するテスト（影響ありの受入基準に結び付いたテスト）
+    pub retests: Vec<Retest>,
+    /// 影響ありの目標（品質の目標・運用の項目）。変えた後に見張る所。
+    pub monitoring: Vec<String>,
     /// たどれない部分
     pub untraceable: Vec<String>,
     /// 戻る工程と、確認し直す部分集合（起点の要素がある場所だけから決める）
@@ -177,6 +185,25 @@ impl ToJson for Rework {
     }
 }
 
+/// 再実行するテスト。受入基準と、それに結び付いたテストの名前・ファイル。
+#[derive(Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Retest {
+    pub acceptance: String,
+    /// テストの名前（望遠鏡が読んだもの。受領証を作るときに照らし合わせる名前と同じ）
+    pub test: String,
+    pub file: String,
+}
+
+impl ToJson for Retest {
+    fn to_json(&self) -> Value {
+        Value::Obj(vec![
+            ("acceptance".into(), Value::str(&self.acceptance)),
+            ("test".into(), Value::str(&self.test)),
+            ("file".into(), Value::str(&self.file)),
+        ])
+    }
+}
+
 /// 原因の種類が correction（初期の要求定義の不備の訂正）の変更要求の集計。
 /// 同じ工程・同じ要素に溜まっていれば、要求の決め方が合わなくなっている兆しとして読む（判断は人がする）。
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -222,13 +249,24 @@ pub fn corrections(s: &Spec) -> Corrections {
     res
 }
 
+impl Impact {
+    /// 影響ありの受入基準のうち、結び付いたテストが 1 つも無いもの。
+    pub fn untested(&self) -> Vec<String> {
+        self.acceptance.iter().filter(|a| !self.retests.iter().any(|r| &r.acceptance == *a)).cloned().collect()
+    }
+}
+
 impl ToJson for Impact {
     fn to_json(&self) -> Value {
         Value::Obj(vec![
             ("origin".into(), Value::strs(&self.origin)),
+            ("basis".into(), Value::strs(&self.basis)),
             ("spec".into(), Value::strs(&self.spec)),
             ("code".into(), Value::strs(&self.code)),
             ("tests".into(), Value::strs(&self.tests)),
+            ("acceptance".into(), Value::strs(&self.acceptance)),
+            ("retests".into(), self.retests.to_json()),
+            ("monitoring".into(), Value::strs(&self.monitoring)),
             ("untraceable".into(), Value::strs(&self.untraceable)),
             ("rework".into(), self.rework.to_json()),
             ("non_claims".into(), Value::strs(&self.non_claims)),
@@ -255,14 +293,48 @@ impl Graph {
     }
 }
 
-// 節点の名前：仕様の ID はそのまま、コンテキストは ctx:、名前で呼ぶ要素は el:ctx.Name、コードは code:、テストは test:。
+// 節点の名前：仕様の ID はそのまま、コンテキストは ctx:、名前で呼ぶ要素は el:ctx.Name、コードは code:、テストは test:、目標は mon:。
 fn ctx_n(c: &str) -> String {
     format!("ctx:{c}")
 }
 
-/// 起点（変更要求の ID か、仕様の要素の ID・名前）から影響範囲を求める。
-pub fn compute(s: &Spec, facts: &[Fact], unobserved: &[Unobserved], origin: &str) -> Result<Impact, String> {
+/// 影響範囲の起点。
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Origin<'a> {
+    /// 変更要求の ID か、仕様の要素の ID・名前
+    Id(&'a str),
+    /// 根拠（basis）の参照先。この文字列を参照先に含む根拠を持つ要素が、起点になる
+    Basis(&'a str),
+}
+
+/// 仕様に書かれた根拠を、持ち主の要素の ID と一緒に集める（ID の順）。
+fn bases(s: &Spec) -> Vec<(&str, &Basis)> {
+    let mut out: Vec<(&str, &Basis)> = vec![];
+    if let Some(cm) = &s.context_map {
+        for t in cm.value.relations.iter().flat_map(|r| &r.translations) {
+            out.extend(t.basis.iter().map(|b| (t.id.as_str(), b)));
+        }
+    }
+    for m in &s.models {
+        for inv in m.value.aggregates.iter().flat_map(|a| &a.invariants) {
+            out.extend(inv.basis.iter().map(|b| (inv.id.as_str(), b)));
+        }
+        for p in &m.value.policies {
+            out.extend(p.basis.iter().map(|b| (p.id.as_str(), b)));
+        }
+    }
+    for r in s.features.iter().flat_map(|f| &f.value.requirements) {
+        out.extend(r.basis.iter().map(|b| (r.id.as_str(), b)));
+    }
+    out.sort_by(|a, b| (a.0, &a.1.kind, &a.1.r#ref).cmp(&(b.0, &b.1.kind, &b.1.r#ref)));
+    out
+}
+
+/// 起点から影響範囲を求める。
+pub fn compute(s: &Spec, facts: &[Fact], unobserved: &[Unobserved], origin: Origin) -> Result<Impact, String> {
     let mut g = Graph::default();
+    // 要求 → その要求が触れるコンテキスト（起点が要求のときだけ使う）
+    let mut req_ctx: BTreeMap<String, String> = BTreeMap::new();
     // 名前 → 節点（同じ名前が複数のコンテキストにあり得る）
     let mut names: BTreeMap<String, Vec<String>> = BTreeMap::new();
     if let Some(cm) = &s.context_map {
@@ -309,6 +381,9 @@ pub fn compute(s: &Spec, facts: &[Fact], unobserved: &[Unobserved], origin: &str
         for r in &f.value.requirements {
             g.add(fid, &r.id);
             if let Some(t) = &r.touches {
+                if !t.context.is_empty() {
+                    req_ctx.insert(r.id.clone(), t.context.clone());
+                }
                 // 流れや要素を変えると、それに触れる機能仕様に及ぶ（逆向きにはたどらない）
                 for fl in &t.flows {
                     g.add(fl, fid);
@@ -325,6 +400,29 @@ pub fn compute(s: &Spec, facts: &[Fact], unobserved: &[Unobserved], origin: &str
         }
         for a in &f.value.acceptance {
             g.add(fid, &a.id);
+            g.add(&a.requirement, &a.id); // 要求を変えると、その受入基準に及ぶ
+        }
+    }
+    // 目標（品質の目標・運用の項目）。関わる要素を変えると、その目標で見張っているものに及ぶ。目標から先へはたどらない。
+    let mut mon_label: BTreeMap<String, String> = BTreeMap::new();
+    for (file, t) in s.targets() {
+        if t.id.is_empty() {
+            continue;
+        }
+        let n = format!("mon:{}", t.id);
+        let what = if s.quality.as_ref().is_some_and(|d| d.path == file) { "品質の目標" } else { "運用の項目" };
+        mon_label.insert(n.clone(), format!("{}（{what}）", t.id));
+        g.edges.entry(n.clone()).or_default();
+        for el in &t.relates_to {
+            if s.id_pos.contains_key(el) {
+                g.add(el, &n);
+            }
+            for e in names.get(el).into_iter().flatten() {
+                g.add(e, &n);
+            }
+            if s.name_pos.contains_key(&format!("context:{el}")) {
+                g.add(&ctx_n(el), &n);
+            }
         }
     }
     let mut code_label: BTreeMap<String, String> = BTreeMap::new();
@@ -359,21 +457,57 @@ pub fn compute(s: &Spec, facts: &[Fact], unobserved: &[Unobserved], origin: &str
 
     // 起点
     let mut starts: Vec<String> = vec![];
-    for c in &s.changes {
-        if c.value.id == origin {
-            starts.extend(c.value.affects.iter().cloned());
+    let mut matched: Vec<String> = vec![];
+    // 起点が変更要求か（変更要求なら、たどれる要素が 1 つも無くても止めない）
+    let mut from_change = false;
+    let origin = match origin {
+        Origin::Id(id) => {
+            for c in &s.changes {
+                if c.value.id == id {
+                    starts.extend(c.value.affects.iter().cloned());
+                }
+            }
+            from_change = !starts.is_empty();
+            if starts.is_empty() {
+                starts = vec![id.to_string()];
+            }
+            id
         }
-    }
-    let from_change = !starts.is_empty();
-    if starts.is_empty() {
-        starts = vec![origin.to_string()];
-    }
+        Origin::Basis(q) => {
+            let q = q.trim();
+            if q.is_empty() {
+                return Err("根拠の参照先が空です".into());
+            }
+            let all = bases(s);
+            for (id, b) in &all {
+                if !b.r#ref.contains(q) {
+                    continue;
+                }
+                matched.push(format!("{id}（{}：{}）", b.kind, b.r#ref));
+                if !starts.iter().any(|x| x == id) {
+                    starts.push(id.to_string());
+                }
+            }
+            if starts.is_empty() {
+                let refs: BTreeSet<&str> = all.iter().map(|(_, b)| b.r#ref.as_str()).collect();
+                let hint = if refs.is_empty() {
+                    "仕様に根拠（basis）が 1 つも書かれていません".to_string()
+                } else {
+                    format!("仕様に書かれている参照先：{}", refs.into_iter().collect::<Vec<_>>().join("・"))
+                };
+                return Err(format!("根拠 {q} を参照先に含む要素が、仕様にありません（{hint}）"));
+            }
+            q
+        }
+    };
     let mut nodes: Vec<String> = vec![];
     // つながりに載っていない起点（法則・イベントなど、たどる規則を持たない要素）
     let mut loose: Vec<String> = vec![];
     for st in &starts {
         if g.has(st) {
             nodes.push(st.clone());
+        } else if g.has(&format!("mon:{st}")) {
+            nodes.push(format!("mon:{st}"));
         } else if let Some(ns) = names.get(st).filter(|ns| !ns.is_empty()) {
             nodes.extend(ns.iter().cloned());
         } else if g.has(&ctx_n(st)) {
@@ -388,8 +522,15 @@ pub fn compute(s: &Spec, facts: &[Fact], unobserved: &[Unobserved], origin: &str
     if nodes.is_empty() && !from_change {
         return Err(format!("起点 {origin} が、仕様にも変更要求にもありません"));
     }
+    // 起点が要求なら、その要求が触れるコンテキストのコードにも及ぶ。
+    // つながりにはしない（機能仕様を経由して着いた要求から、触れる先へ戻らないため）。
+    for c in nodes.clone().iter().filter_map(|n| req_ctx.get(n)) {
+        if g.has(&ctx_n(c)) && !nodes.contains(&ctx_n(c)) {
+            nodes.push(ctx_n(c));
+        }
+    }
 
-    // たどる。コンテキストからは、そのコンテキストのコードとテストへだけ進み、ほかの要素へは広げない
+    // たどる。コンテキストからは、そのコンテキストのコードとテスト、そのコンテキストを見張る目標へだけ進み、ほかの要素へは広げない
     // （コンテキストを経由すると、ほぼすべてに届いてしまい、影響範囲の意味がなくなるため）。
     let mut seen: BTreeSet<String> = nodes.iter().cloned().collect();
     let mut queue: VecDeque<String> = nodes.into_iter().collect();
@@ -398,7 +539,7 @@ pub fn compute(s: &Spec, facts: &[Fact], unobserved: &[Unobserved], origin: &str
             if seen.contains(m) {
                 continue;
             }
-            if n.starts_with("ctx:") && !m.starts_with("code:") {
+            if n.starts_with("ctx:") && !m.starts_with("code:") && !m.starts_with("mon:") {
                 continue;
             }
             seen.insert(m.clone());
@@ -406,13 +547,15 @@ pub fn compute(s: &Spec, facts: &[Fact], unobserved: &[Unobserved], origin: &str
         }
     }
 
-    let mut res = Impact { rework: rework(s, &starts), origin: starts, ..Default::default() };
+    let mut res = Impact { rework: rework(s, &starts), origin: starts, basis: matched, ..Default::default() };
     let mut reached: BTreeSet<String> = BTreeSet::new();
     for n in &seen {
         if n.starts_with("code:") {
             res.code.push(code_label.get(n).cloned().unwrap_or_default());
         } else if n.starts_with("test:") {
             res.tests.push(code_label.get(n).cloned().unwrap_or_default());
+        } else if n.starts_with("mon:") {
+            res.monitoring.push(mon_label.get(n).cloned().unwrap_or_default());
         } else if let Some(c) = n.strip_prefix("ctx:") {
             reached.insert(c.to_string());
         } else if let Some(e) = n.strip_prefix("el:") {
@@ -427,6 +570,25 @@ pub fn compute(s: &Spec, facts: &[Fact], unobserved: &[Unobserved], origin: &str
     res.spec.sort();
     res.code.sort();
     res.tests.sort();
+    res.monitoring.sort();
+
+    // 影響ありの受入基準と、再実行するテスト（受入基準に結び付いたテスト）
+    for f in &s.features {
+        for a in &f.value.acceptance {
+            if seen.contains(&a.id) {
+                res.acceptance.push(a.id.clone());
+            }
+        }
+    }
+    res.acceptance.sort();
+    res.acceptance.dedup();
+    for f in facts {
+        if f.kind == "trace" && f.predicate == "tested_by" && res.acceptance.binary_search(&f.subject).is_ok() {
+            res.retests.push(Retest { acceptance: f.subject.clone(), test: f.str_value("test").to_string(), file: f.str_value("file").to_string() });
+        }
+    }
+    res.retests.sort();
+    res.retests.dedup();
 
     if let Some(fd) = &s.field {
         for o in &fd.value.out_of_field {
@@ -454,7 +616,7 @@ pub fn compute(s: &Spec, facts: &[Fact], unobserved: &[Unobserved], origin: &str
 pub const LOOSE: &str = "つながりをたどる規則が無い要素";
 
 /// 仕様とコードを観測して、影響範囲を求める（sdh impact と、変更要求の要チェック項目が使う）。
-pub fn observe_and_compute(s: &Spec, tool_version: &str, origin: &str) -> Result<Impact, String> {
+pub fn observe_and_compute(s: &Spec, tool_version: &str, origin: Origin) -> Result<Impact, String> {
     let facts = crate::check::observe(&s.root, tool_version).map(|x| x.0).unwrap_or_default();
     let r = crate::check::run(&s.root, tool_version).map_err(|e| e.to_string())?;
     compute(s, &facts, &r.unobserved, origin)
@@ -491,22 +653,129 @@ mod tests {
             "spec/features/FEAT-0001.yaml",
             "format: sdh/feature@1\nid: FEAT-0001\ntitle: t\nrequirements:\n  - id: REQ-0001\n    ears: e\n    rationale: r\n    touches: { context: a, elements: [Order] }\nacceptance:\n  - { id: AC-0001-01, requirement: REQ-0001, given: g, when: w, then: t }\n",
         );
+        w(
+            "spec/features/FEAT-0002.yaml",
+            "format: sdh/feature@1\nid: FEAT-0002\ntitle: t\nrequirements:\n  - id: REQ-0002\n    ears: e\n    rationale: r\n    touches: { context: b }\nacceptance:\n  - { id: AC-0002-01, requirement: REQ-0002, given: g, when: w, then: t }\n",
+        );
         w("spec/changes/CHG-0001.yaml", "format: sdh/change@1\nid: CHG-0001\ntitle: t\nsources: [x]\nkind: k\naffects: [Order]\nrationale: r\n");
+        w("spec/strategic/quality.yaml", "format: sdh/quality@1\ngoals:\n  - { id: QLT-0001, statement: s, relates_to: [REQ-0001] }\n  - { id: QLT-0002, statement: s, relates_to: [b] }\n");
+        w("spec/operations.yaml", "format: sdh/operations@1\nitems:\n  - { id: OPS-0001, statement: s, relates_to: [Order] }\n  - { id: OPS-0002, statement: s }\n");
         let (s, _) = crate::spec::load(&root).unwrap();
         let ev = Evidence { origin: fact::ORIGIN_TELESCOPE.into(), source: "src/a/order.go:1".into(), ..Default::default() };
         let facts = vec![
             Fact::new("component", "structure", "src/a", "is_package", vmap! {"context" => "a"}, ev.clone()),
             Fact::new("trace", "verification", "AC-0001-01", "tested_by", vmap! {"test" => "TestX", "file" => "src/a/order_test.go"}, ev.clone()),
+            Fact::new("trace", "verification", "AC-0001-01", "tested_by", vmap! {"test" => "TestY", "file" => "src/a/order_test.go"}, ev.clone()),
+            Fact::new("trace", "verification", "AC-0002-01", "tested_by", vmap! {"test" => "TestZ", "file" => "src/b/b_test.go"}, ev.clone()),
             Fact::new("component", "structure", "src/b", "is_package", vmap! {"context" => "b"}, ev),
         ];
         let un = vec![Unobserved { what: "src/a/x.cob".into(), reason: "読めない".into() }, Unobserved { what: "zzz".into(), reason: "r".into() }];
-        let r = compute(&s, &facts, &un, "CHG-0001").unwrap();
+        let r = compute(&s, &facts, &un, Origin::Id("CHG-0001")).unwrap();
         assert_eq!(r.origin, vec!["Order"]);
         assert_eq!(r.spec, vec!["AC-0001-01", "FEAT-0001", "REQ-0001", "a.Order", "コンテキスト a"]);
         assert_eq!(r.code, vec!["src/a（望遠鏡）"]);
         assert_eq!(r.tests, vec!["src/a/order_test.go"]);
+        // 影響ありの受入基準と、それに結び付いたテストだけを、再実行するテストとして出す（影響の無い FEAT-0002 のテストは出さない）
+        assert_eq!(r.acceptance, vec!["AC-0001-01"]);
+        let rt = |t: &str| Retest { acceptance: "AC-0001-01".into(), test: t.into(), file: "src/a/order_test.go".into() };
+        assert_eq!(r.retests, vec![rt("TestX"), rt("TestY")]);
+        assert!(r.untested().is_empty());
+        // テストの無い受入基準は、再実行するテストが無いものとして分かる
+        let r2 = compute(&s, &facts[..1], &un, Origin::Id("CHG-0001")).unwrap();
+        assert_eq!((r2.acceptance.clone(), r2.retests.len(), r2.untested()), (vec!["AC-0001-01".to_string()], 0, vec!["AC-0001-01".to_string()]));
+        // 関わる要素（要求・集約）から目標に届く。関わらない目標（QLT-0002・OPS-0002）には届かない
+        assert_eq!(r.monitoring, vec!["OPS-0001（運用の項目）", "QLT-0001（品質の目標）"]);
+        // 目標を起点にすると、その目標だけ（目標から先へはたどらない）
+        let m = compute(&s, &facts, &un, Origin::Id("OPS-0002")).unwrap();
+        assert_eq!((m.spec.len(), m.monitoring), (0, vec!["OPS-0002（運用の項目）".to_string()]));
         assert_eq!(r.untraceable, vec!["src/a/x.cob（読めない）", "外部（視野外）"]);
-        assert_eq!(compute(&s, &facts, &un, "NOPE").unwrap_err(), "起点 NOPE が、仕様にも変更要求にもありません");
+        assert_eq!(compute(&s, &facts, &un, Origin::Id("NOPE")).unwrap_err(), "起点 NOPE が、仕様にも変更要求にもありません");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// 根拠（basis）の参照先から引く。要求からは、受入基準・テストと、触れるコンテキストのコードへ進む。
+    #[test]
+    fn traces_from_basis() {
+        let root = std::env::temp_dir().join(format!("sdh-impact-basis-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let w = |p: &str, s: &str| {
+            let p = root.join(p);
+            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+            std::fs::write(p, s).unwrap();
+        };
+        w("spec/harness.yaml", "format: sdh/harness@1\n");
+        w("spec/field.yaml", "format: sdh/field@1\ncontexts: [a, b]\n");
+        w(
+            "spec/strategic/context-map.yaml",
+            "format: sdh/context-map@1\ncontexts:\n  - { name: a }\n  - { name: b }\nrelations:\n  - id: REL-0001\n    upstream: a\n    downstream: b\n    pattern: customer-supplier\n    carries: [Money]\n    translations:\n      - id: TR-0001\n        value: Money\n        source: raw\n        from: { rounding: half_up }\n        to: { rounding: floor }\n        rationale: r\n        basis:\n          - { kind: contract, ref: 精算先との契約 第 5 条 }\n",
+        );
+        w(
+            "spec/contexts/a/model.yaml",
+            "format: sdh/model@1\ncontext: a\nvalue_objects:\n  - name: Money\naggregates:\n  - name: Order\n    invariants:\n      - id: INV-0001\n        statement: s\n        rationale: r\n        basis:\n          - { kind: law, ref: 消費税法 第 29 条 }\n          - { kind: internal-rule, ref: 経理規程 3.2 }\n      - { id: INV-0002, statement: s, rationale: r }\npolicies:\n  - id: POL-0001\n    name: P\n    statement: s\n    rationale: r\n    basis:\n      - { kind: standard, ref: JIS X 0401 }\n",
+        );
+        w(
+            "spec/features/FEAT-0001.yaml",
+            "format: sdh/feature@1\nid: FEAT-0001\ntitle: t\nrequirements:\n  - id: REQ-0001-01\n    ears: e\n    rationale: r\n    basis:\n      - { kind: law, ref: 消費税法 第 30 条 }\n    touches: { context: a }\n  - { id: REQ-0001-02, ears: e, rationale: r }\nacceptance:\n  - { id: AC-0001-01, requirement: REQ-0001-01, given: g, when: w, then: t }\n  - { id: AC-0001-02, requirement: REQ-0001-02, given: g, when: w, then: t }\n",
+        );
+        let (s, problems) = crate::spec::load(&root).unwrap();
+        assert_eq!(problems, vec![], "根拠を書いた仕様が、形の検査を通りません");
+        assert_eq!(crate::spec::validate(&s, "0.1.0"), vec![]);
+        let ev = Evidence { origin: fact::ORIGIN_TELESCOPE.into(), source: "src/a/order.go:1".into(), ..Default::default() };
+        let facts = vec![
+            Fact::new("component", "structure", "src/a", "is_package", vmap! {"context" => "a"}, ev.clone()),
+            Fact::new("component", "structure", "src/b", "is_package", vmap! {"context" => "b"}, ev.clone()),
+            Fact::new("trace", "verification", "AC-0001-01", "tested_by", vmap! {"test" => "TestX", "file" => "src/a/order_test.go"}, ev.clone()),
+            Fact::new("trace", "verification", "AC-0001-02", "tested_by", vmap! {"test" => "TestY", "file" => "src/a/other_test.go"}, ev),
+        ];
+
+        // 参照先の一部で引く：同じ法令の別の条を根拠にする要素が、まとめて起点になる。
+        let r = compute(&s, &facts, &[], Origin::Basis("消費税法")).unwrap();
+        assert_eq!(r.origin, vec!["INV-0001", "REQ-0001-01"]);
+        assert_eq!(r.basis, vec!["INV-0001（law：消費税法 第 29 条）", "REQ-0001-01（law：消費税法 第 30 条）"]);
+        // 根拠を書いていない REQ-0001-02 とその受入基準・テスト、機能仕様 FEAT-0001 には広げない。
+        assert_eq!(r.spec, vec!["AC-0001-01", "INV-0001", "REQ-0001-01", "a.Order", "コンテキスト a"]);
+        assert_eq!(r.code, vec!["src/a（望遠鏡）"]);
+        assert_eq!(r.tests, vec!["src/a/order_test.go"]);
+
+        // 変換の根拠から引く：関係と、下流のコンテキストのコードに及ぶ。
+        let r = compute(&s, &facts, &[], Origin::Basis(" 精算先との契約 ")).unwrap();
+        assert_eq!(r.origin, vec!["TR-0001"]);
+        assert_eq!(r.basis, vec!["TR-0001（contract：精算先との契約 第 5 条）"]);
+        assert_eq!(r.spec, vec!["REL-0001", "TR-0001", "コンテキスト b"]);
+        assert_eq!(r.code, vec!["src/b（望遠鏡）"]);
+
+        // 方針の根拠から引く。
+        let r = compute(&s, &facts, &[], Origin::Basis("JIS X 0401")).unwrap();
+        assert_eq!(r.origin, vec!["POL-0001"]);
+
+        // ID から引いたときは、一致した根拠は空。要求を起点にしても、受入基準とテストに及ぶ。
+        let r = compute(&s, &facts, &[], Origin::Id("REQ-0001-02")).unwrap();
+        assert_eq!(r.basis, Vec::<String>::new());
+        assert_eq!(r.spec, vec!["AC-0001-02", "REQ-0001-02"]);
+        assert_eq!(r.tests, vec!["src/a/other_test.go"]);
+        assert_eq!(r.code, Vec::<String>::new());
+
+        // 一致する根拠が無いときは、書かれている参照先を添えて断る。
+        assert_eq!(
+            compute(&s, &facts, &[], Origin::Basis("個人情報保護法")).unwrap_err(),
+            "根拠 個人情報保護法 を参照先に含む要素が、仕様にありません（仕様に書かれている参照先：JIS X 0401・消費税法 第 29 条・消費税法 第 30 条・精算先との契約 第 5 条・経理規程 3.2）"
+        );
+        assert_eq!(compute(&s, &facts, &[], Origin::Basis("  ")).unwrap_err(), "根拠の参照先が空です");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// 根拠を 1 つも書いていない仕様では、そのことを伝えて断る。
+    #[test]
+    fn basis_absent() {
+        let root = std::env::temp_dir().join(format!("sdh-impact-nobasis-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("spec")).unwrap();
+        std::fs::write(root.join("spec/harness.yaml"), "format: sdh/harness@1\n").unwrap();
+        let (s, _) = crate::spec::load(&root).unwrap();
+        assert_eq!(
+            compute(&s, &[], &[], Origin::Basis("消費税法")).unwrap_err(),
+            "根拠 消費税法 を参照先に含む要素が、仕様にありません（仕様に根拠（basis）が 1 つも書かれていません）"
+        );
         let _ = std::fs::remove_dir_all(&root);
     }
 
@@ -551,7 +820,7 @@ mod tests {
     fn rework_goes_back_to_the_earliest_step() {
         let (root, s) = small_spec("rework", &[("CHG-0001", "affects: [REL-0001, Order]\n"), ("CHG-0002", "affects: [LAW-0001]\n")]);
         // 戦略設計の要素（関係）と戦術設計の要素（集約）：いちばん前の戦略設計へ戻る
-        let r = compute(&s, &[], &[], "CHG-0001").unwrap().rework;
+        let r = compute(&s, &[], &[], Origin::Id("CHG-0001")).unwrap().rework;
         assert_eq!(r.step.map(|st| st.label()), Some("2 戦略設計".to_string()));
         assert_eq!(r.elements.iter().map(|(e, st)| (e.as_str(), st.map(|st| st.number))).collect::<Vec<_>>(), vec![("REL-0001", Some(2)), ("Order", Some(3))]);
         assert_eq!(
@@ -569,17 +838,17 @@ mod tests {
         assert_eq!(r.bundles[1].kind, "承認");
 
         // 機能仕様の要素だけ：機能仕様へ戻り、視野・戦略設計・戦術設計と、ほかの機能仕様は確認し直さない
-        let r = compute(&s, &[], &[], "REQ-0001-01").unwrap().rework;
+        let r = compute(&s, &[], &[], Origin::Id("REQ-0001-01")).unwrap().rework;
         assert_eq!(r.step.map(|st| st.number), Some(4));
         assert_eq!(bundles(&r), vec![("feature:FEAT-0001", REASON_DIRECT), ("verify:FEAT-0001", REASON_DIRECT)]);
 
         // 法則は、つながりをたどる規則が無い。変更要求が起点なら止めずに、たどれない部分に出し、戻る工程（戦術設計）を出す
-        let im = compute(&s, &[], &[], "CHG-0002").unwrap();
+        let im = compute(&s, &[], &[], Origin::Id("CHG-0002")).unwrap();
         assert_eq!(im.untraceable, vec![format!("LAW-0001（{LOOSE}）")]);
         assert_eq!(im.rework.step.map(|st| st.number), Some(3));
         assert!(im.spec.is_empty());
         // 変更要求でない起点が仕様に無ければ、これまでどおり止める
-        assert!(compute(&s, &[], &[], "LAW-0001").is_err());
+        assert!(compute(&s, &[], &[], Origin::Id("LAW-0001")).is_err());
 
         // 工程の成果物でない要素（仕様に無い名前）：戻る工程は決まらない
         let r = rework(&s, &["NOPE".to_string()]);
@@ -587,7 +856,7 @@ mod tests {
         assert!(r.bundles.is_empty());
 
         // JSON にも出る
-        let j = crate::gojson::marshal(&compute(&s, &[], &[], "CHG-0001").unwrap().to_json());
+        let j = crate::gojson::marshal(&compute(&s, &[], &[], Origin::Id("CHG-0001")).unwrap().to_json());
         assert!(j.contains(r#""rework":{"step":{"number":2,"title":"戦略設計","bundle":"strategy"}"#), "{j}");
         let _ = std::fs::remove_dir_all(&root);
     }

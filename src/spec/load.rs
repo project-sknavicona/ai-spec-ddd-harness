@@ -53,11 +53,8 @@ pub fn load(root: &Path) -> Result<(Spec, Vec<Problem>), NoSpec> {
     let observations = load_many::<Observation>(&mut l, root, "spec/observations/OBS-*.yaml", "observation");
 
     let mut unchecked = vec![];
-    for name in ["spec/strategic/quality.yaml", "spec/operations.yaml"] {
-        if join(root, name).exists() {
-            unchecked.push(name.to_string());
-        }
-    }
+    let quality = load_formed::<Quality>(&mut l, root, "spec/strategic/quality.yaml", "quality", &mut unchecked);
+    let operations = load_formed::<Operations>(&mut l, root, "spec/operations.yaml", "operations", &mut unchecked);
     check_unknown_files(&mut l, root);
 
     let s = Spec {
@@ -66,6 +63,8 @@ pub fn load(root: &Path) -> Result<(Spec, Vec<Problem>), NoSpec> {
         field,
         context_map,
         glossary,
+        quality,
+        operations,
         models,
         flows,
         features,
@@ -86,6 +85,23 @@ fn load_one<T: FromNode + Schema>(l: &mut Loader, root: &Path, rel: &str, kind: 
         if required {
             l.add("SPEC-SCHEMA", rel, 0, format!("{rel} がありません"));
         }
+        return None;
+    }
+    load_file(l, root, rel, kind)
+}
+
+/// 形を後から決めたファイル（quality.yaml・operations.yaml）を読む。
+/// format の無いファイルは、形を決める前に書かれたものとみなし、読まずに unchecked に入れる（エラーにしない）。
+fn load_formed<T: FromNode + Schema>(l: &mut Loader, root: &Path, rel: &str, kind: &str, unchecked: &mut Vec<String>) -> Option<Doc<T>> {
+    if !join(root, rel).exists() {
+        return None;
+    }
+    let has_format = std::fs::read(join(root, rel))
+        .ok()
+        .and_then(|b| yaml::parse(&String::from_utf8_lossy(&b)).ok().flatten())
+        .is_some_and(|top| top.kind == yaml::Kind::Map && top.get("format").is_some());
+    if !has_format {
+        unchecked.push(rel.to_string());
         return None;
     }
     load_file(l, root, rel, kind)
