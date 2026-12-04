@@ -277,6 +277,9 @@ fn rules_strategy(s: &Spec) -> Vec<Question> {
                 .map(|k| ((*k).clone(), format!("{} → {}", t.from.get(*k).map_or("―", |v| v), t.to.get(*k).map_or("―", |v| v))))
                 .collect();
             ev.push(("理由".into(), or_none(&t.rationale)));
+            if !t.basis.is_empty() {
+                ev.push(("根拠".into(), crate::spec::basis_text(&t.basis)));
+            }
             qs.push(Question {
                 rule: "S3",
                 kind: P7_OUTSIDE,

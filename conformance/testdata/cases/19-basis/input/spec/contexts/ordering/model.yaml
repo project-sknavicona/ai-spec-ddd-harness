@@ -1,0 +1,25 @@
+format: sdh/model@1
+context: ordering
+value_objects:
+  - name: Money
+aggregates:
+  - name: Order
+    invariants:
+      - id: INV-0001
+        statement: 確定した注文の明細は変えられない
+        rationale: 帳簿に残した取引の内容を、後から書き換えないため
+        basis:                 # 落ちる：種類が閉じた語彙に無い
+          - { kind: hearsay, ref: 経理の担当者から聞いた }
+      - id: INV-0002
+        statement: 注文の金額は 0 円以上である
+        rationale: 負の請求を作らないため
+        basis:                 # 落ちる：参照先が無い
+          - { kind: internal-rule }
+policies:
+  - id: POL-0001
+    name: CouponDiscount
+    statement: クーポンは、税の計算の前に、割引として合成する
+    rationale: 税額を割引後の額で計算するため
+    basis:                     # 通る：複数書ける
+      - { kind: law, ref: 消費税法 第 28 条 }
+      - { kind: standard, ref: JIS X 0401 }

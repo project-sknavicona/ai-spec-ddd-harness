@@ -99,7 +99,7 @@ fn usage(w: &mut dyn Write) {
   observe   観測事実を集めて出す（判定はしない）
   visual verify   AI の目視の形・出典・指紋を確かめ、古いものを一覧にする
   visual plan     目視が無い・古い部分を、今の指紋と一緒に一覧にする
-  impact <CHG または ID>   影響範囲を求める
+  impact <CHG または ID>   影響範囲を求める（--basis <根拠の参照先> で、法令・契約などの根拠から引く）
   status    工程のどこにいるか、審査・承認の状態、次にすること、どの変更要求の出典にもなっていない観測記録
   explain   サーバーを立て、ブラウザーで、部分集合の中身と解説（音声付き）を見る。--targets|--check|--kana <部分集合> は台本を書くため
   examine <部分集合>   審査する（人の端末だけ。書いた本人でもできる）
@@ -537,17 +537,23 @@ fn find_root(dir: &str) -> Option<PathBuf> {
     }
 }
 
-/// sdh impact：変更要求か仕様の ID から、影響範囲を求める。
+/// sdh impact：変更要求か仕様の ID、または根拠（basis）の参照先から、影響範囲を求める。
 fn cmd_impact(args: &[String], io: &mut Io) -> i32 {
     let mut fs = Flags::new("impact");
-    fs.string("root", ".", "リポジトリの根").string("format", "text", "出力の形（text / json）");
+    fs.string("root", ".", "リポジトリの根")
+        .string("format", "text", "出力の形（text / json）")
+        .string("basis", "", "根拠（basis）の参照先。この文字列を参照先に含む根拠を持つ要素を起点にする");
     if !fs.parse(args, io.stderr) {
         return EXIT_USAGE;
     }
-    if fs.args().len() != 1 {
-        let _ = writeln!(io.stderr, "使い方: sdh impact <CHG または ID>");
+    // 起点は、ID か根拠の参照先のどちらか 1 つ。
+    let basis = fs.str("basis");
+    let by_basis = !basis.trim().is_empty();
+    if fs.args().len() != usize::from(!by_basis) {
+        let _ = writeln!(io.stderr, "使い方: sdh impact <CHG または ID>\n        sdh impact --basis <根拠の参照先>");
         return EXIT_USAGE;
     }
+    let origin = if by_basis { impact::Origin::Basis(&basis) } else { impact::Origin::Id(&fs.args()[0]) };
     let root = root_of(&fs);
     let s = match spec::load(&root) {
         Ok((s, _)) => s,
@@ -558,7 +564,7 @@ fn cmd_impact(args: &[String], io: &mut Io) -> i32 {
         Ok(r) => r,
         Err(e) => return report_err(io.stderr, &e),
     };
-    let res = match impact::compute(&s, &facts, &r.unobserved, &fs.args()[0]) {
+    let res = match impact::compute(&s, &facts, &r.unobserved, origin) {
         Ok(x) => x,
         Err(e) => {
             let _ = writeln!(io.stderr, "{e}");
@@ -579,6 +585,9 @@ fn cmd_impact(args: &[String], io: &mut Io) -> i32 {
             let _ = writeln!(io.stdout, "  {x}");
         }
     };
+    if !res.basis.is_empty() {
+        section("一致した根拠", &res.basis);
+    }
     section("影響あり（仕様）", &res.spec);
     section("影響あり（コード）", &res.code);
     section("影響あり（テスト）", &res.tests);

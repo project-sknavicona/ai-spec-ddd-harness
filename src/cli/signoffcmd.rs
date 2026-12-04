@@ -122,7 +122,7 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
     if st.name == "change" {
         let id = signoff::parse(&bundle).map(|(_, id)| id).unwrap_or_default();
         let facts = check::observe(&root, VERSION).map(|x| x.0).unwrap_or_default();
-        match impact::compute(&s, &facts, &r.unobserved, &id) {
+        match impact::compute(&s, &facts, &r.unobserved, impact::Origin::Id(&id)) {
             Err(_) => receipt_unchecked = "affects の要素から影響範囲をたどれないので、テストの受領証は検査していません".into(),
             Ok(imp) if imp.acceptance.is_empty() => {
                 receipt_unchecked = "影響範囲に受入基準が無いので、テストの受領証は検査していません（影響範囲は sdh impact で見られます）".into();

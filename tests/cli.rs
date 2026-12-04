@@ -251,6 +251,86 @@ fn impact_direction() {
     assert!(errs.is_empty(), "{}", errs.join("\n"));
 }
 
+// 根拠（basis）の参照先から、影響範囲を引く。ID と根拠の両方、またはどちらも無い呼び方は断る。
+#[test]
+fn impact_by_basis() {
+    let _l = lock();
+    let dir = tempdir();
+    let root = dir.path();
+    w(root, "spec/harness.yaml", "format: sdh/harness@1\n");
+    w(root, "spec/field.yaml", "format: sdh/field@1\ncontexts: [ordering]\n");
+    w(root, "spec/strategic/context-map.yaml", "format: sdh/context-map@1\ncontexts:\n  - { name: ordering }\n");
+    w(
+        root,
+        "spec/contexts/ordering/model.yaml",
+        "format: sdh/model@1\ncontext: ordering\naggregates:\n  - name: Order\n    invariants:\n      - id: INV-0001\n        statement: 確定した注文の明細は変えられない\n        rationale: 決済の承認額と食い違わないようにするため\n",
+    );
+    w(
+        root,
+        "spec/features/FEAT-0012.yaml",
+        "format: sdh/feature@1\nid: FEAT-0012\ntitle: クーポンによる割引\nrequirements:\n  - id: REQ-0012-01\n    ears: 利用者が有効なクーポンを適用したとき、システムは税の計算の前に割引を合成しなければならない\n    rationale: 税額を割引後の額で計算する法令上の要請\n    basis:\n      - { kind: law, ref: 消費税法 第 28 条 }\n    touches: { context: ordering, elements: [Order] }\nacceptance:\n  - { id: AC-0012-01, requirement: REQ-0012-01, given: g, when: w, then: t }\n",
+    );
+    let r = s(root);
+
+    let (code, out) = sdh("", &["impact", "--root", r, "--basis", "消費税法"]);
+    assert_eq!(code, 0, "{out}");
+    for want in ["起点：REQ-0012-01", "一致した根拠：", "REQ-0012-01（law：消費税法 第 28 条）", "AC-0012-01", "コンテキスト ordering"] {
+        assert!(out.contains(want), "{want} がありません:\n{out}");
+    }
+    assert!(!out.contains("INV-0001"), "根拠を書いていない要素まで広がっています:\n{out}");
+
+    let (code, out) = sdh("", &["impact", "--root", r, "--format", "json", "--basis", "消費税法"]);
+    assert_eq!(code, 0, "{out}");
+    assert!(out.contains("\"basis\": [\n    \"REQ-0012-01（law：消費税法 第 28 条）\"\n  ]"), "JSON に一致した根拠がありません:\n{out}");
+
+    // ID から引いたときは、一致した根拠の節を出さない。
+    let (code, out) = sdh("", &["impact", "--root", r, "INV-0001"]);
+    assert_eq!(code, 0, "{out}");
+    assert!(!out.contains("一致した根拠"), "{out}");
+
+    // 断る呼び方：一致する根拠が無い、ID と根拠の両方を渡す、どちらも渡さない。
+    let (code, out) = sdh("", &["impact", "--root", r, "--basis", "個人情報保護法"]);
+    assert_ne!(code, 0, "{out}");
+    assert!(out.contains("根拠 個人情報保護法 を参照先に含む要素が、仕様にありません（仕様に書かれている参照先：消費税法 第 28 条）"), "{out}");
+    let (code, out) = sdh("", &["impact", "--root", r, "--basis", "消費税法", "INV-0001"]);
+    assert_ne!(code, 0, "{out}");
+    assert!(out.contains("sdh impact --basis <根拠の参照先>"), "{out}");
+    let (code, out) = sdh("", &["impact", "--root", r]);
+    assert_ne!(code, 0, "{out}");
+    assert!(out.contains("使い方: sdh impact <CHG または ID>"), "{out}");
+}
+
+// 根拠（basis）の形：種類は閉じた語彙、種類と参照先は必須。書かない仕様は、今までどおり通る。
+#[test]
+fn basis_schema() {
+    let _l = lock();
+    let dir = tempdir();
+    let root = dir.path();
+    w(root, "spec/harness.yaml", "format: sdh/harness@1\n");
+    w(root, "spec/field.yaml", "format: sdh/field@1\ncontexts: [ordering]\n");
+    w(root, "spec/strategic/context-map.yaml", "format: sdh/context-map@1\ncontexts:\n  - { name: ordering }\n");
+    let model = |basis: &str| format!("format: sdh/model@1\ncontext: ordering\naggregates:\n  - name: Order\n    invariants:\n      - id: INV-0001\n        statement: s\n        rationale: r\n{basis}");
+    let r = s(root);
+
+    for ok in ["", "        basis: []\n", "        basis:\n          - { kind: internal-rule, ref: 経理規程 3.2 }\n          - { kind: standard, ref: JIS X 0401 }\n"] {
+        w(root, "spec/contexts/ordering/model.yaml", &model(ok));
+        let (code, out) = sdh("", &["check", "--root", r]);
+        assert_eq!(code, 0, "通るはずの根拠 {ok:?} で check が落ちます:\n{out}");
+    }
+    for (bad, want) in [
+        ("        basis:\n          - { kind: rumor, ref: x }\n", "basis の kind \"rumor\" は使えません（使えるのは law・contract・standard・internal-rule）"),
+        ("        basis:\n          - { kind: law }\n", "aggregates[0].invariants[0].basis[0]：必須の項目 \"ref\" がありません"),
+        ("        basis:\n          - { ref: 消費税法 }\n", "aggregates[0].invariants[0].basis[0]：必須の項目 \"kind\" がありません"),
+        ("        basis:\n          - { kind: law, ref: 消費税法, article: 28 }\n", "aggregates[0].invariants[0].basis[0]：知らない項目 \"article\" です"),
+        ("        basis: { kind: law, ref: 消費税法 }\n", "値の型が違います"),
+    ] {
+        w(root, "spec/contexts/ordering/model.yaml", &model(bad));
+        let (code, out) = sdh("", &["check", "--root", r]);
+        assert_ne!(code, 0, "落ちるはずの根拠 {bad:?} で check が通ります:\n{out}");
+        assert!(out.contains("SPEC-SCHEMA") && out.contains(want), "{want} がありません:\n{out}");
+    }
+}
+
 // 影響範囲は、変える要素に関わる目標（品質の目標・運用の項目）まで届く。
 #[test]
 fn impact_reaches_monitoring() {
