@@ -10,6 +10,7 @@ use super::{EXIT_FAIL, EXIT_OK, EXIT_USAGE, Io, TODAY_USAGE, VERSION, first, rep
 use crate::attest;
 use crate::check;
 use crate::forge;
+use crate::impact;
 use crate::gitx;
 use crate::report::{self, Finding};
 use crate::show;
@@ -100,7 +101,9 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
     }
 
     if st.name == "verify" {
-        let msg = receipt_problem(&root, &s, &bundle);
+        let id = signoff::parse(&bundle).map(|(_, id)| id).unwrap_or_default();
+        let acs: Vec<String> = s.features.iter().filter(|f| f.value.id == id).flat_map(|f| f.value.acceptance.iter().map(|a| a.id.clone())).collect();
+        let msg = receipt_problem(&root, &acs, "");
         if !msg.is_empty() {
             let _ = writeln!(io.stdout, "{msg}");
             return EXIT_FAIL;
@@ -111,6 +114,28 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
         Ok(r) => r,
         Err(e) => return report_err(io.stderr, &e),
     };
+
+    // 変更要求の承認の前に、影響範囲に入る受入基準が、受領証ですべて通っていることを確かめる（変更の後の再検証）。
+    // 影響範囲に受入基準が無ければ、受領証は求めない（視野・戦略設計だけの変更など）。承認のときに、そのことを示す。
+    // affects の要素から何もたどれないとき（関係もコードも無いコンテキストなど。sdh impact は「起点が…ありません」と返す）も同じ。
+    let mut receipt_unchecked = String::new();
+    if st.name == "change" {
+        let id = signoff::parse(&bundle).map(|(_, id)| id).unwrap_or_default();
+        let facts = check::observe(&root, VERSION).map(|x| x.0).unwrap_or_default();
+        match impact::compute(&s, &facts, &r.unobserved, &id) {
+            Err(_) => receipt_unchecked = "affects の要素から影響範囲をたどれないので、テストの受領証は検査していません".into(),
+            Ok(imp) if imp.acceptance.is_empty() => {
+                receipt_unchecked = "影響範囲に受入基準が無いので、テストの受領証は検査していません（影響範囲は sdh impact で見られます）".into();
+            }
+            Ok(imp) => {
+                let msg = receipt_problem(&root, &imp.acceptance, &format!("変更要求 {id} の影響範囲（sdh impact {id}）に入る受入基準のうち、"));
+                if !msg.is_empty() {
+                    let _ = writeln!(io.stdout, "{msg}");
+                    return EXIT_FAIL;
+                }
+            }
+        }
+    }
     let mut blocking: Vec<&Finding> = vec![];
     let mut decide: Vec<&Finding> = vec![];
     for f in &r.findings {
@@ -162,6 +187,10 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
         for u in &r.unobserved {
             let _ = writeln!(io.stdout, "  - {}：{}", u.what, u.reason);
         }
+    }
+    if !receipt_unchecked.is_empty() {
+        let _ = writeln!(io.stdout, "\n■ 受領証で検査していないこと");
+        let _ = writeln!(io.stdout, "  - {receipt_unchecked}");
     }
     let snap = match signoff::snapshot(&s, &bundle) {
         Ok(x) => x,
@@ -430,8 +459,12 @@ pub fn cmd_status(args: &[String], io: &mut Io) -> i32 {
         let _ = writeln!(io.stdout, "\n次にすること：{next}");
     }
     if !anytime.is_empty() {
-        // 変更要求の承認は、工程の順と別にいつでもできる。中身（affects の要素）が変わると失効するので、仕様が固まってから打つと、やり直しが少ない
-        let _ = writeln!(io.stdout, "工程の順と別に、いつでもできること（変更要求の承認。仕様が固まってから打つと、やり直しが少ない）：");
+        // 変更要求の承認は、工程の順と別にいつでもできる。中身（affects の要素）が変わると失効するので、仕様が固まってから打つと、やり直しが少ない。
+        // 影響範囲に受入基準があれば、承認の前に受領証で通っていることを確かめるので、実装とテストの後になる
+        let _ = writeln!(
+            io.stdout,
+            "工程の順と別に、いつでもできること（変更要求の承認。仕様が固まってから打つと、やり直しが少ない。影響範囲に受入基準があれば、テストの受領証で通ってから）："
+        );
         for a in &anytime {
             let _ = writeln!(io.stdout, "  {a}");
         }
@@ -635,12 +668,11 @@ fn git_fn(root: &Path) -> impl Fn(&[&str]) -> Result<String, String> + '_ {
     move |args: &[&str]| gitx::run(root, args)
 }
 
-/// 実装と検証の承認の前に、テストの受領証が揃っているかを確かめる。
+/// 実装と検証の承認・変更要求の承認の前に、テストの受領証で、受入基準（acs）がすべて通っているかを確かめる。
 /// 受領証は、今のコミットか、その後に記録（受領証・審査・承認）しか足していないコミットのものを使う。
 /// 受領証をコミットすると、コミットの ID が変わるため。
-fn receipt_problem(root: &Path, s: &Spec, bundle: &str) -> String {
-    let id = signoff::parse(bundle).map(|(_, id)| id).unwrap_or_default();
-    let acs: Vec<&str> = s.features.iter().filter(|f| f.value.id == id).flat_map(|f| f.value.acceptance.iter().map(|a| a.id.as_str())).collect();
+/// scope は、通っていない受入基準を示す文の前に付ける言葉（どの範囲の受入基準かを示す。verify では空）。
+fn receipt_problem(root: &Path, acs: &[String], scope: &str) -> String {
     let git = git_fn(root);
     let (rc, _) = match attest::find_receipt(root, &git) {
         Ok(x) => x,
@@ -651,10 +683,13 @@ fn receipt_problem(root: &Path, s: &Spec, bundle: &str) -> String {
     }
     let bad: Vec<String> = acs
         .iter()
-        .filter(|ac| rc.results.get(**ac).map(String::as_str) != Some("pass"))
-        .map(|ac| format!("{ac}：{}", or_dash(rc.results.get(*ac).map(String::as_str).unwrap_or(""))))
+        .filter(|ac| rc.results.get(*ac).map(String::as_str) != Some("pass"))
+        .map(|ac| format!("{ac}：{}", or_dash(rc.results.get(ac).map(String::as_str).unwrap_or(""))))
         .collect();
     if !bad.is_empty() {
+        if !scope.is_empty() {
+            return format!("{scope}受領証で通っていないものがあります：{}", bad.join("、"));
+        }
         return format!("受領証で、通っていない受入基準があります：{}", bad.join("、"));
     }
     String::new()
