@@ -484,6 +484,79 @@ fn status_derived_from_signoffs() {
     assert!(out.contains("status \"draft\" は書きません"), "status: draft を見逃しました: {out}");
 }
 
+// sdh status：どの変更要求の出典（sources）にも無い観測記録を出す。通しの約束・不変条件・法則に関わるものが先で、その中は番号の順。
+// 変更要求が出典に挙げた観測記録は出さない。すべて挙げられていれば、見出しも出さない。
+#[test]
+fn status_unclaimed_observations() {
+    let _l = lock();
+    let td = tempdir();
+    let root = td.path();
+    let r = s(root);
+    w(root, "spec/harness.yaml", "format: sdh/harness@1\n");
+    w(root, "spec/field.yaml", "format: sdh/field@1\ncontexts: [a]\nlaws: [builtin/*]\n");
+    w(root, "spec/strategic/context-map.yaml", "format: sdh/context-map@1\ncontexts:\n  - { name: a }\n");
+    w(
+        root,
+        "spec/contexts/a/model.yaml",
+        "format: sdh/model@1\ncontext: a\naggregates:\n  - name: Thing\n    invariants:\n      - { id: INV-0001, statement: x, rationale: y }\n",
+    );
+    w(
+        root,
+        "spec/flows/FLOW-0001.yaml",
+        "format: sdh/flow@1\nid: FLOW-0001\ntitle: t\ncarries: Money\nsteps:\n  - { context: a }\nend_to_end:\n  - { id: E2E-0001, statement: x, rationale: y }\n",
+    );
+    w(
+        root,
+        "spec/laws.yaml",
+        "format: sdh/laws@1\nlaws:\n  - id: LAW-0001\n    title: t\n    forbid: { kind: relation, subject: { context: a }, object: { context: a } }\n    rationale: y\n",
+    );
+    let obs = |n: &str, title: &str, relates: &str| {
+        w(root, &format!("spec/observations/OBS-{n}.yaml"), &format!("format: sdh/observation@1\nid: OBS-{n}\ntitle: {title}\nsource: 問い合わせ 2026-10-31\nrelates_to: [{relates}]\n"));
+    };
+    obs("0001", "集約だけに関わる", "Thing");
+    obs("0002", "変更要求が拾った", "E2E-0001");
+    obs("0003", "法則に関わる", "LAW-0001");
+    obs("0004", "関わる要素が無い", "");
+    obs("0005", "約束と不変条件に関わる", "FLOW-0001, E2E-0001, INV-0001");
+    obs("10000", "番号が 5 桁", "INV-0001");
+    w(root, "spec/changes/CHG-0001.yaml", "format: sdh/change@1\nid: CHG-0001\ntitle: t\nsources: [OBS-0002, \"課題 12\"]\nkind: modify\naffects: [Thing]\nrationale: r\n");
+
+    let (code, out) = sdh("", &["status", "--root", r]);
+    assert_eq!(code, 0, "{out}");
+    let head = "どの変更要求の出典（sources）にもなっていない観測記録";
+    let list: Vec<&str> = out.lines().skip_while(|l| !l.starts_with(head)).skip(1).collect();
+    assert_eq!(
+        list,
+        [
+            "  OBS-0003 法則に関わる（法則 LAW-0001 に関わる）",
+            "  OBS-0005 約束と不変条件に関わる（通しの約束 E2E-0001・不変条件 INV-0001 に関わる）",
+            "  OBS-10000 番号が 5 桁（不変条件 INV-0001 に関わる）",
+            "  OBS-0001 集約だけに関わる",
+            "  OBS-0004 関わる要素が無い",
+        ],
+        "拾われていない観測記録の一覧が違います: {out}"
+    );
+    // 同じ仕様なら、同じ出力（01 の P4）
+    assert_eq!(out, sdh("", &["status", "--root", r]).1);
+
+    // 残りもすべて変更要求の出典にすると、見出しごと出なくなる
+    w(
+        root,
+        "spec/changes/CHG-0002.yaml",
+        "format: sdh/change@1\nid: CHG-0002\ntitle: t\nsources: [OBS-0001, OBS-0003, OBS-0004, OBS-0005, OBS-10000]\nkind: modify\naffects: [Thing]\nrationale: r\n",
+    );
+    let (code, out) = sdh("", &["status", "--root", r]);
+    assert_eq!(code, 0, "{out}");
+    assert!(!out.contains(head) && !out.contains("OBS-"), "拾われた観測記録が出ています: {out}");
+
+    // 観測記録が無い仕様でも、見出しは出ない
+    std::fs::remove_dir_all(root.join("spec/observations")).unwrap();
+    std::fs::remove_dir_all(root.join("spec/changes")).unwrap();
+    let (code, out) = sdh("", &["status", "--root", r]);
+    assert_eq!(code, 0, "{out}");
+    assert!(!out.contains(head), "観測記録が無いのに見出しが出ています: {out}");
+}
+
 // 受領証（JUnit の XML）：Java のテストと受入基準を結び付け、テストのコマンドが書いた XML から合否を読む。
 // 実行の前からあった古い XML は読まない。
 #[test]
