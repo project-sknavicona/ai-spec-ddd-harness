@@ -236,7 +236,7 @@ pub fn files(s: &Spec, bundle: &str) -> Result<Vec<String>, String> {
 }
 
 /// ID か名前で書かれた要素がある仕様のファイルを返す。
-fn pos_file(s: &Spec, el: &str) -> String {
+pub fn pos_file(s: &Spec, el: &str) -> String {
     if let Some(p) = s.id_pos.get(el) {
         return p.file.clone();
     }

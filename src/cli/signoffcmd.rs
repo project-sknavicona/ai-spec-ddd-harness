@@ -117,13 +117,17 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
 
     // 変更要求の承認の前に、影響範囲に入る受入基準が、受領証ですべて通っていることを確かめる（変更の後の再検証）。
     // 影響範囲に受入基準が無ければ、受領証は求めない（視野・戦略設計だけの変更など）。承認のときに、そのことを示す。
-    // affects の要素から何もたどれないとき（関係もコードも無いコンテキストなど。sdh impact は「起点が…ありません」と返す）も同じ。
+    // affects の要素から何もたどれないとき（関係もコードも無いコンテキスト、法則など。sdh impact は、その要素を「たどれない部分」に出す）も同じ。
     let mut receipt_unchecked = String::new();
     if st.name == "change" {
         let id = signoff::parse(&bundle).map(|(_, id)| id).unwrap_or_default();
         let facts = check::observe(&root, VERSION).map(|x| x.0).unwrap_or_default();
         match impact::compute(&s, &facts, &r.unobserved, impact::Origin::Id(&id)) {
+            // 影響ありの仕様が 1 つも無いのは、affects のどの要素からも、つながりをたどれなかったとき
             Err(_) => receipt_unchecked = "affects の要素から影響範囲をたどれないので、テストの受領証は検査していません".into(),
+            Ok(imp) if imp.spec.is_empty() => {
+                receipt_unchecked = "affects の要素から影響範囲をたどれないので、テストの受領証は検査していません".into();
+            }
             Ok(imp) if imp.acceptance.is_empty() => {
                 receipt_unchecked = "影響範囲に受入基準が無いので、テストの受領証は検査していません（影響範囲は sdh impact で見られます）".into();
             }
@@ -467,6 +471,18 @@ pub fn cmd_status(args: &[String], io: &mut Io) -> i32 {
         );
         for a in &anytime {
             let _ = writeln!(io.stdout, "  {a}");
+        }
+    }
+    // 不備の訂正（cause: correction）の溜まり。数えるだけで、兆しかどうかは人が決める（sdh-observe が観測記録にまとめる）
+    let cor = crate::impact::corrections(&s);
+    if !cor.changes.is_empty() {
+        let _ = writeln!(io.stdout, "不備の訂正（cause: correction）の変更要求：{} 件（{}）", cor.changes.len(), cor.changes.join("・"));
+        let steps: Vec<String> = cor.by_step.iter().map(|(st, n)| format!("{} {n} 件", st.label())).collect();
+        let _ = writeln!(io.stdout, "  工程ごと：{}", if steps.is_empty() { "（なし）".to_string() } else { steps.join("、") });
+        let els: Vec<String> = cor.by_element.iter().map(|(e, n)| format!("{e} {n} 件")).collect();
+        let _ = writeln!(io.stdout, "  要素ごと：{}", els.join("、"));
+        if cor.without_cause > 0 {
+            let _ = writeln!(io.stdout, "  原因の種類（cause）が無い変更要求 {} 件は、数えていません", cor.without_cause);
         }
     }
     if !scripts.is_empty() {

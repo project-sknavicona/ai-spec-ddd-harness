@@ -98,7 +98,8 @@ pub fn cmd_new(args: &[String], io: &mut Io) -> i32 {
     let mut fs = Flags::new(&format!("new {kind}"));
     fs.string("root", ".", "リポジトリの根")
         .string("affects", "", "変更要求が影響する要素（コンマ区切り。change のとき必須）")
-        .string("source", "", "変更要求の出典（観測記録の ID か課題の番号。change のとき必須）");
+        .string("source", "", "変更要求の出典（観測記録の ID か課題の番号。change のとき必須）")
+        .string("cause", "", "変更要求の原因の種類（environment・learning・correction。change のとき。省くと、ひな型にコメントで残す）");
     if !fs.parse(&args[1..], io.stderr) {
         return EXIT_USAGE;
     }
@@ -167,12 +168,23 @@ steps:
                 let _ = writeln!(io.stderr, "sdh new change には --affects（影響する要素）と --source（出典）が要ります");
                 return EXIT_USAGE;
             }
+            let cause = fs.str("cause");
+            if !cause.is_empty() && !spec::CHANGE_CAUSES.contains(&cause.as_str()) {
+                let _ = writeln!(io.stderr, "--cause {cause} は使えません（使えるのは {}）", spec::CHANGE_CAUSES.join("・"));
+                return EXIT_USAGE;
+            }
+            // 原因の種類は、出典から決める。決まっていなければ、コメントで残す（承認の要チェック項目 C4 に出る）
+            let cause_line = if cause.is_empty() {
+                "# cause:                  # 原因の種類。出典から決めて、行頭の # を外して書く：environment / learning / correction".to_string()
+            } else {
+                format!("cause: {cause:<17} # 原因の種類：environment / learning / correction")
+            };
             let id = next_id(&s, "CHG");
             let items: Vec<&str> = affects.split(',').map(str::trim).collect();
             (
                 format!("spec/changes/{id}.yaml"),
                 format!(
-                    "format: sdh/change@1\nid: {id}\ntitle: （変更の名前を書く）\nsources: [{source}]\nkind: modify              # add / modify / shrink / remove\naffects: [{}]\nrationale: （なぜ変えるかを書く）\n",
+                    "format: sdh/change@1\nid: {id}\ntitle: （変更の名前を書く）\nsources: [{source}]\nkind: modify              # add / modify / shrink / remove\n{cause_line}\naffects: [{}]\nrationale: （なぜ変えるかを書く）\n",
                     items.join(", ")
                 ),
             )

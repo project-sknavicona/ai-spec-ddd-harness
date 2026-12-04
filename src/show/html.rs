@@ -976,8 +976,9 @@ fn change(w: &mut W, c: &crate::spec::Change) {
         x => x,
     };
     w.p(&format!(
-        "<table class=\"kv\"><tr><th>種類</th><td>{}</td></tr><tr><th>出典</th><td>{}</td></tr><tr><th>影響する要素</th><td>{}</td></tr><tr><th>理由</th><td>{}</td></tr></table>",
+        "<table class=\"kv\"><tr><th>種類</th><td>{}</td></tr><tr><th>原因の種類</th><td>{}</td></tr><tr><th>出典</th><td>{}</td></tr><tr><th>影響する要素</th><td>{}</td></tr><tr><th>理由</th><td>{}</td></tr></table>",
         esc(kind),
+        or_dash(&super::cause_label(&c.cause)),
         codes(&c.sources),
         codes(&c.affects),
         or_dash(&c.rationale)

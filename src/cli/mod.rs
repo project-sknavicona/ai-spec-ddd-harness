@@ -99,7 +99,7 @@ fn usage(w: &mut dyn Write) {
   observe   観測事実を集めて出す（判定はしない）
   visual verify   AI の目視の形・出典・指紋を確かめ、古いものを一覧にする
   visual plan     目視が無い・古い部分を、今の指紋と一緒に一覧にする
-  impact <CHG または ID>   影響範囲を求める（--basis <根拠の参照先> で、法令・契約などの根拠から引く）
+  impact <CHG または ID>   影響範囲と、戻る工程・確認し直す部分集合を求める（--basis <根拠の参照先> で、法令・契約などの根拠から引く）
   status    工程のどこにいるか、審査・承認の状態、次にすること、どの変更要求の出典にもなっていない観測記録
   explain   サーバーを立て、ブラウザーで、部分集合の中身と解説（音声付き）を見る。--targets|--check|--kana <部分集合> は台本を書くため
   examine <部分集合>   審査する（人の端末だけ。書いた本人でもできる）
@@ -559,12 +559,7 @@ fn cmd_impact(args: &[String], io: &mut Io) -> i32 {
         Ok((s, _)) => s,
         Err(e) => return report_err(io.stderr, &e),
     };
-    let facts = check::observe(&root, VERSION).map(|x| x.0).unwrap_or_default();
-    let r = match check::run(&root, VERSION) {
-        Ok(r) => r,
-        Err(e) => return report_err(io.stderr, &e),
-    };
-    let res = match impact::compute(&s, &facts, &r.unobserved, origin) {
+    let res = match impact::observe_and_compute(&s, VERSION, origin) {
         Ok(x) => x,
         Err(e) => {
             let _ = writeln!(io.stderr, "{e}");
@@ -598,6 +593,16 @@ fn cmd_impact(args: &[String], io: &mut Io) -> i32 {
     section("再実行するテスト（影響ありの受入基準に結び付いたテスト）", &retests);
     section("影響あり（監視）", &res.monitoring);
     section("たどれない部分", &res.untraceable);
+    // 戻る工程と、確認し直す部分集合。起点の要素がある場所だけから決まる
+    let rw = &res.rework;
+    let head = match rw.step {
+        Some(st) => format!("戻る工程：{}（{} の成果物から見直す）。要素ごとの工程", st.label(), st.bundle),
+        None => "戻る工程：決まらない（起点に、工程 1〜4 の成果物の要素が無い）。要素ごとの工程".to_string(),
+    };
+    let per: Vec<String> = rw.elements.iter().map(|(e, st)| format!("{e}：{}", st.map_or("工程の成果物ではない".to_string(), |st| st.label()))).collect();
+    section(&head, &per);
+    let again: Vec<String> = rw.bundles.iter().map(|b| format!("{}（{}。{}）", b.bundle, b.kind, b.reason)).collect();
+    section("確認し直す部分集合", &again);
     for n in &res.non_claims {
         let _ = writeln!(io.stdout, "※ {n}");
     }
