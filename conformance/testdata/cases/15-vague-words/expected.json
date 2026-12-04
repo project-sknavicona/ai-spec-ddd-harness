@@ -1,0 +1,78 @@
+{
+  "verdict": "pass_with_boundary",
+  "field": {
+    "examined": false,
+    "approved": false,
+    "digest": "sha256:9c9157f51492038dbb7c5ea483c532e865951dc82469ce62b9beecdf638cb8ba",
+    "contexts": [
+      "ordering"
+    ]
+  },
+  "findings": [
+    {
+      "law": "SPEC-BLUR",
+      "gap": "spec",
+      "severity": "warning",
+      "degree": 1,
+      "strength": "verified",
+      "message": "REQ-0001-01：ears に、検証できない語があります（「適切な」「速やかに」）",
+      "question": "「適切な」「速やかに」は、何がどうなれば満たしたと言えますか。数・条件・例で書けますか",
+      "facts": [],
+      "trace": [
+        "spec/features/FEAT-0001.yaml:5"
+      ]
+    },
+    {
+      "law": "SPEC-BLUR",
+      "gap": "spec",
+      "severity": "warning",
+      "degree": 1,
+      "strength": "verified",
+      "message": "REQ-0001-03：ears に、検証できない語があります（「原則として」「法令を遵守」）",
+      "question": "「原則として」「法令を遵守」は、何がどうなれば満たしたと言えますか。数・条件・例で書けますか",
+      "facts": [],
+      "trace": [
+        "spec/features/FEAT-0001.yaml:17"
+      ]
+    },
+    {
+      "law": "SPEC-BLUR",
+      "gap": "spec",
+      "severity": "warning",
+      "degree": 1,
+      "strength": "verified",
+      "message": "REQ-0001-03：どの集約・方針・流れに触れるかが書かれていません（touches が無いか、コンテキストだけ）",
+      "question": "この要求は、どのコンテキストの、どの集約か方針に触れますか。どの順で処理しますか",
+      "facts": [],
+      "trace": [
+        "spec/features/FEAT-0001.yaml:17"
+      ]
+    },
+    {
+      "law": "SPEC-BLUR",
+      "gap": "spec",
+      "severity": "warning",
+      "degree": 1,
+      "strength": "verified",
+      "message": "AC-0001-01：then に、検証できない語があります（「必要に応じて」「使いやすい」）",
+      "question": "「必要に応じて」「使いやすい」は、何がどうなれば満たしたと言えますか。数・条件・例で書けますか",
+      "facts": [],
+      "trace": [
+        "spec/features/FEAT-0001.yaml:21"
+      ]
+    }
+  ],
+  "unobserved": [
+    {
+      "what": "稼働中の仕様の変更（SPEC-LIVE-CHANGE）",
+      "reason": "比べる基点が無い（sdh check --base <基点> で確かめる）"
+    }
+  ],
+  "assumptions": [],
+  "non_claims": [
+    "振る舞いが正しいこと",
+    "テストの中身が受入基準と合っていること",
+    "目視に漏れが無いこと",
+    "AI の領域が人の領域と意味の上で食い違っていないこと"
+  ]
+}

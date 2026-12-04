@@ -6,7 +6,7 @@ use std::path::Path;
 use std::process::{Command, Stdio};
 
 use super::flags::Flags;
-use super::{EXIT_FAIL, EXIT_OK, EXIT_USAGE, Io, VERSION, first, report_err, root_of};
+use super::{EXIT_FAIL, EXIT_OK, EXIT_USAGE, Io, TODAY_USAGE, VERSION, first, report_err, root_of, today_of};
 use crate::attest;
 use crate::check;
 use crate::forge;
@@ -15,8 +15,8 @@ use crate::gitx;
 use crate::report::{self, Finding};
 use crate::show;
 use crate::signoff::{self, FileBlob, Record};
-use crate::spec;
-use crate::util::{join, now_rfc3339};
+use crate::spec::{self, Spec};
+use crate::util::{is_date, join, now_rfc3339, today_local};
 
 fn cmd_name(kind: &str) -> &'static str {
     if kind == signoff::KIND_EXAMINATION { "examine" } else { "approve" }
@@ -33,10 +33,11 @@ fn read_answer(io: &mut Io) -> bool {
 pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
     let name = cmd_name(kind);
     let mut fs = Flags::new(name);
-    fs.string("root", ".", "リポジトリの根");
+    fs.string("root", ".", "リポジトリの根").string("today", "", TODAY_USAGE);
     if !fs.parse(args, io.stderr) {
         return EXIT_USAGE;
     }
+    let Ok(today) = today_of(&fs, io.stderr) else { return EXIT_USAGE };
     if fs.args().len() != 1 {
         let _ = writeln!(io.stderr, "使い方: sdh {name} <部分集合>（field・strategy・model・feature:<ID>・verify:<ID>・change:<ID>）");
         return EXIT_USAGE;
@@ -109,7 +110,7 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
         }
     }
 
-    let r = match check::run(&root, VERSION) {
+    let r = match check::run_on(&root, VERSION, today.as_deref()) {
         Ok(r) => r,
         Err(e) => return report_err(io.stderr, &e),
     };
@@ -168,10 +169,11 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
         let _ = writeln!(io.stdout, "\n■ 決めること");
         for f in &decide {
             if f.accepted {
-                let _ = writeln!(io.stdout, "  [受容済み] {} {} {}", f.law, first(&f.trace), f.message);
+                let _ = writeln!(io.stdout, "  [受容済み{}] {} {} {}", until_note(f), f.law, first(&f.trace), f.message);
                 continue;
             }
-            let _ = writeln!(io.stdout, "  [警告] {} {} {}\n    問い: {}", f.law, first(&f.trace), f.message, f.question);
+            let label = if f.acceptance_expired { format!("警告・受容の期限切れ{}", until_note(f)) } else { "警告".to_string() };
+            let _ = writeln!(io.stdout, "  [{label}] {} {} {}\n    問い: {}", f.law, first(&f.trace), f.message, f.question);
         }
     }
     if !r.assumptions.is_empty() {
@@ -286,20 +288,39 @@ fn touches(f: &Finding, files: &BTreeSet<&str>) -> bool {
     })
 }
 
-/// sdh accept：警告を、理由を付けて受け容れる。
+/// 受容に見直しの期限があれば、「（見直しの期限 2027-03-31）」を返す。無ければ空。
+fn until_note(f: &Finding) -> String {
+    if f.accepted_until.is_empty() { String::new() } else { format!("（見直しの期限 {}）", f.accepted_until) }
+}
+
+/// sdh accept：警告を、理由を付けて受け容れる。--until で、見直しの期限を付けられる。
+/// 期限のある受容と、--until を付けたときは、受容済みの警告も受け容れ直せる（期限を延ばす・期限を付ける）。
 pub fn cmd_accept(args: &[String], io: &mut Io) -> i32 {
     let mut fs = Flags::new("accept");
     fs.string("root", ".", "リポジトリの根")
         .string("law", "", "法則の ID（例：SPEC-BLUR）")
         .string("at", "", "指摘の位置（sdh check の結果の位置。例：spec/features/FEAT-0012.yaml:6）")
-        .string("reason", "", "受け容れる理由（必須）");
+        .string("reason", "", "受け容れる理由（必須）")
+        .string("until", "", "見直しの期限（YYYY-MM-DD。この日までは受容済み。過ぎると警告に戻る）。付けなければ期限なし");
     if !fs.parse(args, io.stderr) {
         return EXIT_USAGE;
     }
-    let (law, at, reason) = (fs.str("law"), fs.str("at"), fs.str("reason"));
+    let (law, at, reason, until) = (fs.str("law"), fs.str("at"), fs.str("reason"), fs.str("until"));
     if law.is_empty() || at.is_empty() || reason.trim().is_empty() {
-        let _ = writeln!(io.stderr, "使い方: sdh accept --law <法則> --at <位置> --reason <理由>");
+        let _ = writeln!(io.stderr, "使い方: sdh accept --law <法則> --at <位置> --reason <理由> [--until <見直しの期限 YYYY-MM-DD>]");
         return EXIT_USAGE;
+    }
+    if !until.is_empty() {
+        if !is_date(&until) {
+            let _ = writeln!(io.stderr, "--until は YYYY-MM-DD の日付です: {until}");
+            return EXIT_USAGE;
+        }
+        // 記録の日時（at）と同じく、受け容れる時点の時計を読む。判定（sdh check）は時計を読まない
+        let today = today_local();
+        if until < today {
+            let _ = writeln!(io.stderr, "見直しの期限（--until {until}）が、今日（{today}）より前です");
+            return EXIT_USAGE;
+        }
     }
     if let Err(e) = (io.check_human)() {
         let _ = writeln!(io.stderr, "{e}");
@@ -317,13 +338,14 @@ pub fn cmd_accept(args: &[String], io: &mut Io) -> i32 {
                 let _ = writeln!(io.stderr, "エラーは受け容れられません：{}", f.message);
                 return EXIT_FAIL;
             }
-            if !f.accepted {
+            // 受容済みでも、期限のある受容と、期限を付けるときは、受け容れ直せる
+            if !f.accepted || !f.accepted_until.is_empty() || !until.is_empty() {
                 hits.push(f);
             }
         }
     }
     if hits.is_empty() {
-        let _ = writeln!(io.stderr, "受け容れていない警告で、その法則と位置のものはありません");
+        let _ = writeln!(io.stderr, "受け容れていない警告で、その法則と位置のものはありません（期限の無い受容に期限を付けるときは --until）");
         return EXIT_FAIL;
     }
     let Ok((s, _)) = spec::load(&root) else { return EXIT_USAGE };
@@ -343,9 +365,11 @@ pub fn cmd_accept(args: &[String], io: &mut Io) -> i32 {
         return EXIT_FAIL;
     }
     for f in &hits {
-        let _ = writeln!(io.stdout, "[警告] {} {at} {}", f.law, f.message);
+        let label = if f.accepted { format!("受容済み{}", until_note(f)) } else { "警告".to_string() };
+        let _ = writeln!(io.stdout, "[{label}] {} {at} {}", f.law, f.message);
     }
-    let _ = write!(io.stdout, "上の {} 件を受け容れます。部分集合 {bundle} の確かめ直しが要ります。よいですか？ [y/N] ", hits.len());
+    let term = if until.is_empty() { "見直しの期限なし".to_string() } else { format!("見直しの期限 {until}") };
+    let _ = write!(io.stdout, "上の {} 件を受け容れます（{term}）。部分集合 {bundle} の確かめ直しが要ります。よいですか？ [y/N] ", hits.len());
     let _ = io.stdout.flush();
     if !read_answer(io) {
         let _ = writeln!(io.stdout, "やめました");
@@ -359,6 +383,9 @@ pub fn cmd_accept(args: &[String], io: &mut Io) -> i32 {
         }
     };
     let who = gitx::user_email(&root);
+    // 受け容れ直すときは、同じ警告の前の受容を置き換える
+    let renewed: BTreeSet<String> = hits.iter().map(|f| signoff::key(&f.law, &at, &f.message)).collect();
+    acc.acceptances.retain(|a| !renewed.contains(&signoff::key(&a.law, &a.trace, &a.message)));
     for f in &hits {
         acc.acceptances.push(signoff::Acceptance {
             law: f.law.clone(),
@@ -368,6 +395,7 @@ pub fn cmd_accept(args: &[String], io: &mut Io) -> i32 {
             bundle: bundle.clone(),
             by: who.clone(),
             at: now_rfc3339(),
+            until: until.clone(),
         });
     }
     if let Err(e) = signoff::save_acceptances(&root, &mut acc) {
@@ -447,7 +475,61 @@ pub fn cmd_status(args: &[String], io: &mut Io) -> i32 {
             let _ = writeln!(io.stdout, "  {x}");
         }
     }
+    let unclaimed = unclaimed_observations(&s);
+    if !unclaimed.is_empty() {
+        let _ = writeln!(
+            io.stdout,
+            "どの変更要求の出典（sources）にもなっていない観測記録（通しの約束・不変条件・法則に関わるものが先。直す（修復）か、仕様を変える（変更要求）かは、AI が /sdh:sdh-observe で切り分ける）："
+        );
+        for u in &unclaimed {
+            let _ = writeln!(io.stdout, "  {u}");
+        }
+    }
     EXIT_OK
+}
+
+/// どの変更要求の出典（sources）にも無い観測記録を、1 件 1 行にして返す。
+/// 通しの約束（流れの end_to_end）・不変条件（集約の invariants）・法則（laws.yaml）に関わる（relates_to に挙げた）ものを先に並べ、
+/// その中は ID の番号の順にする。入力は仕様だけなので、同じ仕様なら同じ一覧になる。
+fn unclaimed_observations(s: &Spec) -> Vec<String> {
+    // 関わると先に並べる要素の ID と、その種類の呼び名
+    let mut heavy: BTreeMap<&str, &str> = BTreeMap::new();
+    for e in s.flows.iter().flat_map(|f| &f.value.end_to_end) {
+        heavy.insert(&e.id, "通しの約束");
+    }
+    for i in s.models.iter().flat_map(|m| &m.value.aggregates).flat_map(|a| &a.invariants) {
+        heavy.insert(&i.id, "不変条件");
+    }
+    for l in s.laws.iter().flat_map(|l| &l.value.laws) {
+        heavy.insert(&l.id, "法則");
+    }
+    let claimed: BTreeSet<&str> = s.changes.iter().flat_map(|c| &c.value.sources).map(String::as_str).collect();
+    let mut rows: Vec<(bool, u64, &str, String)> = vec![];
+    for o in &s.observations {
+        let ob = &o.value;
+        // ID の無い観測記録は、変更要求から指せない。形の誤りとして sdh check が出すので、ここでは場所で示す
+        let name = if ob.id.is_empty() { o.path.as_str() } else { ob.id.as_str() };
+        if claimed.contains(ob.id.as_str()) && !ob.id.is_empty() {
+            continue;
+        }
+        let mut hits: Vec<String> = vec![];
+        for r in &ob.relates_to {
+            if let Some(kind) = heavy.get(r.as_str()) {
+                let hit = format!("{kind} {r}");
+                if !hits.contains(&hit) {
+                    hits.push(hit);
+                }
+            }
+        }
+        let mut line = format!("{name} {}", ob.title);
+        if !hits.is_empty() {
+            line += &format!("（{} に関わる）", hits.join("・"));
+        }
+        let number = ob.id.rsplit('-').next().and_then(|n| n.parse().ok()).unwrap_or(u64::MAX);
+        rows.push((hits.is_empty(), number, name, line));
+    }
+    rows.sort();
+    rows.into_iter().map(|r| r.3).collect()
 }
 
 /// sdh attest：テストを実行して、受領証を残す。

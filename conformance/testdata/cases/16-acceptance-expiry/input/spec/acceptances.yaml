@@ -1,0 +1,25 @@
+format: sdh/acceptances@1
+acceptances:
+    - law: SPEC-BLUR
+      trace: spec/features/FEAT-0001.yaml:10
+      message: REQ-0001-03：どの集約・方針・流れに触れるかが書かれていません（touches が無いか、コンテキストだけ）
+      reason: 期限の無い受容の例
+      bundle: feature:FEAT-0001
+      by: dev@example.com
+      at: "2026-06-01T10:00:00+09:00"
+    - law: SPEC-BLUR
+      trace: spec/features/FEAT-0001.yaml:6
+      message: REQ-0001-01：どの集約・方針・流れに触れるかが書かれていません（touches が無いか、コンテキストだけ）
+      reason: 期限を過ぎた受容の例
+      bundle: feature:FEAT-0001
+      by: dev@example.com
+      at: "2026-06-01T10:00:00+09:00"
+      until: "2026-06-30"
+    - law: SPEC-BLUR
+      trace: spec/features/FEAT-0001.yaml:8
+      message: REQ-0001-02：どの集約・方針・流れに触れるかが書かれていません（touches が無いか、コンテキストだけ）
+      reason: 期限の当日の受容の例
+      bundle: feature:FEAT-0001
+      by: dev@example.com
+      at: "2026-06-01T10:00:00+09:00"
+      until: "2026-07-01"
