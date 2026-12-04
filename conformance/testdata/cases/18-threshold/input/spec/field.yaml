@@ -1,0 +1,4 @@
+format: sdh/field@1
+contexts: [ordering, payment, settlement]
+laws: [SPEC-*, THRESHOLD-CHANGE]
+flows: [FLOW-*]

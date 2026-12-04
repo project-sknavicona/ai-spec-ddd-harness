@@ -1,0 +1,7 @@
+format: sdh/observation@1
+id: OBS-0002
+title: 月次の精算のバッチが 45 分かかった
+source: 障害 2026-11-01（ジョブの実行履歴）
+relates_to: [FLOW-0001]
+measurements:
+  - { target: OPS-0001, value: 45 }

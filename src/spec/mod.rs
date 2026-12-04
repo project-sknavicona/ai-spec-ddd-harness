@@ -55,6 +55,10 @@ pub struct Spec {
     pub field: Option<Doc<Field>>,
     pub context_map: Option<Doc<ContextMap>>,
     pub glossary: Option<Doc<Glossary>>,
+    /// 品質の目標。format の無い旧いファイルは読まず、unchecked に入れる。
+    pub quality: Option<Doc<Quality>>,
+    /// 運用の項目。format の無い旧いファイルは読まず、unchecked に入れる。
+    pub operations: Option<Doc<Operations>>,
     pub models: Vec<Doc<Model>>,
     pub flows: Vec<Doc<Flow>>,
     pub features: Vec<Doc<Feature>>,
@@ -62,7 +66,7 @@ pub struct Spec {
     pub polestars: Option<Doc<Polestars>>,
     pub changes: Vec<Doc<Change>>,
     pub observations: Vec<Doc<Observation>>,
-    /// 形を定めていないので形の検査をしなかったファイル。
+    /// format が無いので形の検査をしなかったファイル（形を決める前に書かれた quality.yaml・operations.yaml）。
     pub unchecked: Vec<String>,
     /// ID を持つ要素の位置。ID が重複するときは最初のもの。
     pub id_pos: BTreeMap<String, Pos>,
@@ -73,6 +77,18 @@ pub struct Spec {
 }
 
 impl Spec {
+    /// 目標（品質の目標と運用の項目）を、置いてあるファイルと一緒に、ファイル・並びの順で返す。
+    pub fn targets(&self) -> Vec<(&str, &Target)> {
+        let mut out = vec![];
+        if let Some(q) = &self.quality {
+            out.extend(q.value.goals.iter().map(|t| (q.path.as_str(), t)));
+        }
+        if let Some(o) = &self.operations {
+            out.extend(o.value.items.iter().map(|t| (o.path.as_str(), t)));
+        }
+        out
+    }
+
     /// ID ごとのすべての位置（重複の検査用）。
     pub fn all_ids(&self) -> &BTreeMap<String, Vec<Pos>> {
         &self.id_all
