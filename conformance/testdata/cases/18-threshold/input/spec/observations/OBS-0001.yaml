@@ -1,0 +1,7 @@
+format: sdh/observation@1
+id: OBS-0001
+title: 注文の確定の応答が遅い
+source: 計測 2026-11-30（応答時間の日次の集計）
+relates_to: [REQ-0012-01]
+measurements:
+  - { target: QLT-0001, value: 2.8 }

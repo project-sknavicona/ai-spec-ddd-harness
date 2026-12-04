@@ -587,6 +587,7 @@ fn cmd_impact(args: &[String], io: &mut Io) -> i32 {
     retests.extend(res.untested().iter().map(|a| format!("{a}  （結び付いたテストがありません）")));
     retests.sort();
     section("再実行するテスト（影響ありの受入基準に結び付いたテスト）", &retests);
+    section("影響あり（監視）", &res.monitoring);
     section("たどれない部分", &res.untraceable);
     for n in &res.non_claims {
         let _ = writeln!(io.stdout, "※ {n}");

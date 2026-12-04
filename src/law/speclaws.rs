@@ -1,4 +1,4 @@
-//! 仕様どうしを比べる法則：SPEC-LIVE-CHANGE・SPEC-BLUR・DETAIL-REF・DETAIL-STALE・CONTRACT-VERSION。
+//! 仕様どうしを比べる法則：SPEC-LIVE-CHANGE・SPEC-BLUR・DETAIL-REF・DETAIL-STALE・CONTRACT-VERSION・THRESHOLD-CHANGE。
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -223,6 +223,79 @@ impl Law for SpecLiveChange {
                 trace: vec![where_],
                 ..Default::default()
             });
+        }
+        res
+    }
+}
+
+// ---- THRESHOLD-CHANGE ----
+
+pub(super) struct ThresholdChange;
+
+impl Law for ThresholdChange {
+    fn id(&self) -> &str {
+        "THRESHOLD-CHANGE"
+    }
+
+    /// 観測記録の測った値が目標（品質の目標・運用の項目）のしきい値を外れたのに、その観測記録を出典にした変更要求が無いものを見る。警告。
+    /// 読むのは人が書いた観測記録だけで、監視の仕組みには接続しない。
+    fn check(&self, input: &Input) -> Result {
+        let mut res = Result::default();
+        let s = input.spec;
+        let targets = s.targets();
+        for (file, t) in &targets {
+            if t.status != "deprecated" && !t.id.is_empty() && t.measured_by.trim().is_empty() {
+                res.unobserved.push(Unobserved {
+                    what: format!("{}（{file}）", t.id),
+                    reason: "測る手段（measured_by）が無い".into(),
+                });
+            }
+        }
+        let sourced: BTreeSet<&str> = s.changes.iter().flat_map(|c| c.value.sources.iter().map(String::as_str)).collect();
+        let pos = |id: &str, fallback: &str| match s.id_pos.get(id) {
+            Some(p) => p.to_string(),
+            None => fallback.to_string(),
+        };
+        for o in &s.observations {
+            let ob = &o.value;
+            for m in &ob.measurements {
+                // 無い目標は SPEC-ID が指摘する
+                let Some((file, t)) = targets.iter().find(|(_, t)| t.id == m.target) else { continue };
+                if t.status == "deprecated" {
+                    continue;
+                }
+                let Some(th) = t.threshold.as_ref().filter(|th| th.min.is_some() || th.max.is_some()) else {
+                    res.unobserved.push(Unobserved {
+                        what: format!("{} の測った値（{}）", ob.id, t.id),
+                        reason: "目標にしきい値（threshold）が無いので、外れたかを判定できない".into(),
+                    });
+                    continue;
+                };
+                let excess = th.excess(m.value);
+                if excess <= 0.0 || sourced.contains(ob.id.as_str()) {
+                    continue;
+                }
+                res.findings.push(Finding {
+                    law: "THRESHOLD-CHANGE".into(),
+                    gap: report::GAP_SPEC.into(),
+                    severity: report::SEVERITY_WARNING.into(),
+                    degree: excess,
+                    strength: report::STRENGTH_VERIFIED.into(),
+                    message: format!(
+                        "観測記録 {} の測った値 {}が、{} のしきい値（{}）を外れていますが、この観測記録を出典にした変更要求がありません",
+                        ob.id,
+                        crate::spec::with_unit(m.value, &t.unit),
+                        t.id,
+                        th.text(&t.unit)
+                    ),
+                    question: format!(
+                        "この外れに、仕様を変えて対応しますか。対応するなら、変更要求を起こしますか（sdh new change --source {} --affects <要素>）。しきい値のほうが現実に合っていないなら、目標を見直しますか",
+                        ob.id
+                    ),
+                    trace: vec![pos(&ob.id, &o.path), pos(&t.id, file)],
+                    ..Default::default()
+                });
+            }
         }
         res
     }

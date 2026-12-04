@@ -1,0 +1,9 @@
+format: sdh/glossary@1
+terms:
+  - term: 金額
+    code_name: Money
+    meanings:
+      - context: ordering
+        definition: 明細ごとに税込みで計算した額の合計
+      - context: settlement
+        definition: 会計システムに計上する額。1 円未満は切り捨て

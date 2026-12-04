@@ -307,6 +307,8 @@ mod tests {
             field: None,
             context_map: None,
             glossary: None,
+            quality: None,
+            operations: None,
             models: vec![],
             flows: vec![],
             features: vec![],
