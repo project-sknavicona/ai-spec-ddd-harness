@@ -484,6 +484,64 @@ fn status_derived_from_signoffs() {
     assert!(out.contains("status \"draft\" は書きません"), "status: draft を見逃しました: {out}");
 }
 
+// 検証できない語：要求の ears と受入基準の then にあると SPEC-BLUR の警告になる。語を無くすと消える。理由を書けば受け容れられ、文を変えると受容が外れる。
+#[test]
+fn vague_words_warned_and_accepted() {
+    let _l = lock();
+    if !has("git") {
+        eprintln!("git がありません");
+        return;
+    }
+    let _e = EnvGuard::set(&[("CLAUDECODE", ""), ("CLAUDE_CODE_ENTRYPOINT", "")]);
+    let td = tempdir();
+    let root = td.path();
+    let r = s(root);
+    let feature = |ears: &str, then: &str| {
+        format!(
+            "format: sdh/feature@1\nid: FEAT-0001\ntitle: t\nrequirements:\n  - id: REQ-0001-01\n    ears: {ears}\n    rationale: y\n    touches: {{ context: a, elements: [Thing] }}\nacceptance:\n  - id: AC-0001-01\n    requirement: REQ-0001-01\n    given: a\n    when: b\n    then: {then}\n"
+        )
+    };
+    w(root, "spec/harness.yaml", "format: sdh/harness@1\n");
+    w(root, "spec/field.yaml", "format: sdh/field@1\ncontexts: [a]\nlaws: [SPEC-*]\n");
+    w(root, "spec/strategic/context-map.yaml", "format: sdh/context-map@1\ncontexts:\n  - { name: a }\n");
+    w(root, "spec/contexts/a/model.yaml", "format: sdh/model@1\ncontext: a\naggregates:\n  - name: Thing\n");
+    git_init(root, "dev", "dev@example.com");
+
+    // 語が無ければ警告は出ない
+    w(root, "spec/features/FEAT-0001.yaml", &feature("注文を受けたとき、システムは 5 秒以内に受付番号を返さなければならない", "受付番号が 1 つ返る"));
+    let (code, out) = sdh("", &["check", "--root", r]);
+    assert!(code == 0 && !out.contains("SPEC-BLUR"), "語が無いのに警告が出ました: {out}");
+
+    // ears と then のそれぞれに警告が出る（エラーではないので、検査は通る）
+    w(root, "spec/features/FEAT-0001.yaml", &feature("注文を受けたとき、システムは速やかに受付番号を返さなければならない", "適切な受付番号が返る"));
+    let (code, out) = sdh("", &["check", "--root", r]);
+    assert_eq!(code, 0, "警告だけなのに検査が落ちました: {out}");
+    assert!(
+        out.contains("[警告] SPEC-BLUR spec/features/FEAT-0001.yaml:5  REQ-0001-01：ears に、検証できない語があります（「速やかに」）"),
+        "ears の警告がありません: {out}"
+    );
+    assert!(
+        out.contains("[警告] SPEC-BLUR spec/features/FEAT-0001.yaml:10  AC-0001-01：then に、検証できない語があります（「適切な」）"),
+        "then の警告がありません: {out}"
+    );
+
+    // 理由を書いて受け容れる。受け容れるのは、その位置の警告だけ
+    let (code, out) = sdh("y\n", &["accept", "--root", r, "--law", "SPEC-BLUR", "--at", "spec/features/FEAT-0001.yaml:5", "--reason", "応答の時間は、運用の合意で別に決めるため"]);
+    assert_eq!(code, 0, "受け容れられません: {out}");
+    let (_, out) = sdh("", &["check", "--root", r]);
+    assert!(out.contains("[警告・受容済み] SPEC-BLUR spec/features/FEAT-0001.yaml:5"), "ears の警告が受容済みになっていません: {out}");
+    assert!(out.contains("[警告] SPEC-BLUR spec/features/FEAT-0001.yaml:10"), "then の警告まで消えました: {out}");
+
+    // 文を変えて語が増えると、メッセージが変わるので、受容は外れる
+    w(root, "spec/features/FEAT-0001.yaml", &feature("注文を受けたとき、システムは原則として速やかに受付番号を返さなければならない", "受付番号が 1 つ返る"));
+    let (_, out) = sdh("", &["check", "--root", r]);
+    assert!(
+        out.contains("[警告] SPEC-BLUR spec/features/FEAT-0001.yaml:5  REQ-0001-01：ears に、検証できない語があります（「速やかに」「原則として」）"),
+        "語が増えたのに、受容が残っています: {out}"
+    );
+    assert!(!out.contains("AC-0001-01"), "語を無くした then の警告が残っています: {out}");
+}
+
 // sdh status：どの変更要求の出典（sources）にも無い観測記録を出す。通しの約束・不変条件・法則に関わるものが先で、その中は番号の順。
 // 変更要求が出典に挙げた観測記録は出さない。すべて挙げられていれば、見出しも出さない。
 #[test]
