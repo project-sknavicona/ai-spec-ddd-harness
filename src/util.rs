@@ -248,6 +248,16 @@ pub fn now_rfc3339() -> String {
     local_now().to_rfc3339_opts(chrono::SecondsFormat::Secs, true)
 }
 
+/// 今日の日付（手元の時間帯）を YYYY-MM-DD で返す。判定には使わない（判定に使う今日の日付は、引数 --today で受け取る）。
+pub fn today_local() -> String {
+    local_now().format("%Y-%m-%d").to_string()
+}
+
+/// YYYY-MM-DD の形の、暦にある日付か。桁を揃えた形だけを受け付ける（文字として比べれば、日付の前後になる）。
+pub fn is_date(s: &str) -> bool {
+    chrono::NaiveDate::parse_from_str(s, "%Y-%m-%d").is_ok_and(|d| d.format("%Y-%m-%d").to_string() == s)
+}
+
 /// 今の時刻を、手元の時間帯で返す。
 /// Unix 系（Linux・macOS）では、時差を OS の localtime_r から取る。chrono::Local（chrono の clock 機能）は
 /// macOS で CoreFoundation を要し、macOS 向けを Mac 以外でビルドできなくなるため使わない。
@@ -293,6 +303,15 @@ mod tests {
         assert!(match_glob("FLOW-*.yaml", "FLOW-0001.yaml"));
         assert!(match_glob("[a-c]x", "bx"));
         assert!(!match_glob("[^a-c]x", "bx"));
+    }
+
+    #[test]
+    fn date_shape() {
+        assert!(is_date("2026-06-30"));
+        assert!(is_date("2028-02-29"));
+        for bad in ["", "2026-6-30", "2026-02-30", "2026-13-01", "2026/06/30", "2026-06-30T00:00:00Z", " 2026-06-30"] {
+            assert!(!is_date(bad), "{bad}");
+        }
     }
 
     #[test]

@@ -14,8 +14,11 @@ fn cases() -> Vec<PathBuf> {
     out
 }
 
+/// 例に today（今日の日付を 1 行で書いたファイル）があれば、sdh check --today と同じく、入力として渡す。
+/// 受容の見直しの期限を、テストを実行する日に関係なく確かめるため。
 fn run(dir: &Path) -> String {
-    let r = sdh::check::run(&dir.join("input"), TOOL_VERSION).expect("検査できません");
+    let today = std::fs::read_to_string(dir.join("today")).ok().map(|t| t.trim().to_string());
+    let r = sdh::check::run_on(&dir.join("input"), TOOL_VERSION, today.as_deref()).expect("検査できません");
     sdh::report::to_json(&r)
 }
 
