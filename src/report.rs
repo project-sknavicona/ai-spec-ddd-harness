@@ -79,6 +79,10 @@ pub struct Finding {
     pub trace: Vec<String>,
     /// 警告を理由付きで受け容れたもの（sdh accept）。受容した警告は結果から消さず、受容済みとして出し続ける。
     pub accepted: bool,
+    /// 受容の見直しの期限（YYYY-MM-DD）。期限のある受容に当たる警告だけに付く。無ければ JSON に出さない。
+    pub accepted_until: String,
+    /// 受容の見直しの期限を過ぎたもの。受容済みにせず、警告に戻す（accepted は false）。
+    pub acceptance_expired: bool,
 }
 
 /// 未観測の範囲。
@@ -106,6 +110,12 @@ impl ToJson for Finding {
         kv.push(("trace".into(), Value::strs(&self.trace)));
         if self.accepted {
             kv.push(("accepted".into(), Value::Bool(true)));
+        }
+        if !self.accepted_until.is_empty() {
+            kv.push(("accepted_until".into(), Value::str(&self.accepted_until)));
+        }
+        if self.acceptance_expired {
+            kv.push(("acceptance_expired".into(), Value::Bool(true)));
         }
         Value::Obj(kv)
     }
@@ -270,12 +280,47 @@ fn verdict_text(v: &str) -> &'static str {
     }
 }
 
-fn finding_label(f: &Finding) -> &'static str {
+/// 指摘の種類の見出し。受容した警告は、見直しの期限があれば一緒に出す。期限を過ぎた受容は、警告に戻して出す。
+fn finding_label(f: &Finding) -> String {
     if f.accepted {
-        "警告・受容済み"
+        if f.accepted_until.is_empty() { "警告・受容済み".into() } else { format!("警告・受容済み（見直しの期限 {}）", f.accepted_until) }
     } else if f.severity == SEVERITY_ERROR {
-        "エラー"
+        "エラー".into()
+    } else if f.acceptance_expired {
+        format!("警告・受容の期限切れ（見直しの期限 {}）", f.accepted_until)
     } else {
-        "警告"
+        "警告".into()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn warning() -> Finding {
+        Finding { law: "L".into(), severity: SEVERITY_WARNING.into(), message: "m".into(), question: "q？".into(), trace: vec!["spec/x.yaml:1".into()], ..Default::default() }
+    }
+
+    // 受容の期限は、あるときだけ出す。期限を過ぎた受容は警告に戻し、問いも出す。
+    #[test]
+    fn acceptance_until_in_output() {
+        let plain = Finding { accepted: true, ..warning() };
+        let live = Finding { accepted: true, accepted_until: "2027-03-31".into(), ..warning() };
+        let dead = Finding { acceptance_expired: true, accepted_until: "2026-06-30".into(), ..warning() };
+
+        let j = gojson::encode_indent(&plain.to_json());
+        assert!(j.contains("\"accepted\": true") && !j.contains("accepted_until") && !j.contains("acceptance_expired"), "{j}");
+        let j = gojson::encode_indent(&live.to_json());
+        assert!(j.contains("\"accepted\": true") && j.contains("\"accepted_until\": \"2027-03-31\"") && !j.contains("acceptance_expired"), "{j}");
+        let j = gojson::encode_indent(&dead.to_json());
+        assert!(!j.contains("\"accepted\"") && j.contains("\"accepted_until\": \"2026-06-30\"") && j.contains("\"acceptance_expired\": true"), "{j}");
+
+        let mut r = Result { findings: vec![plain, live, dead], ..Default::default() };
+        r.finalize();
+        let t = to_text(&r);
+        assert!(t.contains("[警告・受容済み] L"), "{t}");
+        assert!(t.contains("[警告・受容済み（見直しの期限 2027-03-31）] L"), "{t}");
+        assert!(t.contains("[警告・受容の期限切れ（見直しの期限 2026-06-30）] L"), "{t}");
+        assert_eq!(t.matches("問い: q？").count(), 1, "{t}");
     }
 }

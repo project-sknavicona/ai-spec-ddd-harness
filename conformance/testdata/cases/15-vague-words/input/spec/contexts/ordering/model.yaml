@@ -1,0 +1,8 @@
+format: sdh/model@1
+context: ordering
+aggregates:
+  - name: Order
+    invariants:
+      - id: INV-0001
+        statement: 確定した注文の明細は変えられない
+        rationale: 請求の根拠を後から変えないため

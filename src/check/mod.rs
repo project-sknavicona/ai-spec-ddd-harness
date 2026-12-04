@@ -40,19 +40,31 @@ pub fn observe(root: &Path, tool_version: &str) -> Result<(Vec<Fact>, Vec<Proble
 
 /// 検査を行う。
 pub fn run(root: &Path, tool_version: &str) -> Result<Report, NoSpec> {
-    run_with(root, tool_version, None)
+    run_on(root, tool_version, None)
+}
+
+/// 今日の日付（YYYY-MM-DD。sdh check --today）を入力として渡して検査を行う。
+/// 受容の見直しの期限を過ぎたかは、この日付と比べて決める。時計は読まない（同じ入力なら同じ結果を保つため）。
+/// None なら、期限を過ぎたかを確かめず、未観測として出す。
+pub fn run_on(root: &Path, tool_version: &str, today: Option<&str>) -> Result<Report, NoSpec> {
+    run_with(root, tool_version, None, today)
 }
 
 /// 基点（git の ref）と今の両方で検査し、比較を付ける。new_only なら、新たに生じた指摘だけを結果に残す。
 pub fn run_base(root: &Path, r#ref: &str, tool_version: &str, new_only: bool) -> Result<Report, String> {
+    run_base_on(root, r#ref, tool_version, new_only, None)
+}
+
+/// run_base に、今日の日付（run_on と同じ）を渡す。基点と今の両方を、同じ日付で検査する。
+pub fn run_base_on(root: &Path, r#ref: &str, tool_version: &str, new_only: bool, today: Option<&str>) -> Result<Report, String> {
     let dir = snapshot(root, r#ref)?;
     let mut base: Option<Report> = None;
     let mut base_spec: Option<Spec> = None;
     if let Ok((bs, _)) = spec::load(dir.path()) {
-        base = run_with(dir.path(), tool_version, None).ok();
+        base = run_with(dir.path(), tool_version, None, today).ok();
         base_spec = Some(bs);
     }
-    let mut cur = run_with(root, tool_version, base_spec.as_ref()).map_err(|e| e.to_string())?;
+    let mut cur = run_with(root, tool_version, base_spec.as_ref(), today).map_err(|e| e.to_string())?;
     let base = base.unwrap_or_default();
     let mut c = compare(&base, &cur);
     c.base = r#ref.to_string();
@@ -67,7 +79,8 @@ pub fn run_base(root: &Path, r#ref: &str, tool_version: &str, new_only: bool) ->
 }
 
 /// 基点の仕様（無ければ None）を渡して検査を行う。基点の仕様は、稼働中の仕様の変更（SPEC-LIVE-CHANGE）を見るのに使う。
-pub fn run_with(root: &Path, tool_version: &str, base_spec: Option<&Spec>) -> Result<Report, NoSpec> {
+/// today は、受容の見直しの期限と比べる今日の日付（run_on）。
+pub fn run_with(root: &Path, tool_version: &str, base_spec: Option<&Spec>, today: Option<&str>) -> Result<Report, NoSpec> {
     let (s, mut problems) = spec::load(root)?;
     problems.extend(spec::validate(&s, tool_version));
     let mut facts = fact::from_spec(&s, &format!("sdh-spec@{tool_version}"));
@@ -119,7 +132,7 @@ pub fn run_with(root: &Path, tool_version: &str, base_spec: Option<&Spec>) -> Re
     }
 
     field_info(&s, &mut r, &states);
-    mark_accepted(&s, &mut r);
+    mark_accepted(&s, &mut r, today);
     for u in &s.unchecked {
         r.unobserved.push(Unobserved { what: u.clone(), reason: "format が無いので、形を検査していない（形は 02 の quality.yaml・operations.yaml）".into() });
     }
@@ -289,7 +302,9 @@ pub fn visual_plan(root: &Path) -> Result<Vec<visual::PlanItem>, NoSpec> {
 }
 
 /// 受け容れた警告に印を付ける。エラーは受け容れられない。
-fn mark_accepted(s: &Spec, r: &mut Report) {
+/// 見直しの期限（until）のある受容は、今日の日付（today）と比べ、過ぎていれば受容済みにせず警告に戻す。
+/// 今日の日付が渡されていなければ、受容済みのまま出し、期限を確かめていないことを未観測として出す。
+fn mark_accepted(s: &Spec, r: &mut Report, today: Option<&str>) {
     let acc = match signoff::load_acceptances(&s.root) {
         Ok(a) => a,
         Err(e) => {
@@ -297,13 +312,39 @@ fn mark_accepted(s: &Spec, r: &mut Report) {
             return;
         }
     };
-    let keys: BTreeSet<String> = acc.acceptances.iter().map(|a| signoff::key(&a.law, &a.trace, &a.message)).collect();
+    // 鍵 → 見直しの期限（空は期限なし）。同じ警告の受容が重なっていたら、期限の遅いほう（期限なしが最も遅い）を使う
+    let mut untils: BTreeMap<String, &str> = BTreeMap::new();
+    for a in &acc.acceptances {
+        untils
+            .entry(signoff::key(&a.law, &a.trace, &a.message))
+            .and_modify(|u| {
+                if !u.is_empty() && (a.until.is_empty() || a.until.as_str() > *u) {
+                    *u = &a.until;
+                }
+            })
+            .or_insert(&a.until);
+    }
+    let mut unchecked = 0;
     for f in r.findings.iter_mut() {
         if f.severity != report::SEVERITY_WARNING || f.trace.is_empty() {
             continue;
         }
-        if keys.contains(&signoff::key(&f.law, &f.trace[0], &f.message)) {
-            f.accepted = true;
+        let Some(until) = untils.get(&signoff::key(&f.law, &f.trace[0], &f.message)) else { continue };
+        f.accepted_until = until.to_string();
+        match today {
+            Some(t) if signoff::expired(until, t) => f.acceptance_expired = true,
+            _ => {
+                f.accepted = true;
+                if today.is_none() && !until.is_empty() {
+                    unchecked += 1;
+                }
+            }
         }
+    }
+    if unchecked > 0 {
+        r.unobserved.push(Unobserved {
+            what: format!("受容の見直しの期限（{unchecked} 件）"),
+            reason: "今日の日付（--today）が渡されていないので、期限を過ぎたかを確かめていない".into(),
+        });
     }
 }

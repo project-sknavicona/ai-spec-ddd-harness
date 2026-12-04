@@ -254,6 +254,18 @@ impl Validator<'_> {
                     let ip = self.id_pos(&inv.id, &m.path);
                     self.expect_id(&inv.id, "INV", "", &ip);
                 }
+                for c in &a.commands {
+                    // 遷移は、遷移元（from）と遷移先（to）の組で書く。片方だけでは遷移にならず、遷移の法則（STATE-*）が読めない
+                    if c.from.is_empty() != c.to.is_empty() {
+                        let cp = self.s.name_pos.get(&format!("command:{}@{}", c.name, m.path)).cloned().unwrap_or(p.clone());
+                        let (have, lack) = if c.to.is_empty() { ("from", "to") } else { ("to", "from") };
+                        self.add(
+                            "SPEC-SCHEMA",
+                            &cp,
+                            format!("集約 {} の操作 {} に {have} だけがあります。遷移は from（遷移元）と to（遷移先）の両方を書きます（{lack} がありません）", a.name, c.name),
+                        );
+                    }
+                }
             }
             for pol in &m.value.policies {
                 let pp = self.id_pos(&pol.id, &m.path);

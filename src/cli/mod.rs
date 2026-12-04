@@ -1,4 +1,5 @@
 //! sdh のコマンド。判定・要チェック項目・本文の HTML は、入力だけで決まる（ネットワーク・AI・時刻・乱数など、入力の外にあるものを使わない）。
+//! 受容の見直しの期限と比べる今日の日付も、時計を読まず、引数（--today）で受け取る。
 //! 例外は sdh explain の音声だけ（判定に関わらないので、VOICEVOX と話し、要ればコンテナを起動する）。
 
 mod flags;
@@ -94,16 +95,16 @@ fn usage(w: &mut dyn Write) {
   init      spec/ のひな型を作る（作った直後に check が通る）
   new feature|flow|change|observation|adr   ひな型を、次の ID で作る
   why --law <法則> [--at <位置>]   指摘の根拠の鎖を出す
-  check     観測 → 判定 → 報告 を行う（--base <基点> で基点と比べる。--new-only で新たな指摘だけ）
+  check     観測 → 判定 → 報告 を行う（--base <基点> で基点と比べる。--new-only で新たな指摘だけ。--today <日付> で受容の見直しの期限を確かめる）
   observe   観測事実を集めて出す（判定はしない）
   visual verify   AI の目視の形・出典・指紋を確かめ、古いものを一覧にする
   visual plan     目視が無い・古い部分を、今の指紋と一緒に一覧にする
   impact <CHG または ID>   影響範囲を求める
-  status    工程のどこにいるか、審査・承認の状態、次にすること
+  status    工程のどこにいるか、審査・承認の状態、次にすること、どの変更要求の出典にもなっていない観測記録
   explain   サーバーを立て、ブラウザーで、部分集合の中身と解説（音声付き）を見る。--targets|--check|--kana <部分集合> は台本を書くため
   examine <部分集合>   審査する（人の端末だけ。書いた本人でもできる）
   approve <部分集合>   承認する（人の端末だけ。書いた人以外）
-  accept --law <法則> --at <位置> --reason <理由>   警告を受け容れる（人の端末だけ）
+  accept --law <法則> --at <位置> --reason <理由> [--until <日付>]   警告を受け容れる（人の端末だけ。--until は見直しの期限）
   attest -- <テストのコマンド>   テストを実行して受領証を残す
   recheck [--n <数>]   CI で、受領証のテストの一部を再実行して照合する
   ci signoffs   CI で、足された審査・承認の記録を確かめる（承認した人と書いた人が別か）
@@ -120,6 +121,22 @@ fn usage(w: &mut dyn Write) {
 
 fn root_of(f: &Flags) -> PathBuf {
     PathBuf::from(f.str("root"))
+}
+
+/// --today の説明。
+const TODAY_USAGE: &str = "今日の日付（YYYY-MM-DD）。受容の見直しの期限を過ぎたかを、この日付と比べる。渡さなければ確かめず、未観測として出す";
+
+/// --today（今日の日付）を読む。渡されていなければ None。日付として読めなければ、誤りを書いて Err。
+fn today_of(f: &Flags, stderr: &mut dyn Write) -> Result<Option<String>, ()> {
+    let t = f.str("today");
+    if t.is_empty() {
+        return Ok(None);
+    }
+    if !crate::util::is_date(&t) {
+        let _ = writeln!(stderr, "--today は YYYY-MM-DD の日付です: {t}");
+        return Err(());
+    }
+    Ok(Some(t))
 }
 
 fn report_err(stderr: &mut dyn Write, err: &dyn std::fmt::Display) -> i32 {
@@ -307,10 +324,12 @@ fn cmd_check(args: &[String], io: &mut Io) -> i32 {
     fs.string("root", ".", "リポジトリの根")
         .string("format", "text", "出力の形（text / json）")
         .string("base", "", "比べる基点（git のコミット・枝・タグ）")
-        .bool("new-only", "基点から新たに生じた指摘だけを出す（基点の既定は HEAD）");
+        .bool("new-only", "基点から新たに生じた指摘だけを出す（基点の既定は HEAD）")
+        .string("today", "", TODAY_USAGE);
     if !fs.parse(args, io.stderr) {
         return EXIT_USAGE;
     }
+    let Ok(today) = today_of(&fs, io.stderr) else { return EXIT_USAGE };
     let format = fs.str("format");
     if format != "text" && format != "json" {
         let _ = writeln!(io.stderr, "--format は text か json です: {format}");
@@ -323,9 +342,9 @@ fn cmd_check(args: &[String], io: &mut Io) -> i32 {
     }
     let root = root_of(&fs);
     let r = if !base.is_empty() {
-        check::run_base(&root, &base, VERSION, new_only)
+        check::run_base_on(&root, &base, VERSION, new_only, today.as_deref())
     } else {
-        check::run(&root, VERSION).map_err(|e| e.to_string())
+        check::run_on(&root, VERSION, today.as_deref()).map_err(|e| e.to_string())
     };
     let r = match r {
         Ok(r) => r,
@@ -563,6 +582,11 @@ fn cmd_impact(args: &[String], io: &mut Io) -> i32 {
     section("影響あり（仕様）", &res.spec);
     section("影響あり（コード）", &res.code);
     section("影響あり（テスト）", &res.tests);
+    // 再実行するテスト：影響ありの受入基準ごとに、結び付いたテストを出す。テストが無い受入基準も、無いと分かるように出す
+    let mut retests: Vec<String> = res.retests.iter().map(|t| format!("{}  {}（{}）", t.acceptance, t.test, t.file)).collect();
+    retests.extend(res.untested().iter().map(|a| format!("{a}  （結び付いたテストがありません）")));
+    retests.sort();
+    section("再実行するテスト（影響ありの受入基準に結び付いたテスト）", &retests);
     section("影響あり（監視）", &res.monitoring);
     section("たどれない部分", &res.untraceable);
     for n in &res.non_claims {

@@ -1,0 +1,29 @@
+format: sdh/model@1
+context: ordering
+aggregates:
+  - name: Order
+    root: Order
+    states: [draft, confirmed, shipped, cancelled, archived]
+    terminal: [cancelled, closed]      # closed は states に無い（STATE-UNDECLARED）
+    commands:
+      - name: confirm
+        from: [draft]
+        to: confirmed
+      - name: cancel
+        from: [draft]
+        to: cancelled
+      - name: reopen                   # 終端と書いた cancelled から出ている（STATE-DEAD-END）
+        from: [cancelled]
+        to: draft
+      - name: archive                  # shipped へ入る遷移が無いので、shipped も archived も着けない（STATE-UNREACHABLE）。archived は出口が無い（STATE-DEAD-END）
+        from: [shipped]
+        to: archived
+      - name: refund                   # refunded は states に無い（STATE-UNDECLARED）
+        from: [confirmed]
+        to: refunded
+      - name: hold                     # to だけで from が無い（SPEC-SCHEMA）
+        to: confirmed
+  # 遷移を書いていない集約は、判定せず未観測にする
+  - name: Cart
+    root: Cart
+    states: [empty, filled]

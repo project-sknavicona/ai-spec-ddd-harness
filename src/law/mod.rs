@@ -5,6 +5,7 @@ mod flowlaws;
 mod inner;
 mod project;
 mod speclaws;
+mod statelaws;
 
 use std::collections::BTreeMap;
 
@@ -60,6 +61,9 @@ pub const BUILTIN: &[&str] = &[
     "MODEL-CODE-NAME",
     "AC-TEST",
     "CONTRACT-VERSION",
+    "STATE-UNDECLARED",
+    "STATE-UNREACHABLE",
+    "STATE-DEAD-END",
     "FLOW-PAIR",
     "FLOW-THROUGH",
     "FLOW-UNTRANSLATED",
@@ -102,6 +106,9 @@ pub fn implemented() -> Vec<Box<dyn Law>> {
         Box::new(speclaws::SpecLiveChange),
         Box::new(speclaws::SpecBlur),
         Box::new(speclaws::ContractVersion),
+        Box::new(statelaws::StateUndeclared),
+        Box::new(statelaws::StateUnreachable),
+        Box::new(statelaws::StateDeadEnd),
         Box::new(speclaws::DetailLaw { id: "DETAIL-REF" }),
         Box::new(speclaws::DetailLaw { id: "DETAIL-STALE" }),
         Box::new(speclaws::ThresholdChange),

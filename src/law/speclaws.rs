@@ -315,12 +315,62 @@ const ORDER_WORDS: &[&str] = &[
     "after",
 ];
 
+/// 検証できない語：読む人や場面で解釈が変わり、満たしたかどうかを確かめられない言葉。
+/// 表記の違い（「速やかに」と「すみやかに」など）は、別の語として並べる。
+const VAGUE_WORDS: &[&str] = &[
+    "適切に",
+    "適切な",
+    "速やかに",
+    "すみやかに",
+    "必要に応じて",
+    "合理的な範囲",
+    "原則として",
+    "使いやすい",
+    "法令を遵守",
+    "法令遵守",
+];
+
+/// 文に含まれる検証できない語を、一覧の順に「」で囲んで並べる。無ければ空。
+fn vague_words(text: &str) -> String {
+    VAGUE_WORDS
+        .iter()
+        .filter(|w| text.contains(**w))
+        .map(|w| format!("「{w}」"))
+        .collect()
+}
+
+/// 検証できない語の警告を作る。id は要求か受入基準の ID、field は欄の名前（ears・then）。
+fn vague_finding(s: &Spec, path: &str, id: &str, field: &str, text: &str) -> Option<Finding> {
+    let words = vague_words(text);
+    if words.is_empty() {
+        return None;
+    }
+    let pos = match s.id_pos.get(id) {
+        Some(pos) => pos.to_string(),
+        None => path.to_string(),
+    };
+    Some(Finding {
+        law: "SPEC-BLUR".into(),
+        gap: report::GAP_SPEC.into(),
+        severity: report::SEVERITY_WARNING.into(),
+        degree: 1.0,
+        strength: report::STRENGTH_VERIFIED.into(),
+        message: format!("{id}：{field} に、検証できない語があります（{words}）"),
+        question: format!(
+            "{words}は、何がどうなれば満たしたと言えますか。数・条件・例で書けますか"
+        ),
+        trace: vec![pos],
+        ..Default::default()
+    })
+}
+
 impl Law for SpecBlur {
     fn id(&self) -> &str {
         "SPEC-BLUR"
     }
 
     /// 要求がピンぼけ（どこに触れるかがぼやけていて、実装の幅が広く開いている）でないかを見る（02 の「ピンぼけ」）。警告。
+    /// 要求の ears と受入基準の then に、検証できない語が無いかも見る。
     fn check(&self, input: &Input) -> Result {
         let mut res = Result::default();
         let s = input.spec;
@@ -337,6 +387,8 @@ impl Law for SpecBlur {
         }
         for f in &s.features {
             for r in &f.value.requirements {
+                res.findings
+                    .extend(vague_finding(s, &f.path, &r.id, "ears", &r.ears));
                 let p = match s.id_pos.get(&r.id) {
                     Some(pos) => pos.to_string(),
                     None => f.path.clone(),
@@ -387,6 +439,10 @@ impl Law for SpecBlur {
                         "その順序は、どの方針で決まっていますか。方針に order として書きますか".into(),
                     );
                 }
+            }
+            for a in &f.value.acceptance {
+                res.findings
+                    .extend(vague_finding(s, &f.path, &a.id, "then", &a.then));
             }
         }
         res
@@ -746,4 +802,30 @@ fn fields_of(e: &Event) -> Vec<String> {
         .collect();
     out.sort();
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn vague_words_found_in_list_order() {
+        assert_eq!(
+            vague_words("注文を受けたとき、システムは速やかに、適切な通知を送らなければならない"),
+            "「適切な」「速やかに」"
+        );
+        assert_eq!(vague_words("個人情報は、法令を遵守して扱う"), "「法令を遵守」");
+        assert_eq!(vague_words("画面は使いやすい"), "「使いやすい」");
+    }
+
+    #[test]
+    fn vague_words_absent() {
+        assert_eq!(
+            vague_words("注文を受けたとき、システムは 5 秒以内に受付番号を返さなければならない"),
+            ""
+        );
+        // 一覧の語そのものでなければ拾わない（「適切」だけ、「原則」だけ）。
+        assert_eq!(vague_words("適切性の検査の結果が 0 件である"), "");
+        assert_eq!(vague_words("原則 P4 に従う"), "");
+    }
 }
