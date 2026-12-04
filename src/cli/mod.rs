@@ -582,6 +582,11 @@ fn cmd_impact(args: &[String], io: &mut Io) -> i32 {
     section("影響あり（仕様）", &res.spec);
     section("影響あり（コード）", &res.code);
     section("影響あり（テスト）", &res.tests);
+    // 再実行するテスト：影響ありの受入基準ごとに、結び付いたテストを出す。テストが無い受入基準も、無いと分かるように出す
+    let mut retests: Vec<String> = res.retests.iter().map(|t| format!("{}  {}（{}）", t.acceptance, t.test, t.file)).collect();
+    retests.extend(res.untested().iter().map(|a| format!("{a}  （結び付いたテストがありません）")));
+    retests.sort();
+    section("再実行するテスト（影響ありの受入基準に結び付いたテスト）", &retests);
     section("たどれない部分", &res.untraceable);
     for n in &res.non_claims {
         let _ = writeln!(io.stdout, "※ {n}");

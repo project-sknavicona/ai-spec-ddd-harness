@@ -237,7 +237,8 @@ fn impact_direction() {
     let input = Path::new(env!("CARGO_MANIFEST_DIR")).join("conformance/testdata/cases/01-example-valid/input");
     let (_, out) = sdh("", &["impact", "--root", s(&input), "TR-0002"]);
     let mut errs = vec![];
-    for want in ["FLOW-0001", "E2E-0001", "FEAT-0012", "AC-0012-01", "コンテキスト settlement", "外部の決済代行"] {
+    // この例にはテストが無いので、影響ありの受入基準は「結び付いたテストがありません」と出る
+    for want in ["FLOW-0001", "E2E-0001", "FEAT-0012", "AC-0012-01", "コンテキスト settlement", "外部の決済代行", "AC-0012-01  （結び付いたテストがありません）"] {
         if !out.contains(want) {
             errs.push(format!("{want} がありません:\n{out}"));
         }
@@ -248,6 +249,126 @@ fn impact_direction() {
         }
     }
     assert!(errs.is_empty(), "{}", errs.join("\n"));
+}
+
+// 変更要求の承認：影響範囲に入る受入基準が、今のコミットの受領証ですべて通っていないと承認できない。
+// 影響範囲に入らない受入基準（別の機能仕様）は見ない。影響範囲に受入基準が無い変更要求は、受領証が無くても承認できる。
+#[test]
+fn change_approval_needs_receipt() {
+    let _l = lock();
+    if !has("git") {
+        eprintln!("git がありません");
+        return;
+    }
+    if !has("sh") {
+        eprintln!("sh がありません");
+        return;
+    }
+    let _e = EnvGuard::set(&[("CLAUDECODE", ""), ("CLAUDE_CODE_ENTRYPOINT", "")]);
+    let td = tempdir();
+    let root = td.path();
+    let r = s(root);
+    w(root, "spec/harness.yaml", "format: sdh/harness@1\n");
+    w(root, "spec/field.yaml", "format: sdh/field@1\ncontexts: [a, b, c]\nlaws: [SPEC-*]\ncode:\n  include: [test/**]\n  readers:\n    - { lang: go, by: telescope }\n");
+    w(root, "spec/strategic/context-map.yaml", "format: sdh/context-map@1\ncontexts:\n  - { name: a }\n  - { name: b }\n  - { name: c }\n");
+    w(root, "spec/contexts/a/model.yaml", "format: sdh/model@1\ncontext: a\naggregates:\n  - name: Order\n");
+    w(root, "spec/contexts/b/model.yaml", "format: sdh/model@1\ncontext: b\naggregates:\n  - name: Stock\n");
+    w(
+        root,
+        "spec/features/FEAT-0001.yaml",
+        "format: sdh/feature@1
+id: FEAT-0001
+title: t
+requirements:
+  - id: REQ-0001-01
+    ears: x
+    rationale: y
+    touches: { context: a, elements: [Order] }
+acceptance:
+  - { id: AC-0001-01, requirement: REQ-0001-01, given: a, when: b, then: c }
+  - { id: AC-0001-02, requirement: REQ-0001-01, given: a, when: b, then: c }
+",
+    );
+    // Order に触れない機能仕様。テストが無い（not_run）が、CHG-0001 の影響範囲に入らないので、承認を止めない
+    w(
+        root,
+        "spec/features/FEAT-0002.yaml",
+        "format: sdh/feature@1\nid: FEAT-0002\ntitle: t\nrequirements:\n  - { id: REQ-0002-01, ears: x, rationale: y }\nacceptance:\n  - { id: AC-0002-01, requirement: REQ-0002-01, given: a, when: b, then: c }\n",
+    );
+    w(root, "spec/observations/OBS-0001.yaml", "format: sdh/observation@1\nid: OBS-0001\ntitle: 問い合わせ\nsource: 問い合わせ 2026-11-01\n");
+    w(root, "spec/changes/CHG-0001.yaml", "format: sdh/change@1\nid: CHG-0001\ntitle: 注文を変える\nsources: [OBS-0001]\nkind: modify\naffects: [Order]\nrationale: r\n");
+    w(root, "spec/changes/CHG-0002.yaml", "format: sdh/change@1\nid: CHG-0002\ntitle: 在庫を変える\nsources: [OBS-0001]\nkind: modify\naffects: [Stock]\nrationale: r\n");
+    // 関係もモデルもコードも無いコンテキスト。影響範囲をたどれない（sdh impact は「起点が…ありません」と返す）
+    w(root, "spec/changes/CHG-0003.yaml", "format: sdh/change@1\nid: CHG-0003\ntitle: c を変える\nsources: [OBS-0001]\nkind: modify\naffects: [c]\nrationale: r\n");
+    w(root, "test/a/a_test.go", "package a\n\nimport \"testing\"\n\n// AC-0001-01\nfunc TestOne(t *testing.T) {}\n\nfunc TestAC_0001_02_Two(t *testing.T) {}\n");
+    // テストのコマンドの代わりに、go test -json の出力を書いたファイルを出す（go が無くても動くように）
+    w(root, "fail.txt", "{\"Action\":\"pass\",\"Test\":\"TestOne\"}\n{\"Action\":\"fail\",\"Test\":\"TestAC_0001_02_Two\"}\n");
+    w(root, "pass.txt", "{\"Action\":\"pass\",\"Test\":\"TestOne\"}\n{\"Action\":\"pass\",\"Test\":\"TestAC_0001_02_Two\"}\n");
+    git_init(root, "dev", "dev@example.com");
+    git(root, &["add", "."]);
+    git(root, &["commit", "-q", "-m", "spec"]);
+    git(root, &["config", "user.email", "reviewer@example.com"]);
+
+    // sdh impact は、再実行するテストを受入基準ごとに出す
+    let (code, out) = sdh("", &["impact", "--root", r, "CHG-0001"]);
+    assert!(
+        code == 0
+            && out.contains("再実行するテスト")
+            && out.contains("AC-0001-01  TestOne（test/a/a_test.go）")
+            && out.contains("AC-0001-02  TestAC_0001_02_Two（test/a/a_test.go）")
+            && !out.contains("AC-0002-01"),
+        "再実行するテストの一覧が違います: {out}"
+    );
+    let (_, out) = sdh("", &["impact", "--root", r, "--format", "json", "CHG-0001"]);
+    assert!(out.contains(r#""acceptance": ["#) && out.contains(r#""test": "TestOne""#), "JSON に再実行するテストがありません: {out}");
+
+    // 影響範囲に受入基準が無い変更要求は、受領証が無くても承認できる。受領証で検査していないことを示す
+    let (code, out) = sdh("y\n", &["approve", "--root", r, "change:CHG-0002"]);
+    assert!(code == 0 && out.contains("受領証で検査していないこと") && out.contains("影響範囲に受入基準が無い"), "影響範囲に受入基準が無い変更要求を承認できません: {out}");
+    // affects の要素から何もたどれない変更要求も、これまでどおり承認できる。受領証で検査していないことを示す
+    let (code, out) = sdh("y\n", &["approve", "--root", r, "change:CHG-0003"]);
+    assert!(code == 0 && out.contains("影響範囲をたどれない"), "影響範囲をたどれない変更要求を承認できません: {out}");
+    git(root, &["add", "."]);
+    git(root, &["commit", "-q", "-m", "approval"]);
+
+    // 受領証が無ければ、承認できない
+    let (code, out) = sdh("y\n", &["approve", "--root", r, "change:CHG-0001"]);
+    assert!(code != 0 && out.contains("受領証が無い"), "受領証が無いのに承認できました: {out}");
+    assert!(!root.join("spec/approvals/change-CHG-0001.yaml").exists(), "受領証が無いのに記録しました");
+
+    // 影響範囲に入る受入基準が落ちていれば、承認できない
+    let (_, out) = sdh("", &["attest", "--root", r, "--", "sh", "-c", "cat fail.txt"]);
+    assert!(out.contains("fail 1"), "受領証が違います: {out}");
+    git(root, &["add", "."]);
+    git(root, &["commit", "-q", "-m", "receipt"]);
+    let (code, out) = sdh("y\n", &["approve", "--root", r, "change:CHG-0001"]);
+    assert!(
+        code != 0 && out.contains("変更要求 CHG-0001 の影響範囲") && out.contains("AC-0001-02：fail") && !out.contains("AC-0001-01") && !out.contains("AC-0002-01"),
+        "落ちた受入基準があるのに承認できたか、示し方が違います: {out}"
+    );
+    assert!(!root.join("spec/approvals/change-CHG-0001.yaml").exists(), "落ちた受入基準があるのに記録しました");
+
+    // すべて通っていれば、承認できる（影響範囲に入らない AC-0002-01 は not_run のままでよい）
+    let (code, out) = sdh("", &["attest", "--root", r, "--", "sh", "-c", "cat pass.txt"]);
+    assert!(code == 0 && out.contains("pass 2") && out.contains("not_run 1"), "受領証が違います: {out}");
+    git(root, &["add", "."]);
+    git(root, &["commit", "-q", "-m", "receipt"]);
+    let (code, out) = sdh("y\n", &["approve", "--root", r, "change:CHG-0001"]);
+    assert_eq!(code, 0, "受領証で通っているのに承認できません: {out}");
+    assert!(!out.contains("受領証で検査していないこと"), "{out}");
+    assert!(root.join("spec/approvals/change-CHG-0001.yaml").exists(), "承認の記録がありません");
+
+    // コミットしていない変更がある状態で作った受領証（dirty）は使わない
+    git(root, &["add", "."]);
+    git(root, &["commit", "-q", "-m", "approval"]);
+    w(root, "note.txt", "x\n");
+    let (_, out) = sdh("", &["attest", "--root", r, "--", "sh", "-c", "cat pass.txt"]);
+    assert!(out.contains("pass 2"), "受領証が違います: {out}");
+    let m = receipts(root);
+    let dirty = m.iter().filter(|p| std::fs::read_to_string(p).unwrap().contains(r#""dirty": true"#)).count();
+    assert_eq!(dirty, 1, "コミットしていない変更があるのに、dirty と記録していません");
+    let (code, out) = sdh("y\n", &["approve", "--root", r, "change:CHG-0001"]);
+    assert!(code != 0 && out.contains("コミットしていない変更がある状態で作られています"), "dirty の受領証で承認できました: {out}");
 }
 
 // CI の確かめ：承認した人が記録をコミットしていれば通る。別の人が記録を書いてコミットしたり、書いた人が承認したりすると止まる。
