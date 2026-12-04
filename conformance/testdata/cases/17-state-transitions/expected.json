@@ -1,0 +1,140 @@
+{
+  "verdict": "fail",
+  "field": {
+    "examined": false,
+    "approved": false,
+    "digest": "sha256:26ae5c824213fc77291d98bf75c08d7aa97d84787f80a0ca00b4cd1137111dd0",
+    "contexts": [
+      "ordering",
+      "payment"
+    ]
+  },
+  "findings": [
+    {
+      "law": "SPEC-SCHEMA",
+      "gap": "spec",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "集約 Order の操作 hold に to だけがあります。遷移は from（遷移元）と to（遷移先）の両方を書きます（from がありません）",
+      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式の版を上げる提案をしますか",
+      "facts": [],
+      "trace": [
+        "spec/contexts/ordering/model.yaml:24"
+      ]
+    },
+    {
+      "law": "STATE-DEAD-END",
+      "gap": "spec",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "集約 ordering.Order の状態 cancelled は終端（terminal）と書かれていますが、操作 reopen で draft へ移る遷移があります",
+      "question": "この状態で業務は終わりますか。終わるなら terminal に書きますか。終わらないなら、次にどの状態へ、どの操作で移りますか",
+      "facts": [
+        "F-d3647734bb5ea4fa",
+        "F-bdb92ac3803297b3"
+      ],
+      "trace": [
+        "spec/contexts/ordering/model.yaml:15",
+        "spec/contexts/ordering/model.yaml:7"
+      ]
+    },
+    {
+      "law": "STATE-DEAD-END",
+      "gap": "spec",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "集約 ordering.Order の状態 archived から出る遷移がありません（終端の状態 terminal にも書かれていません）",
+      "question": "この状態で業務は終わりますか。終わるなら terminal に書きますか。終わらないなら、次にどの状態へ、どの操作で移りますか",
+      "facts": [
+        "F-5c0e6bad720cdf36",
+        "F-bdb92ac3803297b3"
+      ],
+      "trace": [
+        "spec/contexts/ordering/model.yaml:4",
+        "spec/contexts/ordering/model.yaml:7"
+      ]
+    },
+    {
+      "law": "STATE-UNDECLARED",
+      "gap": "spec",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "集約 ordering.Order の操作 refund の遷移先 refunded は、states に宣言されていません",
+      "question": "この状態は、名前を変えたか、消しましたか。states に足しますか、それとも遷移のほうを直しますか",
+      "facts": [
+        "F-d539b702a24509fa",
+        "F-5c0e6bad720cdf36"
+      ],
+      "trace": [
+        "spec/contexts/ordering/model.yaml:21",
+        "spec/contexts/ordering/model.yaml:4"
+      ]
+    },
+    {
+      "law": "STATE-UNDECLARED",
+      "gap": "spec",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "集約 ordering.Order の終端の状態 closed は、states に宣言されていません",
+      "question": "この状態は、名前を変えたか、消しましたか。states に足しますか、それとも遷移のほうを直しますか",
+      "facts": [
+        "F-bdb92ac3803297b3",
+        "F-5c0e6bad720cdf36"
+      ],
+      "trace": [
+        "spec/contexts/ordering/model.yaml:7",
+        "spec/contexts/ordering/model.yaml:4"
+      ]
+    },
+    {
+      "law": "STATE-UNREACHABLE",
+      "gap": "spec",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "集約 ordering.Order の状態 shipped に、最初の状態 draft から遷移をたどって着けません",
+      "question": "この状態には、どの状態から、どの操作で移りますか。使わない状態なら、states から外しますか",
+      "facts": [
+        "F-5c0e6bad720cdf36"
+      ],
+      "trace": [
+        "spec/contexts/ordering/model.yaml:4"
+      ]
+    },
+    {
+      "law": "STATE-UNREACHABLE",
+      "gap": "spec",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "集約 ordering.Order の状態 archived に、最初の状態 draft から遷移をたどって着けません",
+      "question": "この状態には、どの状態から、どの操作で移りますか。使わない状態なら、states から外しますか",
+      "facts": [
+        "F-5c0e6bad720cdf36",
+        "F-248b21ff1955f840"
+      ],
+      "trace": [
+        "spec/contexts/ordering/model.yaml:4",
+        "spec/contexts/ordering/model.yaml:18"
+      ]
+    }
+  ],
+  "unobserved": [
+    {
+      "what": "ordering.Cart の状態の遷移（STATE-UNREACHABLE・STATE-DEAD-END）",
+      "reason": "遷移（commands の from・to）が書かれていない"
+    }
+  ],
+  "assumptions": [],
+  "non_claims": [
+    "振る舞いが正しいこと",
+    "テストの中身が受入基準と合っていること",
+    "目視に漏れが無いこと",
+    "AI の領域が人の領域と意味の上で食い違っていないこと"
+  ]
+}
