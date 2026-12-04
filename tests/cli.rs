@@ -479,7 +479,7 @@ acceptance:
     w(root, "spec/observations/OBS-0001.yaml", "format: sdh/observation@1\nid: OBS-0001\ntitle: 問い合わせ\nsource: 問い合わせ 2026-11-01\n");
     w(root, "spec/changes/CHG-0001.yaml", "format: sdh/change@1\nid: CHG-0001\ntitle: 注文を変える\nsources: [OBS-0001]\nkind: modify\naffects: [Order]\nrationale: r\n");
     w(root, "spec/changes/CHG-0002.yaml", "format: sdh/change@1\nid: CHG-0002\ntitle: 在庫を変える\nsources: [OBS-0001]\nkind: modify\naffects: [Stock]\nrationale: r\n");
-    // 関係もモデルもコードも無いコンテキスト。影響範囲をたどれない（sdh impact は「起点が…ありません」と返す）
+    // 関係もモデルもコードも無いコンテキスト。影響範囲をたどれない（sdh impact は、その要素を「たどれない部分」に出す）
     w(root, "spec/changes/CHG-0003.yaml", "format: sdh/change@1\nid: CHG-0003\ntitle: c を変える\nsources: [OBS-0001]\nkind: modify\naffects: [c]\nrationale: r\n");
     w(root, "test/a/a_test.go", "package a\n\nimport \"testing\"\n\n// AC-0001-01\nfunc TestOne(t *testing.T) {}\n\nfunc TestAC_0001_02_Two(t *testing.T) {}\n");
     // テストのコマンドの代わりに、go test -json の出力を書いたファイルを出す（go が無くても動くように）
@@ -550,6 +550,60 @@ acceptance:
     assert_eq!(dirty, 1, "コミットしていない変更があるのに、dirty と記録していません");
     let (code, out) = sdh("y\n", &["approve", "--root", r, "change:CHG-0001"]);
     assert!(code != 0 && out.contains("コミットしていない変更がある状態で作られています"), "dirty の受領証で承認できました: {out}");
+}
+
+// 変更要求の原因の種類（cause）：閉じた語彙で、任意。sdh new・sdh check・sdh impact・sdh status に出る。
+#[test]
+fn change_cause() {
+    let _l = lock();
+    let td = tempdir();
+    let root = td.path();
+    let r = s(root);
+    let (code, out) = sdh("", &["init", "--root", r]);
+    assert_eq!(code, 0, "{out}");
+
+    // sdh new change：--cause を書けば行に入り、省けばコメントで残る。語彙に無い値は断る
+    let (code, out) = sdh("", &["new", "change", "--root", r, "--affects", "main", "--source", "issue-1", "--cause", "typo"]);
+    assert!(code != 0 && out.contains("--cause typo は使えません") && out.contains("environment・learning・correction"), "{out}");
+    assert!(!root.join("spec/changes/CHG-0001.yaml").exists());
+    let (code, out) = sdh("", &["new", "change", "--root", r, "--affects", "main", "--source", "issue-1", "--cause", "correction"]);
+    assert_eq!(code, 0, "{out}");
+    let (code, out) = sdh("", &["new", "change", "--root", r, "--affects", "main", "--source", "issue-2"]);
+    assert_eq!(code, 0, "{out}");
+    let c1 = std::fs::read_to_string(root.join("spec/changes/CHG-0001.yaml")).unwrap();
+    let c2 = std::fs::read_to_string(root.join("spec/changes/CHG-0002.yaml")).unwrap();
+    assert!(c1.contains("\ncause: correction"), "{c1}");
+    assert!(c2.contains("\n# cause:") && !c2.contains("\ncause:"), "{c2}");
+    // 原因の種類が無い変更要求（これまでの書き方）も、そのまま check を通る
+    let (code, out) = sdh("", &["check", "--root", r]);
+    assert_eq!(code, 0, "{out}");
+
+    // 戻る工程と、確認し直す部分集合（main はコンテキストなので、戦略設計へ戻る）
+    let (code, out) = sdh("", &["impact", "--root", r, "CHG-0001"]);
+    assert_eq!(code, 0, "{out}");
+    assert!(out.contains("戻る工程：2 戦略設計（strategy の成果物から見直す）"), "{out}");
+    assert!(out.contains("  main：2 戦略設計"), "{out}");
+    assert!(out.contains("確認し直す部分集合：\n  strategy（審査。起点の要素があるファイルを含む）\n  model（承認。起点の要素があるファイルを含む）"), "{out}");
+    let (code, out) = sdh("", &["impact", "--root", r, "--format", "json", "CHG-0001"]);
+    assert!(code == 0 && out.contains("\"rework\"") && out.contains("\"bundle\": \"strategy\""), "{out}");
+
+    // 不備の訂正の溜まり：correction だけを数え、原因の種類が無いものは数えていないと出す
+    let (code, out) = sdh("", &["status", "--root", r]);
+    assert_eq!(code, 0, "{out}");
+    assert!(out.contains("不備の訂正（cause: correction）の変更要求：1 件（CHG-0001）"), "{out}");
+    assert!(out.contains("  工程ごと：2 戦略設計 1 件") && out.contains("  要素ごと：main 1 件"), "{out}");
+    assert!(out.contains("原因の種類（cause）が無い変更要求 1 件は、数えていません"), "{out}");
+
+    // 語彙に無い値は、形の検査のエラー
+    w(root, "spec/changes/CHG-0002.yaml", &c2.replace("# cause:   ", "cause: typo"));
+    let (code, out) = sdh("", &["check", "--root", r]);
+    assert!(code != 0 && out.contains("SPEC-SCHEMA") && out.contains("cause \"typo\" は使えません（使えるのは environment・learning・correction）"), "{out}");
+
+    // correction が 1 件も無ければ、sdh status に集計を出さない
+    std::fs::remove_file(root.join("spec/changes/CHG-0002.yaml")).unwrap();
+    w(root, "spec/changes/CHG-0001.yaml", &c1.replace("cause: correction", "cause: learning  "));
+    let (code, out) = sdh("", &["status", "--root", r]);
+    assert!(code == 0 && !out.contains("不備の訂正"), "{out}");
 }
 
 // CI の確かめ：承認した人が記録をコミットしていれば通る。別の人が記録を書いてコミットしたり、書いた人が承認したりすると止まる。

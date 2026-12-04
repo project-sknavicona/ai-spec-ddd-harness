@@ -470,11 +470,23 @@ id: CHG-0003
 title: 精算の端数処理を注文と揃える
 sources: [OBS-0007]           # 出典：観測記録か課題。必須
 kind: modify                  # add / modify / shrink / remove
+cause: learning               # 原因の種類。environment / learning / correction。任意
 affects: [TR-0002, FLOW-0001] # 必須。空なら check がエラー
 rationale: 月次で 1 円の差が出ており、照合の手作業が発生している
 ```
 
 `shrink`（縮小）と `remove`（削除）も、追加と同じ手順と承認で扱います。
+
+`cause`（原因の種類）は、その変更がなぜ起きたかの区分です。AI が出典（観測記録か課題）から案を書き、人が承認で確認します。
+
+| 値 | 意味 | 例 |
+|---|---|---|
+| environment | 環境の変化。仕様の外（法令・取引先・利用のされ方など）が変わった | 税率が変わった。相手のシステムの仕様が変わった |
+| learning | 学習。作って使ってみて、初めて分かった | 運用してみると、端数の差の照合に手作業が要ると分かった |
+| correction | 初めの要求の不備の訂正。要求を決めたときに、抜け・誤りがあった | 取り消しの条件を決め忘れていた |
+
+- `cause` は任意です。書いていない変更要求（この項目を足す前に書いたものを含む）も、そのまま読めます。形式の版（`sdh/change@1`）は上げていません。書いていないと、承認のときの要チェック項目（[04](04-tool.md) の規則 C4）に出ます。
+- correction は、要求の決め方そのものを直す材料になります。`sdh status` が、correction の変更要求を工程ごと・要素ごとに数えて出します（[04](04-tool.md)）。
 
 変更要求の承認（change:\<CHG\>）の前に、`affects` からたどった影響範囲に入る受入基準が、テストの受領証ですべて通っていることを sdh コマンドが検査します（04 の「部分集合」）。変更要求のファイルに、そのための欄は足していません。
 
@@ -496,6 +508,7 @@ rationale: 月次で 1 円の差が出ており、照合の手作業が発生し
 | 視野の `readers` の `encoding` | utf-8・shift_jis・euc-jp |
 | NetCOBOL の `format` | fixed・free |
 | 変更要求の `kind` | add・modify・shrink・remove |
+| 変更要求の `cause` | environment・learning・correction（書かなくてもよい） |
 | 根拠（`basis`）の `kind` | law・contract・standard・internal-rule |
 | 法則の `forbid` の `kind` | 03 の観測事実の種類 |
 | 法則の `subject`・`object` の選び方 | context・role・layer |

@@ -131,6 +131,71 @@ terms:
     assert_eq!(v.questions[2].evidence[0], ("許容差".to_string(), "0".to_string()));
 }
 
+const CHANGE_BASE: &[(&str, &str)] = &[
+    ("spec/harness.yaml", "format: sdh/harness@1\n"),
+    ("spec/strategic/context-map.yaml", MAP),
+    ("spec/contexts/a/model.yaml", "format: sdh/model@1\ncontext: a\naggregates:\n  - name: Order\n"),
+    ("spec/laws.yaml", "format: sdh/laws@1\nlaws:\n  - id: LAW-0001\n    title: t\n    forbid: { kind: relation, subject: { context: a }, predicate: depends_on, object: { context: b } }\n    rationale: r\n"),
+    (
+        "spec/flows/FLOW-0001.yaml",
+        "format: sdh/flow@1\nid: FLOW-0001\ntitle: 精算\ncarries: Money\nsteps:\n  - { context: a }\n  - { context: b }\nend_to_end:\n  - { id: E2E-0001, statement: 一致する, rationale: r }\n",
+    ),
+];
+
+fn change_spec(field: &str, change: &str) -> (TempDir, Spec) {
+    let mut files = CHANGE_BASE.to_vec();
+    files.push(("spec/field.yaml", field));
+    files.push(("spec/changes/CHG-0001.yaml", change));
+    spec_with(&files)
+}
+
+#[test]
+fn change_rules() {
+    // 物差し（通しの約束・法則・コンテキスト）を変え、たどれない部分（視野外）があり、削除で、原因の種類が無い：C1〜C4 がすべて出る
+    let (_d, s) = change_spec(
+        "format: sdh/field@1\ncontexts: [a, b]\nout_of_field:\n  - { item: 外部の決済, reason: ソースが無い }\n",
+        "format: sdh/change@1\nid: CHG-0001\ntitle: t\nsources: [\"#12\"]\nkind: remove\naffects: [E2E-0001, LAW-0001, a, Order]\nrationale: r\n",
+    );
+    let v = build(&s, "change:CHG-0001").unwrap();
+    assert!(!v.no_rules);
+    assert_eq!(rules(&v.questions), vec!["C1", "C2", "C3", "C4"]);
+    assert_eq!(
+        v.questions[0].items,
+        vec![("E2E-0001".to_string(), "通しの約束".to_string()), ("LAW-0001".to_string(), "法則".to_string()), ("a".to_string(), "コンテキスト".to_string())]
+    );
+    assert_eq!(v.questions[0].kind, P7_RULER);
+    let un: Vec<&str> = v.questions[1].items.iter().map(|(i, _)| i.as_str()).collect();
+    assert!(un.contains(&"外部の決済（視野外）") && un.iter().any(|u| u.starts_with("LAW-0001（")), "{un:?}");
+    assert!(v.questions[2].title.contains("削除") && v.questions[2].title.contains("kind: remove"));
+    assert!(v.questions[3].title.contains("cause"));
+    // どの項目も、本文の変更要求の場所を指す。本文には原因の種類の行がある
+    let ids: BTreeSet<String> = targets(&s, &v).into_iter().map(|(id, _)| id).collect();
+    assert!(v.questions.iter().all(|q| ids.contains(&q.target)), "{ids:?}");
+    assert!(page(&s, &v).contains("<th>原因の種類</th><td>―</td>"));
+    let t = checks_text(&v);
+    assert!(t.contains("- LAW-0001") && t.contains("- 外部の決済（視野外）"), "{t}");
+
+    // 物差しでない要素だけを変え、たどれない部分が無く、変更（modify）で、原因の種類がある：1 件も出ない
+    let (_d, s) = change_spec(
+        "format: sdh/field@1\ncontexts: [a, b]\n",
+        "format: sdh/change@1\nid: CHG-0001\ntitle: t\nsources: [\"#12\"]\nkind: modify\ncause: correction\naffects: [Order]\nrationale: r\n",
+    );
+    let v = build(&s, "change:CHG-0001").unwrap();
+    assert!(!v.no_rules && v.questions.is_empty(), "{:?}", rules(&v.questions));
+    assert!(page(&s, &v).contains("<th>原因の種類</th><td>correction（初期の要求定義の不備の訂正）</td>"));
+    assert!(checks_page(&v).contains("要チェック項目はありません"));
+
+    // 縮小（shrink）は C3 だけ
+    let (_d, s) = change_spec(
+        "format: sdh/field@1\ncontexts: [a, b]\n",
+        "format: sdh/change@1\nid: CHG-0001\ntitle: t\nsources: [\"#12\"]\nkind: shrink\ncause: environment\naffects: [Order]\nrationale: r\n",
+    );
+    let v = build(&s, "change:CHG-0001").unwrap();
+    assert_eq!(rules(&v.questions), vec!["C3"]);
+    assert!(v.questions[0].title.contains("縮小"));
+    assert!(build(&s, "change:CHG-9999").is_err());
+}
+
 #[test]
 fn other_bundles_have_no_rules_yet() {
     let (_d, s) = spec_with(&[("spec/field.yaml", "format: sdh/field@1\ncontexts: [a]\n"), ("spec/strategic/context-map.yaml", MAP)]);
