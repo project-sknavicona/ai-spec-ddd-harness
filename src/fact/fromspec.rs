@@ -214,9 +214,43 @@ impl Builder<'_> {
                         p,
                     );
                 }
+                // 終端の状態は、書いたときだけ観測事実にする（書いていない仕様の観測事実を変えないため）
+                if !a.terminal.is_empty() {
+                    let tp = key(an, "terminal").map_or(ap.clone(), |n| Pos {
+                        file: m.path.clone(),
+                        line: n.line,
+                    });
+                    self.add(
+                        "state",
+                        "model",
+                        &subj,
+                        "has_terminal_states",
+                        Value::strs(&a.terminal),
+                        tp,
+                    );
+                }
                 for (ci, c) in a.commands.iter().enumerate() {
-                    let en = key(idx(key(an, "commands"), ci), "emits");
+                    let cn = idx(key(an, "commands"), ci);
+                    let en = key(cn, "emits");
                     self.add("capability", "model", &subj, "has_command", vmap! {"name" => c.name, "emits" => strs_or_null(&c.emits, en), "context" => *ctx}, ap.clone());
+                    // 遷移は、遷移元ごとに 1 つの観測事実にする。has_command には足さない（遷移を書いていない仕様の観測事実の ID を変えないため）
+                    if c.to.is_empty() {
+                        continue;
+                    }
+                    let cp = cn.map_or(ap.clone(), |n| Pos {
+                        file: m.path.clone(),
+                        line: n.line,
+                    });
+                    for from in &c.from {
+                        self.add(
+                            "state",
+                            "model",
+                            &subj,
+                            "has_transition",
+                            vmap! {"command" => c.name, "from" => *from, "to" => c.to, "context" => *ctx},
+                            cp.clone(),
+                        );
+                    }
                 }
             }
             for e in &m.value.events {

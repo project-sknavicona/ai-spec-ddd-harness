@@ -11,6 +11,7 @@ aggregates:
   - name: Order
     root: Order
     states: [draft, confirmed, cancelled]
+    terminal: [cancelled]
     invariants:
       - id: INV-0001
         statement: 確定した注文の明細は変えられない
@@ -18,6 +19,11 @@ aggregates:
     commands:
       - name: confirm
         emits: [OrderConfirmed]
+        from: [draft]
+        to: confirmed
+      - name: cancel
+        from: [draft, confirmed]
+        to: cancelled
 events:
   - name: OrderConfirmed
     version: 1

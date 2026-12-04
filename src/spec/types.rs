@@ -186,6 +186,7 @@ spec_struct!(Aggregate("aggregate") {
     name: String = "name" required,
     root: String = "root" optional,
     states: Vec<String> = "states" optional,
+    terminal: Vec<String> = "terminal" optional,
     invariants: Vec<Invariant> = "invariants" optional,
     commands: Vec<Command> = "commands" optional,
 });
@@ -199,6 +200,8 @@ spec_struct!(Invariant("invariant") {
 spec_struct!(Command("command") {
     name: String = "name" required,
     emits: Vec<String> = "emits" optional,
+    from: Vec<String> = "from" optional,
+    to: String = "to" optional,
 });
 
 spec_struct!(Event("event") {
