@@ -66,6 +66,7 @@ pub fn run(args: &[String], io: &mut Io) -> i32 {
         "new" => scaffold::cmd_new(rest, io),
         "why" => scaffold::cmd_why(rest, io),
         "explain" => cmd_explain(rest, io),
+        "review" => signoffcmd::cmd_review(rest, io),
         "attest" => signoffcmd::cmd_attest(rest, io),
         "recheck" => signoffcmd::cmd_recheck(rest, io),
         "ci" => signoffcmd::cmd_ci(rest, io),
@@ -102,12 +103,13 @@ fn usage(w: &mut dyn Write) {
   impact <CHG または ID>   影響範囲と、戻る工程・確認し直す部分集合を求める（--basis <根拠の参照先> で、法令・契約などの根拠から引く）
   status    工程のどこにいるか、審査・承認の状態、次にすること、どの変更要求の出典にもなっていない観測記録
   explain   サーバーを立て、ブラウザーで、部分集合の中身と解説（音声付き）を見る。--targets|--check|--kana <部分集合> は台本を書くため
-  examine <部分集合>   審査する（人の端末だけ。書いた本人でもできる）
+  examine <部分集合>   審査する（人の端末だけ。書いた本人でもできる。承認の工程は、一人で通す条件を満たすときだけ）
   approve <部分集合>   承認する（人の端末だけ。書いた人以外）
+  review [--from <結果のファイル>] <部分集合>   AI レビュアーの結果を、中身の指紋と一緒に記録する（一人で通すときの証拠）
   accept --law <法則> --at <位置> --reason <理由> [--until <日付>]   警告を受け容れる（人の端末だけ。--until は見直しの期限）
   attest -- <テストのコマンド>   テストを実行して受領証を残す
   recheck [--n <数>]   CI で、受領証のテストの一部を再実行して照合する
-  ci signoffs   CI で、足された審査・承認の記録を確かめる（承認した人と書いた人が別か）
+  ci signoffs   CI で、足された審査・承認の記録を確かめる（承認した人と書いた人が別か。一人で通した記録は、条件・信頼する作者・AI レビューの記録）
   migrate   仕様の形式を新しい版に移す
   hook pre-tool-use|post-tool-use|stop   Claude Code のフックから呼ばれ、許可・拒否を返す
   version   sdh コマンドの版を出す

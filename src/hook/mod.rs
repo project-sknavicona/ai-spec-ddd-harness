@@ -73,7 +73,7 @@ fn deny(s: String) -> Decision {
 }
 
 /// AI が書き換えてはならない場所（sdh コマンドだけが書く記録）。
-const PROTECTED: &[&str] = &["spec/examinations/", "spec/approvals/", ACCEPTANCES_PATH, ".sdh/attest/"];
+const PROTECTED: &[&str] = &["spec/examinations/", "spec/approvals/", "spec/reviews/", ACCEPTANCES_PATH, ".sdh/attest/"];
 
 /// AI のセッションから実行してはならない sdh のコマンド。
 const HUMAN_ONLY: &[&str] = &["examine", "approve", "accept"];
@@ -291,7 +291,8 @@ pub fn bash_written(root: &Path, tool_version: &str) -> Vec<String> {
         let d = protected_path(&rel);
         if !d.deny.is_empty() {
             // sdh attest は AI が実行してよい（受領証は sdh コマンドが書く）。Bash の中で sdh コマンドが書いた記録は、ここでは咎めない
-            if rel.starts_with(".sdh/attest/") {
+            // sdh review も同じ（AI レビューの記録は sdh コマンドが書く）
+            if rel.starts_with(".sdh/attest/") || rel.starts_with("spec/reviews/") {
                 continue;
             }
             bad.push(d.deny);
@@ -382,6 +383,8 @@ mod tests {
             ("sdh approve を grep するだけ", tool("Bash", &[("command", r#"grep -rn "sdh approve" docs"#)]), false),
             ("sdh check は許す", tool("Bash", &[("command", "sdh check --format json")]), false),
             ("シェルで承認の記録に書く", tool("Bash", &[("command", "echo x >> spec/acceptances.yaml")]), true),
+            ("AI レビューの記録を直接書く", tool("Write", &[("file_path", "spec/reviews/model.yaml")]), true),
+            ("sdh review は AI が実行してよい", tool("Bash", &[("command", "sdh review --from .sdh/log/review-input.yaml model")]), false),
             ("視野の審査が無いのに戦略設計を書く", tool("Write", &[("file_path", "spec/strategic/glossary.yaml")]), true),
             ("視野の審査の前でも context-map にコンテキストの名前を登録できる", tool("Write", &[("file_path", "spec/strategic/context-map.yaml")]), false),
             ("視野は書ける", tool("Write", &[("file_path", "spec/field.yaml")]), false),

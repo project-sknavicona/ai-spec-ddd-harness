@@ -54,15 +54,25 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
             return EXIT_USAGE;
         }
     };
-    if st.kind != kind {
-        let _ = writeln!(io.stderr, "部分集合 {bundle} は{}で確かめます（sdh {} {bundle}）", signoff::kind_text(st.kind), cmd_name(st.kind));
-        return EXIT_USAGE;
-    }
     let root = root_of(&fs);
     let s = match spec::load(&root) {
         Ok((s, _)) => s,
         Err(e) => return report_err(io.stderr, &e),
     };
+    // 一人で通す：承認の工程の部分集合を、書いた本人が審査で確かめる（04 の「一人で通す」）。中身が条件を満たすときだけ
+    let solo = kind == signoff::KIND_EXAMINATION && st.kind == signoff::KIND_APPROVAL;
+    let tier = signoff::tier(&s, &bundle);
+    if (st.kind != kind && !solo) || (solo && !tier.policy) {
+        let _ = writeln!(io.stderr, "部分集合 {bundle} は{}で確かめます（sdh {} {bundle}）", signoff::kind_text(st.kind), cmd_name(st.kind));
+        return EXIT_USAGE;
+    }
+    if solo && !tier.solo() {
+        let _ = writeln!(io.stderr, "部分集合 {bundle} は承認で確かめます（sdh approve {bundle}）。一人で通す条件（spec/harness.yaml の review.solo）を満たしていません");
+        for r in &tier.reasons {
+            let _ = writeln!(io.stderr, "  - {r}");
+        }
+        return EXIT_FAIL;
+    }
     let prev = signoff::previous_bundle(&bundle);
     if !prev.is_empty() {
         let ps = signoff::evaluate(&s, &prev, VERSION);
@@ -83,6 +93,25 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
     if who.is_empty() {
         let _ = writeln!(io.stderr, "確かめた人が分かりません。git config user.email を設定してください");
         return EXIT_USAGE;
+    }
+
+    // 一人で通せるのは、信頼する作者の一覧に入っている人だけ。書いた人以外の目の代わりに、AI レビューの記録を求める
+    if solo {
+        if !signoff::solo_policy(&s).is_some_and(|p| signoff::trusted(p, &who)) {
+            let _ = writeln!(
+                io.stderr,
+                "{who} は、信頼する作者の一覧（spec/harness.yaml の review.solo.trusted）に入っていません。書いた人以外の承認を受けてください（sdh approve {bundle}）"
+            );
+            return EXIT_FAIL;
+        }
+        let ps = signoff::review_problems(&s, &bundle);
+        if !ps.is_empty() {
+            let _ = writeln!(io.stdout, "{bundle} を一人で通すには、AI レビューの記録が要ります");
+            for p in &ps {
+                let _ = writeln!(io.stdout, "  - {p}");
+            }
+            return EXIT_FAIL;
+        }
     }
 
     // 承認は、書いた人以外しかできない。手元で分かる範囲で止める（最後の砦は CI）。
@@ -196,6 +225,26 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
         let _ = writeln!(io.stdout, "\n■ 受領証で検査していないこと");
         let _ = writeln!(io.stdout, "  - {receipt_unchecked}");
     }
+    // 一人で通すときは、書いた人以外の目が入らない。AI レビュアーの指摘のうち直さなかったものを、判断の材料として示す
+    if solo {
+        let _ = writeln!(io.stdout, "\n■ 一人で通す（書いた人以外の承認の代わりに、あなたの審査で確かめます）");
+        if let Ok(Some(rv)) = signoff::load_review(&root, &bundle) {
+            let names: Vec<&str> = rv.reviews.iter().map(|r| r.reviewer.as_str()).collect();
+            let _ = writeln!(io.stdout, "  AI レビュー：{} 回目。{}", rv.round, names.join("・"));
+            let mut kept = 0;
+            for r in &rv.reviews {
+                for f in &r.findings {
+                    kept += 1;
+                    let label = if f.resolution == signoff::RESOLUTION_FALSE_POSITIVE { "指摘の誤りとした" } else { "直さないとした" };
+                    let at = if f.at.is_empty() { String::new() } else { format!(" {}", f.at) };
+                    let _ = writeln!(io.stdout, "  [{label}] {}{at} {}\n    理由: {}", r.reviewer, f.summary, f.reason);
+                }
+            }
+            if kept == 0 {
+                let _ = writeln!(io.stdout, "  直さずに残した指摘はありません");
+            }
+        }
+    }
     let snap = match signoff::snapshot(&s, &bundle) {
         Ok(x) => x,
         Err(e) => {
@@ -204,7 +253,12 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
         }
     };
     let mut prev_rec = signoff::load(&root, kind, &bundle).ok().flatten();
-    if prev_rec.is_none() && kind == signoff::KIND_APPROVAL && st.name == "model" {
+    if prev_rec.is_none() && st.kind == signoff::KIND_APPROVAL {
+        // 承認の工程は、審査（一人で通す）と承認のどちらの記録もあり得る。もう一方の記録があれば、そこからの差分を示す
+        let other = if kind == signoff::KIND_APPROVAL { signoff::KIND_EXAMINATION } else { signoff::KIND_APPROVAL };
+        prev_rec = signoff::load(&root, other, &bundle).ok().flatten();
+    }
+    if prev_rec.is_none() && st.name == "model" {
         // model の承認では、視野と戦略設計の審査の時点からの差分を示す（04）
         prev_rec = merge_records(&root, &["field", "strategy"]);
     }
@@ -426,8 +480,19 @@ pub fn cmd_status(args: &[String], io: &mut Io) -> i32 {
     let mut anytime: Vec<String> = vec![];
     // 書き直しが要る解説の台本。承認済みの変更要求の台本は、その時点の記録なので書き直さない（古くて当然）
     let mut scripts: Vec<String> = vec![];
+    // 一人で通した部分集合（承認の工程で、審査の記録で有効になっているもの）と、一人で通せない理由
+    let mut solo_done: Vec<String> = vec![];
+    let mut solo_blocked: Vec<String> = vec![];
     for b in signoff::all_bundles(&s) {
         let st = signoff::evaluate(&s, &b, VERSION);
+        let tier = signoff::tier(&s, &b);
+        if tier.policy {
+            if st.status == signoff::VALID && st.kind == signoff::KIND_EXAMINATION {
+                solo_done.push(b.clone());
+            } else if st.status != signoff::VALID && !tier.solo() {
+                solo_blocked.push(format!("{b}：{}", tier.reasons.join("／")));
+            }
+        }
         let label = match st.status.as_str() {
             signoff::VALID => "有効",
             signoff::STALE => "失効",
@@ -467,10 +532,32 @@ pub fn cmd_status(args: &[String], io: &mut Io) -> i32 {
         // 影響範囲に受入基準があれば、承認の前に受領証で通っていることを確かめるので、実装とテストの後になる
         let _ = writeln!(
             io.stdout,
-            "工程の順と別に、いつでもできること（変更要求の承認。仕様が固まってから打つと、やり直しが少ない。影響範囲に受入基準があれば、テストの受領証で通ってから）："
+            "工程の順と別に、いつでもできること（変更要求の承認。一人で通せるものは審査。仕様が固まってから打つと、やり直しが少ない。影響範囲に受入基準があれば、テストの受領証で通ってから）："
         );
         for a in &anytime {
             let _ = writeln!(io.stdout, "  {a}");
+        }
+    }
+    // 一人で通す決まり（review.solo）があるときだけ、その様子を出す。後から不備の訂正が出た数は、決まりを緩めすぎていないかを見る材料
+    if signoff::solo_policy(&s).is_some() {
+        if !solo_blocked.is_empty() {
+            let _ = writeln!(io.stdout, "一人で通せない部分集合（書いた人以外の承認が要る理由）：");
+            for x in &solo_blocked {
+                let _ = writeln!(io.stdout, "  {x}");
+            }
+        }
+        let mut corrected: Vec<String> = vec![];
+        for b in &solo_done {
+            let cs = signoff::corrections_on(&s, b, &signoff::files(&s, b).unwrap_or_default());
+            if !cs.is_empty() {
+                corrected.push(format!("{b}（{}）", cs.join("・")));
+            }
+        }
+        let list = if solo_done.is_empty() { String::new() } else { format!("（{}）", solo_done.join("・")) };
+        let _ = writeln!(io.stdout, "一人で通した部分集合：{} 件{list}", solo_done.len());
+        if !solo_done.is_empty() {
+            let list = if corrected.is_empty() { String::new() } else { format!("：{}", corrected.join("、")) };
+            let _ = writeln!(io.stdout, "  うち、不備の訂正（cause: correction）の変更要求が出ているもの：{} 件{list}", corrected.len());
         }
     }
     // 不備の訂正（cause: correction）の溜まり。数えるだけで、兆しかどうかは人が決める（sdh-observe が観測記録にまとめる）
@@ -546,6 +633,79 @@ fn unclaimed_observations(s: &Spec) -> Vec<String> {
     }
     rows.sort();
     rows.into_iter().map(|r| r.3).collect()
+}
+
+/// sdh review [--from <結果のファイル>] <部分集合>：AI レビュアーの結果を、今の中身の指紋と一緒に記録する。
+/// --from を付けなければ、今の記録が、一人で通す条件を満たしているかを出す。AI のセッションから実行してよい（受領証と同じ）。
+pub fn cmd_review(args: &[String], io: &mut Io) -> i32 {
+    let mut fs = Flags::new("review");
+    fs.string("root", ".", "リポジトリの根").string("from", "", "AI レビュアーの結果を書いた YAML のファイル（reviews: レビュアーごとの、直さずに残した指摘）");
+    if !fs.parse(args, io.stderr) {
+        return EXIT_USAGE;
+    }
+    if fs.args().len() != 1 {
+        let _ = writeln!(io.stderr, "使い方: sdh review [--from <結果のファイル>] <部分集合>（model・feature:<ID>・verify:<ID>・change:<ID>）");
+        return EXIT_USAGE;
+    }
+    let bundle = fs.args()[0].clone();
+    let st = match signoff::parse(&bundle) {
+        Ok((st, _)) => st,
+        Err(e) => {
+            let _ = writeln!(io.stderr, "{e}");
+            return EXIT_USAGE;
+        }
+    };
+    if signoff::required_reviewers(st.name).is_empty() {
+        let _ = writeln!(io.stderr, "部分集合 {bundle} には、AI レビューの記録は要りません（記録するのは model・feature・verify・change）");
+        return EXIT_USAGE;
+    }
+    let root = root_of(&fs);
+    let s = match spec::load(&root) {
+        Ok((s, _)) => s,
+        Err(e) => return report_err(io.stderr, &e),
+    };
+    let from = fs.str("from");
+    if !from.is_empty() {
+        let src = match std::fs::read_to_string(&from) {
+            Ok(x) => x,
+            Err(e) => {
+                let _ = writeln!(io.stderr, "{from} を読めません: {e}");
+                return EXIT_USAGE;
+            }
+        };
+        let input: signoff::ReviewInput = match crate::yaml::from_str(&src) {
+            Ok(x) => x,
+            Err(e) => {
+                let _ = writeln!(io.stderr, "{from} を読めません: {e}");
+                return EXIT_USAGE;
+            }
+        };
+        match signoff::record_review(&s, &bundle, input, VERSION, &now_rfc3339()) {
+            Ok((path, rec)) => {
+                let _ = writeln!(io.stdout, "記録しました：{path}（{} 回目。この記録をコミットしてください）", rec.round);
+            }
+            Err(e) => {
+                let _ = writeln!(io.stderr, "{e}");
+                return EXIT_USAGE;
+            }
+        }
+    }
+    let ps = signoff::review_problems(&s, &bundle);
+    for p in &ps {
+        let _ = writeln!(io.stdout, "[未了] {p}");
+    }
+    let tier = signoff::tier(&s, &bundle);
+    if tier.policy && !tier.solo() {
+        let _ = writeln!(io.stdout, "{bundle} は、一人では通せません（書いた人以外の承認が要る）：");
+        for r in &tier.reasons {
+            let _ = writeln!(io.stdout, "  - {r}");
+        }
+    }
+    if !ps.is_empty() {
+        return EXIT_FAIL;
+    }
+    let _ = writeln!(io.stdout, "{bundle} の AI レビューの記録に問題はありません");
+    EXIT_OK
 }
 
 /// sdh attest：テストを実行して、受領証を残す。

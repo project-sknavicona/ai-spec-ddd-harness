@@ -6,11 +6,15 @@ mod accept;
 mod ci;
 mod diff;
 mod human;
+mod review;
+mod tier;
 
 pub use accept::*;
 pub use ci::*;
 pub use diff::diff;
 pub use human::*;
+pub use review::*;
+pub use tier::*;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -288,13 +292,47 @@ pub fn save(root: &Path, r: &Record) -> Result<String, String> {
 }
 
 /// 部分集合の状態を求める。前の工程が有効でなければ、この工程も失効として扱う（04 の「失効」）。
+/// 承認の工程は、有効な承認の記録があれば有効。一人で通す条件（04 の「一人で通す」）を満たす部分集合は、有効な審査の記録でも有効。
 pub fn evaluate(s: &Spec, bundle: &str, tool_version: &str) -> State {
     let st = match parse(bundle) {
         Ok((st, _)) => st,
         Err(e) => return State { bundle: bundle.into(), status: MISSING.into(), reason: e, ..Default::default() },
     };
-    let mut out = State { bundle: bundle.into(), kind: st.kind.into(), ..Default::default() };
-    let rec = match load(&s.root, st.kind, bundle) {
+    if st.kind == KIND_EXAMINATION {
+        return evaluate_record(s, bundle, KIND_EXAMINATION, tool_version);
+    }
+    let approval = evaluate_record(s, bundle, KIND_APPROVAL, tool_version);
+    if approval.status == VALID {
+        return approval;
+    }
+    let t = tier(s, bundle);
+    if !t.policy {
+        return approval;
+    }
+    let exam = evaluate_record(s, bundle, KIND_EXAMINATION, tool_version);
+    if t.solo() {
+        // 審査でよい。審査の記録が無く、承認の記録だけが失効しているときは、承認の失効を示す
+        if exam.status == MISSING && approval.status == STALE {
+            return State { kind: KIND_EXAMINATION.into(), ..approval };
+        }
+        return exam;
+    }
+    // 承認が要る。審査の記録があっても足りない
+    if approval.status == MISSING && exam.record.is_some() {
+        return State {
+            kind: KIND_APPROVAL.into(),
+            status: STALE.into(),
+            reason: format!("審査の記録はあるが、承認が要る：{}", t.reasons.join("／")),
+            ..exam
+        };
+    }
+    approval
+}
+
+/// 1 つの確かめ方（審査か承認）の記録について、状態を求める。
+pub fn evaluate_record(s: &Spec, bundle: &str, kind: &str, tool_version: &str) -> State {
+    let mut out = State { bundle: bundle.into(), kind: kind.into(), ..Default::default() };
+    let rec = match load(&s.root, kind, bundle) {
         Ok(r) => r,
         Err(e) => {
             out.status = STALE.into();
