@@ -58,6 +58,28 @@ spec_struct!(
         format: String = "format" required,
         min_tool_version: String = "min_tool_version" optional,
         exclude: Vec<String> = "exclude" optional,
+        review: Option<Review> = "review" optional,
+    }
+);
+
+spec_struct!(
+    /// harness.yaml の review（人の確認の決まり）。
+    Review("review") {
+        solo: Option<Solo> = "solo" optional,
+    }
+);
+
+spec_struct!(
+    /// harness.yaml の review.solo（一人で通してよい条件）。
+    /// 条件をすべて満たす部分集合は、承認（書いた人以外）の代わりに、審査（書いた本人でもよい）で確かめられる。
+    /// 確かめ方は、部分集合の中身から決める（誰が書いたかでは決めない）。
+    Solo("solo") {
+        stages: Vec<String> = "stages" required,
+        trusted: Vec<String> = "trusted" required,
+        always_approve: Vec<String> = "always_approve" optional,
+        max_contexts: Option<i64> = "max_contexts" optional,
+        max_corrections: Option<i64> = "max_corrections" optional,
+        max_rounds: Option<i64> = "max_rounds" optional,
     }
 );
 
@@ -360,6 +382,7 @@ spec_struct!(
         kind: String = "kind" required,
         cause: String = "cause" optional,
         affects: Vec<String> = "affects" required,
+        rollback: String = "rollback" optional,
         rationale: String = "rationale" rationale,
     }
 );

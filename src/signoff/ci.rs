@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 
-use super::{FORMAT, KIND_APPROVAL, KIND_EXAMINATION, VALID, evaluate, kind_text, load, stem};
+use super::{FORMAT, KIND_APPROVAL, KIND_EXAMINATION, VALID, evaluate_record, kind_text, load, parse, review_problems, solo_policy, stem, tier, trusted};
 use crate::spec::Spec;
 
 /// CI で見つかった、審査・承認の記録の問題。
@@ -16,6 +16,8 @@ pub struct Problem {
 ///   - 記録が、今の内容に対して有効か（失効した記録を足していないか）
 ///   - 記録をコミットした人が、記録の by（確かめた人）と同じか
 ///   - 承認の記録なら、部分集合のファイルを最後に変えたコミットの作者が、承認した人と違うか
+///   - 一人で通した記録（承認の工程の審査）なら、中身が条件を満たすか、確かめた人が信頼する作者か、AI レビューの記録が今の中身に対してあるか、
+///     確かめた人が同じ範囲で条件（spec/harness.yaml）を変えていないか
 ///
 /// 人の同一性は、git のコミットの作者のメールアドレスで比べる。作者は書き換えられるので、
 /// 署名付きのコミットの必須化や、記録とワークフローのファイルの所有者レビュー（CODEOWNERS）と組み合わせる。
@@ -49,7 +51,7 @@ pub fn check_records(s: &Spec, git: &dyn Fn(&[&str]) -> Result<String, String>, 
             out.push(p("記録の形（format・kind・bundle）が、置き場所と合っていません。sdh コマンド以外で書かれた疑いがあります".into()));
             continue;
         }
-        let st = evaluate(s, &bundle, tool_version);
+        let st = evaluate_record(s, &bundle, kind, tool_version);
         if st.status != VALID {
             out.push(p(format!("{bundle} の{}は有効ではありません（{}）", kind_text(kind), st.reason)));
         }
@@ -62,6 +64,29 @@ pub fn check_records(s: &Spec, git: &dyn Fn(&[&str]) -> Result<String, String>, 
         let (rec_commit, committer) = (&parts[0], &parts[1]);
         if !committer.eq_ignore_ascii_case(&rec.by) {
             out.push(p(format!("記録の by（{}）と、記録をコミットした人（{committer}）が違います", rec.by)));
+        }
+        // 一人で通した記録（承認の工程の審査）：中身が条件を満たすか、信頼する作者か、AI レビューの記録があるか、
+        // 条件そのもの（spec/harness.yaml）を同じ人が同じ範囲で変えていないか
+        if kind == KIND_EXAMINATION && parse(&bundle).is_ok_and(|(stg, _)| stg.kind == KIND_APPROVAL) {
+            let t = tier(s, &bundle);
+            if !t.solo() {
+                let why = if t.policy { t.reasons.join("／") } else { "一人で通す条件（review.solo）が書かれていない".to_string() };
+                out.push(p(format!("{bundle} は、一人では通せません（書いた人以外の承認が要る）：{why}")));
+            }
+            if !solo_policy(s).is_some_and(|sp| trusted(sp, &rec.by)) {
+                out.push(p(format!("{bundle} を一人で通した人（{}）が、信頼する作者の一覧（review.solo.trusted）に入っていません", rec.by)));
+            }
+            for m in review_problems(s, &bundle) {
+                out.push(p(format!("{bundle} を一人で通していますが、{m}")));
+            }
+            if let Ok(authors) = git(&["log", "--format=%ae", &rng, "--", "spec/harness.yaml"])
+                && authors.split('\n').any(|a| !a.trim().is_empty() && a.trim().eq_ignore_ascii_case(&rec.by))
+            {
+                out.push(p(format!(
+                    "{bundle} を一人で通した人（{}）が、同じ範囲で spec/harness.yaml（一人で通す条件のあるファイル）を変えています。条件の変更は、別の人が確かめてから使います",
+                    rec.by
+                )));
+            }
         }
         if kind != KIND_APPROVAL {
             continue;

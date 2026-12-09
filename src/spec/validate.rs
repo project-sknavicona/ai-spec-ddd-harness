@@ -32,6 +32,8 @@ pub const CHANGE_KINDS: &[&str] = &["add", "modify", "shrink", "remove"];
 pub const CAUSE_ENVIRONMENT: &str = "environment";
 pub const CAUSE_LEARNING: &str = "learning";
 pub const CAUSE_CORRECTION: &str = "correction";
+/// 一人で通してよい工程として書ける名前（review.solo.stages）。field・strategy は、もとから審査。
+pub const SOLO_STAGES: &[&str] = &["model", "feature", "verify", "change"];
 pub const CHANGE_CAUSES: &[&str] = &[CAUSE_ENVIRONMENT, CAUSE_LEARNING, CAUSE_CORRECTION];
 /// 根拠（basis）の種類：法令・契約・規格・内部の規則。
 pub const BASIS_KINDS: &[&str] = &["law", "contract", "standard", "internal-rule"];
@@ -143,7 +145,30 @@ impl Validator<'_> {
         }
     }
 
+    /// 一人で通す条件（review.solo）の値を確かめる。
+    fn solo(&mut self) {
+        let Some(h) = &self.s.harness else { return };
+        let Some(sp) = h.value.review.as_ref().and_then(|r| r.solo.as_ref()) else { return };
+        let p = Pos { file: h.path.clone(), line: 0 };
+        for st in &sp.stages {
+            if !SOLO_STAGES.contains(&st.as_str()) {
+                self.add("SPEC-SCHEMA", &p, format!("review.solo.stages の {} は使えません（使えるのは {}）", q(st), SOLO_STAGES.join("・")));
+            }
+        }
+        for t in &sp.trusted {
+            if t.trim().is_empty() {
+                self.add("SPEC-SCHEMA", &p, "review.solo.trusted に、空の値があります（git の user.email を書く）".into());
+            }
+        }
+        for (name, v) in [("max_contexts", sp.max_contexts), ("max_corrections", sp.max_corrections), ("max_rounds", sp.max_rounds)] {
+            if v.is_some_and(|n| n < 0) {
+                self.add("SPEC-SCHEMA", &p, format!("review.solo.{name} は 0 以上の数です"));
+            }
+        }
+    }
+
     fn harness(&mut self, tool_version: &str) {
+        self.solo();
         let Some(h) = &self.s.harness else { return };
         if h.value.min_tool_version.is_empty() {
             return;
