@@ -184,7 +184,7 @@ steps:
             (
                 format!("spec/changes/{id}.yaml"),
                 format!(
-                    "format: sdh/change@1\nid: {id}\ntitle: （変更の名前を書く）\nsources: [{source}]\nkind: modify              # add / modify / shrink / remove\n{cause_line}\naffects: [{}]\nrationale: （なぜ変えるかを書く）\n",
+                    "format: sdh/change@1\nid: {id}\ntitle: （変更の名前を書く）\nsources: [{source}]\nkind: modify              # add / modify / shrink / remove\n{cause_line}\naffects: [{}]\n# rollback:               # 戻し方。変えた後に問題が出たとき、どう戻すか（一人で通す＝書いた本人の審査で確かめるときは必須）\nrationale: （なぜ変えるかを書く）\n",
                     items.join(", ")
                 ),
             )

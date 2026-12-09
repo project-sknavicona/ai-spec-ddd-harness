@@ -143,7 +143,7 @@ pub fn rework(s: &Spec, elements: &[String]) -> Rework {
         } else {
             continue;
         };
-        let kind = signoff::parse(&b).map(|(st, _)| signoff::kind_text(st.kind)).unwrap_or("");
+        let kind = signoff::kind_text(signoff::tier(s, &b).kind);
         res.bundles.push(ReBundle { bundle: b.clone(), kind: kind.into(), reason: reason.into() });
         again.insert(b);
     }

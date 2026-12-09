@@ -11,7 +11,7 @@
 
 ```
 spec/
-  harness.yaml                  sdh コマンドの設定（形式の版、sdh コマンドの最低版、除外するパス）
+  harness.yaml                  sdh コマンドの設定（形式の版、sdh コマンドの最低版、除外するパス、一人で通す条件）
   field.yaml                    視野：検査するコンテキスト・法則・コード（人が審査する）
   strategic/
     context-map.yaml            コンテキストとその関係、コンテキスト間の変換
@@ -30,6 +30,7 @@ spec/
   acceptances.yaml              警告の受容（04 で説明）
   examinations/*.yaml           審査の記録（書いた本人でもできる確認。sdh コマンドだけが書く）
   approvals/*.yaml              承認の記録（書いた人以外による確認。sdh コマンドだけが書く）
+  reviews/*.yaml                AI レビューの記録（一人で通すときの証拠。sdh コマンドだけが書く。04 で説明）
   detail/<ID>.md                AI の領域：人が決めたことから導いた詳細（審査・承認の対象外。下で説明）
 .sdh/
   visual/*.ndjson               AI の目視を固定したもの（03 で説明）
@@ -472,6 +473,7 @@ sources: [OBS-0007]           # 出典：観測記録か課題。必須
 kind: modify                  # add / modify / shrink / remove
 cause: learning               # 原因の種類。environment / learning / correction。任意
 affects: [TR-0002, FLOW-0001] # 必須。空なら check がエラー
+rollback: 精算の端数処理を前の版（切り捨て）に戻し、当月分を再計算する   # 戻し方。任意
 rationale: 月次で 1 円の差が出ており、照合の手作業が発生している
 ```
 
@@ -486,6 +488,7 @@ rationale: 月次で 1 円の差が出ており、照合の手作業が発生し
 | correction | 初めの要求の不備の訂正。要求を決めたときに、抜け・誤りがあった | 取り消しの条件を決め忘れていた |
 
 - `cause` は任意です。書いていない変更要求（この項目を足す前に書いたものを含む）も、そのまま読めます。形式の版（`sdh/change@1`）は上げていません。書いていないと、承認のときの要チェック項目（[04](04-tool.md) の規則 C4）に出ます。
+- `rollback`（戻し方）は、変えた後に問題が出たとき、どう戻すかです。任意ですが、変更要求を一人で通す（書いた人以外の承認の代わりに、書いた本人の審査で確かめる。下の「sdh コマンドの設定」）ときは必須です。戻し方を決めていない変更は、書いた人以外が確かめます。
 - correction は、要求の決め方そのものを直す材料になります。`sdh status` が、correction の変更要求を工程ごと・要素ごとに数えて出します（[04](04-tool.md)）。
 
 変更要求の承認（change:\<CHG\>）の前に、`affects` からたどった影響範囲に入る受入基準が、テストの受領証ですべて通っていることを sdh コマンドが検査します（04 の「部分集合」）。変更要求のファイルに、そのための欄は足していません。
@@ -514,6 +517,32 @@ rationale: 月次で 1 円の差が出ており、照合の手作業が発生し
 | 法則の `subject`・`object` の選び方 | context・role・layer |
 
 `spec/` の中で、決まった置き場所（「ファイルの置き方」）以外に置いた YAML は、検査されないまま残るのを防ぐため、SPEC-SCHEMA のエラーにします。`quality.yaml`・`operations.yaml` のうち、先頭に `format` の無いもの（形を決める前に書かれたもの）は、形を検査せず、未観測として出します。`acceptances.yaml` は sdh コマンドだけが書く記録で、形は 04 の「警告の受容」にあります。読めないときは、未観測として出します。
+
+## sdh コマンドの設定：harness.yaml
+
+```yaml
+format: sdh/harness@1
+min_tool_version: 0.1.0        # これより古い sdh コマンドでの審査・承認は無効。任意
+review:                        # 人の確認の決まり。任意
+  solo:                        # 一人で通す条件。書かなければ、戦術設計以降はすべて承認
+    stages: [feature, verify, change]      # 一人で通してよい工程。必須。model・feature・verify・change から選ぶ
+    trusted: [dev1@example.com]            # 信頼する作者（git の user.email）。必須
+    always_approve:                        # 必ず承認が要るファイル（** は 0 個以上のフォルダー）。任意
+      - spec/field.yaml
+      - spec/strategic/**
+      - spec/flows/**
+      - spec/laws.yaml
+      - spec/contexts/billing/**
+    max_contexts: 1            # またがってよいコンテキストの数。任意。既定は 1
+    max_rounds: 3              # AI レビューの回数の上限。任意。既定は 3
+    max_corrections: 1         # 部分集合の要素を直した、不備の訂正の変更要求の数の上限。任意。書かなければ見ない
+```
+
+- **一人で通す**とは、戦術設計以降の成果物を、書いた人以外の承認の代わりに、書いた本人の審査で次へ進めることです（[01](01-method.md) の P4）。`review.solo` の条件を、部分集合（1 つの工程の成果物として一緒に確認するファイルの集まり。[04](04-tool.md)）の中身がすべて満たすときだけ、できます。判定のしかたは 04 の「一人で通す」に書きます。
+- 条件は、書いた人ではなく、変更の中身を見ます。`trusted` だけが人を見る項目で、一覧に無い人は、条件を満たす部分集合でも一人では通せません。
+- 初めは厳しく書きます（工程を絞る、`always_approve` を広く取る）。`sdh status` が出す「一人で通した部分集合のうち、不備の訂正が出ているもの」の件数を見て、緩めます。
+- このファイルは、誰が一人で通せるかを決めるので、所有者のレビューを必須にします（`templates/github/CODEOWNERS`）。一人で通した人が、同じ範囲でこのファイルを変えていれば、CI が止めます。
+- `review` は任意の項目として、版 1 のまま追加しました。書いていない `harness.yaml` は、そのまま読めます。
 
 ## 形式の版
 

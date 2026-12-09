@@ -32,7 +32,7 @@ jobs:
       - name: 検査（sdh check）
         run: sdh check --today "$(date -u +%F)"
 
-      - name: 審査・承認の記録（承認した人と書いた人が別か）
+      - name: 審査・承認の記録（承認した人と書いた人が別か。一人で通した記録は、条件・信頼する作者・AI レビューの記録）
         run: sdh ci signoffs
 
       - name: テストの受領証の照合（一部を再実行）

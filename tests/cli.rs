@@ -1271,3 +1271,170 @@ fn accept_until() {
     let (code, out) = accept("y\n", &["--until", "2999-12-31"]);
     assert!(code == 0 && acceptances().contains("until: \"2999-12-31\""), "{out}");
 }
+
+const SOLO_HARNESS: &str = "format: sdh/harness@1\nreview:\n  solo:\n    stages: [model, change]\n    trusted: [dev@example.com]\n";
+
+/// 一人で通す流れの土台：owner が条件（harness.yaml）を置き、dev が仕様を書いて、視野と戦略設計を審査する。
+fn solo_setup(root: &Path, harness: &str) {
+    w(root, "spec/harness.yaml", harness);
+    git_init(root, "owner", "owner@example.com");
+    git(root, &["add", "."]);
+    git(root, &["commit", "-q", "-m", "harness"]);
+    git(root, &["config", "user.email", "dev@example.com"]);
+    w(root, "spec/field.yaml", "format: sdh/field@1\ncontexts: [a]\nlaws: [builtin/*]\n");
+    w(root, "spec/strategic/context-map.yaml", "format: sdh/context-map@1\ncontexts:\n  - { name: a }\n");
+    w(root, "spec/contexts/a/model.yaml", "format: sdh/model@1\ncontext: a\naggregates:\n  - name: Thing\n");
+    git(root, &["add", "."]);
+    git(root, &["commit", "-q", "-m", "spec"]);
+    let r = s(root);
+    assert_eq!(sdh("y\n", &["examine", "--root", r, "field"]).0, 0);
+    assert_eq!(sdh("y\n", &["examine", "--root", r, "strategy"]).0, 0);
+}
+
+const CLEAN_REVIEW: &str = "reviews:\n  - reviewer: spec-reviewer\n    findings: []\n  - reviewer: domain-reviewer\n    findings:\n      - summary: 集約の名前が広い\n        at: spec/contexts/a/model.yaml:4\n        resolution: declined\n        reason: 業務の言葉のとおり\n  - reviewer: flow-reviewer\n    findings: []\n";
+
+// 一人で通す：条件（review.solo）を満たす部分集合は、信頼する作者が、AI レビューの記録を付けて、承認の代わりに審査で確かめられる。
+#[test]
+fn solo_examination() {
+    let _l = lock();
+    if !has("git") {
+        eprintln!("git がありません");
+        return;
+    }
+    let _e = EnvGuard::set(&[("CLAUDECODE", ""), ("CLAUDE_CODE_ENTRYPOINT", ""), ("GITHUB_ACTIONS", "")]);
+    let td = tempdir();
+    let root = td.path();
+    let r = s(root);
+    solo_setup(root, SOLO_HARNESS);
+    let (_, out) = sdh("", &["status", "--root", r]);
+    assert!(out.contains("model                  審査：まだ") && out.contains("sdh examine model"), "{out}");
+
+    // AI レビューの記録が無ければ、一人では通せない
+    let (code, out) = sdh("y\n", &["examine", "--root", r, "model"]);
+    assert!(code != 0 && out.contains("AI レビューの記録がありません"), "{out}");
+    // レビュアーが足りない結果・片付けていない指摘・理由の無い指摘は受け付けない
+    let input = root.join("review.yaml");
+    std::fs::write(&input, "reviews:\n  - reviewer: spec-reviewer\n    findings: []\n").unwrap();
+    let (code, out) = sdh("", &["review", "--root", r, "--from", s(&input), "model"]);
+    assert!(code != 0 && out.contains("domain-reviewer の結果がありません"), "{out}");
+    std::fs::write(&input, CLEAN_REVIEW.replace("        reason: 業務の言葉のとおり\n", "")).unwrap();
+    let (code, out) = sdh("", &["review", "--root", r, "--from", s(&input), "model"]);
+    assert!(code != 0 && out.contains("reason（理由）が要ります"), "{out}");
+    std::fs::write(&input, CLEAN_REVIEW.replace("declined", "open")).unwrap();
+    let (code, out) = sdh("", &["review", "--root", r, "--from", s(&input), "model"]);
+    assert!(code != 0 && out.contains("片付けていない AI レビューの指摘が 1 件"), "{out}");
+    let (code, out) = sdh("y\n", &["examine", "--root", r, "model"]);
+    assert!(code != 0 && out.contains("片付けていない"), "{out}");
+
+    std::fs::write(&input, CLEAN_REVIEW).unwrap();
+    let (code, out) = sdh("", &["review", "--root", r, "--from", s(&input), "model"]);
+    assert_eq!(code, 0, "{out}");
+    assert!(out.contains("1 回目"), "{out}");
+
+    // 信頼する作者の一覧に無い人は、一人では通せない
+    git(root, &["config", "user.email", "guest@example.com"]);
+    let (code, out) = sdh("y\n", &["examine", "--root", r, "model"]);
+    assert!(code != 0 && out.contains("信頼する作者の一覧"), "{out}");
+    git(root, &["config", "user.email", "dev@example.com"]);
+
+    // 書いた本人が審査で通せる。直さずに残した指摘を示す
+    let (code, out) = sdh("y\n", &["examine", "--root", r, "model"]);
+    assert_eq!(code, 0, "{out}");
+    assert!(out.contains("■ 一人で通す") && out.contains("[直さないとした] domain-reviewer") && out.contains("業務の言葉のとおり"), "{out}");
+    assert!(root.join("spec/examinations/model.yaml").exists());
+    let (_, out) = sdh("", &["status", "--root", r]);
+    assert!(out.contains("model                  審査：有効") && out.contains("一人で通した部分集合：1 件（model）"), "{out}");
+    git(root, &["add", "spec"]);
+    git(root, &["commit", "-q", "-m", "solo"]);
+    let (code, out) = sdh("", &["ci", "signoffs", "--root", r]);
+    assert_eq!(code, 0, "正しく一人で通した記録で CI が落ちます: {out}");
+
+    // 中身を直すと、審査は失効し、AI レビューもやり直しになる（2 回目）
+    w(root, "spec/contexts/a/model.yaml", "format: sdh/model@1\ncontext: a\naggregates:\n  - name: Item\n");
+    let (code, out) = sdh("y\n", &["examine", "--root", r, "model"]);
+    assert!(code != 0 && out.contains("中身が変わっています"), "{out}");
+    let (code, out) = sdh("", &["review", "--root", r, "--from", s(&input), "model"]);
+    assert_eq!(code, 0, "{out}");
+    // 前のレビューの中身は審査済みなので、新しい変更の 1 回目として数え直す
+    assert!(out.contains("1 回目"), "{out}");
+    w(root, "spec/contexts/a/model.yaml", "format: sdh/model@1\ncontext: a\naggregates:\n  - name: Goods\n");
+    let (_, out) = sdh("", &["review", "--root", r, "--from", s(&input), "model"]);
+    assert!(out.contains("2 回目"), "{out}");
+
+    // 必ず承認が要るファイルを含めば、審査の記録があっても足りない
+    w(root, "spec/contexts/a/model.yaml", "format: sdh/model@1\ncontext: a\naggregates:\n  - name: Thing\n");
+    let (_, out) = sdh("", &["status", "--root", r]);
+    assert!(out.contains("model                  審査：有効"), "{out}");
+    w(root, "spec/harness.yaml", &format!("{SOLO_HARNESS}    always_approve: [\"spec/contexts/a/**\"]\n"));
+    let (_, out) = sdh("", &["status", "--root", r]);
+    assert!(out.contains("model                  承認：失効（審査の記録はあるが、承認が要る") && out.contains("always_approve"), "{out}");
+    let (code, out) = sdh("y\n", &["examine", "--root", r, "model"]);
+    assert!(code != 0 && out.contains("一人で通す条件") && out.contains("spec/contexts/a/model.yaml"), "{out}");
+    // 一人で通した人が、同じ範囲で条件を変えると、CI が止める
+    w(root, "spec/harness.yaml", &format!("{SOLO_HARNESS}    max_contexts: 2\n"));
+    git(root, &["add", "."]);
+    git(root, &["commit", "-q", "-m", "loosen"]);
+    let (code, out) = sdh("", &["ci", "signoffs", "--root", r]);
+    assert!(code != 0 && out.contains("spec/harness.yaml（一人で通す条件のあるファイル）を変えています"), "{out}");
+}
+
+// 一人で通せない条件：決まりが無い、工程が入っていない、コンテキストをまたぐ、戻し方が無い、不備の訂正が溜まっている、レビューが収束しない。
+#[test]
+fn solo_tiers() {
+    let _l = lock();
+    if !has("git") {
+        eprintln!("git がありません");
+        return;
+    }
+    let _e = EnvGuard::set(&[("CLAUDECODE", ""), ("CLAUDE_CODE_ENTRYPOINT", "")]);
+    // 決まりが無ければ、これまでどおり承認
+    let td = tempdir();
+    let root = td.path();
+    let r = s(root);
+    solo_setup(root, "format: sdh/harness@1\n");
+    let (code, out) = sdh("y\n", &["examine", "--root", r, "model"]);
+    assert!(code != 0 && out.contains("承認で確かめます"), "{out}");
+    let (_, out) = sdh("", &["status", "--root", r]);
+    assert!(out.contains("model                  承認：まだ") && !out.contains("一人で通"), "{out}");
+
+    // 工程が入っていない
+    w(root, "spec/harness.yaml", "format: sdh/harness@1\nreview:\n  solo:\n    stages: [feature]\n    trusted: [dev@example.com]\n");
+    let (code, out) = sdh("y\n", &["examine", "--root", r, "model"]);
+    assert!(code != 0 && out.contains("review.solo.stages"), "{out}");
+
+    // コンテキストをまたぐ（既定の上限は 1）
+    w(root, "spec/harness.yaml", SOLO_HARNESS);
+    w(root, "spec/contexts/b/model.yaml", "format: sdh/model@1\ncontext: b\n");
+    let (_, out) = sdh("", &["status", "--root", r]);
+    assert!(out.contains("model：2 個のコンテキストにまたがる（上限 1）：a・b"), "{out}");
+    std::fs::remove_dir_all(root.join("spec/contexts/b")).unwrap();
+
+    // 変更要求：戻し方が無ければ承認。書けば審査でよい。不備の訂正が上限を超えて溜まった要素は承認に戻る
+    let chg = |id: &str, extra: &str| format!("format: sdh/change@1\nid: {id}\ntitle: t\nsources: [issue-1]\nkind: modify\naffects: [a]\n{extra}rationale: r\n");
+    w(root, "spec/changes/CHG-0001.yaml", &chg("CHG-0001", ""));
+    let (_, out) = sdh("", &["status", "--root", r]);
+    assert!(out.contains("change:CHG-0001：変更要求に、戻し方（rollback）が書かれていない"), "{out}");
+    w(root, "spec/changes/CHG-0001.yaml", &chg("CHG-0001", "rollback: 前の版に戻す\n"));
+    let (_, out) = sdh("", &["status", "--root", r]);
+    assert!(out.contains("change:CHG-0001        審査：まだ"), "{out}");
+    w(root, "spec/changes/CHG-0002.yaml", &chg("CHG-0002", "cause: correction\nrollback: 前の版に戻す\n"));
+    w(root, "spec/harness.yaml", &format!("{SOLO_HARNESS}    max_corrections: 0\n"));
+    let (_, out) = sdh("", &["status", "--root", r]);
+    assert!(out.contains("change:CHG-0001：不備の訂正（cause: correction）の変更要求が 1 件ある（上限 0）：CHG-0002"), "{out}");
+    // 自分自身は数えない
+    assert!(out.contains("change:CHG-0002        審査：まだ"), "{out}");
+
+    // AI レビューが上限の回数で収束しなければ、承認に戻る
+    w(root, "spec/harness.yaml", &format!("{SOLO_HARNESS}    max_rounds: 1\n"));
+    let input = root.join("review.yaml");
+    std::fs::write(&input, CLEAN_REVIEW).unwrap();
+    assert_eq!(sdh("", &["review", "--root", r, "--from", s(&input), "model"]).0, 0);
+    w(root, "spec/contexts/a/model.yaml", "format: sdh/model@1\ncontext: a\naggregates:\n  - name: Item\n");
+    let (_, out) = sdh("", &["review", "--root", r, "--from", s(&input), "model"]);
+    assert!(out.contains("2 回目") && out.contains("まだ収束していない（上限 1 回）"), "{out}");
+
+    // 条件の値の誤りは、形の誤りとして出る
+    w(root, "spec/harness.yaml", "format: sdh/harness@1\nreview:\n  solo:\n    stages: [field]\n    trusted: [dev@example.com]\n    max_rounds: -1\n");
+    let (_, out) = sdh("", &["check", "--root", r]);
+    assert!(out.contains("review.solo.stages の") && out.contains("review.solo.max_rounds は 0 以上"), "{out}");
+}
