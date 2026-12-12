@@ -158,7 +158,8 @@ fn cmd_explain(args: &[String], io: &mut Io) -> i32 {
     let url_default = std::env::var("VOICEVOX_URL").ok().filter(|v| !v.is_empty()).unwrap_or_else(|| voice::DEFAULT_URL.to_string());
     let mut fs = Flags::new("explain");
     fs.string("root", ".", "リポジトリの根")
-        .int("port", 8765, "待ち受けるポート（使われていれば、次の番号を順に 10 個まで試す。127.0.0.1 だけで待ち受ける）")
+        .int("port", 8765, "待ち受けるポート（使われていれば、次の番号を順に 10 個まで試す）")
+        .string("bind", "127.0.0.1", "待ち受けるアドレス。LAN 内のほかの PC からも見るときは 0.0.0.0")
         .bool("no-open", "ブラウザーを開かない")
         .string("url", &url_default, "VOICEVOX ENGINE の URL（環境変数 VOICEVOX_URL でも指定できる。開発コンテナの中からは http://host.docker.internal:50021）")
         .string("runtime", "", "VOICEVOX を起動するコンテナの実行環境（docker・podman・nerdctl）。既定は、動いているものを順に探す")
@@ -200,16 +201,20 @@ fn cmd_explain(args: &[String], io: &mut Io) -> i32 {
             return EXIT_USAGE;
         }
         let port = fs.int_value("port").clamp(1, 65535) as u16;
-        let l = match serve::listen(port) {
+        let bind = fs.str("bind");
+        let l = match serve::listen(&bind, port) {
             Ok(l) => l,
             Err(e) => {
-                let _ = writeln!(io.stderr, "待ち受けられません（127.0.0.1:{port} から 10 個）：{e}");
+                let _ = writeln!(io.stderr, "待ち受けられません（{bind}:{port} から 10 個）：{e}");
                 return EXIT_USAGE;
             }
         };
         let addr = l.local_addr().map(|a| a.port()).unwrap_or(port);
         let page = format!("http://127.0.0.1:{addr}/");
         let _ = writeln!(io.stdout, "{page} を開いてください（止めるときは Ctrl+C。起動した VOICEVOX は、音声を作り終えたら止めます。音声を作っている途中で止めて VOICEVOX が残ったときは sdh explain --stop）");
+        if bind != "127.0.0.1" && bind != "localhost" && bind != "::1" {
+            let _ = writeln!(io.stdout, "{bind} で待ち受けています。ほかの PC からは http://<この PC のアドレス>:{addr}/ を開いてください（中身は認証なしで見えます）");
+        }
         let _ = io.stdout.flush();
         if !fs.flag("no-open") {
             open_browser(&page);
