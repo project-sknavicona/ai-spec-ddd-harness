@@ -4,7 +4,7 @@
 //! - 音声は、ブラウザーが求めたときに VOICEVOX で作り、`.sdh/explain/audio/` に取っておく（コミットしない）。
 //!   起動したときにも、台本のある音声をまとめて作り始める。VOICEVOX が動いていなければ、voice::ensure が起動する。
 //!   起動したコンテナは、まとめて作り終えたとき、または音声を IDLE の間作らなかったときに止める（人が動かしていた VOICEVOX は止めない）。
-//! - 待ち受けるのは 127.0.0.1 だけ。
+//! - 待ち受けるのは、既定では 127.0.0.1 だけ。--bind で変えられる（0.0.0.0 なら LAN 内のほかの PC からも見られる）。
 //!
 //! 判定には関わらない。音声のために入力の外（VOICEVOX・コンテナの実行環境）を使うのは、ここと voice.rs だけ。
 
@@ -52,11 +52,11 @@ fn explain_dir(root: &Path) -> PathBuf {
     join(root, show::EXPLAIN_DIR)
 }
 
-/// 待ち受けを始める（port から順に 10 個まで試す）。
-pub fn listen(port: u16) -> std::io::Result<TcpListener> {
+/// 待ち受けを始める（host の port から順に 10 個まで試す）。
+pub fn listen(host: &str, port: u16) -> std::io::Result<TcpListener> {
     let mut last = None;
     for p in port..port.saturating_add(10) {
-        match TcpListener::bind(("127.0.0.1", p)) {
+        match TcpListener::bind((host, p)) {
             Ok(l) => return Ok(l),
             Err(e) => last = Some(e),
         }
