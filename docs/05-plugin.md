@@ -43,7 +43,8 @@
 | sdh-verify | テストを実行して受領証を作り、AI レビュアーを起動し、結果と問いを人に示す | attest, check |
 | sdh-observe | 障害・問い合わせ・計測の結果を、出典と関わる仕様の ID と一緒に観測記録にする。目標（品質の目標・運用の項目）の値を測ったときは、測った値も書く。観測記録を、関わる受入基準の受領証の結果で切り分ける：fail なら sdh-repair（仕様は変えない）、受入基準が無いか pass なのに起きたなら sdh-change。不備の訂正（原因の種類が correction の変更要求）の溜まりも、観測記録にまとめる | new observation, check, status, attest |
 | sdh-change | 観測記録か課題を出典に、原因の種類を付けた変更要求を書き、影響範囲・戻る工程・再実行するテストを示す。承認の前に、影響範囲に入る受入基準のテストを実行し直して受領証を作る | new change, impact, attest |
-| sdh-explain | 審査・承認の前に、部分集合の中身を本文を指しながら音声で解説する台本を書く（全体解説は本文が変わるたびに書き直し、変更の解説は変わったところだけを説明して承認後は書き直さない）。本文は sdh が機械的に作り、台本は AI が書く。人は `sdh explain` のサーバーをブラウザーで見る。音声は VOICEVOX（同梱しない。接続できなければ公式のコンテナを起動する。使う声は利用規約を確認したものだけ。クレジットを必ず出す） | explain --targets, explain --check, explain --kana, impact, status |
+| sdh-explain | 審査・承認の前に、部分集合の中身を本文を指しながら音声で解説する台本を書く（全体解説は本文が変わるたびに書き直し、変更の解説は変わったところだけを説明して承認後は書き直さない）。本文は sdh が機械的に作り、台本は AI が書く。人は `sdh explain` のサーバーをブラウザーで見る。音声は VOICEVOX（同梱しない。接続できなければ公式のコンテナを起動し、それもできなければ公式の VOICEVOX ENGINE をこの PC に入れて動かす。使う声は利用規約を確認したものだけ。クレジットを必ず出す） | explain --targets, explain --check, explain --kana, impact, status |
+| sdh-export | 全部の部分集合の全体解説（音声付き）と要チェック項目を、1 つの zip に書き出す。展開して index.html を開けば、サーバーも VOICEVOX も無しで読める。koya の中なら宅配ボックス（nagaya-box）で利用者の手元へ送る | explain --export |
 
 skill の中では、決まった判断を AI にさせません（constitution の P-AI-08「AI が勝手に判断できる余地を減らす」）。たとえば「この変更に変更要求が要るか」は、仕様の status を検査する `sdh check`（`SPEC-LIVE-CHANGE`）が決めます。
 
@@ -113,6 +114,7 @@ skills/
   sdh-observe/SKILL.md
   sdh-change/SKILL.md
   sdh-explain/SKILL.md
+  sdh-export/SKILL.md
 agents/
   visual-observer.md
   spec-reviewer.md
