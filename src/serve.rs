@@ -99,6 +99,51 @@ fn say(st: &State, msg: impl Into<String>) {
     let _ = st.log.send(msg.into());
 }
 
+/// VOICEVOX に届かなかったときの理由（届いた・まだ試していないときは None）。
+fn vv_error(g: &Option<Result<String, (Instant, String)>>) -> Option<String> {
+    match g {
+        Some(Err((_, why))) => Some(why.clone()),
+        _ => None,
+    }
+}
+
+/// 書かれた行を、溜めずに 1 行ずつ記録（端末）に送る。VOICEVOX の起動のように長くかかる処理の途中経過やエラーを、その場で見せるため。
+struct LogLines<'a> {
+    st: &'a State,
+    buf: Vec<u8>,
+}
+
+impl<'a> LogLines<'a> {
+    fn new(st: &'a State) -> Self {
+        LogLines { st, buf: Vec::new() }
+    }
+}
+
+impl Write for LogLines<'_> {
+    fn write(&mut self, b: &[u8]) -> std::io::Result<usize> {
+        self.buf.extend_from_slice(b);
+        while let Some(i) = self.buf.iter().position(|&c| c == b'\n') {
+            let line: Vec<u8> = self.buf.drain(..=i).collect();
+            say(self.st, String::from_utf8_lossy(&line[..i]).into_owned());
+        }
+        Ok(b.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        if !self.buf.is_empty() {
+            let rest = std::mem::take(&mut self.buf);
+            say(self.st, String::from_utf8_lossy(&rest).into_owned());
+        }
+        Ok(())
+    }
+}
+
+impl Drop for LogLines<'_> {
+    fn drop(&mut self) {
+        let _ = self.flush();
+    }
+}
+
 /// VOICEVOX に届くようにする（届かなければ起動する）。
 fn ensure_vv(st: &State) -> Result<(), String> {
     let mut g = st.vv.lock().unwrap_or_else(|e| e.into_inner());
@@ -107,12 +152,8 @@ fn ensure_vv(st: &State) -> Result<(), String> {
         Some(Err((at, why))) if at.elapsed() < Duration::from_secs(30) => return Err(why.clone()),
         _ => {}
     }
-    let mut buf = Vec::new();
-    let r = voice::ensure(&st.cfg.url, &st.cfg.runtime, st.cfg.wait, &mut buf);
-    let out = String::from_utf8_lossy(&buf);
-    if !out.trim().is_empty() {
-        say(st, out.trim_end());
-    }
+    // 起動を待つ間（最大で --wait の秒数と、イメージの取得の時間）も、途中経過をその場で出す
+    let r = voice::ensure(&st.cfg.url, &st.cfg.runtime, st.cfg.wait, &mut LogLines::new(st));
     match r {
         Ok(r) => {
             say(st, format!("VOICEVOX {}（{}）", r.version, st.cfg.url));
@@ -123,7 +164,7 @@ fn ensure_vv(st: &State) -> Result<(), String> {
             Ok(())
         }
         Err(e) => {
-            say(st, e.clone());
+            say(st, format!("エラー：{e}"));
             *g = Some(Err((Instant::now(), e.clone())));
             Err(e)
         }
@@ -172,7 +213,13 @@ fn remember(st: &State, jobs: &[VoiceJob]) {
 }
 
 fn prefetch_all(st: &State) {
-    let Ok((s, _)) = spec::load(&st.cfg.root) else { return };
+    let s = match spec::load(&st.cfg.root) {
+        Ok((s, _)) => s,
+        Err(e) => {
+            say(st, format!("エラー：仕様を読めないので、音声をまとめて作れません：{e}"));
+            return;
+        }
+    };
     let mut jobs = vec![];
     for b in signoff::all_bundles(&s) {
         if let ScriptState::Ok(e) = show::script_state(&s, &b) {
@@ -191,11 +238,7 @@ fn prefetch_all(st: &State) {
     }
     ignore_audio(&dir);
     say(st, format!("音声を {} 件作ります", missing.len()));
-    let mut buf = Vec::new();
-    let fail = voice::make_missing(&st.cfg.url, &missing, &dir, &mut buf);
-    if fail > 0 {
-        say(st, String::from_utf8_lossy(&buf).trim_end());
-    }
+    let fail = voice::make_missing(&st.cfg.url, &missing, &dir, &mut LogLines::new(st));
     say(st, format!("音声を作り終えました（失敗 {fail} 件）"));
     stop_vv(st);
 }
@@ -230,7 +273,11 @@ fn handle(st: &State, mut c: TcpStream) -> std::io::Result<()> {
     } else if let Some(name) = path.strip_prefix("/audio/") {
         match audio(st, name) {
             Ok(wav) => (200, "audio/wav", wav),
-            Err((code, why)) => (code, "text/plain; charset=utf-8", why.into_bytes()),
+            Err((code, why)) => {
+                // ブラウザーは音声の失敗を字幕だけで進めて隠すので、理由は必ず端末に出す
+                say(st, format!("エラー：音声 {name} を返せません（{code}）：{why}"));
+                (code, "text/plain; charset=utf-8", why.into_bytes())
+            }
         }
     } else if let Some(rest) = path.strip_prefix("/img/") {
         match image(st, rest) {
@@ -355,10 +402,19 @@ fn bundle_page(st: &State, bundle: &str) -> (u16, String) {
                 Err(err) => return (200, error_page(&err)),
             };
             let mut note = back.to_string();
-            if !jobs.is_empty()
-                && let Some(Some(Err((_, why)))) = st.vv.lock().ok().map(|g| g.clone())
-            {
-                note.push_str(&format!("　音声を作れないので、字幕だけで進みます：{}", show::html_escape(&why)));
+            if !jobs.is_empty() {
+                // VOICEVOX の起動を待っている間（ロックを握られている間）も、ページは待たせずに返す
+                let why = match st.vv.try_lock() {
+                    Ok(g) => vv_error(&g),
+                    Err(std::sync::TryLockError::Poisoned(p)) => vv_error(&p.into_inner()),
+                    Err(std::sync::TryLockError::WouldBlock) => {
+                        note.push_str("　VOICEVOX を準備しています。音声は準備ができてから流れます（準備が終わるまでのセリフは、字幕だけで進むことがあります）。");
+                        None
+                    }
+                };
+                if let Some(why) = why {
+                    note.push_str(&format!("　音声を作れないので、字幕だけで進みます：{}", show::html_escape(&why)));
+                }
             }
             (200, show::with_notice(&html, &note))
         }
@@ -441,5 +497,37 @@ mod tests {
         assert!(st.started.lock().unwrap().is_none());
         assert!(st.vv.lock().unwrap().is_none());
         assert!(rx.try_recv().unwrap().contains("止めました"));
+    }
+
+    fn state(runtime: &str) -> (super::State, std::sync::mpsc::Receiver<String>) {
+        use super::*;
+        let (tx, rx) = mpsc::channel();
+        let cfg = Config { root: PathBuf::from("."), version: String::new(), url: voice::Url::parse("http://127.0.0.1:1").unwrap(), runtime: runtime.into(), wait: Duration::from_secs(1) };
+        (State { cfg, vv: Mutex::new(None), jobs: Mutex::new(BTreeMap::new()), making: Mutex::new(()), started: Mutex::new(None), last_made: Mutex::new(Instant::now()), log: tx }, rx)
+    }
+
+    #[test]
+    fn log_lines_sends_each_line_at_once() {
+        use std::io::Write;
+        let (st, rx) = state("");
+        let mut w = super::LogLines::new(&st);
+        write!(w, "一行目\n二行").unwrap();
+        // 改行まで書いた行は、溜めずにすぐ送る
+        assert_eq!(rx.try_recv().unwrap(), "一行目");
+        assert!(rx.try_recv().is_err());
+        // 改行の無い残りは、終わるときに送る
+        drop(w);
+        assert_eq!(rx.try_recv().unwrap(), "二行");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn ensure_vv_reports_progress_and_error_to_log() {
+        // 実行環境の代わりに false を使う（start も run も失敗する）
+        let (st, rx) = state("false");
+        assert!(super::ensure_vv(&st).is_err());
+        let lines: Vec<String> = rx.try_iter().collect();
+        assert!(lines.iter().any(|l| l.contains("false で起動します")), "{lines:?}");
+        assert!(lines.iter().any(|l| l.starts_with("エラー：")), "{lines:?}");
     }
 }
