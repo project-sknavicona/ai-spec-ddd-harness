@@ -56,7 +56,7 @@
 3. 審査・承認（`sdh examine`・`sdh approve`）は、人が自分の端末で打つコマンドです。端末で `sdh` を打てるよう、Claude Code で `/sdh:sdh-setup` を 1 回実行します。シェルの設定ファイル（`~/.bashrc`・`~/.zshrc` など）に PATH を追加する 1 行を示すので、了承すると書き込まれます。Windows では、PowerShell・コマンドプロンプトからも打てるよう、ユーザーの環境変数 PATH にも追加します（こちらも了承を得てから）。新しい端末で `sdh --version` と打って、版が出れば済みです。PATH に追加するのは `~/.local/share/sdh/bin` で、ここにある `sdh` はプラグインを更新すると新しい版を指すように書き直されるので、追加し直す必要はありません。
 4. 案件のリポジトリで Claude Code を起動し、初めての案件では `/sdh:sdh-field`（工程 1。`sdh init` で `spec/` のひな型を作ってから視野を決める）を、作業の途中の案件では `/sdh:sdh-status`（工程の位置と次にすることを示す）を実行します。
 
-審査・承認の前に中身を読むときは、端末で `sdh explain` を打ちます。サーバーが立ってブラウザーが開き、最初のページ「仕様の全体像」の一覧から全体解説を選ぶと、YAML の中身を図・表に起こした本文と、本文を指しながら音声で読み上げる解説を見られます。解説の台本は、AI に `/sdh:sdh-explain` で頼むと書きます。音声は VOICEVOX で作ります。VOICEVOX が動いていなければ、podman・docker・nerdctl のどれかで公式のコンテナを起動します。それもできなければ、公式の VOICEVOX ENGINE（約 2 GB）をこの PC にダウンロードして動かします（出典と利用規約は [NOTICE.md](NOTICE.md)）。持ち出して読むときは `sdh explain --export`（AI に頼むときは `/sdh:sdh-export`）で、全部の解説を音声ごと 1 つの zip に書き出せます。展開して index.html を開けば、サーバーも VOICEVOX も無しで読めます。一覧では、部分集合ごとに、全体解説と、審査・承認で人が決めること（要チェック項目）を別々に開けます。
+審査・承認の前に中身を読むときは、端末で `sdh explain` を打ちます。サーバーが立ってブラウザーが開き、最初のページ「仕様の全体像」の一覧から全体解説を選ぶと、YAML の中身を図・表に起こした本文と、本文を指しながら音声で読み上げる解説を見られます。解説の台本は、AI に `/sdh:sdh-explain` で頼むと書きます。音声は VOICEVOX で作ります。VOICEVOX が動いていなければ、podman・docker・nerdctl のどれかで公式のコンテナを起動します。それもできなければ、公式の VOICEVOX ENGINE（約 2 GB）をこの PC にダウンロードして動かします（出典と利用規約は [NOTICE.md](NOTICE.md)）。持ち出して読むときは `sdh explain --export`（AI に頼むときは `/sdh:sdh-explain` に「zip にして」）で、全部の解説を音声ごと 1 つの zip に書き出せます。展開して index.html を開けば、サーバーも VOICEVOX も無しで読めます。一覧では、部分集合ごとに、全体解説と、審査・承認で人が決めること（要チェック項目）を別々に開けます。
 
 更新は `/plugin update sdh@ai-spec-ddd-harness` の後、Claude Code を起動し直します。
 
