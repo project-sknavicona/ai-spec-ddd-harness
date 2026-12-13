@@ -31,7 +31,7 @@ pub struct Input<'a> {
     pub tests_read: bool,
     /// 目視のファイルの各行を確かめた結果。
     pub visual: &'a [visual::Entry],
-    /// 部分集合ごとの審査・承認の状態。
+    /// 工程成果物ごとの審査・承認の状態。
     pub signoffs: &'a [signoff::State],
 }
 
@@ -226,7 +226,7 @@ impl Law for SignoffStale {
                 degree: st.changed.len() as f64,
                 strength: report::STRENGTH_VERIFIED.into(),
                 message: format!(
-                    "部分集合 {} の{}が失効しています（{}）",
+                    "工程成果物 {} の{}が失効しています（{}）",
                     st.bundle,
                     signoff::kind_text(&st.kind),
                     st.reason

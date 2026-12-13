@@ -1,6 +1,7 @@
 ---
 name: sdh-repair
 description: 違反を直す。突き合わせ（法則から求めた直すべき観測事実と、意味から作った修復案）を行う。修復案を作るサブエージェントには違反の一覧を渡さない。
+user-invocable: false
 ---
 
 # 違反を直す（sdh-repair）

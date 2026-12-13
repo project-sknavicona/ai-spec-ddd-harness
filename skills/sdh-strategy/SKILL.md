@@ -1,6 +1,7 @@
 ---
 name: sdh-strategy
 description: 戦略設計を書く。業務の区切り（コンテキスト）・関係・変換・流れ・言葉を質問して書く。流れごとに通しの約束を必ず聞く。工程 2。
+user-invocable: false
 ---
 
 # 戦略設計（sdh-strategy）

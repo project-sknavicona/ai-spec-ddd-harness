@@ -28,19 +28,19 @@ pub struct Impact {
     pub monitoring: Vec<String>,
     /// たどれない部分
     pub untraceable: Vec<String>,
-    /// 戻る工程と、確認し直す部分集合（起点の要素がある場所だけから決める）
+    /// 見直し始める工程と、確認し直す工程成果物（起点の要素がある場所だけから決める）
     pub rework: Rework,
     pub non_claims: Vec<String>,
 }
 
-/// 仕様を書く工程（05 の表の 1〜4）。変更が及ぶ要素がどの工程の成果物かで、戻る工程が決まる。
+/// 仕様を書く工程（05 の表の 1〜4）。変更が及ぶ要素がどの工程の成果物かで、見直し始める工程が決まる。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Step {
     /// 工程の番号
     pub number: i64,
     /// 工程の名前
     pub title: &'static str,
-    /// その工程の部分集合の種類（field・strategy・model・feature）
+    /// その工程の工程成果物の種類（field・strategy・model・feature）
     pub bundle: &'static str,
 }
 
@@ -58,7 +58,7 @@ pub const STEPS: &[Step] = &[
     Step { number: 4, title: "機能仕様", bundle: "feature" },
 ];
 
-/// 仕様のファイルが、どの工程の成果物か（04 の「部分集合」の表と同じ分け方）。
+/// 仕様のファイルが、どの工程の成果物か（04 の「工程成果物」の表と同じ分け方）。
 fn step_of_file(file: &str) -> Option<&'static Step> {
     let i = if file == "spec/field.yaml" {
         0
@@ -91,7 +91,7 @@ pub fn element_step(s: &Spec, el: &str) -> Option<&'static Step> {
     step_of_file(&element_file(s, el))
 }
 
-/// 確認し直す部分集合の 1 件。
+/// 確認し直す工程成果物の 1 件。
 #[derive(Debug, Clone, PartialEq)]
 pub struct ReBundle {
     pub bundle: String,
@@ -101,10 +101,10 @@ pub struct ReBundle {
     pub reason: String,
 }
 
-/// 戻る工程と、確認し直す部分集合。
+/// 見直し始める工程と、確認し直す工程成果物。
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Rework {
-    /// 戻る工程（要素ごとの工程のうち、いちばん前のもの）。どの要素の工程も決まらなければ None
+    /// 見直し始める工程（要素ごとの工程のうち、いちばん前のもの）。どの要素の工程も決まらなければ None
     pub step: Option<&'static Step>,
     /// 要素ごとの工程
     pub elements: Vec<(String, Option<&'static Step>)>,
@@ -114,10 +114,10 @@ pub struct Rework {
 pub const REASON_DIRECT: &str = "起点の要素があるファイルを含む";
 pub const REASON_CHAINED: &str = "前の工程を確認し直すため";
 
-/// 起点の要素から、戻る工程と、確認し直す部分集合を求める。
+/// 起点の要素から、見直し始める工程と、確認し直す工程成果物を求める。
 /// 見るのは、要素がどのファイルにあるかだけ（変更の中身は見ない）。
-/// 部分集合は、審査・承認が失効する規則（04 の「失効」）と同じ分け方で選ぶ：
-/// 要素のあるファイルを含む部分集合と、それを前の工程にする部分集合。
+/// 工程成果物は、審査・承認が失効する規則（04 の「失効」）と同じ分け方で選ぶ：
+/// 要素のあるファイルを含む工程成果物と、それを前の工程にする工程成果物。
 pub fn rework(s: &Spec, elements: &[String]) -> Rework {
     let mut res = Rework::default();
     let mut touched: BTreeSet<String> = BTreeSet::new();
@@ -518,7 +518,7 @@ pub fn compute(s: &Spec, facts: &[Fact], unobserved: &[Unobserved], origin: Orig
             loose.push(st.clone());
         }
     }
-    // 変更要求が起点なら、たどれる要素が 1 つも無くても、戻る工程とたどれない部分は出す
+    // 変更要求が起点なら、たどれる要素が 1 つも無くても、見直し始める工程とたどれない部分は出す
     if nodes.is_empty() && !from_change {
         return Err(format!("起点 {origin} が、仕様にも変更要求にもありません"));
     }
@@ -607,7 +607,7 @@ pub fn compute(s: &Spec, facts: &[Fact], unobserved: &[Unobserved], origin: Orig
     res.non_claims = vec![
         "影響範囲は予測ではなく、今の仕様と観測事実のつながりからたどった結果です".into(),
         "たどれない部分に、影響が無いとは言いません".into(),
-        "戻る工程と確認し直す部分集合は、起点の要素がある場所だけから決めています（変更の中身は見ていません）".into(),
+        "見直し始める工程と確認し直す工程成果物は、起点の要素がある場所だけから決めています（変更の中身は見ていません）".into(),
     ];
     Ok(res)
 }
@@ -779,7 +779,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 
-    /// 戻る工程・確認し直す部分集合・不備の訂正の集計に使う、小さな仕様。
+    /// 見直し始める工程・確認し直す工程成果物・不備の訂正の集計に使う、小さな仕様。
     fn small_spec(tag: &str, changes: &[(&str, &str)]) -> (std::path::PathBuf, Spec) {
         let root = std::env::temp_dir().join(format!("sdh-impact-{tag}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
@@ -842,7 +842,7 @@ mod tests {
         assert_eq!(r.step.map(|st| st.number), Some(4));
         assert_eq!(bundles(&r), vec![("feature:FEAT-0001", REASON_DIRECT), ("verify:FEAT-0001", REASON_DIRECT)]);
 
-        // 法則は、つながりをたどる規則が無い。変更要求が起点なら止めずに、たどれない部分に出し、戻る工程（戦術設計）を出す
+        // 法則は、つながりをたどる規則が無い。変更要求が起点なら止めずに、たどれない部分に出し、見直し始める工程（戦術設計）を出す
         let im = compute(&s, &[], &[], Origin::Id("CHG-0002")).unwrap();
         assert_eq!(im.untraceable, vec![format!("LAW-0001（{LOOSE}）")]);
         assert_eq!(im.rework.step.map(|st| st.number), Some(3));
@@ -850,7 +850,7 @@ mod tests {
         // 変更要求でない起点が仕様に無ければ、これまでどおり止める
         assert!(compute(&s, &[], &[], Origin::Id("LAW-0001")).is_err());
 
-        // 工程の成果物でない要素（仕様に無い名前）：戻る工程は決まらない
+        // 工程の成果物でない要素（仕様に無い名前）：見直し始める工程は決まらない
         let r = rework(&s, &["NOPE".to_string()]);
         assert_eq!(r.step, None);
         assert!(r.bundles.is_empty());

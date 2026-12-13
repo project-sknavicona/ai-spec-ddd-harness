@@ -39,7 +39,7 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
     }
     let Ok(today) = today_of(&fs, io.stderr) else { return EXIT_USAGE };
     if fs.args().len() != 1 {
-        let _ = writeln!(io.stderr, "使い方: sdh {name} <部分集合>（field・strategy・model・feature:<ID>・verify:<ID>・change:<ID>）");
+        let _ = writeln!(io.stderr, "使い方: sdh {name} <工程成果物>（field・strategy・model・feature:<ID>・verify:<ID>・change:<ID>）");
         return EXIT_USAGE;
     }
     let bundle = fs.args()[0].clone();
@@ -59,15 +59,15 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
         Ok((s, _)) => s,
         Err(e) => return report_err(io.stderr, &e),
     };
-    // 一人で通す：承認の工程の部分集合を、書いた本人が審査で確かめる（04 の「一人で通す」）。中身が条件を満たすときだけ
+    // 一人で通す：承認の工程の工程成果物を、書いた本人が審査で確かめる（04 の「一人で通す」）。中身が条件を満たすときだけ
     let solo = kind == signoff::KIND_EXAMINATION && st.kind == signoff::KIND_APPROVAL;
     let tier = signoff::tier(&s, &bundle);
     if (st.kind != kind && !solo) || (solo && !tier.policy) {
-        let _ = writeln!(io.stderr, "部分集合 {bundle} は{}で確かめます（sdh {} {bundle}）", signoff::kind_text(st.kind), cmd_name(st.kind));
+        let _ = writeln!(io.stderr, "工程成果物 {bundle} は{}で確かめます（sdh {} {bundle}）", signoff::kind_text(st.kind), cmd_name(st.kind));
         return EXIT_USAGE;
     }
     if solo && !tier.solo() {
-        let _ = writeln!(io.stderr, "部分集合 {bundle} は承認で確かめます（sdh approve {bundle}）。一人で通す条件（spec/harness.yaml の review.solo）を満たしていません");
+        let _ = writeln!(io.stderr, "工程成果物 {bundle} は承認で確かめます（sdh approve {bundle}）。一人で通す条件（spec/harness.yaml の review.solo）を満たしていません");
         for r in &tier.reasons {
             let _ = writeln!(io.stderr, "  - {r}");
         }
@@ -419,7 +419,7 @@ pub fn cmd_accept(args: &[String], io: &mut Io) -> i32 {
         }
     }
     if bundle.is_empty() {
-        let _ = writeln!(io.stderr, "{file} が、どの工程の部分集合にも入っていません");
+        let _ = writeln!(io.stderr, "{file} が、どの工程の工程成果物にも入っていません");
         return EXIT_FAIL;
     }
     for f in &hits {
@@ -427,7 +427,7 @@ pub fn cmd_accept(args: &[String], io: &mut Io) -> i32 {
         let _ = writeln!(io.stdout, "[{label}] {} {at} {}", f.law, f.message);
     }
     let term = if until.is_empty() { "見直しの期限なし".to_string() } else { format!("見直しの期限 {until}") };
-    let _ = write!(io.stdout, "上の {} 件を受け容れます（{term}）。部分集合 {bundle} の確かめ直しが要ります。よいですか？ [y/N] ", hits.len());
+    let _ = write!(io.stdout, "上の {} 件を受け容れます（{term}）。工程成果物 {bundle} の確かめ直しが要ります。よいですか？ [y/N] ", hits.len());
     let _ = io.stdout.flush();
     if !read_answer(io) {
         let _ = writeln!(io.stdout, "やめました");
@@ -480,7 +480,7 @@ pub fn cmd_status(args: &[String], io: &mut Io) -> i32 {
     let mut anytime: Vec<String> = vec![];
     // 書き直しが要る解説の台本。承認済みの変更要求の台本は、その時点の記録なので書き直さない（古くて当然）
     let mut scripts: Vec<String> = vec![];
-    // 一人で通した部分集合（承認の工程で、審査の記録で有効になっているもの）と、一人で通せない理由
+    // 一人で通した工程成果物（承認の工程で、審査の記録で有効になっているもの）と、一人で通せない理由
     let mut solo_done: Vec<String> = vec![];
     let mut solo_blocked: Vec<String> = vec![];
     for b in signoff::all_bundles(&s) {
@@ -541,7 +541,7 @@ pub fn cmd_status(args: &[String], io: &mut Io) -> i32 {
     // 一人で通す決まり（review.solo）があるときだけ、その様子を出す。後から不備の訂正が出た数は、決まりを緩めすぎていないかを見る材料
     if signoff::solo_policy(&s).is_some() {
         if !solo_blocked.is_empty() {
-            let _ = writeln!(io.stdout, "一人で通せない部分集合（書いた人以外の承認が要る理由）：");
+            let _ = writeln!(io.stdout, "一人で通せない工程成果物（書いた人以外の承認が要る理由）：");
             for x in &solo_blocked {
                 let _ = writeln!(io.stdout, "  {x}");
             }
@@ -554,7 +554,7 @@ pub fn cmd_status(args: &[String], io: &mut Io) -> i32 {
             }
         }
         let list = if solo_done.is_empty() { String::new() } else { format!("（{}）", solo_done.join("・")) };
-        let _ = writeln!(io.stdout, "一人で通した部分集合：{} 件{list}", solo_done.len());
+        let _ = writeln!(io.stdout, "一人で通した工程成果物：{} 件{list}", solo_done.len());
         if !solo_done.is_empty() {
             let list = if corrected.is_empty() { String::new() } else { format!("：{}", corrected.join("、")) };
             let _ = writeln!(io.stdout, "  うち、不備の訂正（cause: correction）の変更要求が出ているもの：{} 件{list}", corrected.len());
@@ -573,7 +573,7 @@ pub fn cmd_status(args: &[String], io: &mut Io) -> i32 {
         }
     }
     if !scripts.is_empty() {
-        let _ = writeln!(io.stdout, "解説の台本の書き直しが要るもの（AI が /sdh:sdh-explain で書き直す。sdh explain --check <部分集合> で詳しく見られる）：");
+        let _ = writeln!(io.stdout, "解説の台本の書き直しが要るもの（AI に /sdh:sdh-run で頼むと書き直す。sdh explain --check <工程成果物> で詳しく見られる）：");
         for x in &scripts {
             let _ = writeln!(io.stdout, "  {x}");
         }
@@ -582,7 +582,7 @@ pub fn cmd_status(args: &[String], io: &mut Io) -> i32 {
     if !unclaimed.is_empty() {
         let _ = writeln!(
             io.stdout,
-            "どの変更要求の出典（sources）にもなっていない観測記録（通しの約束・不変条件・法則に関わるものが先。直す（修復）か、仕様を変える（変更要求）かは、AI が /sdh:sdh-observe で切り分ける）："
+            "どの変更要求の出典（sources）にもなっていない観測記録（通しの約束・不変条件・法則に関わるものが先。直す（修復）か、仕様を変える（変更要求）かは、AI に /sdh:sdh-run で頼むと切り分ける）："
         );
         for u in &unclaimed {
             let _ = writeln!(io.stdout, "  {u}");
@@ -635,7 +635,7 @@ fn unclaimed_observations(s: &Spec) -> Vec<String> {
     rows.into_iter().map(|r| r.3).collect()
 }
 
-/// sdh review [--from <結果のファイル>] <部分集合>：AI レビュアーの結果を、今の中身の指紋と一緒に記録する。
+/// sdh review [--from <結果のファイル>] <工程成果物>：AI レビュアーの結果を、今の中身の指紋と一緒に記録する。
 /// --from を付けなければ、今の記録が、一人で通す条件を満たしているかを出す。AI のセッションから実行してよい（受領証と同じ）。
 pub fn cmd_review(args: &[String], io: &mut Io) -> i32 {
     let mut fs = Flags::new("review");
@@ -644,7 +644,7 @@ pub fn cmd_review(args: &[String], io: &mut Io) -> i32 {
         return EXIT_USAGE;
     }
     if fs.args().len() != 1 {
-        let _ = writeln!(io.stderr, "使い方: sdh review [--from <結果のファイル>] <部分集合>（model・feature:<ID>・verify:<ID>・change:<ID>）");
+        let _ = writeln!(io.stderr, "使い方: sdh review [--from <結果のファイル>] <工程成果物>（model・feature:<ID>・verify:<ID>・change:<ID>）");
         return EXIT_USAGE;
     }
     let bundle = fs.args()[0].clone();
@@ -656,7 +656,7 @@ pub fn cmd_review(args: &[String], io: &mut Io) -> i32 {
         }
     };
     if signoff::required_reviewers(st.name).is_empty() {
-        let _ = writeln!(io.stderr, "部分集合 {bundle} には、AI レビューの記録は要りません（記録するのは model・feature・verify・change）");
+        let _ = writeln!(io.stderr, "工程成果物 {bundle} には、AI レビューの記録は要りません（記録するのは model・feature・verify・change）");
         return EXIT_USAGE;
     }
     let root = root_of(&fs);

@@ -578,12 +578,12 @@ fn change_cause() {
     let (code, out) = sdh("", &["check", "--root", r]);
     assert_eq!(code, 0, "{out}");
 
-    // 戻る工程と、確認し直す部分集合（main はコンテキストなので、戦略設計へ戻る）
+    // 見直し始める工程と、確認し直す工程成果物（main はコンテキストなので、戦略設計へ戻る）
     let (code, out) = sdh("", &["impact", "--root", r, "CHG-0001"]);
     assert_eq!(code, 0, "{out}");
-    assert!(out.contains("戻る工程：2 戦略設計（strategy の成果物から見直す）"), "{out}");
+    assert!(out.contains("見直し始める工程：2 戦略設計（strategy の成果物から見直す）"), "{out}");
     assert!(out.contains("  main：2 戦略設計"), "{out}");
-    assert!(out.contains("確認し直す部分集合：\n  strategy（審査。起点の要素があるファイルを含む）\n  model（承認。起点の要素があるファイルを含む）"), "{out}");
+    assert!(out.contains("確認し直す工程成果物：\n  strategy（審査。起点の要素があるファイルを含む）\n  model（承認。起点の要素があるファイルを含む）"), "{out}");
     let (code, out) = sdh("", &["impact", "--root", r, "--format", "json", "CHG-0001"]);
     assert!(code == 0 && out.contains("\"rework\"") && out.contains("\"bundle\": \"strategy\""), "{out}");
 
@@ -1293,7 +1293,7 @@ fn solo_setup(root: &Path, harness: &str) {
 
 const CLEAN_REVIEW: &str = "reviews:\n  - reviewer: spec-reviewer\n    findings: []\n  - reviewer: domain-reviewer\n    findings:\n      - summary: 集約の名前が広い\n        at: spec/contexts/a/model.yaml:4\n        resolution: declined\n        reason: 業務の言葉のとおり\n  - reviewer: flow-reviewer\n    findings: []\n";
 
-// 一人で通す：条件（review.solo）を満たす部分集合は、信頼する作者が、AI レビューの記録を付けて、承認の代わりに審査で確かめられる。
+// 一人で通す：条件（review.solo）を満たす工程成果物は、信頼する作者が、AI レビューの記録を付けて、承認の代わりに審査で確かめられる。
 #[test]
 fn solo_examination() {
     let _l = lock();
@@ -1343,7 +1343,7 @@ fn solo_examination() {
     assert!(out.contains("■ 一人で通す") && out.contains("[直さないとした] domain-reviewer") && out.contains("業務の言葉のとおり"), "{out}");
     assert!(root.join("spec/examinations/model.yaml").exists());
     let (_, out) = sdh("", &["status", "--root", r]);
-    assert!(out.contains("model                  審査：有効") && out.contains("一人で通した部分集合：1 件（model）"), "{out}");
+    assert!(out.contains("model                  審査：有効") && out.contains("一人で通した工程成果物：1 件（model）"), "{out}");
     git(root, &["add", "spec"]);
     git(root, &["commit", "-q", "-m", "solo"]);
     let (code, out) = sdh("", &["ci", "signoffs", "--root", r]);
