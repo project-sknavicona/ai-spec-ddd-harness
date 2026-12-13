@@ -390,12 +390,12 @@ fn bundle_page(st: &State, bundle: &str) -> (u16, String) {
     match show::script_state(&s, bundle) {
         ScriptState::None => {
             let html = show::render(&s, &v, None).html;
-            (200, show::with_notice(&html, &format!("{back}　{}の解説の台本は、まだありません（AI に /sdh:sdh-explain で頼むと書きます）。", show::html_escape(&show::bundle_name(bundle)))))
+            (200, show::with_notice(&html, &format!("{back}　{}の解説の台本は、まだありません（AI に /sdh:sdh-run で頼むと書きます）。", show::html_escape(&show::bundle_name(bundle)))))
         }
         ScriptState::Problems(ps) => {
             let html = show::render(&s, &v, None).html;
             let list: String = ps.iter().map(|p| format!("<li>{}</li>", show::html_escape(p))).collect();
-            (200, show::with_notice(&html, &format!("{back}　解説の台本に問題があるので、解説は再生できません（AI に /sdh:sdh-explain で直すよう頼む）：<ul>{list}</ul>")))
+            (200, show::with_notice(&html, &format!("{back}　解説の台本に問題があるので、解説は再生できません（AI に /sdh:sdh-run で直すよう頼む）：<ul>{list}</ul>")))
         }
         ScriptState::Ok(e) => {
             let jobs = show::voice_jobs(&e);
@@ -449,7 +449,7 @@ fn audio(st: &State, name: &str) -> Result<Vec<u8>, (u16, String)> {
     std::fs::read(&path).map_err(|e| (503, e.to_string()))
 }
 
-/// 立ち絵の画像を返す（`/img/<部分集合>/<話す人>`）。台本の voices の image に書いたものだけ。
+/// 立ち絵の画像を返す（`/img/<工程成果物>/<話す人>`）。台本の voices の image に書いたものだけ。
 fn image(st: &State, rest: &str) -> Option<(&'static str, Vec<u8>)> {
     let (bundle, who) = rest.rsplit_once('/')?;
     let s = spec::load(&st.cfg.root).ok()?.0;

@@ -235,7 +235,7 @@ pub fn render(s: &Spec, v: &View, ex: Option<&Explain>) -> Rendered {
     // ファイルごとの本文
     let mut models_done = false;
     // 上から読んで分かる順（視野 → 戦略設計 → 流れ → 戦術設計 → 機能仕様 → 変更要求）に並べる
-    // ただし、部分集合の主役のファイル（model なら戦術設計、feature なら機能仕様）を先に置く
+    // ただし、工程成果物の主役のファイル（model なら戦術設計、feature なら機能仕様）を先に置く
     let main: &[&str] = match v.bundle.split(':').next().unwrap_or("") {
         "model" => &["spec/contexts/", "spec/laws.yaml", "spec/polestars.yaml"],
         "feature" | "verify" => &["spec/features/"],
@@ -339,7 +339,7 @@ fn marked(s: &str) -> String {
     out
 }
 
-/// 部分集合の日本語名（用語集の名前。ID の付く部分集合は ID を後ろに付ける）。画面に出すときに使う。
+/// 工程成果物の日本語名（用語集の名前。ID の付く工程成果物は ID を後ろに付ける）。画面に出すときに使う。
 pub fn bundle_name(bundle: &str) -> String {
     let (kind, id) = bundle.split_once(':').unwrap_or((bundle, ""));
     let name = match kind {
@@ -354,7 +354,7 @@ pub fn bundle_name(bundle: &str) -> String {
     if id.is_empty() { name.to_string() } else { format!("{name} {id}") }
 }
 
-/// 部分集合の確かめ方（審査か承認）。
+/// 工程成果物の確かめ方（審査か承認）。
 fn signoff_word(bundle: &str) -> &'static str {
     match bundle.split(':').next().unwrap_or("") {
         "field" | "strategy" => "審査",
@@ -1169,12 +1169,12 @@ pub struct IndexRow {
     pub script: String,
     /// 台本に問題があるか
     pub script_bad: bool,
-    /// 要チェック項目の数（その部分集合の種類の規則がまだ無いときは None）
+    /// 要チェック項目の数（その工程成果物の種類の規則がまだ無いときは None）
     pub checks: Option<usize>,
 }
 
-/// 部分集合どうしの関係を示す、概念の図（厳密なベン図ではない。機能仕様・変更要求は 1 件ずつではなく代表の円）。
-const BUNDLE_MAP: &str = r##"<figure class="bmap"><svg viewBox="0 0 680 300" role="img" aria-label="部分集合どうしの重なり">
+/// 工程成果物どうしの関係を示す、概念の図（厳密なベン図ではない。機能仕様・変更要求は 1 件ずつではなく代表の円）。
+const BUNDLE_MAP: &str = r##"<figure class="bmap"><svg viewBox="0 0 680 300" role="img" aria-label="工程成果物どうしの重なり">
 <rect x="4" y="4" width="672" height="292" rx="12" fill="var(--card)" stroke="var(--line)"/>
 <text x="20" y="28" class="bt">仕様の全体</text>
 <ellipse cx="250" cy="160" rx="215" ry="115" fill="var(--accbg)" stroke="var(--acc)" stroke-width="1.5"/>
@@ -1199,13 +1199,13 @@ const BUNDLE_MAP: &str = r##"<figure class="bmap"><svg viewBox="0 0 680 300" rol
 <li><b>変更要求</b>の円（点線）は、変更 1 件につき 1 つです。変更する部分に重なるので、重なる場所は変更ごとに違います。</li>
 </ul></figcaption></figure>"##;
 
-/// 最初のページ（仕様の全体像）。重なりの図と、部分集合ごとの行（全体解説と要チェック項目を、別のリンクで出す）。
+/// 最初のページ（仕様の全体像）。重なりの図と、工程成果物ごとの行（全体解説と要チェック項目を、別のリンクで出す）。
 /// まだ 1 件も無い種類（機能仕様など）も行を出し、図と表が食い違わないようにする。
 pub fn index_page(rows: &[IndexRow]) -> String {
     let mut body = format!(
-        "<h1>仕様の全体像</h1><p class=\"lead2\">仕様は、いくつかの部分に分けて、部分ごとに審査・承認します。この部分を「部分集合」と呼びます。</p>{BUNDLE_MAP}\
-<p class=\"lead2\">部分集合ごとに、中身の説明（全体解説）と、審査・承認で人が決めること（要チェック項目）を開けます。</p>\
-<div class=\"scroll\"><table class=\"idx\"><thead><tr><th>部分集合</th><th>中身</th><th>審査・承認</th><th>全体解説</th><th>要チェック項目</th></tr></thead><tbody>"
+        "<h1>仕様の全体像</h1><p class=\"lead2\">仕様は、いくつかの部分に分けて、部分ごとに審査・承認します。この部分を「工程成果物」と呼びます。</p>{BUNDLE_MAP}\
+<p class=\"lead2\">工程成果物ごとに、中身の説明（全体解説）と、審査・承認で人が決めること（要チェック項目）を開けます。</p>\
+<div class=\"scroll\"><table class=\"idx\"><thead><tr><th>工程成果物</th><th>中身</th><th>審査・承認</th><th>全体解説</th><th>要チェック項目</th></tr></thead><tbody>"
     );
     for r in rows {
         let cls = if r.script_bad { " class=\"bad\"" } else { "" };

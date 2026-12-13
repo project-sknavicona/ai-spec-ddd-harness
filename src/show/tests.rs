@@ -277,7 +277,7 @@ fn explain_is_checked_and_played() {
     let bad = "format: sdh/explain@1\nbundle: strategy\nvoices:\n  z: { name: ずんだもん, speaker: 3, speed: 9 }\nsteps:\n  - { target: nowhere, who: m, text: \"\" }\n";
     let errs = parse_explain(bad, "field", &fp, &ids).unwrap_err();
     let all = errs.join("\n");
-    for want in ["fingerprint がありません", "部分集合", "credit", "speed", "nowhere", "who m", "text は"] {
+    for want in ["fingerprint がありません", "工程成果物", "credit", "speed", "nowhere", "who m", "text は"] {
         assert!(all.contains(want), "{want} がありません: {all}");
     }
 }
@@ -384,7 +384,7 @@ fn bundles_are_shown_by_their_japanese_names() {
     assert_eq!(bundle_name("change:CHG-0003"), "変更要求 CHG-0003");
     let page = super::index_page(&[super::IndexRow { bundle: "strategy".into(), signoff: "審査：有効".into(), script: "—".into(), script_bad: false, checks: Some(2) }]);
     assert!(page.contains("<td>戦略設計</td>"), "{page}");
-    // 一覧の上に、部分集合どうしの関係の図を出す
+    // 一覧の上に、工程成果物どうしの関係の図を出す
     assert!(page.contains("class=\"bmap\"") && page.contains("機能仕様"), "{page}");
     // 図にある種類は、まだ 1 件も無くても表に行を出す（図と表が食い違わないように）
     for kind in ["機能仕様", "実装と検証", "変更要求"] {

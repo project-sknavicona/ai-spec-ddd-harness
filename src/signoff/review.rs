@@ -145,7 +145,7 @@ pub fn load_review(root: &Path, bundle: &str) -> Result<Option<Review>, String> 
     Ok(Some(r))
 }
 
-/// レビューした中身の指紋。部分集合のファイルに加えて、verify では視野のコード全体の指紋も入れる。
+/// レビューした中身の指紋。工程成果物のファイルに加えて、verify では視野のコード全体の指紋も入れる。
 pub fn review_snapshot(s: &Spec, bundle: &str) -> Result<Vec<FileBlob>, String> {
     let mut out = snapshot(s, bundle)?;
     if bundle.starts_with("verify:")

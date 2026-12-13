@@ -71,8 +71,8 @@ spec_struct!(
 
 spec_struct!(
     /// harness.yaml の review.solo（一人で通してよい条件）。
-    /// 条件をすべて満たす部分集合は、承認（書いた人以外）の代わりに、審査（書いた本人でもよい）で確かめられる。
-    /// 確かめ方は、部分集合の中身から決める（誰が書いたかでは決めない）。
+    /// 条件をすべて満たす工程成果物は、承認（書いた人以外）の代わりに、審査（書いた本人でもよい）で確かめられる。
+    /// 確かめ方は、工程成果物の中身から決める（誰が書いたかでは決めない）。
     Solo("solo") {
         stages: Vec<String> = "stages" required,
         trusted: Vec<String> = "trusted" required,

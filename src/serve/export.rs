@@ -1,10 +1,10 @@
 //! sdh explain --export。サーバーで見るのと同じページ（仕様の全体像・全体解説・要チェック項目）を、
 //! 音声ごと 1 つの zip にまとめる。展開して index.html を開けば、サーバーも VOICEVOX も無しで読める（別の PC へ持ち出せる）。
 //!
-//! - 中身：`sdh-explain/index.html`（一覧）・`b/<部分集合>.html`（全体解説）・`c/<部分集合>.html`（要チェック項目）・
+//! - 中身：`sdh-explain/index.html`（一覧）・`b/<工程成果物>.html`（全体解説）・`c/<工程成果物>.html`（要チェック項目）・
 //!   `audio/*.wav`（音声）・`はじめに.txt`。立ち絵はページに埋め込む。
 //! - ページは、サーバーの作るものをそのまま使い、サーバーの場所を指すリンク（`/b/…`・`/audio/…` など）を、
-//!   ファイルの場所を指す相対のリンクに置き換える。ファイル名は、部分集合の `:` を `-` にする（`:` は URL の区切りと読まれ、
+//!   ファイルの場所を指す相対のリンクに置き換える。ファイル名は、工程成果物の `:` を `-` にする（`:` は URL の区切りと読まれ、
 //!   Windows ではファイル名に使えないため）。
 //! - 音声は、書き出す前にまとめて作る（作れなければ、その旨を出して、字幕だけで進むページにする）。
 
@@ -15,7 +15,7 @@ use super::*;
 /// zip の中の、いちばん上のフォルダー。
 const TOP: &str = "sdh-explain";
 
-/// ファイル名にする部分集合の名前。
+/// ファイル名にする工程成果物の名前。
 fn file_name(bundle: &str) -> String {
     show::url_path(&bundle.replace(':', "-"))
 }
@@ -109,7 +109,7 @@ pub fn export(cfg: Config, out: &Path, log: &mut dyn Write) -> Result<(usize, us
     }
     files.push((
         format!("{TOP}/はじめに.txt"),
-        "index.html をブラウザーで開いてください（ダブルクリック）。\r\n仕様の全体像の一覧から、部分集合ごとの全体解説（音声付き）と要チェック項目を読めます。\r\nサーバーや VOICEVOX は要りません。\r\n".as_bytes().to_vec(),
+        "index.html をブラウザーで開いてください（ダブルクリック）。\r\n仕様の全体像の一覧から、工程成果物ごとの全体解説（音声付き）と要チェック項目を読めます。\r\nサーバーや VOICEVOX は要りません。\r\n".as_bytes().to_vec(),
     ));
     if let Some(d) = out.parent().filter(|d| !d.as_os_str().is_empty()) {
         std::fs::create_dir_all(d).map_err(|e| format!("{} を作れません：{e}", d.display()))?;

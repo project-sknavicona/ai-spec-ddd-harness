@@ -1,6 +1,7 @@
 ---
 name: sdh-visual
 description: AI の目視を更新する。sdh visual plan が示した、目視が無い・古い部分ごとに visual-observer エージェントを起動し、結果を sdh visual verify で検査する。実装の後や、sdh check に「目視が古い」「目視が無い」と出たときに使う。
+user-invocable: false
 ---
 
 # 目視を更新する（sdh-visual）

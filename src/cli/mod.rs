@@ -100,12 +100,12 @@ fn usage(w: &mut dyn Write) {
   observe   観測事実を集めて出す（判定はしない）
   visual verify   AI の目視の形・出典・指紋を確かめ、古いものを一覧にする
   visual plan     目視が無い・古い部分を、今の指紋と一緒に一覧にする
-  impact <CHG または ID>   影響範囲と、戻る工程・確認し直す部分集合を求める（--basis <根拠の参照先> で、法令・契約などの根拠から引く）
+  impact <CHG または ID>   影響範囲と、見直し始める工程・確認し直す工程成果物を求める（--basis <根拠の参照先> で、法令・契約などの根拠から引く）
   status    工程のどこにいるか、審査・承認の状態、次にすること、どの変更要求の出典にもなっていない観測記録
-  explain   サーバーを立て、ブラウザーで、部分集合の中身と解説（音声付き）を見る。--targets|--check|--kana <部分集合> は台本を書くため
-  examine <部分集合>   審査する（人の端末だけ。書いた本人でもできる。承認の工程は、一人で通す条件を満たすときだけ）
-  approve <部分集合>   承認する（人の端末だけ。書いた人以外）
-  review [--from <結果のファイル>] <部分集合>   AI レビュアーの結果を、中身の指紋と一緒に記録する（一人で通すときの証拠）
+  explain   サーバーを立て、ブラウザーで、工程成果物の中身と解説（音声付き）を見る。--targets|--check|--kana <工程成果物> は台本を書くため
+  examine <工程成果物>   審査する（人の端末だけ。書いた本人でもできる。承認の工程は、一人で通す条件を満たすときだけ）
+  approve <工程成果物>   承認する（人の端末だけ。書いた人以外）
+  review [--from <結果のファイル>] <工程成果物>   AI レビュアーの結果を、中身の指紋と一緒に記録する（一人で通すときの証拠）
   accept --law <法則> --at <位置> --reason <理由> [--until <日付>]   警告を受け容れる（人の端末だけ。--until は見直しの期限）
   attest -- <テストのコマンド>   テストを実行して受領証を残す
   recheck [--n <数>]   CI で、受領証のテストの一部を再実行して照合する
@@ -151,9 +151,9 @@ fn report_err(stderr: &mut dyn Write, err: &dyn std::fmt::Display) -> i32 {
     EXIT_USAGE
 }
 
-/// sdh explain。サーバーを立て、ブラウザーで、部分集合の中身と解説（台本を、本文を指しながら読み上げる）を見られるようにする。
+/// sdh explain。サーバーを立て、ブラウザーで、工程成果物の中身と解説（台本を、本文を指しながら読み上げる）を見られるようにする。
 /// 音声はサーバーが VOICEVOX で作る。判定に関わらないので、sdh で唯一、入力の外（VOICEVOX・コンテナの実行環境）を使う。
-/// AI が台本を書くための --targets・--check・--kana は、部分集合を指定する。
+/// AI が台本を書くための --targets・--check・--kana は、工程成果物を指定する。
 fn cmd_explain(args: &[String], io: &mut Io) -> i32 {
     // URL を指定されていなければ（--url も環境変数 VOICEVOX_URL も無い）、この PC と、コンテナの中からホストを指す名前を探す
     let url_default = std::env::var("VOICEVOX_URL").ok().filter(|v| !v.is_empty()).unwrap_or_default();
@@ -164,17 +164,17 @@ fn cmd_explain(args: &[String], io: &mut Io) -> i32 {
         .string("url", &url_default, "VOICEVOX ENGINE の URL（環境変数 VOICEVOX_URL でも指定できる）。既定は、この PC（http://127.0.0.1:50021）と、開発コンテナの中からホストを指す名前（host.containers.internal・host.docker.internal）を探す")
         .string("runtime", "", "VOICEVOX を起動するコンテナの実行環境（docker・podman・nerdctl）。既定は、動いているものを順に探す")
         .int("wait", 180, "VOICEVOX の起動を待つ秒数（イメージの取得の時間は含まない）")
-        .bool("targets", "台本を書くために、本文の指紋と、台本が指せる本文の場所（id と見出し）を出す（部分集合を指定）")
+        .bool("targets", "台本を書くために、本文の指紋と、台本が指せる本文の場所（id と見出し）を出す（工程成果物を指定）")
         .string("base", "", "--targets で、変える前と比べる基点（git のコミット・枝・タグ）。変更の解説を書くときに使う")
-        .bool("check", "台本の形と指紋を確かめる（部分集合を指定）")
-        .bool("kana", "台本の読み（カナ）を出す。読み違いを探す（部分集合を指定。VOICEVOX を使う）")
+        .bool("check", "台本の形と指紋を確かめる（工程成果物を指定）")
+        .bool("kana", "台本の読み（カナ）を出す。読み違いを探す（工程成果物を指定。VOICEVOX を使う）")
         .bool("stop", "sdh コマンドが起動した VOICEVOX（コンテナ、またはこの PC に入れたもの）を止める")
-        .bool("export", "全部の部分集合の全体解説・要チェック項目を、音声ごと 1 つの zip に書き出す（持ち出して、サーバー無しで読める）")
+        .bool("export", "全部の工程成果物の全体解説・要チェック項目を、音声ごと 1 つの zip に書き出す（持ち出して、サーバー無しで読める）")
         .string("out", "", "--export で書き出す zip（既定は .sdh/explain/export/sdh-explain.zip）");
     if !fs.parse(args, io.stderr) {
         return EXIT_USAGE;
     }
-    let usage = "使い方: sdh explain（サーバーを立てる）| sdh explain --export | sdh explain --targets|--check|--kana <部分集合> | sdh explain --stop";
+    let usage = "使い方: sdh explain（サーバーを立てる）| sdh explain --export | sdh explain --targets|--check|--kana <工程成果物> | sdh explain --stop";
     if fs.flag("stop") {
         if voice::stop(&fs.str("runtime")) {
             let _ = writeln!(io.stderr, "止めました：{}", voice::CONTAINER);
@@ -199,7 +199,7 @@ fn cmd_explain(args: &[String], io: &mut Io) -> i32 {
     };
     if fs.flag("export") {
         if !fs.args().is_empty() {
-            let _ = writeln!(io.stderr, "{usage}（--export は、全部の部分集合を書き出すので、部分集合を指定しません）");
+            let _ = writeln!(io.stderr, "{usage}（--export は、全部の工程成果物を書き出すので、工程成果物を指定しません）");
             return EXIT_USAGE;
         }
         let out = if fs.str("out").is_empty() {
@@ -233,7 +233,7 @@ fn cmd_explain(args: &[String], io: &mut Io) -> i32 {
     let helper = fs.flag("targets") || fs.flag("check") || fs.flag("kana");
     if !helper {
         if !fs.args().is_empty() {
-            let _ = writeln!(io.stderr, "{usage}（部分集合は、ブラウザーの一覧から選びます）");
+            let _ = writeln!(io.stderr, "{usage}（工程成果物は、ブラウザーの一覧から選びます）");
             return EXIT_USAGE;
         }
         let port = fs.int_value("port").clamp(1, 65535) as u16;
@@ -643,16 +643,16 @@ fn cmd_impact(args: &[String], io: &mut Io) -> i32 {
     section("再実行するテスト（影響ありの受入基準に結び付いたテスト）", &retests);
     section("影響あり（監視）", &res.monitoring);
     section("たどれない部分", &res.untraceable);
-    // 戻る工程と、確認し直す部分集合。起点の要素がある場所だけから決まる
+    // 見直し始める工程と、確認し直す工程成果物。起点の要素がある場所だけから決まる
     let rw = &res.rework;
     let head = match rw.step {
-        Some(st) => format!("戻る工程：{}（{} の成果物から見直す）。要素ごとの工程", st.label(), st.bundle),
-        None => "戻る工程：決まらない（起点に、工程 1〜4 の成果物の要素が無い）。要素ごとの工程".to_string(),
+        Some(st) => format!("見直し始める工程：{}（{} の成果物から見直す）。要素ごとの工程", st.label(), st.bundle),
+        None => "見直し始める工程：決まらない（起点に、工程 1〜4 の成果物の要素が無い）。要素ごとの工程".to_string(),
     };
     let per: Vec<String> = rw.elements.iter().map(|(e, st)| format!("{e}：{}", st.map_or("工程の成果物ではない".to_string(), |st| st.label()))).collect();
     section(&head, &per);
     let again: Vec<String> = rw.bundles.iter().map(|b| format!("{}（{}。{}）", b.bundle, b.kind, b.reason)).collect();
-    section("確認し直す部分集合", &again);
+    section("確認し直す工程成果物", &again);
     for n in &res.non_claims {
         let _ = writeln!(io.stdout, "※ {n}");
     }

@@ -1,6 +1,7 @@
 ---
 name: sdh-implement
 description: 実装する。北極星を読んでから、受入基準ごとに「テスト → コード」の順で書く。仕様に無い変更が要ると分かったら止まり、仕様の改訂を提案する。工程 5 の前半。
+user-invocable: false
 ---
 
 # 実装（sdh-implement）

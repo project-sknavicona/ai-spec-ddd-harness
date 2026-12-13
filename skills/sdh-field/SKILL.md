@@ -1,6 +1,7 @@
 ---
 name: sdh-field
 description: 視野（field.yaml）を決める。検査すべきコンテキスト・コード・読み方・文字コード・コードの場所とコンテキストの対応を担当者に質問して書く。工程 1。
+user-invocable: false
 ---
 
 # 視野を決める（sdh-field）
