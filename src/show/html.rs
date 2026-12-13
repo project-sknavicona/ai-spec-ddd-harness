@@ -3,8 +3,11 @@
 //! - 値は YAML に書かれたものだけを出す。言い換え・要約・推測はしない。
 //! - 見出しや列の名前、閉じた語彙（02 の「閉じた語彙」）の意味は、sdh の形式の説明（docs/02）から取る。
 //! - YAML のコメントは「補足：…」として、その要素の隣に出す（読む人に YAML を意識させないよう、出どころは書かない）。
+//!   続けて書いた複数行のコメントは、1 つの補足にまとめる。
+//! - `>` や `|` で複数行に書いた値は、元の行から箇条書きと改行を戻して出す（読み込んだ値では行が空白でつながるため）。
 //! - 本文の要素には id を付ける。解説の台本と、要チェック項目のページが指す先になる。
 
+use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::explain::{Explain, json_str};
@@ -39,7 +42,198 @@ fn codes(v: &[String]) -> String {
 }
 
 fn or_dash(s: &str) -> String {
-    if s.is_empty() { "―".into() } else { esc(s) }
+    if s.is_empty() { "―".into() } else { txt(s) }
+}
+
+// ---------------------------------------------------------------- 複数行の値（YAML の > と |）
+
+thread_local! {
+    /// 描いている工程成果物のファイルにある、複数行の値。値（読み込んだ後の文字列）から元の行を引く。
+    static BLOCKS: RefCell<BTreeMap<String, Vec<String>>> = const { RefCell::new(BTreeMap::new()) };
+}
+
+/// 描く間だけ、ファイルの複数行の値を引けるようにする（抜けると空に戻す）。
+struct BlocksGuard;
+
+impl BlocksGuard {
+    fn set(files: &[(String, String)]) -> BlocksGuard {
+        let mut m = BTreeMap::new();
+        for (p, t) in files {
+            if p.ends_with(".yaml") || p.ends_with(".yml") {
+                m.extend(block_lines(t));
+            }
+        }
+        BLOCKS.with(|b| *b.borrow_mut() = m);
+        BlocksGuard
+    }
+}
+
+impl Drop for BlocksGuard {
+    fn drop(&mut self) {
+        BLOCKS.with(|b| b.borrow_mut().clear());
+    }
+}
+
+/// 行末がブロックの指示子（`key: >-`・`- |` など）なら、`|`（改行を残す）かどうか。
+fn block_indicator(head: &str) -> Option<bool> {
+    let head = match head.find(" #") {
+        Some(i) => head[..i].trim_end(),
+        None => head,
+    };
+    let last = head.rsplit(' ').next()?;
+    let mut cs = last.chars();
+    let lit = match cs.next()? {
+        '|' => true,
+        '>' => false,
+        _ => return None,
+    };
+    if !cs.all(|c| matches!(c, '+' | '-' | '0'..='9')) {
+        return None;
+    }
+    let before = head[..head.len() - last.len()].trim_end();
+    if before.is_empty() || before.ends_with(':') || before == "-" { Some(lit) } else { None }
+}
+
+/// YAML の `>` のつなぎ方（空の行は改行、ほかは空白でつなぐ）。
+fn fold(lines: &[String]) -> String {
+    let mut o = String::new();
+    for l in lines {
+        if l.is_empty() {
+            o.push('\n');
+        } else {
+            if !o.is_empty() && !o.ends_with('\n') {
+                o.push(' ');
+            }
+            o.push_str(l);
+        }
+    }
+    o
+}
+
+/// ファイルの中の、2 行以上ある複数行の値。読み込んだ後の値 → 元の行（字下げを取ったもの）。
+fn block_lines(text: &str) -> BTreeMap<String, Vec<String>> {
+    let lines: Vec<&str> = text.split('\n').map(|l| l.trim_end_matches('\r')).collect();
+    let mut out = BTreeMap::new();
+    let mut i = 0;
+    while i < lines.len() {
+        let head = lines[i].trim_start();
+        let indent = lines[i].len() - head.len();
+        let Some(lit) = block_indicator(head.trim_end()) else {
+            i += 1;
+            continue;
+        };
+        let mut body: Vec<String> = vec![];
+        let mut j = i + 1;
+        while j < lines.len() {
+            let t = lines[j].trim_end();
+            if t.is_empty() {
+                body.push(String::new());
+            } else if t.len() - t.trim_start().len() > indent {
+                body.push(t.trim_start().to_string());
+            } else {
+                break;
+            }
+            j += 1;
+        }
+        while body.last().is_some_and(|x| x.is_empty()) {
+            body.pop();
+        }
+        if body.iter().filter(|x| !x.is_empty()).count() > 1 {
+            let key = if lit { body.join("\n") } else { fold(&body) };
+            out.insert(key, body);
+        }
+        i = j;
+    }
+    out
+}
+
+/// 箇条書きの 1 項目として書いた行か（「(1)」「（1）」「①」「1.」「1）」「- 」「・」で始まる）。
+fn is_item(l: &str) -> bool {
+    if l.starts_with("- ") || l.starts_with('・') || l.starts_with(|c: char| ('①'..='⑳').contains(&c)) {
+        return true;
+    }
+    let rest = l.strip_prefix('(').or_else(|| l.strip_prefix('（')).unwrap_or(l);
+    let digits = rest.chars().take_while(|c| c.is_ascii_digit()).count();
+    if digits == 0 {
+        return false;
+    }
+    let after = &rest[digits..];
+    if rest.len() != l.len() {
+        after.starts_with(')') || after.starts_with('）')
+    } else {
+        after.starts_with(". ") || after.starts_with('）')
+    }
+}
+
+/// 日本語の約物（前後に空白を入れない文字）。
+fn is_jp_punct(c: char) -> bool {
+    "、。，．・：；！？（）「」『』【】〔〕［］｛｝〈〉《》…‥ー〜".contains(c)
+}
+
+/// 折り返した行をつなぐ。日本語の文字や約物の間には空白を入れず、英数字が隣り合うところだけ空白を入れる。
+fn join_line(a: &mut String, b: &str) {
+    let (Some(x), Some(y)) = (a.chars().last(), b.chars().next()) else {
+        a.push_str(b);
+        return;
+    };
+    if !is_jp_punct(x) && !is_jp_punct(y) && (x.is_ascii() || y.is_ascii()) {
+        a.push(' ');
+    }
+    a.push_str(b);
+}
+
+/// 元の行を HTML にする。箇条書きの行は 1 項目ずつ並べ（印は書いたまま残す）、「。」で終わる行の次は改行する。
+/// 「。」で終わらない行（文の途中で折り返した行）は、前の行につなぐ。
+fn prose_html(lines: &[String]) -> String {
+    // (箇条書きの項目か, 文)
+    let mut blocks: Vec<(bool, String)> = vec![];
+    let mut cut = true;
+    for l in lines {
+        if l.is_empty() {
+            cut = true;
+            continue;
+        }
+        let item = is_item(l);
+        match blocks.last_mut() {
+            Some((_, last)) if !cut && !item && !last.ends_with('。') => join_line(last, l),
+            _ => blocks.push((item, l.clone())),
+        }
+        cut = false;
+    }
+    let mut o = String::new();
+    let mut in_list = false;
+    for (item, t) in &blocks {
+        if *item && !in_list {
+            o.push_str("<ul class=\"items\">");
+        } else if !*item && in_list {
+            o.push_str("</ul>");
+        }
+        in_list = *item;
+        o.push_str(&if *item { format!("<li>{}</li>", esc(t)) } else { format!("<div class=\"ln\">{}</div>", esc(t)) });
+    }
+    if in_list {
+        o.push_str("</ul>");
+    }
+    o
+}
+
+/// 値を HTML にする。複数行で書いた値なら、元の行から箇条書きと改行を戻す。
+fn txt(s: &str) -> String {
+    BLOCKS.with(|b| b.borrow().get(s.trim_end_matches('\n')).map(|ls| prose_html(ls))).unwrap_or_else(|| esc(s))
+}
+
+/// 要チェック項目の文。複数行で書いた値を中に引いていれば、その部分を囲みにして箇条書きと改行を戻す。
+fn marked_txt(s: &str) -> String {
+    let found = BLOCKS.with(|b| b.borrow().iter().filter(|(k, _)| s.contains(k.as_str())).max_by_key(|(k, _)| k.len()).map(|(k, v)| (k.clone(), v.clone())));
+    let Some((k, ls)) = found else { return marked(s) };
+    let at = s.find(&k).unwrap_or(0);
+    let (before, after) = (&s[..at], &s[at + k.len()..]);
+    // 「…」で囲んで引いているなら、括弧は囲みに置き換える
+    let (before, after) = match (before.strip_suffix('「'), after.strip_prefix('」')) {
+        (Some(b), Some(a)) => (b, a),
+        _ => (before, after),
+    };
+    format!("{}<div class=\"quote\">{}</div>{}", marked(before), prose_html(&ls), marked(after))
 }
 
 /// 理由の欄。根拠（basis）があれば、理由の下に添える。
@@ -150,12 +344,19 @@ impl<'a> Src<'a> {
     }
 }
 
+/// 続けて書いたコメントの行を、1 つの補足にまとめる（文の途中で折り返した行はつなぎ、「。」で終わる行の次は改行する）。
+fn note_body(ns: &[String], mark: &str) -> String {
+    let mut ls = ns.to_vec();
+    ls[0] = format!("{mark}{}", ls[0]);
+    prose_html(&ls)
+}
+
 fn notes_html(ns: &[String]) -> String {
-    ns.iter().map(|n| format!("<div class=\"note\">補足：{}</div>", esc(n))).collect()
+    if ns.is_empty() { String::new() } else { format!("<div class=\"note\">{}</div>", note_body(ns, "補足：")) }
 }
 
 fn inline_notes(ns: &[String]) -> String {
-    ns.iter().map(|n| format!("<div class=\"inote\">※ {}</div>", esc(n))).collect()
+    if ns.is_empty() { String::new() } else { format!("<div class=\"inote\">{}</div>", note_body(ns, "※ ")) }
 }
 
 // ---------------------------------------------------------------- 書き手
@@ -230,6 +431,7 @@ pub fn targets(s: &Spec, v: &View) -> Vec<(String, String)> {
 }
 
 pub fn render(s: &Spec, v: &View, ex: Option<&Explain>) -> Rendered {
+    let _blocks = BlocksGuard::set(&v.files);
     let mut w = W { o: String::new(), targets: vec![], toc: vec![] };
 
     // ファイルごとの本文
@@ -371,8 +573,6 @@ fn field(w: &mut W, s: &Spec, src: &Src) {
     let maps = &code_.contexts;
     let titles: BTreeMap<&str, &str> = s.context_map.as_ref().map(|c| c.value.contexts.iter().map(|x| (x.name.as_str(), x.title.as_str())).collect()).unwrap_or_default();
 
-    w.p(&notes_html(&src.key_notes(&["contexts"])));
-
     // 検査するフォルダー（図）
     w.h2("field-scope", "検査するフォルダー");
     w.p("<p class=\"lead2\">緑の枠の中のフォルダーにあるコードを、sdh コマンドが検査します。枠の中の箱は、コンテキスト（業務の区切り）です。点線の箱は、枠に含めているのに、どのコンテキストにも割り当てていないフォルダーです。中のコードは検査できず、「未観測」として報告に出ます。</p>");
@@ -395,8 +595,9 @@ fn field(w: &mut W, s: &Spec, src: &Src) {
     }
     w.h2("sec-field-contexts", "コンテキストと、コードの置き場所");
     w.p("<p class=\"lead2\">行がコンテキスト（業務の区切り）、列が層（コードを役割ごとに分けたもの）です。セルに書いたフォルダーのパターン（例 src/identity/domain/**）に一致するファイルを、その行のコンテキストの、その列の層のコードとして検査します。</p>");
+    // 検査するコンテキスト（contexts）の補足は、コンテキストを並べたこの表の上に出す
+    w.p(&notes_html(&src.key_notes(&["contexts"])));
     w.p(&notes_html(&src.key_notes(&["code", "contexts"])));
-    w.p(&notes_html(&src.item_notes(&["code", "contexts"], 0)));
     let mut cols: Vec<&str> = vec!["コンテキスト"];
     cols.extend(layers.iter().map(|l| l.as_str()));
     w.table_head(&cols);
@@ -408,8 +609,7 @@ fn field(w: &mut W, s: &Spec, src: &Src) {
             for (i, m) in maps.iter().enumerate().filter(|(_, m)| &m.context == c && &m.layer == l) {
                 let id = format!("field-map-{}", i + 1);
                 let a = w.id(&id, &format!("{c} の {l} の置き場所 {}", m.r#match));
-                // 先頭の要素の注記は、表の上に出している
-                let ns = if i == 0 { vec![] } else { src.item_notes(&["code", "contexts"], i) };
+                let ns = src.item_notes(&["code", "contexts"], i);
                 cell.push_str(&format!("<div{a}>{}{}</div>", code(&m.r#match), inline_notes(&ns)));
             }
             cells.push(if cell.is_empty() { "<span class=\"dim\">―</span>".into() } else { cell });
@@ -476,7 +676,7 @@ fn field(w: &mut W, s: &Spec, src: &Src) {
         w.table_head(&["№", "検査しないもの", "理由と、代わりに確認する方法"]);
         for (i, o) in f.out_of_field.iter().enumerate() {
             let ns = src.item_notes(&["out_of_field"], i);
-            w.tr(&format!("field-out-{}", i + 1), &format!("検査しないもの {}", i + 1), &[format!("{}", i + 1), format!("{}{}", esc(&o.item), inline_notes(&ns)), esc(&o.reason)]);
+            w.tr(&format!("field-out-{}", i + 1), &format!("検査しないもの {}", i + 1), &[format!("{}", i + 1), format!("{}{}", txt(&o.item), inline_notes(&ns)), txt(&o.reason)]);
         }
         w.table_end();
     }
@@ -573,7 +773,6 @@ fn scope_svg(f: &crate::spec::Field, c: &crate::spec::FieldCode) -> String {
 fn context_map(w: &mut W, s: &Spec, src: &Src) {
     let Some(d) = &s.context_map else { return };
     let cm = &d.value;
-    w.p(&notes_html(&src.key_notes(&["contexts"])));
 
     w.h2("cm-map", "コンテキスト図");
     if cm.relations.is_empty() {
@@ -584,6 +783,7 @@ fn context_map(w: &mut W, s: &Spec, src: &Src) {
     w.p(&format!("<div class=\"card\">{}</div>", map_svg(s)));
 
     w.h2("sec-cm-contexts", &format!("コンテキスト（{} つ）", cm.contexts.len()));
+    w.p(&notes_html(&src.key_notes(&["contexts"])));
     w.table_head(&["名前", "見出しと受け持ち", "状態", "役割", "層"]);
     for (i, c) in cm.contexts.iter().enumerate() {
         let ns = src.item_notes(&["contexts"], i);
@@ -734,7 +934,7 @@ fn glossary(w: &mut W, s: &Spec, src: &Src) {
         let ns = src.item_notes(&["terms"], i);
         let mut cells = vec![format!("<b>{}</b>{}", esc(&t.term), inline_notes(&ns)), if t.code_name.is_empty() { "―".into() } else { code(&t.code_name) }];
         for c in &ctxs {
-            let defs: Vec<String> = t.meanings.iter().filter(|m| m.context == *c).map(|m| esc(&m.definition)).collect();
+            let defs: Vec<String> = t.meanings.iter().filter(|m| m.context == *c).map(|m| txt(&m.definition)).collect();
             cells.push(if defs.is_empty() { "<span class=\"dim\">―</span>".into() } else { defs.join("<br>") });
         }
         w.tr(&format!("term-{}", t.term), &format!("言葉 {}", t.term), &cells);
@@ -788,7 +988,7 @@ fn flow(w: &mut W, s: &Spec, fl: &crate::spec::Flow, src: &Src) {
         w.table_head(&["ID", "約束", "許容差", "理由"]);
         for (i, p) in fl.end_to_end.iter().enumerate() {
             let ns = src.item_notes(&["end_to_end"], i);
-            w.tr(&format!("e2e-{}", p.id), &format!("通しの約束 {}", p.id), &[code(&p.id), format!("{}{}", esc(&p.statement), inline_notes(&ns)), num(p.tolerance), or_dash(&p.rationale)]);
+            w.tr(&format!("e2e-{}", p.id), &format!("通しの約束 {}", p.id), &[code(&p.id), format!("{}{}", txt(&p.statement), inline_notes(&ns)), num(p.tolerance), or_dash(&p.rationale)]);
         }
         w.table_end();
     }
@@ -867,7 +1067,7 @@ fn models(w: &mut W, s: &Spec, v: &View) {
                 for (ii, inv) in a.invariants.iter().enumerate() {
                     let p = ai.to_string();
                     let ns = src.item_notes(&["aggregates", &p, "invariants"], ii);
-                    w.tr(&format!("inv-{}", inv.id), &format!("不変条件 {}", inv.id), &[code(&inv.id), format!("{}{}", esc(&inv.statement), inline_notes(&ns)), rationale_cell(&inv.rationale, &inv.basis)]);
+                    w.tr(&format!("inv-{}", inv.id), &format!("不変条件 {}", inv.id), &[code(&inv.id), format!("{}{}", txt(&inv.statement), inline_notes(&ns)), rationale_cell(&inv.rationale, &inv.basis)]);
                 }
                 w.table_end();
             }
@@ -899,7 +1099,7 @@ fn models(w: &mut W, s: &Spec, v: &View) {
                     }
                     None => "―".into(),
                 };
-                w.tr(&format!("pol-{}", p.id), &format!("方針 {}", p.id), &[code(&p.id), esc(&p.name), format!("{}{}", esc(&p.statement), inline_notes(&ns)), order, rationale_cell(&p.rationale, &p.basis)]);
+                w.tr(&format!("pol-{}", p.id), &format!("方針 {}", p.id), &[code(&p.id), esc(&p.name), format!("{}{}", txt(&p.statement), inline_notes(&ns)), order, rationale_cell(&p.rationale, &p.basis)]);
             }
             w.table_end();
         }
@@ -918,7 +1118,7 @@ fn laws(w: &mut W, s: &Spec) {
             }
             None => "―".into(),
         };
-        w.tr(&format!("law-{}", l.id), &format!("法則 {}", l.id), &[code(&l.id), esc(&l.title), forbid, or_dash(&l.rationale), or_dash(&l.question)]);
+        w.tr(&format!("law-{}", l.id), &format!("法則 {}", l.id), &[code(&l.id), txt(&l.title), forbid, or_dash(&l.rationale), or_dash(&l.question)]);
     }
     w.table_end();
 }
@@ -945,12 +1145,12 @@ fn feature(w: &mut W, f: &crate::spec::Feature, src: &Src) {
             Some(t) => format!("コンテキスト {}　要素 {}　流れ {}", or_dash(&t.context), codes(&t.elements), codes(&t.flows)),
             None => "―".into(),
         };
-        w.p(&format!("<table class=\"kv\"><tr><th>要求</th><td>{}</td></tr><tr><th>理由</th><td>{}</td></tr><tr><th>触れるもの</th><td>{touches}</td></tr></table>", esc(&r.ears), rationale_cell(&r.rationale, &r.basis)));
+        w.p(&format!("<table class=\"kv\"><tr><th>要求</th><td>{}</td></tr><tr><th>理由</th><td>{}</td></tr><tr><th>触れるもの</th><td>{touches}</td></tr></table>", txt(&r.ears), rationale_cell(&r.rationale, &r.basis)));
         let acs: Vec<&crate::spec::Acceptance> = f.acceptance.iter().filter(|a| a.requirement == r.id).collect();
         if !acs.is_empty() {
             w.table_head(&["受入基準", "前提", "操作", "結果"]);
             for a in acs {
-                w.tr(&format!("ac-{}", a.id), &format!("受入基準 {}", a.id), &[code(&a.id), esc(&a.given), esc(&a.when), esc(&a.then)]);
+                w.tr(&format!("ac-{}", a.id), &format!("受入基準 {}", a.id), &[code(&a.id), txt(&a.given), txt(&a.when), txt(&a.then)]);
             }
             w.table_end();
         }
@@ -960,7 +1160,7 @@ fn feature(w: &mut W, f: &crate::spec::Feature, src: &Src) {
         w.h3(&format!("sec-ac-other-{}", f.id), "要求の無い受入基準");
         w.table_head(&["受入基準", "要求", "前提", "操作", "結果"]);
         for a in orphan {
-            w.tr(&format!("ac-{}", a.id), &format!("受入基準 {}", a.id), &[code(&a.id), code(&a.requirement), esc(&a.given), esc(&a.when), esc(&a.then)]);
+            w.tr(&format!("ac-{}", a.id), &format!("受入基準 {}", a.id), &[code(&a.id), code(&a.requirement), txt(&a.given), txt(&a.when), txt(&a.then)]);
         }
         w.table_end();
     }
@@ -1134,13 +1334,15 @@ table.kv{width:auto}table.kv th{white-space:nowrap}
 .chg{background:var(--warnbg);color:var(--warn);border-radius:3px;padding:0 3px}
 
 .go{font-size:12px;margin-left:4px}ol.checks{padding-left:22px}ol.checks li{margin:6px 0}ol.checks .adv{font-size:13px}ol.checks .tag{font-size:11.5px;color:var(--mut)}
-details{margin:6px 0}summary{cursor:pointer;color:var(--acc)}pre{background:var(--code);padding:12px;border-radius:8px;overflow:auto;font-size:12.5px;line-height:1.5}
+details{margin:6px 0}summary{cursor:pointer;color:var(--acc)}pre{background:var(--code);padding:12px;border-radius:8px;overflow:auto;font-size:12.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+ul.items{list-style:none;margin:2px 0;padding-left:1em}ul.items li{margin:1px 0}.quote{border-left:3px solid var(--line);padding:2px 10px;margin:4px 0}
 .tree{margin-left:14px;font-size:13px}.k{color:var(--acc)}.cm{color:var(--mut);font-style:italic}ol.tl{margin:0;padding-left:22px}
 .fig{width:100%;height:auto;display:block}.fig text{fill:var(--fg);font-family:inherit}
 .in{fill:var(--okbg);stroke:var(--ok);stroke-width:1.5}.ex{fill:var(--ex);stroke:var(--line)}.ctx{fill:var(--card);stroke:var(--acc);stroke-width:1.5}
 .un{fill:var(--warnbg);stroke:var(--warn);stroke-dasharray:5 3}.lay{fill:var(--accbg)}.lay-no{fill:none;stroke:var(--line);stroke-dasharray:3 2}
 .th{font-size:14px;font-weight:700}.tc{font-weight:600;text-anchor:middle}.tl{text-anchor:middle}.tm{font-size:12.5px}
-.edge{stroke:var(--mut);stroke-width:1.4}.arh{fill:var(--mut)}.fig .el{font-size:11.5px;text-anchor:middle;fill:var(--mut);paint-order:stroke;stroke:var(--card);stroke-width:4px}.fig .tchg{text-anchor:middle;fill:var(--warn)}
+.edge{stroke:var(--mut);stroke-width:1.4;stroke-dasharray:7 5;animation:edge-flow .9s linear infinite}
+@keyframes edge-flow{to{stroke-dashoffset:-12}}@media (prefers-reduced-motion:reduce){.edge{animation:none}}.arh{fill:var(--mut)}.fig .el{font-size:11.5px;text-anchor:middle;fill:var(--mut);paint-order:stroke;stroke:var(--card);stroke-width:4px}.fig .tchg{text-anchor:middle;fill:var(--warn)}
 .hl{outline:3px solid var(--hl);outline-offset:2px;background:color-mix(in srgb,var(--hl) 18%,transparent);transition:background .3s}
 footer{margin-top:28px;font-size:12px;color:var(--mut)}
 .pl{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(0,0,0,.08);padding:8px 16px;z-index:10}
@@ -1238,6 +1440,7 @@ pub fn index_page(rows: &[IndexRow]) -> String {
 
 /// 要チェック項目のページ。sdh コマンドの規則が見つけた、審査・承認で人が決めること。各項目から、全体解説の本文の該当する場所へ移れる。
 pub fn checks_page(v: &View) -> String {
+    let _blocks = BlocksGuard::set(&v.files);
     let name = bundle_name(&v.bundle);
     let mut body = format!(
         "<h1>{}<span class=\"sub\">要チェック項目（{}のときに人が決めること）</span></h1><p class=\"lead2\">sdh コマンドの規則が見つけたものです。「本文で見る」を押すと、全体解説の本文の該当する場所へ移ります。</p>",
@@ -1253,7 +1456,7 @@ pub fn checks_page(v: &View) -> String {
         for q in &v.questions {
             let mut extra = String::new();
             for (k, val) in &q.evidence {
-                extra.push_str(&format!("<div class=\"tag\">{}：{}</div>", esc(k), marked(val)));
+                extra.push_str(&format!("<div class=\"tag\">{}：{}</div>", esc(k), marked_txt(val)));
             }
             if !q.items.is_empty() {
                 extra.push_str("<ul>");
@@ -1265,7 +1468,7 @@ pub fn checks_page(v: &View) -> String {
             }
             body.push_str(&format!(
                 "<li>{} <a class=\"go\" href=\"/b/{}#{}\">本文で見る</a>{extra}<div class=\"adv\">勧める案：{}</div><div class=\"tag\">規則 {}（{}）</div></li>",
-                marked(&q.title),
+                marked_txt(&q.title),
                 pct(&v.bundle),
                 esc(&q.target),
                 marked(&q.advice),
@@ -1324,5 +1527,53 @@ mod basis_tests {
         assert_eq!(rationale_cell("", &[]), "―");
         let bs = vec![Basis { kind: "law".into(), r#ref: "消費税法 第 28 条".into() }, Basis { kind: "internal-rule".into(), r#ref: "経理規程 <3.2>".into() }];
         assert_eq!(rationale_cell("会計の決まり", &bs), "会計の決まり<div class=\"dim\">根拠　法令：消費税法 第 28 条、内部の規則：経理規程 &lt;3.2&gt;</div>");
+    }
+}
+
+#[cfg(test)]
+mod block_tests {
+    use super::{BlocksGuard, block_lines, inline_notes, marked_txt, prose_html, txt};
+
+    const Y: &str = "end_to_end:\n  - id: E2E-0001\n    statement: >-\n      次のときはエラーにする。\n      (1) 最上位。\n      (2) ホームそのもの。\n      それ以外は、ホストと同じになり、\n      コンテナの中の koya run は\n      checksums.txt を読む\n    tolerance: 0\n";
+
+    /// `>-` で書いた値は、読み込んだ値（行を空白でつないだもの）から元の行を引ける。
+    #[test]
+    fn finds_original_lines() {
+        let m = block_lines(Y);
+        let key = "次のときはエラーにする。 (1) 最上位。 (2) ホームそのもの。 それ以外は、ホストと同じになり、 コンテナの中の koya run は checksums.txt を読む";
+        assert_eq!(m.get(key).map(|v| v.len()), Some(6), "{m:?}");
+    }
+
+    /// 箇条書きの行は 1 項目ずつ並べ、文の途中で折り返した行は、日本語の間に空白を入れずにつなぐ。
+    #[test]
+    fn restores_items_and_joins_lines() {
+        let ls: Vec<String> = block_lines(Y).into_values().next().unwrap();
+        assert_eq!(
+            prose_html(&ls),
+            "<div class=\"ln\">次のときはエラーにする。</div><ul class=\"items\"><li>(1) 最上位。</li><li>(2) ホームそのもの。</li></ul><div class=\"ln\">それ以外は、ホストと同じになり、コンテナの中の koya run は checksums.txt を読む</div>"
+        );
+    }
+
+    /// 描く間だけ引ける。1 行の値や、ファイルに無い値は、今までどおりエスケープだけする。
+    #[test]
+    fn txt_uses_blocks_only_while_rendering() {
+        let key = "次のときはエラーにする。 (1) 最上位。 (2) ホームそのもの。 それ以外は、ホストと同じになり、 コンテナの中の koya run は checksums.txt を読む";
+        {
+            let _g = BlocksGuard::set(&[("spec/flows/FLOW-0001.yaml".to_string(), Y.to_string())]);
+            assert!(txt(key).contains("<ul class=\"items\">"));
+            assert_eq!(txt("a < b"), "a &lt; b");
+            // 要チェック項目の文に引いた値は、「」を囲みに置き換える
+            let q = marked_txt(&format!("約束 E2E-0001：「{key}」でよいですか。"));
+            assert!(q.starts_with("約束 E2E-0001：<div class=\"quote\"><div class=\"ln\">次のときは") && q.ends_with("</div>でよいですか。"), "{q}");
+        }
+        assert_eq!(txt(key), super::esc(key));
+    }
+
+    /// 続けて書いたコメントの行は、1 つの補足にまとめる。
+    #[test]
+    fn notes_are_merged() {
+        let ns = vec!["隔離環境が決めて渡し、".to_string(), "エンジンが引数に移す。".to_string(), "違いはエンジンに閉じる。".to_string()];
+        assert_eq!(inline_notes(&ns), "<div class=\"inote\"><div class=\"ln\">※ 隔離環境が決めて渡し、エンジンが引数に移す。</div><div class=\"ln\">違いはエンジンに閉じる。</div></div>");
+        assert_eq!(inline_notes(&[]), "");
     }
 }
