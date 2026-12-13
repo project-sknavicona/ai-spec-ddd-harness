@@ -4,7 +4,8 @@
 
 ## VOICEVOX
 
-- VOICEVOX（ENGINE・CORE・音声モデル）は、このプラグインに同梱していません。`sdh explain` が VOICEVOX ENGINE に HTTP で文を送り、返った音声を手元（`.sdh/explain/audio/`。コミットしない）に保存します。VOICEVOX が動いていなければ、利用者の docker・podman・nerdctl で、VOICEVOX が Docker Hub で配っている公式のイメージ（`voicevox/voicevox_engine`）を取得して起動します。イメージは利用者の環境が公式の配布元から取るもので、このプラグインが再配布するものではありません。
+- VOICEVOX（ENGINE・CORE・音声モデル）は、このプラグインに同梱していません。`sdh explain` が VOICEVOX ENGINE に HTTP で文を送り、返った音声を手元（`.sdh/explain/audio/`。コミットしない）に保存します。VOICEVOX が動いていなければ、利用者の docker・podman・nerdctl で、VOICEVOX が Docker Hub で配っている公式のイメージ（`voicevox/voicevox_engine`）を取得して起動します。イメージは利用者の環境が公式の配布元から取るもので、このプラグインが再配布するものではありません。コンテナで起動できなければ、VOICEVOX が GitHub のリリース（<https://github.com/VOICEVOX/voicevox_engine/releases>）で配っている公式のビルド済みの VOICEVOX ENGINE を、利用者の PC にダウンロードして動かします。これも、利用者の環境が公式の配布元から取るもので、再配布ではありません。
+- `sdh explain --export` で書き出す zip には、作った音声が入ります。ページには、使った声のクレジット（例「VOICEVOX:ずんだもん」）がそのまま入ります。
 - VOICEVOX ソフトウェア利用規約（<https://voicevox.hiroshiba.jp/term/>）は、商用・非商用を問わない利用を認め、VOICEVOX を使ったと分かるクレジット表記を求めています。
 - 使う声は、東北ずん子プロジェクトの音源利用規約（<https://zunko.jp/con_ongen_kiyaku.html>）を確かめた、ずんだもんと四国めたんだけです。この規約は、商用・非商用ともに利用でき、クレジット（例「VOICEVOX:ずんだもん」）が必要としています。公式の Q&A（<https://zunko.jp/guideline_qa.html>）は、社内利用でもクレジットが必要とし、イラストを使わず音声だけを使うこともできるとしています。
 - 解説の画面は、使った声のクレジットを画面の下に常に出します（音声で話す人にクレジットが無い台本はエラーにする）。外に共有するときも消さないでください。
