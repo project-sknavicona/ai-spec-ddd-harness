@@ -107,7 +107,7 @@ fn does_not_start_outside_this_pc() {
     // 届かない、この PC の外の URL では、コンテナを起動しない（実行環境を探す前に止まる）
     let u = Url { host: "unreachable.invalid".into(), port: 1, base: String::new() };
     let mut log = Vec::new();
-    let e = ensure(&u, "no-such-runtime", Duration::from_secs(1), &mut log).unwrap_err();
+    let e = ensure(&u, false, "no-such-runtime", Duration::from_secs(1), &mut log).unwrap_err();
     assert!(e.contains("この PC の外"), "{e}");
     assert!(log.is_empty());
 }
@@ -120,7 +120,7 @@ fn reports_a_failing_runtime() {
     drop(l);
     let u = Url { host: "127.0.0.1".into(), port, base: String::new() };
     let mut log = Vec::new();
-    let e = ensure(&u, "sdh-no-such-runtime", Duration::from_secs(1), &mut log).unwrap_err();
+    let e = ensure(&u, true, "sdh-no-such-runtime", Duration::from_secs(1), &mut log).unwrap_err();
     assert!(e.contains("実行できません"), "{e}");
 }
 
@@ -132,4 +132,41 @@ fn http_responses() {
     assert_eq!(r.body, b"abcde");
     assert!(parse_response(b"HTTP/1.1 200 OK\r\nContent-Length: 9\r\n\r\nabc").is_err());
     assert!(parse_response(b"garbage").is_err());
+}
+
+#[test]
+fn candidates_look_for_the_host_only_when_not_given() {
+    let u = Url::parse(DEFAULT_URL).unwrap();
+    // 指定された URL は、それだけを使う
+    assert_eq!(candidates(&u, false), vec![u.clone()]);
+    // 指定されていなければ、この PC を先に試し、ホストを指す名前（引けるものだけ）を後に試す
+    let c = candidates(&u, true);
+    assert_eq!(c[0], u);
+    assert!(c[1..].iter().all(|x| HOST_ALIASES.contains(&x.host.as_str()) && x.port == u.port), "{c:?}");
+    // この PC の外の URL では、ホストを指す名前を足さない
+    let far = Url::parse("http://example.invalid:50021").unwrap();
+    assert_eq!(candidates(&far, true), vec![far.clone()]);
+}
+
+#[test]
+fn finds_the_first_reachable_place() {
+    let l = TcpListener::bind("127.0.0.1:0").unwrap();
+    let dead = Url { host: "127.0.0.1".into(), port: l.local_addr().unwrap().port(), base: String::new() };
+    drop(l);
+    let live = fake_voicevox();
+    let (url, v) = find(&[dead, live.clone()]).unwrap();
+    assert_eq!((url, v.as_str()), (live, "0.26.1"));
+}
+
+#[cfg(unix)]
+#[test]
+fn runtime_commands_do_not_hang() {
+    // 返らないコマンドは、時間を区切って止め、エラーにする
+    let mut log = Vec::new();
+    let e = run_rt("sleep", &["30"], Duration::from_secs(1), &mut log).unwrap_err();
+    assert!(e.contains("終わらない"), "{e}");
+    // 終われば、成否と標準エラー出力を返す
+    let (ok, err) = run_rt("sh", &["-c", "echo oops >&2; exit 3"], Duration::from_secs(10), &mut log).unwrap();
+    assert!(!ok);
+    assert_eq!(err, "oops");
 }

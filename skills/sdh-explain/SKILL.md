@@ -111,9 +111,10 @@ steps:
 ## 音声（VOICEVOX）
 
 - 音声は `sdh explain` のサーバーが作ります。VOICEVOX は同梱しません。VOICEVOX ENGINE に HTTP で文を送り、返った音声を `.sdh/explain/audio/` に取っておきます（同じ話者・速さ・文なら作り直さない）。
-- **VOICEVOX が動いていなければ、sdh が起動します**：URL がこの PC（既定の `http://127.0.0.1:50021`）なら、docker・podman・nerdctl のうち動いているもので、公式のコンテナのイメージ（`voicevox/voicevox_engine:cpu-0.26.1`）を起動します。初回はイメージの取得に数分かかります。起動したコンテナは、音声をまとめて作り終えたとき（`--kana` では読みを出し終えたとき）、または音声を 60 秒作らなかったときに sdh が止めます（人が自分で動かしていた VOICEVOX は止めない）。音声を作っている途中でサーバーを止めてコンテナが残ったときは `sdh explain --stop`。
+- **VOICEVOX が動いていなければ、sdh が起動します**：URL がこの PC（既定）なら、docker・podman・nerdctl のうち動いているもので、公式のコンテナのイメージ（`voicevox/voicevox_engine:cpu-0.26.1`）を起動します。初回はイメージの取得に数分かかります。起動したコンテナは、音声をまとめて作り終えたとき（`--kana` では読みを出し終えたとき）、または音声を 60 秒作らなかったときに sdh が止めます（人が自分で動かしていた VOICEVOX は止めない）。音声を作っている途中でサーバーを止めてコンテナが残ったときは `sdh explain --stop`。
 - **起動できないとき**（実行環境が無い・止まっている、URL がこの PC の外）は、理由が出ます。`--kana` で出たら、理由と人がすること（実行環境の起動、`docker run --rm -d -p 127.0.0.1:50021:50021 voicevox/voicevox_engine:cpu-0.26.1` など）を伝えて、人に聞きます。サーバーでは、音声の無いセリフは字幕だけで進みます。
-- 開発コンテナの中では、docker のデーモンが無いことが多く、起動できません。ホストで動いている VOICEVOX を `--url http://host.docker.internal:50021`（または環境変数 `VOICEVOX_URL`）で指定します。
+- **VOICEVOX の場所は指定しなくても探します**：この PC（`http://127.0.0.1:50021`）に加えて、開発コンテナの中からホストを指す名前（`host.containers.internal`・`host.docker.internal`）も探します。開発コンテナの中で sdh が VOICEVOX を起動するときは、ホストから届くよう、ポートを全体で開きます。ほかの場所の VOICEVOX を使うときだけ、`--url`（または環境変数 `VOICEVOX_URL`）で指定します。
+- 起動のコマンドが返らないときも、待ち続けずにエラーにして、理由を端末に出します。
 
 ### 利用規約で守ること
 

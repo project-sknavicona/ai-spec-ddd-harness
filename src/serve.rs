@@ -4,7 +4,7 @@
 //! - 音声は、ブラウザーが求めたときに VOICEVOX で作り、`.sdh/explain/audio/` に取っておく（コミットしない）。
 //!   起動したときにも、台本のある音声をまとめて作り始める。VOICEVOX が動いていなければ、voice::ensure が起動する。
 //!   起動したコンテナは、まとめて作り終えたとき、または音声を IDLE の間作らなかったときに止める（人が動かしていた VOICEVOX は止めない）。
-//! - 待ち受けるのは、既定では 127.0.0.1 だけ。--bind で変えられる（0.0.0.0 なら LAN 内のほかの PC からも見られる）。
+//! - すべてのアドレスで待ち受ける（LAN 内のほかの PC からも、指定なしで見られる。認証は無い）。
 //!
 //! 判定には関わらない。音声のために入力の外（VOICEVOX・コンテナの実行環境）を使うのは、ここと voice.rs だけ。
 
@@ -27,14 +27,16 @@ pub struct Config {
     /// sdh コマンドの版（審査・承認の状態を求めるのに使う）
     pub version: String,
     pub url: voice::Url,
+    /// URL を指定されていない（コンテナの中からホストで動く VOICEVOX も探す）
+    pub auto: bool,
     pub runtime: String,
     pub wait: Duration,
 }
 
 struct State {
     cfg: Config,
-    /// VOICEVOX に届くか（届かなかったときは、時刻と理由。30 秒は試し直さない）
-    vv: Mutex<Option<Result<String, (Instant, String)>>>,
+    /// VOICEVOX に届くか（届いたときは、その場所。届かなかったときは、時刻と理由。30 秒は試し直さない）
+    vv: Mutex<Option<Result<voice::Url, (Instant, String)>>>,
     /// 音声の名前 → 作り方（台本を読んだときに覚える）
     jobs: Mutex<BTreeMap<String, VoiceJob>>,
     /// 音声を作るのは 1 つずつ。VOICEVOX を止めるのも、作っていないときだけ
@@ -52,11 +54,11 @@ fn explain_dir(root: &Path) -> PathBuf {
     join(root, show::EXPLAIN_DIR)
 }
 
-/// 待ち受けを始める（host の port から順に 10 個まで試す）。
-pub fn listen(host: &str, port: u16) -> std::io::Result<TcpListener> {
+/// 待ち受けを始める（port から順に 10 個まで試す）。LAN 内のほかの PC からも見られるよう、すべてのアドレスで待ち受ける。
+pub fn listen(port: u16) -> std::io::Result<TcpListener> {
     let mut last = None;
     for p in port..port.saturating_add(10) {
-        match TcpListener::bind((host, p)) {
+        match TcpListener::bind(("0.0.0.0", p)) {
             Ok(l) => return Ok(l),
             Err(e) => last = Some(e),
         }
@@ -100,7 +102,7 @@ fn say(st: &State, msg: impl Into<String>) {
 }
 
 /// VOICEVOX に届かなかったときの理由（届いた・まだ試していないときは None）。
-fn vv_error(g: &Option<Result<String, (Instant, String)>>) -> Option<String> {
+fn vv_error(g: &Option<Result<voice::Url, (Instant, String)>>) -> Option<String> {
     match g {
         Some(Err((_, why))) => Some(why.clone()),
         _ => None,
@@ -145,23 +147,23 @@ impl Drop for LogLines<'_> {
 }
 
 /// VOICEVOX に届くようにする（届かなければ起動する）。
-fn ensure_vv(st: &State) -> Result<(), String> {
+fn ensure_vv(st: &State) -> Result<voice::Url, String> {
     let mut g = st.vv.lock().unwrap_or_else(|e| e.into_inner());
     match &*g {
-        Some(Ok(_)) => return Ok(()),
+        Some(Ok(u)) => return Ok(u.clone()),
         Some(Err((at, why))) if at.elapsed() < Duration::from_secs(30) => return Err(why.clone()),
         _ => {}
     }
     // 起動を待つ間（最大で --wait の秒数と、イメージの取得の時間）も、途中経過をその場で出す
-    let r = voice::ensure(&st.cfg.url, &st.cfg.runtime, st.cfg.wait, &mut LogLines::new(st));
+    let r = voice::ensure(&st.cfg.url, st.cfg.auto, &st.cfg.runtime, st.cfg.wait, &mut LogLines::new(st));
     match r {
         Ok(r) => {
-            say(st, format!("VOICEVOX {}（{}）", r.version, st.cfg.url));
+            say(st, format!("VOICEVOX {}（{}）", r.version, r.url));
             if r.started.is_some() {
                 *st.started.lock().unwrap_or_else(|e| e.into_inner()) = r.started;
             }
-            *g = Some(Ok(r.version));
-            Ok(())
+            *g = Some(Ok(r.url.clone()));
+            Ok(r.url)
         }
         Err(e) => {
             say(st, format!("エラー：{e}"));
@@ -233,12 +235,10 @@ fn prefetch_all(st: &State) {
         return;
     }
     let _g = st.making.lock().unwrap_or_else(|e| e.into_inner());
-    if ensure_vv(st).is_err() {
-        return;
-    }
+    let Ok(url) = ensure_vv(st) else { return };
     ignore_audio(&dir);
     say(st, format!("音声を {} 件作ります", missing.len()));
-    let fail = voice::make_missing(&st.cfg.url, &missing, &dir, &mut LogLines::new(st));
+    let fail = voice::make_missing(&url, &missing, &dir, &mut LogLines::new(st));
     say(st, format!("音声を作り終えました（失敗 {fail} 件）"));
     stop_vv(st);
 }
@@ -437,9 +437,9 @@ fn audio(st: &State, name: &str) -> Result<Vec<u8>, (u16, String)> {
     let Some(job) = job else { return Err((404, "台本にない音声です（ページを読み込み直してください）".into())) };
     let _g = st.making.lock().unwrap_or_else(|e| e.into_inner());
     if !path.is_file() {
-        ensure_vv(st).map_err(|e| (503, e))?;
+        let url = ensure_vv(st).map_err(|e| (503, e))?;
         ignore_audio(&dir);
-        let made = voice::make_one(&st.cfg.url, &job, &dir);
+        let made = voice::make_one(&url, &job, &dir);
         *st.last_made.lock().unwrap_or_else(|e| e.into_inner()) = Instant::now();
         made.map_err(|e| (503, e))?;
     }
@@ -485,8 +485,8 @@ mod tests {
     fn stops_only_the_voicevox_it_started() {
         use super::*;
         let (tx, rx) = mpsc::channel();
-        let cfg = Config { root: PathBuf::from("."), version: String::new(), url: voice::Url::parse("http://127.0.0.1:1").unwrap(), runtime: String::new(), wait: Duration::from_secs(1) };
-        let st = State { cfg, vv: Mutex::new(Some(Ok("0".into()))), jobs: Mutex::new(BTreeMap::new()), making: Mutex::new(()), started: Mutex::new(None), last_made: Mutex::new(Instant::now()), log: tx };
+        let cfg = Config { root: PathBuf::from("."), version: String::new(), url: voice::Url::parse("http://127.0.0.1:1").unwrap(), auto: false, runtime: String::new(), wait: Duration::from_secs(1) };
+        let st = State { cfg, vv: Mutex::new(Some(Ok(voice::Url::parse("http://127.0.0.1:1").unwrap()))), jobs: Mutex::new(BTreeMap::new()), making: Mutex::new(()), started: Mutex::new(None), last_made: Mutex::new(Instant::now()), log: tx };
         // 人が動かしていた VOICEVOX（起動していない）は止めない
         stop_vv(&st);
         assert!(st.vv.lock().unwrap().is_some());
@@ -502,7 +502,7 @@ mod tests {
     fn state(runtime: &str) -> (super::State, std::sync::mpsc::Receiver<String>) {
         use super::*;
         let (tx, rx) = mpsc::channel();
-        let cfg = Config { root: PathBuf::from("."), version: String::new(), url: voice::Url::parse("http://127.0.0.1:1").unwrap(), runtime: runtime.into(), wait: Duration::from_secs(1) };
+        let cfg = Config { root: PathBuf::from("."), version: String::new(), url: voice::Url::parse("http://127.0.0.1:1").unwrap(), auto: false, runtime: runtime.into(), wait: Duration::from_secs(1) };
         (State { cfg, vv: Mutex::new(None), jobs: Mutex::new(BTreeMap::new()), making: Mutex::new(()), started: Mutex::new(None), last_made: Mutex::new(Instant::now()), log: tx }, rx)
     }
 

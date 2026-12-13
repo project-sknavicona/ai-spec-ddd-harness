@@ -155,13 +155,13 @@ fn report_err(stderr: &mut dyn Write, err: &dyn std::fmt::Display) -> i32 {
 /// 音声はサーバーが VOICEVOX で作る。判定に関わらないので、sdh で唯一、入力の外（VOICEVOX・コンテナの実行環境）を使う。
 /// AI が台本を書くための --targets・--check・--kana は、部分集合を指定する。
 fn cmd_explain(args: &[String], io: &mut Io) -> i32 {
-    let url_default = std::env::var("VOICEVOX_URL").ok().filter(|v| !v.is_empty()).unwrap_or_else(|| voice::DEFAULT_URL.to_string());
+    // URL を指定されていなければ（--url も環境変数 VOICEVOX_URL も無い）、この PC と、コンテナの中からホストを指す名前を探す
+    let url_default = std::env::var("VOICEVOX_URL").ok().filter(|v| !v.is_empty()).unwrap_or_default();
     let mut fs = Flags::new("explain");
     fs.string("root", ".", "リポジトリの根")
         .int("port", 8765, "待ち受けるポート（使われていれば、次の番号を順に 10 個まで試す）")
-        .string("bind", "127.0.0.1", "待ち受けるアドレス。LAN 内のほかの PC からも見るときは 0.0.0.0")
         .bool("no-open", "ブラウザーを開かない")
-        .string("url", &url_default, "VOICEVOX ENGINE の URL（環境変数 VOICEVOX_URL でも指定できる。開発コンテナの中からは http://host.docker.internal:50021）")
+        .string("url", &url_default, "VOICEVOX ENGINE の URL（環境変数 VOICEVOX_URL でも指定できる）。既定は、この PC（http://127.0.0.1:50021）と、開発コンテナの中からホストを指す名前（host.containers.internal・host.docker.internal）を探す")
         .string("runtime", "", "VOICEVOX を起動するコンテナの実行環境（docker・podman・nerdctl）。既定は、動いているものを順に探す")
         .int("wait", 180, "VOICEVOX の起動を待つ秒数（イメージの取得の時間は含まない）")
         .bool("targets", "台本を書くために、本文の指紋と、台本が指せる本文の場所（id と見出し）を出す（部分集合を指定）")
@@ -181,7 +181,8 @@ fn cmd_explain(args: &[String], io: &mut Io) -> i32 {
         }
         return EXIT_OK;
     }
-    let u = match voice::Url::parse(&fs.str("url")) {
+    let auto = fs.str("url").is_empty();
+    let u = match voice::Url::parse(if auto { voice::DEFAULT_URL.to_string() } else { fs.str("url") }.as_str()) {
         Ok(u) => u,
         Err(e) => {
             let _ = writeln!(io.stderr, "{e}");
@@ -201,25 +202,23 @@ fn cmd_explain(args: &[String], io: &mut Io) -> i32 {
             return EXIT_USAGE;
         }
         let port = fs.int_value("port").clamp(1, 65535) as u16;
-        let bind = fs.str("bind");
-        let l = match serve::listen(&bind, port) {
+        let l = match serve::listen(port) {
             Ok(l) => l,
             Err(e) => {
-                let _ = writeln!(io.stderr, "待ち受けられません（{bind}:{port} から 10 個）：{e}");
+                let _ = writeln!(io.stderr, "待ち受けられません（{port} から 10 個）：{e}");
                 return EXIT_USAGE;
             }
         };
         let addr = l.local_addr().map(|a| a.port()).unwrap_or(port);
         let page = format!("http://127.0.0.1:{addr}/");
         let _ = writeln!(io.stdout, "{page} を開いてください（止めるときは Ctrl+C。起動した VOICEVOX は、音声を作り終えたら止めます。音声を作っている途中で止めて VOICEVOX が残ったときは sdh explain --stop）");
-        if bind != "127.0.0.1" && bind != "localhost" && bind != "::1" {
-            let _ = writeln!(io.stdout, "{bind} で待ち受けています。ほかの PC からは http://<この PC のアドレス>:{addr}/ を開いてください（中身は認証なしで見えます）");
-        }
+        let lan = lan_ip().map_or_else(|| "<この PC のアドレス>".to_string(), |a| a.to_string());
+        let _ = writeln!(io.stdout, "LAN 内のほかの PC からは http://{lan}:{addr}/ で見られます（中身は認証なしで見えます）");
         let _ = io.stdout.flush();
         if !fs.flag("no-open") {
             open_browser(&page);
         }
-        let cfg = serve::Config { root, version: VERSION.to_string(), url: u, runtime: fs.str("runtime"), wait };
+        let cfg = serve::Config { root, version: VERSION.to_string(), url: u, auto, runtime: fs.str("runtime"), wait };
         serve::run(cfg, l, true, io.stderr);
         return EXIT_OK;
     }
@@ -288,10 +287,10 @@ fn cmd_explain(args: &[String], io: &mut Io) -> i32 {
         let _ = writeln!(io.stderr, "台本に、音声で話す人（speaker のある voices）がいません");
         return EXIT_OK;
     }
-    let started = match voice::ensure(&u, &fs.str("runtime"), wait, io.stderr) {
+    let (u, started) = match voice::ensure(&u, auto, &fs.str("runtime"), wait, io.stderr) {
         Ok(r) => {
-            let _ = writeln!(io.stderr, "VOICEVOX {}（{u}）", r.version);
-            r.started
+            let _ = writeln!(io.stderr, "VOICEVOX {}（{}）", r.version, r.url);
+            (r.url, r.started)
         }
         Err(e) => {
             let _ = writeln!(io.stderr, "{e}");
@@ -306,6 +305,15 @@ fn cmd_explain(args: &[String], io: &mut Io) -> i32 {
         let _ = writeln!(io.stderr, "起動した VOICEVOX を止めました");
     }
     if bad > 0 { EXIT_FAIL } else { EXIT_OK }
+}
+
+/// ほかの PC から届くこの PC のアドレス（既定の経路で外へ出るときのアドレス。分からなければ None）。
+/// UDP の connect は経路を選ぶだけで、何も送らない。
+fn lan_ip() -> Option<std::net::IpAddr> {
+    let s = std::net::UdpSocket::bind("0.0.0.0:0").ok()?;
+    s.connect("192.0.2.1:9").ok()?;
+    let ip = s.local_addr().ok()?.ip();
+    (!ip.is_loopback() && !ip.is_unspecified()).then_some(ip)
 }
 
 /// ブラウザーで開く（開けなくても止めない）。
