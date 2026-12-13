@@ -25,7 +25,7 @@ pub struct Acceptance {
     pub trace: String,
     pub message: String,
     pub reason: String,
-    /// どの工程の部分集合で確かめるか
+    /// どの工程の工程成果物で確かめるか
     pub bundle: String,
     pub by: String,
     pub at: String,
@@ -57,7 +57,7 @@ impl Acceptance {
             s("by", &self.by),
             s("at", &self.at),
         ];
-        // 期限の無い受容は、欄を足す前と同じ中身で書く（部分集合の ID が変わって、承認が失効しないように）
+        // 期限の無い受容は、欄を足す前と同じ中身で書く（工程成果物の ID が変わって、承認が失効しないように）
         if !self.until.is_empty() {
             kv.push(s("until", &self.until));
         }
@@ -113,8 +113,8 @@ pub fn save_acceptances(root: &Path, a: &mut Acceptances) -> Result<(), String> 
     std::fs::write(&abs, emit(&a.to_yaml())).map_err(|e| e.to_string())
 }
 
-/// 部分集合に属する受容だけから計算した ID を、仮のファイルとして返す。
-/// acceptances.yaml 全体のブロブ ID を使うと、別の部分集合の受容を足しただけで、すべての承認が失効してしまうため。
+/// 工程成果物に属する受容だけから計算した ID を、仮のファイルとして返す。
+/// acceptances.yaml 全体のブロブ ID を使うと、別の工程成果物の受容を足しただけで、すべての承認が失効してしまうため。
 pub(super) fn acceptance_blob(a: &Acceptances, bundle: &str) -> Option<FileBlob> {
     let mine: Vec<Out> = a.acceptances.iter().filter(|x| x.bundle == bundle).map(Acceptance::to_yaml).collect();
     if mine.is_empty() {
@@ -151,7 +151,7 @@ mod tests {
         assert_eq!(fb.blob, blob_id(b"- law: A\n  trace: \"y\"\n  message: m\n  reason: r\n  bundle: field\n  by: a@b\n  at: t\n"));
         let _ = std::fs::remove_dir_all(&dir);
     }
-    // 期限のある受容は until を書き、読み戻せる。期限の無い受容の中身（部分集合の ID）は、欄を足す前と変わらない。
+    // 期限のある受容は until を書き、読み戻せる。期限の無い受容の中身（工程成果物の ID）は、欄を足す前と変わらない。
     #[test]
     fn until_is_optional() {
         let acc = |until: &str| Acceptance { law: "A".into(), trace: "y".into(), message: "m".into(), reason: "r".into(), bundle: "field".into(), by: "a@b".into(), at: "t".into(), until: until.into() };

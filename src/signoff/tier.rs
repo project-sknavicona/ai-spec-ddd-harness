@@ -1,5 +1,5 @@
-//! 部分集合に要る確かめ方を、部分集合の中身から決める（04 の「一人で通す」）。
-//! harness.yaml の review.solo の条件をすべて満たす部分集合は、承認（書いた人以外）の代わりに、審査（書いた本人でもよい）で確かめられる。
+//! 工程成果物に要る確かめ方を、工程成果物の中身から決める（04 の「一人で通す」）。
+//! harness.yaml の review.solo の条件をすべて満たす工程成果物は、承認（書いた人以外）の代わりに、審査（書いた本人でもよい）で確かめられる。
 //! 決めるのは中身（どの工程か、どのファイルを含むか、いくつのコンテキストにまたがるか、など）で、誰が書いたかでは決めない。
 
 use std::collections::BTreeSet;
@@ -13,7 +13,7 @@ pub const DEFAULT_MAX_CONTEXTS: i64 = 1;
 /// AI レビューの回数の上限の既定値。
 pub const DEFAULT_MAX_ROUNDS: i64 = 3;
 
-/// 部分集合に要る確かめ方。
+/// 工程成果物に要る確かめ方。
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Tier {
     /// 要る確かめ方（examination / approval）
@@ -41,7 +41,7 @@ pub fn trusted(p: &Solo, who: &str) -> bool {
     p.trusted.iter().any(|t| t.trim().eq_ignore_ascii_case(who.trim()))
 }
 
-/// 部分集合がまたがるコンテキスト（モデルのファイルから読む）。
+/// 工程成果物がまたがるコンテキスト（モデルのファイルから読む）。
 fn contexts_of(fs: &[String]) -> Vec<String> {
     let mut out = BTreeSet::new();
     for f in fs {
@@ -52,7 +52,7 @@ fn contexts_of(fs: &[String]) -> Vec<String> {
     out.into_iter().collect()
 }
 
-/// 部分集合のファイルにある要素を直した、不備の訂正（cause: correction）の変更要求。自分自身（change:<ID>）は数えない。
+/// 工程成果物のファイルにある要素を直した、不備の訂正（cause: correction）の変更要求。自分自身（change:<ID>）は数えない。
 pub fn corrections_on(s: &Spec, bundle: &str, fs: &[String]) -> Vec<String> {
     let me = bundle.strip_prefix("change:").unwrap_or("");
     let inside: BTreeSet<&str> = fs.iter().map(String::as_str).collect();
@@ -71,7 +71,7 @@ pub fn corrections_on(s: &Spec, bundle: &str, fs: &[String]) -> Vec<String> {
     out
 }
 
-/// 部分集合に要る確かめ方を決める。
+/// 工程成果物に要る確かめ方を決める。
 pub fn tier(s: &Spec, bundle: &str) -> Tier {
     let Ok((st, id)) = parse(bundle) else { return Tier { kind: KIND_APPROVAL, ..Default::default() } };
     if st.kind == KIND_EXAMINATION {

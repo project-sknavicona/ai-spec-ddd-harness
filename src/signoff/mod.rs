@@ -1,6 +1,6 @@
 //! 審査・承認・警告の受容（04 の「審査と承認」）。
 //! 審査（examination）は書いた本人もできる確かめ、承認（approval）は書いた人以外しかできない確かめ。
-//! どちらも、部分集合（工程ごとに一緒に確かめるファイルの集まり）の、各ファイルのブロブ ID を記録する。
+//! どちらも、工程成果物（工程ごとに一緒に確かめるファイルの集まり）の、各ファイルのブロブ ID を記録する。
 
 mod accept;
 mod ci;
@@ -63,7 +63,7 @@ crate::yaml_struct!(Record {
     files: Vec<FileBlob> = "files",
 });
 
-/// 部分集合の審査・承認の状態。
+/// 工程成果物の審査・承認の状態。
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct State {
     pub bundle: String,
@@ -119,18 +119,18 @@ impl FileBlob {
     }
 }
 
-/// 工程の部分集合の種類。
+/// 工程の工程成果物の種類。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Stage {
     /// field / strategy / model / feature / verify / change
     pub name: &'static str,
-    /// その部分集合に要る確かめ方
+    /// その工程成果物に要る確かめ方
     pub kind: &'static str,
-    /// 前の工程の部分集合の種類（"" なら無し）
+    /// 前の工程の工程成果物の種類（"" なら無し）
     pub previous: &'static str,
 }
 
-/// 工程と部分集合の対応（04 の表）。
+/// 工程と工程成果物の対応（04 の表）。
 pub const STAGES: &[Stage] = &[
     Stage { name: "field", kind: KIND_EXAMINATION, previous: "" },
     Stage { name: "strategy", kind: KIND_EXAMINATION, previous: "field" },
@@ -140,16 +140,16 @@ pub const STAGES: &[Stage] = &[
     Stage { name: "change", kind: KIND_APPROVAL, previous: "" },
 ];
 
-/// 工程の名前から、部分集合の種類を引く（Go の Stages[name]）。
+/// 工程の名前から、工程成果物の種類を引く（Go の Stages[name]）。
 pub fn stage(name: &str) -> Option<Stage> {
     STAGES.iter().find(|s| s.name == name).copied()
 }
 
-/// 部分集合の名前（field・feature:FEAT-0012 など）を、種類と ID に分ける。
+/// 工程成果物の名前（field・feature:FEAT-0012 など）を、種類と ID に分ける。
 pub fn parse(bundle: &str) -> Result<(Stage, String), String> {
     let (name, id) = bundle.split_once(':').unwrap_or((bundle, ""));
     let Some(st) = stage(name) else {
-        return Err(format!("部分集合 {} はありません（field・strategy・model・feature:<ID>・verify:<ID>・change:<ID>）", q(bundle)));
+        return Err(format!("工程成果物 {} はありません（field・strategy・model・feature:<ID>・verify:<ID>・change:<ID>）", q(bundle)));
     };
     let need_id = matches!(name, "feature" | "verify" | "change");
     if need_id && id.is_empty() {
@@ -157,15 +157,15 @@ pub fn parse(bundle: &str) -> Result<(Stage, String), String> {
             "change" => "CHG-0003",
             _ => "FEAT-0012",
         };
-        return Err(format!("部分集合 {name} には ID が要ります（例：{name}:{ex}）"));
+        return Err(format!("工程成果物 {name} には ID が要ります（例：{name}:{ex}）"));
     }
     if !need_id && !id.is_empty() {
-        return Err(format!("部分集合 {name} に ID は付けません"));
+        return Err(format!("工程成果物 {name} に ID は付けません"));
     }
     Ok((st, id.to_string()))
 }
 
-/// 前の工程の部分集合の名前を返す（feature:FEAT-0012 の前は model、verify:FEAT-0012 の前は feature:FEAT-0012）。
+/// 前の工程の工程成果物の名前を返す（feature:FEAT-0012 の前は model、verify:FEAT-0012 の前は feature:FEAT-0012）。
 pub fn previous_bundle(bundle: &str) -> String {
     let Ok((st, id)) = parse(bundle) else { return String::new() };
     if st.previous.is_empty() {
@@ -177,7 +177,7 @@ pub fn previous_bundle(bundle: &str) -> String {
     st.previous.to_string()
 }
 
-/// 部分集合に入るファイル（根からの相対パス、並べ替え済み）を返す。
+/// 工程成果物に入るファイル（根からの相対パス、並べ替え済み）を返す。
 pub fn files(s: &Spec, bundle: &str) -> Result<Vec<String>, String> {
     let (st, id) = parse(bundle)?;
     let root = s.root.as_path();
@@ -252,7 +252,7 @@ pub fn pos_file(s: &Spec, el: &str) -> String {
     String::new()
 }
 
-/// 部分集合の各ファイルの今のブロブ ID を返す。受容（acceptances.yaml）の、その部分集合の分も含める。
+/// 工程成果物の各ファイルの今のブロブ ID を返す。受容（acceptances.yaml）の、その工程成果物の分も含める。
 pub fn snapshot(s: &Spec, bundle: &str) -> Result<Vec<FileBlob>, String> {
     let fs = files(s, bundle)?;
     let mut out = vec![];
@@ -291,8 +291,8 @@ pub fn save(root: &Path, r: &Record) -> Result<String, String> {
     Ok(rel)
 }
 
-/// 部分集合の状態を求める。前の工程が有効でなければ、この工程も失効として扱う（04 の「失効」）。
-/// 承認の工程は、有効な承認の記録があれば有効。一人で通す条件（04 の「一人で通す」）を満たす部分集合は、有効な審査の記録でも有効。
+/// 工程成果物の状態を求める。前の工程が有効でなければ、この工程も失効として扱う（04 の「失効」）。
+/// 承認の工程は、有効な承認の記録があれば有効。一人で通す条件（04 の「一人で通す」）を満たす工程成果物は、有効な審査の記録でも有効。
 pub fn evaluate(s: &Spec, bundle: &str, tool_version: &str) -> State {
     let st = match parse(bundle) {
         Ok((st, _)) => st,
@@ -427,7 +427,7 @@ fn version_less(a: &str, b: &str) -> bool {
     false
 }
 
-/// 仕様にある部分集合をすべて返す（工程の順）。
+/// 仕様にある工程成果物をすべて返す（工程の順）。
 pub fn all_bundles(s: &Spec) -> Vec<String> {
     let mut out: Vec<String> = vec!["field".into(), "strategy".into(), "model".into()];
     for f in &s.features {
@@ -440,7 +440,7 @@ pub fn all_bundles(s: &Spec) -> Vec<String> {
     out
 }
 
-/// 記録のファイル名から、部分集合の名前を戻す（feature-FEAT-0012 → feature:FEAT-0012）。
+/// 記録のファイル名から、工程成果物の名前を戻す（feature-FEAT-0012 → feature:FEAT-0012）。
 pub fn stem(file: &str) -> String {
     let b = base(file);
     let b = b.strip_suffix(".yaml").unwrap_or(b);
@@ -481,8 +481,8 @@ mod tests {
         assert_eq!(previous_bundle("verify:FEAT-0001"), "feature:FEAT-0001");
         assert_eq!(previous_bundle("feature:FEAT-0001"), "model");
         assert_eq!(record_path(KIND_APPROVAL, "feature:FEAT-0001"), "spec/approvals/feature-FEAT-0001.yaml");
-        assert_eq!(parse("feature").unwrap_err(), "部分集合 feature には ID が要ります（例：feature:FEAT-0012）");
-        assert_eq!(parse("x").unwrap_err(), "部分集合 \"x\" はありません（field・strategy・model・feature:<ID>・verify:<ID>・change:<ID>）");
+        assert_eq!(parse("feature").unwrap_err(), "工程成果物 feature には ID が要ります（例：feature:FEAT-0012）");
+        assert_eq!(parse("x").unwrap_err(), "工程成果物 \"x\" はありません（field・strategy・model・feature:<ID>・verify:<ID>・change:<ID>）");
         assert_eq!(stem("spec/approvals/feature-FEAT-0012.yaml"), "feature:FEAT-0012");
         assert_eq!(stem("spec/approvals/model.yaml"), "model");
     }

@@ -1,6 +1,6 @@
 //! 解説の台本。台本は AI が書き、sdh コマンドは形だけを確かめて、再生の仕組みに渡す。
 //!
-//! 置き場所は `.sdh/explain/<部分集合>.yaml`（`:` は `-` にする。例 `.sdh/explain/change-CHG-0003.yaml`）。台本はコミットする。
+//! 置き場所は `.sdh/explain/<工程成果物>.yaml`（`:` は `-` にする。例 `.sdh/explain/change-CHG-0003.yaml`）。台本はコミットする。
 //!
 //! ```yaml
 //! format: sdh/explain@1
@@ -70,7 +70,7 @@ pub struct Explain {
     pub steps: Vec<Step>,
 }
 
-/// 部分集合の台本の場所。
+/// 工程成果物の台本の場所。
 pub fn script_path(root: &Path, bundle: &str) -> PathBuf {
     join(root, &format!("{DIR}/{}.yaml", bundle.replace(':', "-")))
 }
@@ -111,7 +111,7 @@ pub fn parse_explain(text: &str, bundle: &str, fingerprint: &str, targets: &BTre
     }
     let b = s(&root, "bundle");
     if b != bundle {
-        errs.push(format!("台本の部分集合（{b}）が、表示する部分集合（{bundle}）と違います"));
+        errs.push(format!("台本の工程成果物（{b}）が、表示する工程成果物（{bundle}）と違います"));
     }
     let fp = s(&root, "fingerprint");
     if fp.is_empty() {

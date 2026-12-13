@@ -1,11 +1,11 @@
-//! 部分集合の見せ方：部分集合を人が読む形にする（sdh explain の本文と要チェック項目のページ、sdh examine・sdh approve の要チェック項目）。
+//! 工程成果物の見せ方：工程成果物を人が読む形にする（sdh explain の本文と要チェック項目のページ、sdh examine・sdh approve の要チェック項目）。
 //!
 //! 入力は spec/ の YAML だけ（変更要求の規則 C2 だけは、影響範囲の「たどれない部分」を求めるためにコードの観測も使う）。
 //! プロジェクトごとの知識は持たない。同じ入力なら同じ出力（AI を呼ばない）。
 //!   - HTML（html.rs）：YAML の中身を、形式ごとの決まった図・表に起こす。値は YAML に書かれたものだけで、要約や言い換えはしない。
 //!     YAML のコメントは「補足：…」として、その要素の隣に出す（読む人に YAML を意識させないよう、出どころは書かない）。
 //!   - 要チェック項目：仕様の形式の上で決まる規則から作り、文言は規則ごとに固定。本文とは別のページに出し、各項目から本文の該当する場所へ移れる。
-//!   - 解説（explain.rs）：AI が書いた解説の台本（.sdh/explain/<部分集合>.yaml）を受け取り、本文の場所を指しながら読み上げる再生の仕組みを付ける。
+//!   - 解説（explain.rs）：AI が書いた解説の台本（.sdh/explain/<工程成果物>.yaml）を受け取り、本文の場所を指しながら読み上げる再生の仕組みを付ける。
 //!     台本の中身は sdh コマンドが作らない。sdh コマンドは、台本が指す場所が本文にあるかなどの形だけを確かめる。
 //!
 //! 規則で見つけられない意味の上の問題は、ここでは問わない（AI レビュアーの役目）。
@@ -53,18 +53,18 @@ pub struct Question {
     pub target: String,
 }
 
-/// 部分集合の表示。
+/// 工程成果物の表示。
 #[derive(Debug, Clone, Default)]
 pub struct View {
     pub bundle: String,
     pub questions: Vec<Question>,
-    /// 規則をまだ持たない部分集合か
+    /// 規則をまだ持たない工程成果物か
     pub no_rules: bool,
-    /// 部分集合のファイル（パス・中身）
+    /// 工程成果物のファイル（パス・中身）
     pub files: Vec<(String, String)>,
 }
 
-/// 部分集合の表示を作る。
+/// 工程成果物の表示を作る。
 pub fn build(s: &Spec, bundle: &str) -> Result<View, String> {
     let (st, id) = signoff::parse(bundle)?;
     let mut files = vec![];
@@ -375,7 +375,7 @@ fn rules_change(s: &Spec, id: &str) -> Result<Vec<Question>, String> {
             rule: "C1",
             kind: P7_RULER,
             title: format!("この変更は、判定の物差し（通しの約束・法則・コンテキスト）を {} 件変えます。", rulers.len()),
-            advice: "物差しを変えると、これまでの合否が変わる。変える理由が出典にあるかと、`sdh impact` が出す戻る工程から確認し直すことを確かめる。".into(),
+            advice: "物差しを変えると、これまでの合否が変わる。変える理由が出典にあるかと、`sdh impact` が出す見直し始める工程から確認し直すことを確かめる。".into(),
             items: rulers,
             place: "affects".into(),
             target: target.clone(),
@@ -469,7 +469,7 @@ pub fn checks_text(v: &View) -> String {
     o
 }
 
-/// 表示の指紋（問いと、部分集合のファイルの中身から作る）。
+/// 表示の指紋（問いと、工程成果物のファイルの中身から作る）。
 pub fn fingerprint(v: &View) -> String {
     let mut b = text(v);
     for (p, t) in &v.files {
@@ -516,7 +516,7 @@ fn trailing_comment(l: &str) -> Option<String> {
     None
 }
 
-/// 部分集合のファイルを YAML の木として読む（Markdown などは None）。
+/// 工程成果物のファイルを YAML の木として読む（Markdown などは None）。
 pub(crate) fn parse_yaml(path: &str, text: &str) -> Option<yaml::Node> {
     if !(path.ends_with(".yaml") || path.ends_with(".yml")) {
         return None;
@@ -527,7 +527,7 @@ pub(crate) fn parse_yaml(path: &str, text: &str) -> Option<yaml::Node> {
 #[cfg(test)]
 mod tests;
 
-/// 部分集合の解説の台本の状態。
+/// 工程成果物の解説の台本の状態。
 #[derive(Debug, Clone)]
 pub enum ScriptState {
     /// 台本が無い
@@ -538,7 +538,7 @@ pub enum ScriptState {
     Problems(Vec<String>),
 }
 
-/// 部分集合の解説の台本を読み、今の本文と合っているかを確かめる。
+/// 工程成果物の解説の台本を読み、今の本文と合っているかを確かめる。
 pub fn script_state(s: &Spec, bundle: &str) -> ScriptState {
     let p = script_path(&s.root, bundle);
     if !p.is_file() {
@@ -573,7 +573,7 @@ pub fn script_state(s: &Spec, bundle: &str) -> ScriptState {
     }
 }
 
-/// 基点の本文（基点の仕様から、今の部分集合と同じファイルを取り出して作る）。
+/// 基点の本文（基点の仕様から、今の工程成果物と同じファイルを取り出して作る）。
 fn base_view(s: &Spec, v: &View, base_ref: &str) -> Result<(Spec, View, crate::check::TempDir), String> {
     let dir = crate::check::snapshot(&s.root, base_ref)?;
     let (sb, _) = crate::spec::load(dir.path()).map_err(|e| format!("基点 {base_ref} の仕様を読めません: {e}"))?;
