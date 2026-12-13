@@ -168,11 +168,13 @@ fn cmd_explain(args: &[String], io: &mut Io) -> i32 {
         .string("base", "", "--targets で、変える前と比べる基点（git のコミット・枝・タグ）。変更の解説を書くときに使う")
         .bool("check", "台本の形と指紋を確かめる（部分集合を指定）")
         .bool("kana", "台本の読み（カナ）を出す。読み違いを探す（部分集合を指定。VOICEVOX を使う）")
-        .bool("stop", "sdh コマンドが起動した VOICEVOX のコンテナを止める");
+        .bool("stop", "sdh コマンドが起動した VOICEVOX（コンテナ、またはこの PC に入れたもの）を止める")
+        .bool("export", "全部の部分集合の全体解説・要チェック項目を、音声ごと 1 つの zip に書き出す（持ち出して、サーバー無しで読める）")
+        .string("out", "", "--export で書き出す zip（既定は .sdh/explain/export/sdh-explain.zip）");
     if !fs.parse(args, io.stderr) {
         return EXIT_USAGE;
     }
-    let usage = "使い方: sdh explain（サーバーを立てる）| sdh explain --targets|--check|--kana <部分集合> | sdh explain --stop";
+    let usage = "使い方: sdh explain（サーバーを立てる）| sdh explain --export | sdh explain --targets|--check|--kana <部分集合> | sdh explain --stop";
     if fs.flag("stop") {
         if voice::stop(&fs.str("runtime")) {
             let _ = writeln!(io.stderr, "止めました：{}", voice::CONTAINER);
@@ -195,6 +197,39 @@ fn cmd_explain(args: &[String], io: &mut Io) -> i32 {
         Ok((s, _)) => s,
         Err(e) => return report_err(io.stderr, &e),
     };
+    if fs.flag("export") {
+        if !fs.args().is_empty() {
+            let _ = writeln!(io.stderr, "{usage}（--export は、全部の部分集合を書き出すので、部分集合を指定しません）");
+            return EXIT_USAGE;
+        }
+        let out = if fs.str("out").is_empty() {
+            let d = root.join(show::EXPLAIN_DIR).join("export");
+            // 書き出したものはコミットしない（フォルダーの中の .gitignore で、フォルダーごと外す）
+            let _ = std::fs::create_dir_all(&d).and_then(|_| {
+                let g = d.join(".gitignore");
+                if g.exists() { Ok(()) } else { std::fs::write(g, "# sdh explain --export が置く。書き出した zip はコミットしない\n*\n") }
+            });
+            d.join("sdh-explain.zip")
+        } else {
+            std::path::PathBuf::from(fs.str("out"))
+        };
+        let cfg = serve::Config { root, version: VERSION.to_string(), url: u, auto, runtime: fs.str("runtime"), wait };
+        return match serve::export(cfg, &out, io.stderr) {
+            Ok((pages, fail)) => {
+                let _ = writeln!(io.stdout, "書き出しました：{}（ページ {pages}。展開して index.html を開くと、サーバー無しで読めます）", out.display());
+                if fail > 0 {
+                    let _ = writeln!(io.stderr, "エラー：音声を {fail} 件作れませんでした（そのセリフは字幕だけで進みます）");
+                    EXIT_FAIL
+                } else {
+                    EXIT_OK
+                }
+            }
+            Err(e) => {
+                let _ = writeln!(io.stderr, "エラー：{e}");
+                EXIT_FAIL
+            }
+        };
+    }
     let helper = fs.flag("targets") || fs.flag("check") || fs.flag("kana");
     if !helper {
         if !fs.args().is_empty() {

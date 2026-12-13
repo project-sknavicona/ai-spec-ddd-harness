@@ -20,6 +20,8 @@ encoding_rs = "0.8"
 sha2 = "0.10"
 quick-xml = "0.38"
 sha1_smol = "1"
+# sdh explain：コンテナで VOICEVOX を起動できないときに、公式の VOICEVOX ENGINE（7z）を展開する（展開だけ。圧縮・暗号は使わない）
+sevenz-rust2 = { version = "0.28", default-features = false, features = ["util"] }
 # clock 機能（chrono::Local）は macOS で CoreFoundation を要するので、Windows だけで使う（util::local_now）
 chrono = { version = "0.4", default-features = false, features = ["now", "std"] }
 

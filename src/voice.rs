@@ -21,6 +21,11 @@ use std::time::{Duration, Instant};
 
 use crate::show::VoiceJob;
 
+mod local;
+
+/// Ready.started で、コンテナでなく、この PC に入れた VOICEVOX ENGINE を動かしたことを表す。
+pub const LOCAL: &str = "local";
+
 /// 起動するイメージ（版を固定する）。
 pub const IMAGE: &str = "voicevox/voicevox_engine:cpu-0.26.1";
 /// sdh コマンドが起動したコンテナの名前。止めるのはこの名前のものだけ。
@@ -336,15 +341,12 @@ pub fn ensure(u: &Url, auto: bool, runtime: &str, wait: Duration, log: &mut dyn 
         return Err(format!("VOICEVOX に届きません（{u}）。この PC の外なので、起動できません。{u} の VOICEVOX を起動してください"));
     }
     let rts = pick_runtimes(runtime);
-    if rts.is_empty() {
-        return Err(format!(
-            "VOICEVOX に届かず（{tried}）、起動に使える podman・docker・nerdctl がありません（入っていないか、動いていない）。\nコンテナの実行環境を起動するか、VOICEVOX を自分で起動してください（例：podman run --rm -d -p 127.0.0.1:{}:50021 {IMAGE}）",
-            u.port
-        ));
-    }
-    let _ = writeln!(log, "VOICEVOX に届かないので（{tried}）、起動します（{IMAGE}）");
+    let _ = writeln!(log, "VOICEVOX に届かないので（{tried}）、起動します");
     // 実行環境を順に試す。ある実行環境で起動できなければ、片付けてから次を試す
     let mut errs = vec![];
+    if rts.is_empty() {
+        errs.push("起動に使える podman・docker・nerdctl がありません（入っていないか、動いていない）".to_string());
+    }
     let mut started = None;
     for rt in &rts {
         match start_with(rt, u, log) {
@@ -352,6 +354,18 @@ pub fn ensure(u: &Url, auto: bool, runtime: &str, wait: Duration, log: &mut dyn 
                 started = Some(rt.clone());
                 break;
             }
+            Err(e) => {
+                let _ = writeln!(log, "エラー：{e}");
+                errs.push(e);
+            }
+        }
+    }
+    // コンテナで起動できなければ、VOICEVOX ENGINE をこの PC に入れて動かす。
+    // 実行環境を指定されたとき（--runtime）は、その実行環境だけを使う（指定どおりに動かなかったことを、そのまま伝える）
+    if started.is_none() && runtime.is_empty() {
+        let _ = writeln!(log, "コンテナで起動できないので、VOICEVOX ENGINE をこの PC に入れて動かします");
+        match local::install(log).and_then(|run| local::start(&run, u)) {
+            Ok(()) => started = Some(LOCAL.to_string()),
             Err(e) => {
                 let _ = writeln!(log, "エラー：{e}");
                 errs.push(e);
@@ -369,9 +383,14 @@ pub fn ensure(u: &Url, auto: bool, runtime: &str, wait: Duration, log: &mut dyn 
         }
         std::thread::sleep(Duration::from_secs(2));
     }
-    // 応答しないコンテナを残さない（残すと、sdh が起動したものとして止める手がかりが無くなる）
-    let _ = run_rt(&rt, &["rm", "-f", CONTAINER], Duration::from_secs(60), &mut std::io::sink());
-    Err(format!("VOICEVOX を起動しましたが、{} 秒待っても応答がありません（{tried}）。起動したコンテナ（{rt} の {CONTAINER}）は消しました", wait.as_secs()))
+    // 応答しないものを残さない（残すと、sdh が起動したものとして止める手がかりが無くなる）
+    if rt == LOCAL {
+        local::stop();
+    } else {
+        let _ = run_rt(&rt, &["rm", "-f", CONTAINER], Duration::from_secs(60), &mut std::io::sink());
+    }
+    let what = if rt == LOCAL { "この PC に入れた VOICEVOX ENGINE".to_string() } else { format!("{rt} の {CONTAINER}") };
+    Err(format!("VOICEVOX を起動しましたが、{} 秒待っても応答がありません（{tried}）。起動したもの（{what}）は止めました", wait.as_secs()))
 }
 
 /// 1 つの実行環境で、VOICEVOX のコンテナを起動する（応答は待たない）。
@@ -402,8 +421,12 @@ fn start_with(rt: &str, u: &Url, log: &mut dyn Write) -> Result<(), String> {
 
 /// sdh コマンドが起動したコンテナ（sdh-voicevox）を止める。人が自分で動かしていた VOICEVOX は止めない。止めたら true。
 /// 実行環境を指定されていなければ、動いている実行環境のどれで起動したものでも止める。
+/// runtime が LOCAL なら、この PC に入れて動かした VOICEVOX ENGINE を止める。指定が無ければ、それも止める。
 pub fn stop(runtime: &str) -> bool {
-    let mut any = false;
+    if runtime == LOCAL {
+        return local::stop();
+    }
+    let mut any = runtime.is_empty() && local::stop();
     for rt in pick_runtimes(runtime) {
         any |= run_rt(&rt, &["stop", CONTAINER], Duration::from_secs(60), &mut std::io::sink()).is_ok_and(|(ok, _)| ok);
     }
