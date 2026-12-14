@@ -1330,6 +1330,9 @@ fn solo_examination() {
     let (code, out) = sdh("", &["review", "--root", r, "--from", s(&input), "model"]);
     assert_eq!(code, 0, "{out}");
     assert!(out.contains("1 回目"), "{out}");
+    // sdh review が書いた記録（spec/reviews/）は、決まった置き場所として扱う（#27）
+    let (_, out) = sdh("", &["check", "--root", r]);
+    assert!(!out.contains("spec/reviews/model.yaml"), "AI レビューの記録を置き場所の違反にしました: {out}");
 
     // 信頼する作者の一覧に無い人は、一人では通せない
     git(root, &["config", "user.email", "guest@example.com"]);
