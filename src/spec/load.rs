@@ -163,6 +163,7 @@ fn check_unknown_files(l: &mut Loader, root: &Path) {
         "spec/acceptances.yaml",
         "spec/examinations/*.yaml",
         "spec/approvals/*.yaml",
+        "spec/reviews/*.yaml",
     ];
     let mut files = vec![];
     walk_files(&root.join("spec"), &|_| false, &mut files);
