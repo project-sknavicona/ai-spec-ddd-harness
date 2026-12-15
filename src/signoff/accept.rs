@@ -116,7 +116,7 @@ pub fn save_acceptances(root: &Path, a: &mut Acceptances) -> Result<(), String> 
 /// 工程成果物に属する受容だけから計算した ID を、仮のファイルとして返す。
 /// acceptances.yaml 全体のブロブ ID を使うと、別の工程成果物の受容を足しただけで、すべての承認が失効してしまうため。
 pub(super) fn acceptance_blob(a: &Acceptances, bundle: &str) -> Option<FileBlob> {
-    let mine: Vec<Out> = a.acceptances.iter().filter(|x| x.bundle == bundle).map(Acceptance::to_yaml).collect();
+    let mine: Vec<Out> = a.acceptances.iter().filter(|x| super::current_bundle(&x.bundle) == bundle).map(Acceptance::to_yaml).collect();
     if mine.is_empty() {
         return None;
     }

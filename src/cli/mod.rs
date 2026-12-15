@@ -60,6 +60,7 @@ pub fn run(args: &[String], io: &mut Io) -> i32 {
         "examine" => signoffcmd::cmd_signoff(signoff::KIND_EXAMINATION, rest, io),
         "approve" => signoffcmd::cmd_signoff(signoff::KIND_APPROVAL, rest, io),
         "accept" => signoffcmd::cmd_accept(rest, io),
+        "restart" => signoffcmd::cmd_restart(rest, io),
         "status" => signoffcmd::cmd_status(rest, io),
         "impact" => cmd_impact(rest, io),
         "init" => scaffold::cmd_init(rest, io),
@@ -101,12 +102,13 @@ fn usage(w: &mut dyn Write) {
   visual verify   AI の目視の形・出典・指紋を確かめ、古いものを一覧にする
   visual plan     目視が無い・古い部分を、今の指紋と一緒に一覧にする
   impact <CHG または ID>   影響範囲と、見直し始める工程・確認し直す工程成果物を求める（--basis <根拠の参照先> で、法令・契約などの根拠から引く）
-  status    工程のどこにいるか、審査・承認の状態、次にすること、どの変更要求の出典にもなっていない観測記録
+  status    工程のどこにいるか、審査・承認の状態と回数、次にすること、見直しの提案、どの変更要求の出典にもなっていない観測記録
   explain   サーバーを立て、ブラウザーで、工程成果物の中身と解説（音声付き）を見る。--targets|--check|--kana <工程成果物> は台本を書くため
   examine <工程成果物>   審査する（人の端末だけ。書いた本人でもできる。承認の工程は、一人で通す条件を満たすときだけ）
   approve <工程成果物>   承認する（人の端末だけ。書いた人以外）
   review [--from <結果のファイル>] <工程成果物>   AI レビュアーの結果を、中身の指紋と一緒に記録する（一人で通すときの証拠）
   accept --law <法則> --at <位置> --reason <理由> [--until <日付>]   警告を受け容れる（人の端末だけ。--until は見直しの期限）
+  restart [<工程>] --reason <理由>   工程を一から見直す（人の端末だけ。工程を省くと直しの起点から。その工程から後の確かめの回数を 0 に戻す）
   attest -- <テストのコマンド>   テストを実行して受領証を残す
   recheck [--n <数>]   CI で、受領証のテストの一部を再実行して照合する
   ci signoffs   CI で、足された審査・承認の記録を確かめる（承認した人と書いた人が別か。一人で通した記録は、条件・信頼する作者・AI レビューの記録）

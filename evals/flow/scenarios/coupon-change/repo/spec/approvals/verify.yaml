@@ -1,8 +1,8 @@
 format: sdh/signoff@1
 kind: approval
-bundle: feature:FEAT-0001
+bundle: verify
 by: reviewer@example.com
-at: "2026-11-22T15:51:48Z"
+at: "2026-11-22T15:51:57Z"
 tool_version: 0.1.0
 files:
     - path: spec/contexts/ordering/model.yaml

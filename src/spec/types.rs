@@ -66,6 +66,20 @@ spec_struct!(
     /// harness.yaml の review（人の確認の決まり）。
     Review("review") {
         solo: Option<Solo> = "solo" optional,
+        rework: Option<Rework> = "rework" optional,
+    }
+);
+
+spec_struct!(
+    /// harness.yaml の review.rework（工程を一から見直すことを、人に提案する目安）。
+    /// 目安を超えても、提案するだけで、見直すかどうかは人が決める。書かなければ既定の値を使う。0 はその目安を使わない。
+    /// 割合（*_percent）は、プロジェクトの規模に応じるよう、総数に対する百分率で書く。
+    Rework("rework") {
+        rounds: Option<i64> = "rounds" optional,
+        max_stages: Option<i64> = "max_stages" optional,
+        diff_percent: Option<i64> = "diff_percent" optional,
+        root_percent: Option<i64> = "root_percent" optional,
+        feature_percent: Option<i64> = "feature_percent" optional,
     }
 );
 

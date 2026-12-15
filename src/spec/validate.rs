@@ -167,8 +167,26 @@ impl Validator<'_> {
         }
     }
 
+    /// 見直しを提案する目安（review.rework）の値を確かめる。
+    fn rework(&mut self) {
+        let Some(h) = &self.s.harness else { return };
+        let Some(rw) = h.value.review.as_ref().and_then(|r| r.rework.as_ref()) else { return };
+        let p = Pos { file: h.path.clone(), line: 0 };
+        for (name, v) in [("rounds", rw.rounds), ("max_stages", rw.max_stages)] {
+            if v.is_some_and(|n| n < 0) {
+                self.add("SPEC-SCHEMA", &p, format!("review.rework.{name} は 0 以上の数です"));
+            }
+        }
+        for (name, v) in [("diff_percent", rw.diff_percent), ("root_percent", rw.root_percent), ("feature_percent", rw.feature_percent)] {
+            if v.is_some_and(|n| !(0..=100).contains(&n)) {
+                self.add("SPEC-SCHEMA", &p, format!("review.rework.{name} は 0 から 100 までの数（百分率）です"));
+            }
+        }
+    }
+
     fn harness(&mut self, tool_version: &str) {
         self.solo();
+        self.rework();
         let Some(h) = &self.s.harness else { return };
         if h.value.min_tool_version.is_empty() {
             return;
