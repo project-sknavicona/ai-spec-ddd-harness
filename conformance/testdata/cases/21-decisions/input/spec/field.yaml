@@ -1,0 +1,13 @@
+format: sdh/field@1
+contexts: [ordering, payment]
+laws: [builtin/*, project/*]
+code:
+  include: [src/**, test/**]
+  readers:
+    - { lang: go, by: telescope }
+    - { lang: java, by: telescope }
+  contexts:
+    - { match: "src/ordering/domain/**",         context: ordering, layer: domain }
+    - { match: "src/ordering/infrastructure/**", context: ordering, layer: infrastructure }
+    - { match: "src/payment/domain/**",          context: payment,  layer: domain }
+    - { match: "src/payment/application/**",     context: payment,  layer: application }

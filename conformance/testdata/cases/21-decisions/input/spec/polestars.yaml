@@ -1,0 +1,4 @@
+format: sdh/polestars@1
+polestars:
+  - pattern: aggregate
+    path: src/ordering/domain/order.go

@@ -199,7 +199,13 @@ steps:
         "adr" => {
             let id = next_id(&s, "ADR");
             let today = crate::util::local_now().format("%Y-%m-%d");
-            (format!("spec/decisions/{id}.md"), format!("# {id} （判断の名前）\n\n- 日付：{today}\n\n## 背景\n\n## 選んだもの\n\n## 選ばなかったもの\n\n## 結果\n"))
+            // 先頭の YAML は sdh コマンドが読む部分。relates_to に関わる指摘と sdh contract に、選ばなかった案（rejected）を添える
+            (
+                format!("spec/decisions/{id}.md"),
+                format!(
+                    "---\nformat: sdh/decision@1\nid: {id}\ntitle: （判断の名前）\nrelates_to: []          # 関わる法則の ID・要素の ID や名前・コンテキストの名前\nrejected: []            # 選ばなかった案：- {{ option: …, reason: … }}\n---\n# {id} （判断の名前）\n\n- 日付：{today}\n\n## 背景\n\n## 選んだもの\n\n## 選ばなかったもの\n\n## 結果\n"
+                ),
+            )
         }
         other => {
             let _ = writeln!(io.stderr, "知らない種類です: {other}（feature・flow・change・observation・adr）");
@@ -242,6 +248,9 @@ pub fn cmd_why(args: &[String], io: &mut Io) -> i32 {
         let _ = writeln!(io.stdout, "[{}] {}（{}、主張の強さ：{}）", f.law, f.message, f.gap, f.strength);
         if let Some(c) = &f.counterexample {
             let _ = writeln!(io.stdout, "  反例：{}", go_v(c));
+        }
+        for d in &f.decisions {
+            let _ = writeln!(io.stdout, "  {}", crate::report::decision_text(d));
         }
         for id in &f.facts {
             match by_id.get(id.as_str()) {

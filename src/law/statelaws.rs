@@ -316,6 +316,7 @@ mod tests {
             polestars: None,
             changes: vec![],
             observations: vec![],
+            decisions: vec![],
             unchecked: vec![],
             id_pos: Default::default(),
             id_all: Default::default(),

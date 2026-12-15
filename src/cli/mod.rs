@@ -66,6 +66,7 @@ pub fn run(args: &[String], io: &mut Io) -> i32 {
         "init" => scaffold::cmd_init(rest, io),
         "new" => scaffold::cmd_new(rest, io),
         "why" => scaffold::cmd_why(rest, io),
+        "contract" => cmd_contract(rest, io),
         "explain" => cmd_explain(rest, io),
         "review" => signoffcmd::cmd_review(rest, io),
         "attest" => signoffcmd::cmd_attest(rest, io),
@@ -97,7 +98,8 @@ fn usage(w: &mut dyn Write) {
   init      spec/ のひな型を作る（作った直後に check が通る）
   new feature|flow|change|observation|adr   ひな型を、次の ID で作る
   why --law <法則> [--at <位置>]   指摘の根拠の鎖を出す
-  check     観測 → 判定 → 報告 を行う（--base <基点> で基点と比べる。--new-only で新たな指摘だけ。--today <日付> で受容の見直しの期限を確かめる）
+  contract <ファイル>...   ファイルを書くときに守る約束（コンテキスト・層・依存してよい先・法則・規則・受入基準・設計判断）を、仕様から出す
+  check     観測 → 判定 → 報告 を行う（--base <基点> で基点と比べる。--new-only で新たな指摘だけ。--today <日付> で受容の見直しの期限を確かめる。--format text|json|sarif）
   observe   観測事実を集めて出す（判定はしない）
   visual verify   AI の目視の形・出典・指紋を確かめ、古いものを一覧にする
   visual plan     目視が無い・古い部分を、今の指紋と一緒に一覧にする
@@ -374,7 +376,7 @@ fn open_browser(url: &str) {
 fn cmd_check(args: &[String], io: &mut Io) -> i32 {
     let mut fs = Flags::new("check");
     fs.string("root", ".", "リポジトリの根")
-        .string("format", "text", "出力の形（text / json）")
+        .string("format", "text", "出力の形（text / json / sarif）。sarif は SARIF 2.1.0（GitHub の code scanning などに載せる）")
         .string("base", "", "比べる基点（git のコミット・枝・タグ）")
         .bool("new-only", "基点から新たに生じた指摘だけを出す（基点の既定は HEAD）")
         .string("today", "", TODAY_USAGE);
@@ -383,8 +385,8 @@ fn cmd_check(args: &[String], io: &mut Io) -> i32 {
     }
     let Ok(today) = today_of(&fs, io.stderr) else { return EXIT_USAGE };
     let format = fs.str("format");
-    if format != "text" && format != "json" {
-        let _ = writeln!(io.stderr, "--format は text か json です: {format}");
+    if !matches!(format.as_str(), "text" | "json" | "sarif") {
+        let _ = writeln!(io.stderr, "--format は text・json・sarif のどれかです: {format}");
         return EXIT_USAGE;
     }
     let new_only = fs.flag("new-only");
@@ -402,9 +404,56 @@ fn cmd_check(args: &[String], io: &mut Io) -> i32 {
         Ok(r) => r,
         Err(e) => return report_err(io.stderr, &e),
     };
-    let out = if format == "json" { report::to_json(&r) } else { report::to_text(&r) };
+    let out = match format.as_str() {
+        "json" => report::to_json(&r),
+        "sarif" => {
+            // 案件だけの法則の題を引くため（読めなくても、ID だけで出す）
+            let s = spec::load(&root).ok().map(|x| x.0);
+            crate::sarif::to_sarif(&r, s.as_ref(), VERSION)
+        }
+        _ => report::to_text(&r),
+    };
     let _ = io.stdout.write_all(out.as_bytes());
     if r.verdict == report::VERDICT_FAIL { EXIT_FAIL } else { EXIT_OK }
+}
+
+/// sdh contract：ファイルごとの約束を、仕様から集めて出す（判定はしない）。
+fn cmd_contract(args: &[String], io: &mut Io) -> i32 {
+    let mut fs = Flags::new("contract");
+    fs.string("root", ".", "リポジトリの根").string("format", "text", "出力の形（text / json）");
+    if !fs.parse(args, io.stderr) {
+        return EXIT_USAGE;
+    }
+    let format = fs.str("format");
+    if format != "text" && format != "json" {
+        let _ = writeln!(io.stderr, "--format は text か json です: {format}");
+        return EXIT_USAGE;
+    }
+    if fs.args().is_empty() {
+        let _ = writeln!(io.stderr, "使い方: sdh contract [--format text|json] <ファイル>...（ファイルは根からの相対パスか、絶対パス）");
+        return EXIT_USAGE;
+    }
+    let root = root_of(&fs);
+    let s = match spec::load(&root) {
+        Ok((s, _)) => s,
+        Err(e) => return report_err(io.stderr, &e),
+    };
+    let mut out = vec![];
+    for f in fs.args() {
+        let Some(rel) = hook::rel_path(&root, f) else {
+            let _ = writeln!(io.stderr, "リポジトリの根の外のファイルです: {f}");
+            return EXIT_USAGE;
+        };
+        out.push(crate::contract::build(&s, &rel));
+    }
+    if format == "json" {
+        let v = Value::Arr(out.iter().map(crate::contract::to_json).collect());
+        let _ = writeln!(io.stdout, "{}", gojson::encode_indent(&v));
+    } else {
+        let texts: Vec<String> = out.iter().map(crate::contract::to_text).collect();
+        let _ = io.stdout.write_all(texts.join("\n").as_bytes());
+    }
+    EXIT_OK
 }
 
 fn cmd_observe(args: &[String], io: &mut Io) -> i32 {
@@ -530,6 +579,14 @@ fn cmd_hook(args: &[String], io: &mut Io) -> i32 {
     match ev {
         "pre-tool-use" => {
             let d = hook::pre_tool_use(&root, &input, VERSION);
+            if d.deny.is_empty() && !d.context.is_empty() {
+                // 許可はせず（いつもの許可の確認に任せ）、ファイルの約束だけを AI に渡す
+                let inner = Value::map([
+                    ("hookEventName".to_string(), Value::str("PreToolUse")),
+                    ("additionalContext".to_string(), Value::str(&d.context)),
+                ]);
+                emit(io, Value::map([("hookSpecificOutput".to_string(), inner)]));
+            }
             if !d.deny.is_empty() {
                 hook::log(&root, "PreToolUse", &input.tool_name, &d.deny);
                 let inner = Value::map([

@@ -1,0 +1,19 @@
+format: sdh/feature@1
+id: FEAT-0001
+title: 注文の確定
+status: live
+requirements:
+  - id: REQ-0001-01
+    ears: 利用者が注文を確定したとき、システムは決済を依頼しなければならない
+    rationale: 確定した注文だけを請求するため
+acceptance:
+  - id: AC-0001-01
+    requirement: REQ-0001-01
+    given: 下書きの注文がある
+    when: 確定する
+    then: 決済が依頼される
+  - id: AC-0001-02
+    requirement: REQ-0001-01
+    given: 確定済みの注文がある
+    when: もう一度確定する
+    then: 決済は依頼されない
