@@ -245,5 +245,5 @@ review:
 プラグインを使うだけの人は、読まなくてかまいません。
 
 - 配るもの（`src/`・`skills/` など）を変えたら、同じプルリクエストで版を上げます。上げないと、利用者に更新が届きません。上げる場所は `.claude-plugin/plugin.json`・`Cargo.toml`・`Cargo.lock`（`name = "sdh"`）の 3 か所で、そろえます。
-- 版を上げたら、`scripts/build-dist.sh` で配る実行ファイル（Linux・Windows・macOS の、それぞれ x86_64 と ARM64）を作り直し、`libexec/` をコミットします。1 台の Linux（WSL を含む）で作れます。要るのは Rust・[cargo-zigbuild](https://github.com/rust-cross/cargo-zigbuild)（`cargo install --locked cargo-zigbuild`）・zig（`pip install ziglang` など）です。`scripts/build-dist.sh --check` で、`libexec/` が今のソースから作ったものかを確かめられます。
+- 版を上げて push すると、GitHub Actions（`.github/workflows/build-dist.yml`）が配る実行ファイル（Linux・Windows・macOS の、それぞれ x86_64 と ARM64）を並べて作り直し、`libexec/` を同じブランチにコミットします。手元で作るときは `scripts/build-dist.sh` を使います。1 台の Linux（WSL を含む）で作れます。要るのは Rust・[cargo-zigbuild](https://github.com/rust-cross/cargo-zigbuild)（`cargo install --locked cargo-zigbuild`）・zig（`pip install ziglang` など）です。`scripts/build-dist.sh --check` で、`libexec/` が今のソースから作ったものかを確かめられます。
 - 手元で試すときは、`cargo build --release` の後、`claude --plugin-dir <このリポジトリのパス>` で Claude Code を起動します。手元でビルドした `sdh` が優先して使われます。
