@@ -1,0 +1,90 @@
+# 配る実行ファイル（libexec/sdh-<ターゲット>）を、ターゲットごとに並べて作る。
+# ソース（src/・Cargo.toml・Cargo.lock）が libexec/BUILD-INFO の指紋と違えば、作ったものを同じブランチにコミットする。
+# 同じなら、作るだけでコミットしない（スクリプトやこのファイルを変えたときに、作れることを確かめるため）。
+# GITHUB_TOKEN で push したコミットは、ワークフローを起動しないので、繰り返しにはならない。
+name: build-dist
+
+on:
+  push:
+    branches-ignore: [main]
+    paths:
+      - src/**
+      - Cargo.toml
+      - Cargo.lock
+      - scripts/build-dist.sh
+      - .github/workflows/build-dist.yml
+  workflow_dispatch:
+
+concurrency:
+  group: build-dist-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  RUST_VERSION: 1.100.1
+  ZIGLANG_VERSION: 0.17.1
+  CARGO_ZIGBUILD_VERSION: 0.25.0
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: true
+      matrix:
+        target:
+          - x86_64-unknown-linux-musl
+          - aarch64-unknown-linux-musl
+          - x86_64-pc-windows-gnu
+          - aarch64-pc-windows-gnullvm
+          - x86_64-apple-darwin
+          - aarch64-apple-darwin
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust と zig を入れる
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal
+          rustup default "$RUST_VERSION"
+          pip install "ziglang==$ZIGLANG_VERSION" "cargo-zigbuild==$CARGO_ZIGBUILD_VERSION"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+      - name: 作る
+        run: scripts/build-dist.sh --target "${{ matrix.target }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdh-${{ matrix.target }}
+          path: libexec/sdh-${{ matrix.target }}*
+          if-no-files-found: error
+          retention-days: 7
+
+  commit:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: libexec
+          pattern: sdh-*
+          merge-multiple: true
+      - name: libexec/ をコミットする（ソースが変わったときだけ）
+        run: |
+          chmod +x libexec/sdh-*
+          ls -l libexec/
+          if scripts/build-dist.sh --check; then
+            echo "libexec/ は今のソースから作ったものなので、コミットしません。"
+            exit 0
+          fi
+          if [ "${GITHUB_REF_TYPE}" != "branch" ] || [ "${GITHUB_REF_NAME}" = "main" ]; then
+            echo "main やタグにはコミットしません。" >&2
+            exit 1
+          fi
+          scripts/build-dist.sh --info
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add libexec/
+          git commit -m "配る実行ファイルを作り直す（$(sed -n 's/^version: //p' libexec/BUILD-INFO)）"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
