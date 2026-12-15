@@ -72,6 +72,7 @@ pub fn validate(s: &Spec, tool_version: &str) -> Vec<Problem> {
     v.changes();
     v.targets();
     v.observations();
+    v.decisions();
     v.out.sort_by(|a, b| a.file.cmp(&b.file).then(a.line.cmp(&b.line)));
     v.out
 }
@@ -545,6 +546,21 @@ impl Validator<'_> {
             for m in &o.value.measurements {
                 if !m.target.is_empty() && !known.contains(m.target.as_str()) {
                     self.add("SPEC-ID", &p, format!("目標 {} は quality.yaml・operations.yaml にありません", q(&m.target)));
+                }
+            }
+        }
+    }
+
+    /// 設計判断（ADR の先頭の YAML）の ID と、関わるもの（relates_to）を確かめる。
+    /// relates_to に書けるのは、法則の ID（組み込み・laws.yaml）と、仕様の要素（ID・名前）と、コンテキストの名前。
+    fn decisions(&mut self) {
+        for d in &self.s.decisions {
+            let p = self.id_pos(&d.value.id, &d.path);
+            self.expect_id(&d.value.id, "ADR", "", &p);
+            self.file_matches_id(&d.path, &d.value.id, &p);
+            for r in &d.value.relates_to {
+                if !crate::law::BUILTIN.contains(&r.as_str()) && !self.element_exists(r) {
+                    self.add("SPEC-ID", &p, format!("関わるもの {} は、法則にも仕様の要素にもありません", q(r)));
                 }
             }
         }

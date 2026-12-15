@@ -1,6 +1,8 @@
 pub mod attest;
 pub mod check;
+pub mod decision;
 pub mod cli;
+pub mod contract;
 pub mod fact;
 pub mod flow;
 pub mod forge;
@@ -10,6 +12,7 @@ pub mod hook;
 pub mod impact;
 pub mod law;
 pub mod report;
+pub mod sarif;
 pub mod show;
 pub mod signoff;
 pub mod spec;

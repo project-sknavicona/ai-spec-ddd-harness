@@ -51,6 +51,7 @@ pub fn load(root: &Path) -> Result<(Spec, Vec<Problem>), NoSpec> {
     let features = load_many::<Feature>(&mut l, root, "spec/features/FEAT-*.yaml", "feature");
     let changes = load_many::<Change>(&mut l, root, "spec/changes/CHG-*.yaml", "change");
     let observations = load_many::<Observation>(&mut l, root, "spec/observations/OBS-*.yaml", "observation");
+    let decisions: Vec<Doc<Decision>> = glob(root, "spec/decisions/ADR-*.md").into_iter().filter_map(|rel| load_decision(&mut l, root, &rel)).collect();
 
     let mut unchecked = vec![];
     let quality = load_formed::<Quality>(&mut l, root, "spec/strategic/quality.yaml", "quality", &mut unchecked);
@@ -72,6 +73,7 @@ pub fn load(root: &Path) -> Result<(Spec, Vec<Problem>), NoSpec> {
         polestars,
         changes,
         observations,
+        decisions,
         unchecked,
         id_pos: l.id_pos,
         id_all: l.id_all,
@@ -109,6 +111,54 @@ fn load_formed<T: FromNode + Schema>(l: &mut Loader, root: &Path, rel: &str, kin
 
 fn load_many<T: FromNode + Schema>(l: &mut Loader, root: &Path, pattern: &str, kind: &str) -> Vec<Doc<T>> {
     glob(root, pattern).into_iter().filter_map(|rel| load_file(l, root, &rel, kind)).collect()
+}
+
+/// ADR（Markdown）の先頭の YAML を読む。1 行目が --- で、次の --- の行までが YAML。
+/// 先頭に YAML の無い ADR は、人が読むだけの記録として、読まずに飛ばす（エラーにしない）。
+fn load_decision(l: &mut Loader, root: &Path, rel: &str) -> Option<Doc<Decision>> {
+    let bytes = std::fs::read(join(root, rel)).ok()?;
+    let src = String::from_utf8_lossy(&bytes).into_owned();
+    let front = front_matter(&src)?;
+    // 1 行目の --- の分だけ空行を前に置き、YAML の行番号をファイルの行番号に揃える
+    let text = format!("\n{front}");
+    let top = match yaml::parse(&text) {
+        Ok(Some(n)) => n,
+        Ok(None) => {
+            l.add("SPEC-SCHEMA", rel, 1, "先頭の YAML（--- で囲んだ部分）が空です".into());
+            return None;
+        }
+        Err(e) => {
+            l.add("SPEC-SCHEMA", rel, 1, format!("先頭の YAML を読めません：{e}"));
+            return None;
+        }
+    };
+    {
+        let mut w = Walker { l, file: rel.to_string() };
+        Decision::walk(&top, "", &mut w);
+        w.check_format(&top, "decision");
+    }
+    let mut errs = vec![];
+    let value = Decision::from_node(&top, &mut errs);
+    for e in errs {
+        l.add("SPEC-SCHEMA", rel, e.line, format!("値の型が違います：{}", e.message));
+    }
+    Some(Doc { path: rel.to_string(), bytes, value })
+}
+
+/// Markdown の先頭の --- と --- の間を返す。無ければ None。
+pub fn front_matter(src: &str) -> Option<String> {
+    let mut lines = src.split('\n');
+    if lines.next()?.trim_end_matches('\r') != "---" {
+        return None;
+    }
+    let mut out = vec![];
+    for line in lines {
+        if line.trim_end_matches('\r') == "---" {
+            return Some(out.join("\n"));
+        }
+        out.push(line.trim_end_matches('\r'));
+    }
+    None
 }
 
 fn load_file<T: FromNode + Schema>(l: &mut Loader, root: &Path, rel: &str, kind: &str) -> Option<Doc<T>> {

@@ -402,6 +402,26 @@ spec_struct!(
 );
 
 spec_struct!(
+    /// spec/decisions/ADR-*.md の先頭の YAML（--- で囲む）。設計判断のうち、sdh コマンドが読む部分。
+    /// relates_to に書いた法則・要素・コンテキストに関わる指摘と sdh contract に、選ばなかった案を添える。
+    Decision("decision") {
+        format: String = "format" required,
+        id: String = "id" required,
+        title: String = "title" required,
+        relates_to: Vec<String> = "relates_to" optional,
+        rejected: Vec<RejectedOption> = "rejected" optional,
+    }
+);
+
+spec_struct!(
+    /// 選ばなかった案と、その理由。
+    RejectedOption("rejected") {
+        option: String = "option" required,
+        reason: String = "reason" required,
+    }
+);
+
+spec_struct!(
     /// spec/observations/OBS-*.yaml（観測記録）。
     Observation("observation") {
         format: String = "format" required,

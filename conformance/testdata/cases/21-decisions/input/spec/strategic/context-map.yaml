@@ -1,0 +1,9 @@
+format: sdh/context-map@1
+contexts:
+  - { name: ordering, status: live, role: stellar-core, layers: [domain, application, infrastructure] }
+  - { name: payment, status: live, role: orbital, layers: [domain, application, infrastructure] }
+relations:
+  - id: REL-0001
+    upstream: ordering
+    downstream: payment
+    pattern: customer-supplier

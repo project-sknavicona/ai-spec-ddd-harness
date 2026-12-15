@@ -27,11 +27,13 @@ pub struct Input {
     pub cwd: String,
     /// 作業の終了時のフックで戻した後の、2 回目の呼び出しか（Claude Code が渡す）。
     pub stop_hook_active: bool,
+    /// session_id（同じセッションに、同じ約束を何度も渡さないために使う）
+    pub session_id: String,
 }
 
 impl Default for Input {
     fn default() -> Self {
-        Input { event: String::new(), tool_name: String::new(), tool_input: Value::Null, cwd: String::new(), stop_hook_active: false }
+        Input { event: String::new(), tool_name: String::new(), tool_input: Value::Null, cwd: String::new(), stop_hook_active: false, session_id: String::new() }
     }
 }
 
@@ -53,6 +55,7 @@ impl Input {
             tool_input: get(v, "tool_input").cloned().unwrap_or(Value::Null),
             cwd: s("cwd"),
             stop_hook_active: matches!(get(v, "stop_hook_active"), Some(Value::Bool(true))),
+            session_id: s("session_id"),
         }
     }
 
@@ -66,11 +69,19 @@ impl Input {
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Decision {
     pub deny: String,
+    /// 許可するときに AI に渡す文脈（ファイルごとの約束。sdh contract）。空なら渡さない。
+    pub context: String,
 }
 
 fn deny(s: String) -> Decision {
-    Decision { deny: s }
+    Decision { deny: s, context: String::new() }
 }
+
+/// フックで渡す約束の、文字数の上限（Claude Code が渡せる文脈の上限 10,000 文字より小さくする）。
+const CONTRACT_MAX_CHARS: usize = 6000;
+
+/// 同じセッションに渡した約束の記録の置き場所（根からの相対パス。リポジトリには含めない）。
+const CONTRACT_SEEN_DIR: &str = ".sdh/log/contract";
 
 /// AI が書き換えてはならない場所（sdh コマンドだけが書く記録）。
 const PROTECTED: &[&str] = &["spec/examinations/", "spec/approvals/", "spec/reviews/", ACCEPTANCES_PATH, signoff::RESTARTS_PATH, ".sdh/attest/"];
@@ -91,7 +102,11 @@ pub fn pre_tool_use(root: &Path, input: &Input, tool_version: &str) -> Decision 
             if !d.deny.is_empty() {
                 return d;
             }
-            stage_gate(root, &rel, tool_version)
+            let d = stage_gate(root, &rel, tool_version);
+            if !d.deny.is_empty() {
+                return d;
+            }
+            Decision { deny: String::new(), context: contract_context(root, &rel, &input.session_id) }
         }
         "Bash" => {
             let cmd = input.input_str("command");
@@ -160,7 +175,7 @@ fn slash(p: &str) -> String {
 }
 
 /// 根からの相対パス（/ 区切り）。根の外なら None。
-fn rel_path(root: &Path, p: &str) -> Option<String> {
+pub fn rel_path(root: &Path, p: &str) -> Option<String> {
     if p.is_empty() {
         return None;
     }
@@ -188,6 +203,46 @@ fn protected_path(rel: &str) -> Decision {
         }
     }
     Decision::default()
+}
+
+/// 視野のコードを書く前に、そのファイルの約束（sdh contract）を文脈として返す。
+/// コンテキストの対応が無いファイル・視野の外のファイルには返さない。
+/// 同じセッションで、同じファイルに同じ約束を渡したことがあれば、もう渡さない（文脈を食い潰さないため）。
+fn contract_context(root: &Path, rel: &str, session: &str) -> String {
+    let Ok((s, _)) = crate::spec::load(root) else { return String::new() };
+    let c = crate::contract::build(&s, rel);
+    if c.context.is_empty() || !c.in_field {
+        return String::new();
+    }
+    let body = crate::contract::truncate(&crate::contract::to_text(&c), CONTRACT_MAX_CHARS, rel);
+    let text = format!("sdh contract：このファイルを書くときに守る約束です（仕様から集めたもの。判定は sdh check）。\n{body}");
+    if !session.is_empty() && !first_time(root, session, rel, &text) {
+        return String::new();
+    }
+    text
+}
+
+/// このセッションで、このファイルに、この約束を渡すのが初めてか。初めてなら記録する。記録できなくても渡す。
+fn first_time(root: &Path, session: &str, rel: &str, text: &str) -> bool {
+    let name: String = session.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' { c } else { '_' }).collect();
+    if name.is_empty() || !ensure_dir(root) {
+        return true;
+    }
+    let dir = join(root, CONTRACT_SEEN_DIR);
+    if std::fs::create_dir_all(&dir).is_err() {
+        return true;
+    }
+    let p = dir.join(name);
+    let line = format!("{rel}\t{}", telescope::digest(text.as_bytes()));
+    let seen = std::fs::read_to_string(&p).unwrap_or_default();
+    if seen.lines().any(|l| l == line) {
+        return false;
+    }
+    use std::io::Write as _;
+    if let Ok(mut f) = std::fs::OpenOptions::new().append(true).create(true).open(&p) {
+        let _ = writeln!(f, "{line}");
+    }
+    true
 }
 
 /// 前の工程の審査・承認が無いのに、次の工程の成果物を書くことを止める。
@@ -384,6 +439,24 @@ mod tests {
 
     fn tool(name: &str, kv: &[(&str, &str)]) -> Input {
         Input { tool_name: name.into(), tool_input: Value::map(kv.iter().map(|(k, v)| (k.to_string(), Value::str(*v)))), ..Default::default() }
+    }
+
+    #[test]
+    fn contract_given_once_per_session() {
+        let root = setup("contract");
+        std::fs::write(
+            root.join("spec/field.yaml"),
+            "format: sdh/field@1\ncontexts: [a]\ncode:\n  include: [src/**]\n  contexts:\n    - { match: \"src/a/**\", context: a, layer: domain }\n",
+        )
+        .unwrap();
+        std::fs::write(root.join("spec/strategic/context-map.yaml"), "format: sdh/context-map@1\ncontexts:\n  - { name: a, layers: [domain, infrastructure] }\n").unwrap();
+        let first = contract_context(&root, "src/a/x.go", "S1");
+        assert!(first.contains("コンテキスト a・層 domain") && first.contains("infrastructure に依存しない"), "{first}");
+        assert_eq!(contract_context(&root, "src/a/x.go", "S1"), "", "同じセッションには、同じ約束を 2 回渡しません");
+        assert_eq!(contract_context(&root, "src/a/x.go", "S2"), first, "別のセッションには渡します");
+        assert_eq!(contract_context(&root, "src/b/y.go", "S1"), "", "コンテキストの対応が無いファイルには渡しません");
+        assert_eq!(contract_context(&root, "README.md", "S1"), "", "視野の外には渡しません");
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]

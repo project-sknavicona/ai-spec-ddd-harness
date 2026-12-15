@@ -1527,3 +1527,24 @@ fn rounds_fold_and_restart() {
     assert_eq!(sdh("y\n", &["restart", "--root", r, "model"]).0, 2);
     assert_eq!(run_with(&["restart", "--root", r, "--reason", "x"], "y\n", &|| Err("denied".into())).0, 2);
 }
+
+// sdh contract はファイルごとの約束を出し、sdh check --format sarif は SARIF 2.1.0 を出す。
+#[test]
+fn contract_and_sarif() {
+    let _l = lock();
+    let input = Path::new(env!("CARGO_MANIFEST_DIR")).join("conformance/testdata/cases/21-decisions/input");
+    let r = s(&input);
+    let (code, out) = sdh("", &["contract", "--root", r, "src/ordering/domain/order.go"]);
+    assert_eq!(code, 0, "{out}");
+    for want in ["コンテキスト ordering・層 domain", "[CONTEXT-BOUNDARY]", "集約 Coupon", "ADR-0001", "ADR-0002"] {
+        assert!(out.contains(want), "{want} がありません:\n{out}");
+    }
+    assert!(!out.contains("ADR-0003"), "決済の層の ADR が注文のファイルに出ています:\n{out}");
+    let (code, out) = sdh("", &["contract", "--root", r]);
+    assert_eq!(code, 2, "ファイルを渡さなければ使い方の誤りです: {out}");
+    let (code, out) = sdh("", &["check", "--root", r, "--format", "sarif"]);
+    assert_eq!(code, 1, "不合格の終了コードは、形を変えても同じです: {out}");
+    let v = sdh::gojson::parse(&out).expect("SARIF が JSON として読めません");
+    assert_eq!(v.get("version").and_then(|x| x.as_str()), Some("2.1.0"));
+    assert!(out.contains("\"ruleId\": \"CONTEXT-BOUNDARY\"") && out.contains("ADR-0001"), "{out}");
+}

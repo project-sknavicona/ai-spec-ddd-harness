@@ -83,6 +83,52 @@ pub struct Finding {
     pub accepted_until: String,
     /// 受容の見直しの期限を過ぎたもの。受容済みにせず、警告に戻す（accepted は false）。
     pub acceptance_expired: bool,
+    /// 指摘に関わる設計判断（ADR）。選ばなかった案を添え、AI が同じ案を出し直さないようにする。無ければ JSON に出さない。
+    pub decisions: Vec<DecisionRef>,
+}
+
+/// 指摘に関わる設計判断（spec/decisions/ADR-*.md の先頭の YAML）。
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct DecisionRef {
+    pub id: String,
+    pub title: String,
+    /// ADR の位置（file:line）
+    pub at: String,
+    pub rejected: Vec<Rejected>,
+}
+
+/// 選ばなかった案と、その理由。
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Rejected {
+    pub option: String,
+    pub reason: String,
+}
+
+/// 設計判断を 1 行で書く（人と AI が読む）。
+pub fn decision_text(d: &DecisionRef) -> String {
+    let mut b = format!("設計判断 {}「{}」（{}）", d.id, d.title, d.at);
+    if !d.rejected.is_empty() {
+        let xs: Vec<String> = d.rejected.iter().map(|r| format!("{}（{}）", r.option, r.reason)).collect();
+        b.push_str(&format!("。選ばなかった案：{}", xs.join("／")));
+    }
+    b
+}
+
+pub fn decision_json(d: &DecisionRef) -> Value {
+    Value::Obj(vec![
+        ("id".into(), Value::str(&d.id)),
+        ("title".into(), Value::str(&d.title)),
+        ("at".into(), Value::str(&d.at)),
+        (
+            "rejected".into(),
+            Value::Arr(
+                d.rejected
+                    .iter()
+                    .map(|r| Value::Obj(vec![("option".into(), Value::str(&r.option)), ("reason".into(), Value::str(&r.reason))]))
+                    .collect(),
+            ),
+        ),
+    ])
 }
 
 /// 未観測の範囲。
@@ -116,6 +162,9 @@ impl ToJson for Finding {
         }
         if self.acceptance_expired {
             kv.push(("acceptance_expired".into(), Value::Bool(true)));
+        }
+        if !self.decisions.is_empty() {
+            kv.push(("decisions".into(), Value::Arr(self.decisions.iter().map(decision_json).collect())));
         }
         Value::Obj(kv)
     }
@@ -258,6 +307,9 @@ pub fn to_text(r: &Result) -> String {
         let _ = writeln!(b, "\n[{}] {} {}{}", finding_label(f), f.law, loc, f.message);
         if !f.question.is_empty() && !f.accepted {
             let _ = writeln!(b, "  問い: {}", f.question);
+        }
+        for d in &f.decisions {
+            let _ = writeln!(b, "  {}", decision_text(d));
         }
     }
     if let Some(c) = &r.comparison {

@@ -1,0 +1,10 @@
+format: sdh/laws@1
+laws:
+  - id: LAW-0001
+    title: 衛星は恒星のドメイン層に直接頼らない
+    forbid:
+      kind: relation
+      subject: { role: orbital }
+      predicate: depends_on
+      object: { role: stellar-core, layer: domain }
+    rationale: SSA の依存の方向（P-ARC-04）。恒星の内部は公開の契約を通して使う
