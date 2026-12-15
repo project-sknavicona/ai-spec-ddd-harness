@@ -11,7 +11,7 @@ use crate::telescope::match_path;
 /// またがるコンテキストの数の上限の既定値。
 pub const DEFAULT_MAX_CONTEXTS: i64 = 1;
 /// AI レビューの回数の上限の既定値。
-pub const DEFAULT_MAX_ROUNDS: i64 = 3;
+pub const DEFAULT_MAX_ROUNDS: i64 = 4;
 
 /// 工程成果物に要る確かめ方。
 #[derive(Debug, Clone, Default, PartialEq)]

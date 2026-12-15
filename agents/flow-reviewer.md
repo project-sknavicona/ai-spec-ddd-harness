@@ -10,6 +10,7 @@ tools: Read, Grep, Glob, Bash
 
 - 戦略設計（`spec/strategic/`）、流れ（`spec/flows/`）、モデルの規約
 - `sdh check --format json` の結果（実行してよいのは `sdh check` だけ）
+- 3 回目と 4 回目のレビューで、呼び出し元が前回の指摘と直した箇所を渡したときは、その箇所だけを読みます（1 回目と 2 回目は、上のものを全部読みます）。
 
 ## 指摘すること
 
