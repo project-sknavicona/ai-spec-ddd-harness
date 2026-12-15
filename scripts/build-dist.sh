@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # 配る実行ファイル（libexec/sdh-<ターゲット>。Linux・Windows・macOS の、x86_64 と ARM64 の 6 つ）を、1 台の Linux（WSL を含む）からまとめて作る。
-# マーケットプレイスから入れた人は Rust を持たないので、版を上げるときにこれを実行し、libexec/ をコミットする。
+# マーケットプレイスから入れた人は Rust を持たないので、libexec/ をコミットしておく。
+# ふだんは GitHub Actions（.github/workflows/build-dist.yml）が、ターゲットごとに並べて作り、ブランチにコミットする。
+# 手元で作るときは、このスクリプトを引数なしで実行する。
 #
 # 要るもの：rustup・cargo、cargo-zigbuild（cargo install --locked cargo-zigbuild）、
 #           zig（pip install ziglang など。cargo-zigbuild が見つける）
@@ -8,6 +10,8 @@
 # 使い方（リポジトリの根で）：
 #   scripts/build-dist.sh           作る
 #   scripts/build-dist.sh --check   libexec/ が今のソースから作ったものかを確かめる（作り直し忘れの検出）
+#   scripts/build-dist.sh --target <ターゲット>   1 つのターゲットだけを作る（Actions の matrix が使う）
+#   scripts/build-dist.sh --info    libexec/BUILD-INFO だけを書く（Actions が 6 つをそろえた後に使う）
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -29,9 +33,32 @@ if [ "${1:-}" = "--check" ]; then
   exit 0
 fi
 
+write_info() {
+  version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+  {
+    echo "version: $version"
+    echo "commit: $(git rev-parse HEAD)"
+    echo "source: $(source_id)"
+  } > "$info"
+}
+
 if [ -n "$(git status --porcelain -- src Cargo.toml Cargo.lock)" ]; then
   echo "src/・Cargo.toml・Cargo.lock にコミットしていない変更があります。コミットしてから作ってください。" >&2
   exit 1
+fi
+
+if [ "${1:-}" = "--info" ]; then
+  write_info
+  cat "$info"
+  exit 0
+fi
+
+if [ "${1:-}" = "--target" ]; then
+  if [ -z "${2:-}" ] || ! printf '%s\n' $targets | grep -qxF "$2"; then
+    echo "ターゲットは次のどれかです：$targets" >&2
+    exit 1
+  fi
+  targets="$2"
 fi
 
 for t in $targets; do
@@ -58,12 +85,12 @@ for t in $targets; do
 done
 chmod +x libexec/sdh-*
 
-version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
-{
-  echo "version: $version"
-  echo "commit: $(git rev-parse HEAD)"
-  echo "source: $(source_id)"
-} > "$info"
+# 1 つだけ作ったときは、BUILD-INFO を書かない（6 つがそろっていないため）
+if [ "${1:-}" = "--target" ]; then
+  exit 0
+fi
+
+write_info
 
 echo
 cat "$info"
