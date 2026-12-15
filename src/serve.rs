@@ -361,6 +361,14 @@ fn index(st: &State) -> String {
     show::index_page(&rows)
 }
 
+/// 隣のページへのリンクの文字。どの工程成果物のページかが分かるよう、工程成果物の名前を前に付ける（例「戦略設計の要チェック項目」）。
+fn page_label(bundle: &str, page: &str) -> String {
+    let name = show::bundle_name(bundle);
+    // 名前が ID で終わる（例「機能仕様 FEAT-0001」）ときは、ID と「の」の間を空ける
+    let sep = if name.chars().last().is_some_and(|c| c.is_ascii_alphanumeric()) { " " } else { "" };
+    format!("{name}{sep}の{page}")
+}
+
 /// 要チェック項目のページ。
 fn checks_page(st: &State, bundle: &str) -> (u16, String) {
     let s = match spec::load(&st.cfg.root) {
@@ -370,7 +378,7 @@ fn checks_page(st: &State, bundle: &str) -> (u16, String) {
     match show::build(&s, bundle) {
         Ok(v) => {
             let html = show::checks_page(&v);
-            let links = format!("<a href=\"/\">← 仕様の全体像</a>　<a href=\"/b/{}\">全体解説 →</a>", show::url_path(bundle));
+            let links = format!("<a href=\"/\">← 仕様の全体像</a>　<a href=\"/b/{}\">{} →</a>", show::url_path(bundle), show::html_escape(&page_label(bundle, "全体解説")));
             (200, show::with_notice(&html, &links))
         }
         Err(e) => (404, error_page(&e)),
@@ -386,7 +394,7 @@ fn bundle_page(st: &State, bundle: &str) -> (u16, String) {
         Ok(v) => v,
         Err(e) => return (404, error_page(&e)),
     };
-    let back = &format!("<a href=\"/\">← 仕様の全体像</a>　<a href=\"/c/{}\">要チェック項目 →</a>", show::url_path(bundle));
+    let back = &format!("<a href=\"/\">← 仕様の全体像</a>　<a href=\"/c/{}\">{} →</a>", show::url_path(bundle), show::html_escape(&page_label(bundle, "要チェック項目")));
     match show::script_state(&s, bundle) {
         ScriptState::None => {
             let html = show::render(&s, &v, None).html;
@@ -474,6 +482,13 @@ fn image(st: &State, rest: &str) -> Option<(&'static str, Vec<u8>)> {
 
 #[cfg(test)]
 mod tests {
+    /// 隣のページへのリンクは、どの工程成果物のページかが分かるよう、名前を前に付ける。
+    #[test]
+    fn page_label_names_the_bundle() {
+        assert_eq!(super::page_label("strategy", "要チェック項目"), "戦略設計の要チェック項目");
+        assert_eq!(super::page_label("feature:FEAT-0001", "全体解説"), "機能仕様 FEAT-0001 の全体解説");
+    }
+
     use super::decode;
 
     #[test]
