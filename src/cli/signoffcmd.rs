@@ -39,7 +39,7 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
     }
     let Ok(today) = today_of(&fs, io.stderr) else { return EXIT_USAGE };
     if fs.args().len() != 1 {
-        let _ = writeln!(io.stderr, "使い方: sdh {name} <工程成果物>（field・strategy・model・feature:<ID>・verify:<ID>・change:<ID>）");
+        let _ = writeln!(io.stderr, "使い方: sdh {name} <工程成果物>（field・strategy・model・feature・verify・change:<ID>）");
         return EXIT_USAGE;
     }
     let bundle = fs.args()[0].clone();
@@ -73,21 +73,43 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
         }
         return EXIT_FAIL;
     }
-    let prev = signoff::previous_bundle(&bundle);
-    if !prev.is_empty() {
-        let ps = signoff::evaluate(&s, &prev, VERSION);
-        if ps.status != signoff::VALID {
+    // 前の工程が有効でないとき：その工程を確かめた回数が目安に達していれば、この確かめにまとめる（04 の「確かめの回数と見直し」）。
+    // 達していなければ、先にその工程を確かめる
+    let fold = match signoff::plan_fold(&s, &bundle, VERSION) {
+        Ok(f) => f,
+        Err(prev) => {
+            let ps = signoff::evaluate(&s, &prev, VERSION);
             let _ = writeln!(io.stderr, "前の工程 {prev} の{}が有効ではありません。先に確かめてください（sdh status）", signoff::kind_text(&ps.kind));
             return EXIT_FAIL;
         }
+    };
+    // まとめる前の工程に書く記録の確かめ方。審査の工程は審査、承認の工程は、この確かめと同じ（一人で通すなら、その工程も一人で通せるときだけ）
+    let mut fold_kinds: Vec<(String, &'static str)> = vec![];
+    for p in &fold {
+        let Ok((pst, _)) = signoff::parse(p) else { continue };
+        if pst.kind == signoff::KIND_EXAMINATION {
+            fold_kinds.push((p.clone(), signoff::KIND_EXAMINATION));
+        } else if kind == signoff::KIND_APPROVAL {
+            fold_kinds.push((p.clone(), signoff::KIND_APPROVAL));
+        } else if signoff::tier(&s, p).solo() {
+            fold_kinds.push((p.clone(), signoff::KIND_EXAMINATION));
+        } else {
+            let _ = writeln!(io.stderr, "前の工程 {p} は承認が要るので、一人で通す確かめにはまとめられません。書いた人以外の承認を受けてください（sdh approve {bundle}）");
+            return EXIT_FAIL;
+        }
     }
-    let files = match signoff::files(&s, &bundle) {
+    let mut files = match signoff::files(&s, &bundle) {
         Ok(f) => f,
         Err(e) => {
             let _ = writeln!(io.stderr, "{e}");
             return EXIT_USAGE;
         }
     };
+    for p in &fold {
+        files.extend(signoff::files(&s, p).unwrap_or_default());
+    }
+    files.sort();
+    files.dedup();
     let inside: BTreeSet<&str> = files.iter().map(String::as_str).collect();
     let who = gitx::user_email(&root);
     if who.is_empty() {
@@ -130,8 +152,7 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
     }
 
     if st.name == "verify" {
-        let id = signoff::parse(&bundle).map(|(_, id)| id).unwrap_or_default();
-        let acs: Vec<String> = s.features.iter().filter(|f| f.value.id == id).flat_map(|f| f.value.acceptance.iter().map(|a| a.id.clone())).collect();
+        let acs: Vec<String> = s.features.iter().flat_map(|f| f.value.acceptance.iter().map(|a| a.id.clone())).collect();
         let msg = receipt_problem(&root, &acs, "");
         if !msg.is_empty() {
             let _ = writeln!(io.stdout, "{msg}");
@@ -245,13 +266,44 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
             }
         }
     }
-    let snap = match signoff::snapshot(&s, &bundle) {
+    // まとめて確かめる前の工程と、見直しの提案（提案するだけで、見直すかどうかは人が決める）
+    if !fold.is_empty() {
+        let _ = writeln!(io.stdout, "\n■ まとめて確かめる前の工程（確かめた回数が目安に達しているので、この確かめにまとめます）");
+        for p in &fold {
+            let _ = writeln!(io.stdout, "  - {p}（これまで {} 回確かめた。まとめても回数は増えない）", signoff::rounds_used(&s, p));
+        }
+    }
+    let proposal = signoff::propose(&s, &bundle, &fold);
+    if !proposal.lines.is_empty() {
+        let _ = writeln!(io.stdout, "\n■ 確かめの回数と重さ");
+        for l in &proposal.lines {
+            let _ = writeln!(io.stdout, "  {l}");
+        }
+        if !proposal.over.is_empty() {
+            let from = signoff::origin(&s, VERSION).unwrap_or_else(|| bundle.clone());
+            let _ = writeln!(
+                io.stdout,
+                "  → 目安を超えています。このまま確かめるほかに、工程を一から見直すこともできます（sdh restart {from} --reason <理由>。直しの起点は {from}。別の工程からも始められる）。見直すと、その工程から後の回数は 0 に戻ります"
+            );
+        }
+    }
+    let mut snap = match signoff::snapshot(&s, &bundle) {
         Ok(x) => x,
         Err(e) => {
             let _ = writeln!(io.stderr, "{e}");
             return EXIT_USAGE;
         }
     };
+    let mut fold_snaps: Vec<(String, &'static str, Vec<FileBlob>)> = vec![];
+    for (p, k) in &fold_kinds {
+        match signoff::snapshot(&s, p) {
+            Ok(x) => fold_snaps.push((p.clone(), k, x)),
+            Err(e) => {
+                let _ = writeln!(io.stderr, "{e}");
+                return EXIT_USAGE;
+            }
+        }
+    }
     let mut prev_rec = signoff::load(&root, kind, &bundle).ok().flatten();
     if prev_rec.is_none() && st.kind == signoff::KIND_APPROVAL {
         // 承認の工程は、審査（一人で通す）と承認のどちらの記録もあり得る。もう一方の記録があれば、そこからの差分を示す
@@ -262,7 +314,30 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
         // model の承認では、視野と戦略設計の審査の時点からの差分を示す（04）
         prev_rec = merge_records(&root, &["field", "strategy"]);
     }
-    show_content(io.stdout, &root, &snap, prev_rec.as_ref());
+    // まとめて確かめるときは、前の工程の中身も示す。差分は、それぞれの工程の前回の記録から
+    let mut shown = snap.clone();
+    if !fold.is_empty() {
+        let mut base = Record::default();
+        for b in fold.iter().chain(std::iter::once(&bundle)) {
+            if let Some(r) = signoff::latest_record(&root, b) {
+                for f in r.files {
+                    if !base_has(&base, &f.path) {
+                        base.files.push(f);
+                    }
+                }
+            }
+        }
+        for (_, _, fs) in &fold_snaps {
+            for f in fs {
+                if !shown.iter().any(|x| x.path == f.path) {
+                    shown.push(f.clone());
+                }
+            }
+        }
+        shown.sort_by(|a, b| a.path.cmp(&b.path));
+        prev_rec = Some(base);
+    }
+    show_content(io.stdout, &root, &shown, prev_rec.as_ref());
 
     let _ = write!(io.stdout, "\n{} しますか？ [y/N] ", signoff::kind_text(kind));
     let _ = io.stdout.flush();
@@ -270,25 +345,47 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
         let _ = writeln!(io.stdout, "やめました");
         return EXIT_FAIL;
     }
+    let at = now_rfc3339();
+    let (round, epoch) = signoff::next_round(&s, &bundle);
+    let mut saved = vec![];
+    // 前の工程の記録を先に書く（この工程の記録は、前の工程が有効であることを前提にする）
+    for (p, k, fs) in fold_snaps {
+        let rec = signoff::folded_record(&s, &p, &bundle, k, &who, &at, VERSION, fs);
+        match signoff::save(&root, &rec) {
+            Ok(path) => saved.push(path),
+            Err(e) => {
+                let _ = writeln!(io.stderr, "{e}");
+                return EXIT_USAGE;
+            }
+        }
+    }
+    snap.sort_by(|a, b| a.path.cmp(&b.path));
     let rec = Record {
         format: signoff::FORMAT.into(),
         kind: kind.into(),
         bundle: bundle.clone(),
         by: who,
-        at: now_rfc3339(),
+        at,
         tool_version: VERSION.into(),
         files: snap,
+        round,
+        epoch,
+        via: String::new(),
     };
     match signoff::save(&root, &rec) {
-        Ok(path) => {
-            let _ = writeln!(io.stdout, "記録しました：{path}（この記録をコミットしてください）");
-            EXIT_OK
-        }
+        Ok(path) => saved.push(path),
         Err(e) => {
             let _ = writeln!(io.stderr, "{e}");
-            EXIT_USAGE
+            return EXIT_USAGE;
         }
     }
+    let count = if round > 0 { format!("。{bundle} は見直しの後 {round} 回目") } else { String::new() };
+    let _ = writeln!(io.stdout, "記録しました：{}（この記録をコミットしてください{count}）", saved.join("・"));
+    EXIT_OK
+}
+
+fn base_has(r: &Record, path: &str) -> bool {
+    r.files.iter().any(|f| f.path == path)
 }
 
 fn merge_records(root: &Path, bundles: &[&str]) -> Option<Record> {
@@ -464,6 +561,80 @@ pub fn cmd_accept(args: &[String], io: &mut Io) -> i32 {
     EXIT_OK
 }
 
+/// sdh restart [<工程>] --reason <理由>：工程を一から見直す（人の端末だけ）。
+/// 工程を省くと、直しの起点（いちばん前の有効でない工程）から見直す。その工程から後の確かめの回数は 0 に戻る。
+/// 記録（審査・承認）は消さない。見直した工程から順に、工程ごとに確かめ直す（回数が 0 なので、まとめて確かめることはない）。
+pub fn cmd_restart(args: &[String], io: &mut Io) -> i32 {
+    let mut fs = Flags::new("restart");
+    fs.string("root", ".", "リポジトリの根").string("reason", "", "見直す理由（必須）");
+    if !fs.parse(args, io.stderr) {
+        return EXIT_USAGE;
+    }
+    let reason = fs.str("reason");
+    if fs.args().len() > 1 || reason.trim().is_empty() {
+        let _ = writeln!(io.stderr, "使い方: sdh restart [<工程>（{}）] --reason <理由>", signoff::ORDER.join("・"));
+        return EXIT_USAGE;
+    }
+    if let Err(e) = (io.check_human)() {
+        let _ = writeln!(io.stderr, "{e}");
+        return EXIT_USAGE;
+    }
+    let root = root_of(&fs);
+    let s = match spec::load(&root) {
+        Ok((s, _)) => s,
+        Err(e) => return report_err(io.stderr, &e),
+    };
+    let origin = signoff::origin(&s, VERSION);
+    let from = match (fs.args().first(), &origin) {
+        (Some(x), _) => x.clone(),
+        (None, Some(o)) => o.clone(),
+        (None, None) => {
+            let _ = writeln!(io.stderr, "すべての工程が確かめ済みなので、直しの起点がありません。見直し始める工程を指定してください（sdh restart <工程> --reason <理由>）");
+            return EXIT_USAGE;
+        }
+    };
+    if let Err(e) = signoff::restart_stage(&from) {
+        let _ = writeln!(io.stderr, "{e}");
+        return EXIT_USAGE;
+    }
+    let who = gitx::user_email(&root);
+    if who.is_empty() {
+        let _ = writeln!(io.stderr, "見直す人が分かりません。git config user.email を設定してください");
+        return EXIT_USAGE;
+    }
+    let mut r = match signoff::load_restarts(&root) {
+        Ok(r) => r,
+        Err(e) => {
+            let _ = writeln!(io.stderr, "{e}");
+            return EXIT_USAGE;
+        }
+    };
+    let i = signoff::order_index(&from).unwrap_or(0);
+    let _ = writeln!(io.stdout, "工程を {from} から一から見直します（直しの起点：{}）", origin.as_deref().unwrap_or("なし"));
+    for b in &signoff::ORDER[i..] {
+        let _ = writeln!(io.stdout, "  {b}：これまで {} 回 → 0 回に戻す", signoff::rounds_used(&s, b));
+    }
+    let _ = writeln!(io.stdout, "審査・承認の記録は消しません。{from} から順に、工程ごとに確かめ直します");
+    let _ = write!(io.stdout, "見直しますか？ [y/N] ");
+    let _ = io.stdout.flush();
+    if !read_answer(io) {
+        let _ = writeln!(io.stdout, "やめました");
+        return EXIT_FAIL;
+    }
+    r.format = signoff::RESTARTS_FORMAT.into();
+    r.restarts.push(signoff::Restart { from, reason, by: who, at: now_rfc3339() });
+    match signoff::save_restarts(&root, &r) {
+        Ok(p) => {
+            let _ = writeln!(io.stdout, "記録しました：{p}（この記録をコミットしてください）");
+            EXIT_OK
+        }
+        Err(e) => {
+            let _ = writeln!(io.stderr, "{e}");
+            EXIT_USAGE
+        }
+    }
+}
+
 /// sdh status：工程のどこにいるか、審査・承認の状態、次にすべきことを出す。
 pub fn cmd_status(args: &[String], io: &mut Io) -> i32 {
     let mut fs = Flags::new("status");
@@ -476,6 +647,7 @@ pub fn cmd_status(args: &[String], io: &mut Io) -> i32 {
         Err(e) => return report_err(io.stderr, &e),
     };
     let mut next = String::new();
+    let mut next_bundle = String::new();
     // 前の工程の要らない承認（変更要求）。工程の順とは別に、いつでもできる
     let mut anytime: Vec<String> = vec![];
     // 書き直しが要る解説の台本。承認済みの変更要求の台本は、その時点の記録なので書き直さない（古くて当然）
@@ -502,6 +674,9 @@ pub fn cmd_status(args: &[String], io: &mut Io) -> i32 {
         if st.status == signoff::STALE {
             line += &format!("（{}）", st.reason);
         }
+        if signoff::order_index(&b).is_some() {
+            line += &format!("　確かめた回数：見直しの後 {} 回", signoff::rounds_used(&s, &b));
+        }
         let _ = writeln!(io.stdout, "{line}");
         let approved_change = b.starts_with("change:") && st.status == signoff::VALID;
         if !approved_change && let show::ScriptState::Problems(ps) = show::script_state(&s, &b) {
@@ -518,6 +693,7 @@ pub fn cmd_status(args: &[String], io: &mut Io) -> i32 {
         }
         if next.is_empty() {
             next = item;
+            next_bundle = b.clone();
         }
     }
     if next.is_empty() && anytime.is_empty() {
@@ -526,6 +702,23 @@ pub fn cmd_status(args: &[String], io: &mut Io) -> i32 {
         let _ = writeln!(io.stdout, "\n次にすること：{}", anytime.remove(0));
     } else {
         let _ = writeln!(io.stdout, "\n次にすること：{next}");
+    }
+    // 前の版の、機能ごとの記録（feature-FEAT-0001.yaml など）は使わない。機能全部をまとめて確かめ直す
+    let mut old: Vec<String> = vec![];
+    for pat in ["spec/approvals/feature-*.yaml", "spec/approvals/verify-*.yaml", "spec/examinations/feature-*.yaml", "spec/examinations/verify-*.yaml"] {
+        old.extend(crate::util::glob(&s.root, pat));
+    }
+    if !old.is_empty() {
+        old.sort();
+        let _ = writeln!(
+            io.stdout,
+            "前の版の、機能ごとの審査・承認の記録は使いません（機能仕様と実装と検証は、機能全部をまとめて確かめます。確かめ直した後に消してください）：{}",
+            old.join("・")
+        );
+    }
+    // 確かめの回数と重さ。次に確かめる工程について、前の工程をまとめられるか、見直しを提案するかを出す（決めるのは人）
+    if !next_bundle.is_empty() {
+        status_rounds(io.stdout, &s, &next_bundle);
     }
     if !anytime.is_empty() {
         // 変更要求の承認は、工程の順と別にいつでもできる。中身（affects の要素）が変わると失効するので、仕様が固まってから打つと、やり直しが少ない。
@@ -589,6 +782,46 @@ pub fn cmd_status(args: &[String], io: &mut Io) -> i32 {
         }
     }
     EXIT_OK
+}
+
+/// 次に確かめる工程成果物について、まとめられる前の工程と、見直しの提案を出す。
+/// 次に確かめるのは、いちばん前の有効でない工程。その工程の回数が目安に達していれば、後の工程の確かめにまとめられる。
+fn status_rounds(w: &mut dyn Write, s: &Spec, next: &str) {
+    if signoff::order_index(next).is_none() {
+        return;
+    }
+    let l = signoff::limits(s);
+    let used = signoff::rounds_used(s, next);
+    // まとめ先：今進めている工程。next より後で、まだ確かめの記録が無い最初の工程（すべてに記録があれば最後の工程）
+    let all = signoff::all_bundles(s);
+    let later: Vec<&String> = all.iter().filter(|b| signoff::order_index(b).is_some_and(|i| i > signoff::order_index(next).unwrap_or(0))).collect();
+    let target = later.iter().find(|b| signoff::latest_record(&s.root, b).is_none()).or(later.last());
+    let foldable = l.rounds > 0 && used >= l.rounds;
+    if foldable && let Some(target) = target {
+        let fold = signoff::plan_fold(s, target, VERSION).unwrap_or_default();
+        let _ = writeln!(
+            w,
+            "確かめの回数：{next} は見直しの後 {used} 回確かめています（目安 {} 回）。{next} の直しは、{target} の確かめにまとめられます（sdh approve|examine {target}）。{next} を {} 回目として確かめることもできます",
+            l.rounds,
+            used + 1
+        );
+        print_proposal(w, s, target, &fold);
+        return;
+    }
+    print_proposal(w, s, next, &[]);
+}
+
+fn print_proposal(w: &mut dyn Write, s: &Spec, bundle: &str, fold: &[String]) {
+    let p = signoff::propose(s, bundle, fold);
+    if p.over.is_empty() {
+        return;
+    }
+    let from = signoff::origin(s, VERSION).unwrap_or_else(|| bundle.to_string());
+    let _ = writeln!(w, "見直しの提案（{bundle} の確かめが、目安を超えています。見直すかどうかは人が決めます）：");
+    for o in &p.over {
+        let _ = writeln!(w, "  - {o}");
+    }
+    let _ = writeln!(w, "  工程を一から見直すなら：sdh restart {from} --reason <理由>（直しの起点は {from}。別の工程からも始められる。その工程から後の回数は 0 に戻る）");
 }
 
 /// どの変更要求の出典（sources）にも無い観測記録を、1 件 1 行にして返す。

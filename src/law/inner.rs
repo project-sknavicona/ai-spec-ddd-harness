@@ -272,13 +272,10 @@ impl Law for AcTest {
                 tested.entry(f.subject.as_str()).or_default().push(f);
             }
         }
+        // 機能仕様は、機能全部をまとめて承認する。承認が有効なら、どの機能仕様も承認済み
         let mut approved: BTreeSet<&str> = BTreeSet::new();
-        for st in input.signoffs {
-            if st.status == signoff::VALID
-                && let Some(id) = st.bundle.strip_prefix("feature:")
-            {
-                approved.insert(id);
-            }
+        if input.signoffs.iter().any(|st| st.status == signoff::VALID && st.bundle == "feature") {
+            approved.extend(input.spec.features.iter().map(|f| f.value.id.as_str()));
         }
         let mut known: BTreeSet<&str> = BTreeSet::new();
         let mut missing = 0usize;

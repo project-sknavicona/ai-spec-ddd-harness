@@ -73,10 +73,10 @@ fn deny(s: String) -> Decision {
 }
 
 /// AI が書き換えてはならない場所（sdh コマンドだけが書く記録）。
-const PROTECTED: &[&str] = &["spec/examinations/", "spec/approvals/", "spec/reviews/", ACCEPTANCES_PATH, ".sdh/attest/"];
+const PROTECTED: &[&str] = &["spec/examinations/", "spec/approvals/", "spec/reviews/", ACCEPTANCES_PATH, signoff::RESTARTS_PATH, ".sdh/attest/"];
 
 /// AI のセッションから実行してはならない sdh のコマンド。
-const HUMAN_ONLY: &[&str] = &["examine", "approve", "accept"];
+const HUMAN_ONLY: &[&str] = &["examine", "approve", "accept", "restart"];
 
 /// ツールの実行前の判定。
 pub fn pre_tool_use(root: &Path, input: &Input, tool_version: &str) -> Decision {
@@ -221,16 +221,22 @@ fn stage_gate(root: &Path, rel: &str, tool_version: &str) -> Decision {
         if !in_field {
             return Decision::default();
         }
-        // 視野のコードは、承認の有効な機能仕様があるときだけ書く
-        for f in &s.features {
-            if signoff::evaluate(&s, &format!("feature:{}", f.value.id), tool_version).status == signoff::VALID {
-                return Decision::default();
-            }
+        // 視野のコードは、機能仕様（機能全部）の承認が有効なときだけ書く。
+        // 失効していても、確かめた回数が目安に達していて、実装と検証の確かめにまとめられるなら書ける（04 の「確かめの回数と見直し」）
+        if !s.features.is_empty()
+            && (signoff::evaluate(&s, "feature", tool_version).status == signoff::VALID || folds_into(&s, "verify", tool_version))
+        {
+            return Decision::default();
         }
         return deny(format!("{rel} は視野のコードですが、承認の有効な機能仕様がありません。先に機能仕様の承認を受けてください（sdh status）"));
     };
     let st = signoff::evaluate(&s, need, tool_version);
     if st.status == signoff::VALID {
+        return Decision::default();
+    }
+    // 前の工程が失効していても、確かめた回数が目安に達していれば、その直しは今の工程の確かめにまとめるので、書ける
+    let writing = signoff::STAGES.iter().find(|x| x.previous == need).map(|x| x.name).unwrap_or("");
+    if !writing.is_empty() && folds_into(&s, writing, tool_version) {
         return Decision::default();
     }
     let now = match st.status.as_str() {
@@ -239,6 +245,14 @@ fn stage_gate(root: &Path, rel: &str, tool_version: &str) -> Decision {
         _ => "",
     };
     deny(format!("{rel} を書く前に、{need} の{}が要ります（今は{now}）。sdh status で確かめてください", signoff::kind_text(&st.kind)))
+}
+
+/// 前の工程の有効でない確かめを、工程 writing の確かめにまとめられるか（前に確かめたことがあり、回数が目安に達している）。
+fn folds_into(s: &crate::spec::Spec, writing: &str, tool_version: &str) -> bool {
+    match signoff::plan_fold(s, writing, tool_version) {
+        Ok(fold) => !fold.is_empty() && fold.iter().all(|b| signoff::latest_record(&s.root, b).is_some()),
+        Err(_) => false,
+    }
 }
 
 /// Bash の実行の直前の時刻の印（根からの相対パス）。リポジトリには含めない（.sdh/log/ の下）。
