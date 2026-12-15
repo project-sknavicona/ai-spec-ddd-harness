@@ -8,5 +8,5 @@
    - `.claude-plugin/plugin.json` の `version`
    - `Cargo.toml` の `[package]` の `version`
    - `Cargo.lock` の `name = "sdh"` の `version`
-2. 1 をコミットしてから、配る実行ファイルを作り直す：`dohyo scripts/build-dist.sh`（Cargo.toml が変わるので、skill だけの変更でも作り直しが要る）。`scripts/build-dist.sh --check` で確かめ、`libexec/` をコミットする。
+2. 1 をコミットして push する。配る実行ファイル（`libexec/`）は、GitHub Actions（`.github/workflows/build-dist.yml`）が 6 つのターゲットを並べて作り直し、同じブランチにコミットする（Cargo.toml が変わるので、skill だけの変更でも作り直しが要る）。Actions が終わったら `git pull` で取り込み、`scripts/build-dist.sh --check` で確かめる。Actions が使えないときだけ、手元で `dohyo scripts/build-dist.sh` を実行し、`libexec/` をコミットする。
 3. PR の説明に、上げた版を書く。
