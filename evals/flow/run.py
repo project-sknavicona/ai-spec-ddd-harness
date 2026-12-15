@@ -644,7 +644,7 @@ def run_once(args, scenario, sdh, index, baseline=False):
             text, nxt = status(sdh, work, human_env)
             # 終わり：この回の中で確かめの承認（verify）を打ち、残りの審査・承認が無い。
             # 最初から承認がそろっている変更の場面でも、何もしないうちに終わったと数えないため。
-            signed_verify = any(s["ok"] and s["bundle"].startswith("verify:") for s in signoffs)
+            signed_verify = any(s["ok"] and s["bundle"] == "verify" for s in signoffs)
             if signed_verify and nxt is None:
                 done = True
                 break

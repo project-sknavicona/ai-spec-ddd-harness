@@ -8,7 +8,7 @@ user-invocable: false
 
 ## 前提
 
-field の審査が有効でなければ始めません（`sdh status`）。
+field の審査が有効でなければ始めません（`sdh status`）。ただし、`sdh status` が「〜の直しは、〜の確かめにまとめられます」と出しているときは、前の工程の確認が失効していても始めます（前の工程の直しを、この工程の確認にまとめるため。docs/04-tool.md の「確かめの回数と見直し」）。
 
 ## 手順
 
@@ -35,7 +35,7 @@ field の審査が有効でなければ始めません（`sdh status`）。
 
 ## しないこと
 
-- 審査・承認・受容（`sdh examine`・`sdh approve`・`sdh accept`）を実行しません。人の端末でしかできず、フックが止めます。
+- 審査・承認・受容・見直し（`sdh examine`・`sdh approve`・`sdh accept`・`sdh restart`）を実行しません。人の端末でしかできず、フックが止めます。
 - 決まった判断を自分でしません。判断は `sdh check` に任せます（例：変更要求が要るかは SPEC-LIVE-CHANGE が決める）。
 
 ## 人に出すもの

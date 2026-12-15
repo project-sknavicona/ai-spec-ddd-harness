@@ -148,7 +148,7 @@ pub fn load_review(root: &Path, bundle: &str) -> Result<Option<Review>, String> 
 /// レビューした中身の指紋。工程成果物のファイルに加えて、verify では視野のコード全体の指紋も入れる。
 pub fn review_snapshot(s: &Spec, bundle: &str) -> Result<Vec<FileBlob>, String> {
     let mut out = snapshot(s, bundle)?;
-    if bundle.starts_with("verify:")
+    if bundle == "verify"
         && let Some(code) = s.field.as_ref().and_then(|f| f.value.code.as_ref())
     {
         let mut h = Sha1::new();
