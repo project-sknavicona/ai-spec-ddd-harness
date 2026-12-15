@@ -133,6 +133,7 @@ pub fn run_with(root: &Path, tool_version: &str, base_spec: Option<&Spec>, today
 
     field_info(&s, &mut r, &states);
     mark_accepted(&s, &mut r, today);
+    crate::decision::link(&s, &facts, &mut r.findings);
     for u in &s.unchecked {
         r.unobserved.push(Unobserved { what: u.clone(), reason: "format が無いので、形を検査していない（形は 02 の quality.yaml・operations.yaml）".into() });
     }

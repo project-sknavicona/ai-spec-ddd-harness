@@ -269,6 +269,21 @@ STATE-UNDECLARED・STATE-UNREACHABLE・STATE-DEAD-END は、集約ごとに、�
 | `"accepted_until": "2027-03-31"` | 受容の見直しの期限（期限のある受容だけ） |
 | `"acceptance_expired": true` | 見直しの期限を過ぎた。このとき `accepted` は付かず、警告に戻る |
 
+指摘に関わる設計判断（02 の「decisions/ADR-*.md」の先頭の YAML）があれば、`decisions` が付きます（無ければ出しません）。人が読む形（`sdh check`）と `sdh why` では、問いの下に 1 行で出します。
+
+```json
+"decisions": [
+  {
+    "id": "ADR-0001",
+    "title": "注文から決済のドメインを直接呼ばない",
+    "at": "spec/decisions/ADR-0001.md:3",
+    "rejected": [{ "option": "注文のドメイン層から決済のドメイン層を直接呼ぶ", "reason": "決済の内部の変更が注文に波及するため" }]
+  }
+]
+```
+
+`sdh check --format sarif` は、同じ結果を SARIF 2.1.0（静的解析の結果を交換する標準の形）で出します（04 の「SARIF での出力」）。
+
 ### 合否の決め方
 
 | 条件 | verdict |

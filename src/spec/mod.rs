@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 use std::fmt;
 use std::path::PathBuf;
 
-pub use load::{NoSpec, load};
+pub use load::{NoSpec, front_matter, load};
 pub use types::*;
 pub use validate::*;
 
@@ -66,6 +66,9 @@ pub struct Spec {
     pub polestars: Option<Doc<Polestars>>,
     pub changes: Vec<Doc<Change>>,
     pub observations: Vec<Doc<Observation>>,
+    /// 設計判断（ADR）のうち、先頭に YAML のあるもの。YAML の無い ADR は、sdh コマンドは読まない。
+    /// Doc の bytes は ADR のファイル全体で、YAML の行番号はファイルの行番号に揃えてある。
+    pub decisions: Vec<Doc<Decision>>,
     /// format が無いので形の検査をしなかったファイル（形を決める前に書かれた quality.yaml・operations.yaml）。
     pub unchecked: Vec<String>,
     /// ID を持つ要素の位置。ID が重複するときは最初のもの。
