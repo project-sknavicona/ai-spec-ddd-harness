@@ -158,7 +158,7 @@ pub fn find_receipt(root: &Path, git: &dyn Fn(&[&str]) -> Result<String, String>
 }
 
 fn record_path(f: &str) -> bool {
-    f.starts_with(&format!("{DIR}/")) || f.starts_with("spec/approvals/") || f.starts_with("spec/examinations/") || f == "spec/acceptances.yaml"
+    f.starts_with(&format!("{DIR}/")) || f.starts_with("spec/approvals/") || f.starts_with("spec/examinations/") || f == "spec/acceptances.yaml" || f == "spec/restarts.yaml"
 }
 
 #[cfg(test)]

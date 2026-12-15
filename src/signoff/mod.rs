@@ -7,6 +7,7 @@ mod ci;
 mod diff;
 mod human;
 mod review;
+mod rounds;
 mod tier;
 
 pub use accept::*;
@@ -14,6 +15,7 @@ pub use ci::*;
 pub use diff::diff;
 pub use human::*;
 pub use review::*;
+pub use rounds::*;
 pub use tier::*;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -43,6 +45,13 @@ pub struct Record {
     pub at: String,
     pub tool_version: String,
     pub files: Vec<FileBlob>,
+    /// 見直し（sdh restart）の後、何回目の確かめか。まとめて確かめた記録（via）は、前の記録の回数のまま。
+    /// 0 は、回数を数える前の版の記録（1 回として数える）
+    pub round: i64,
+    /// 記録したときの、見直しの回数（その工程に及ぶもの）。今の見直しの回数と違えば、回数は 0 に戻っている
+    pub epoch: i64,
+    /// 後の工程の確かめで、まとめて確かめた記録なら、その工程成果物（例：model）。自分の工程で確かめた記録なら空
+    pub via: String,
 }
 
 /// ファイルとそのブロブ ID。
@@ -61,6 +70,9 @@ crate::yaml_struct!(Record {
     at: String = "at",
     tool_version: String = "tool_version",
     files: Vec<FileBlob> = "files",
+    round: i64 = "round",
+    epoch: i64 = "epoch",
+    via: String = "via",
 });
 
 /// 工程成果物の審査・承認の状態。
@@ -100,8 +112,9 @@ pub fn kind_text(k: &str) -> &'static str {
 
 impl Record {
     /// Go の yaml.Marshal と同じ形で書くための値。
+    /// 回数（round・epoch・via）は、数える版の記録にだけ書く（前の版の記録は、同じバイト列で書き戻せる）。
     pub fn to_yaml(&self) -> Out {
-        Out::Map(vec![
+        let mut kv = vec![
             ("format".into(), Out::Str(self.format.clone())),
             ("kind".into(), Out::Str(self.kind.clone())),
             ("bundle".into(), Out::Str(self.bundle.clone())),
@@ -109,7 +122,15 @@ impl Record {
             ("at".into(), Out::Str(self.at.clone())),
             ("tool_version".into(), Out::Str(self.tool_version.clone())),
             ("files".into(), Out::Seq(self.files.iter().map(FileBlob::to_yaml).collect())),
-        ])
+        ];
+        if self.round > 0 {
+            kv.push(("round".into(), Out::Int(self.round)));
+            kv.push(("epoch".into(), Out::Int(self.epoch)));
+        }
+        if !self.via.is_empty() {
+            kv.push(("via".into(), Out::Str(self.via.clone())));
+        }
+        Out::Map(kv)
     }
 }
 
@@ -145,35 +166,37 @@ pub fn stage(name: &str) -> Option<Stage> {
     STAGES.iter().find(|s| s.name == name).copied()
 }
 
-/// 工程成果物の名前（field・feature:FEAT-0012 など）を、種類と ID に分ける。
+/// 工程成果物の名前（field・feature・change:CHG-0003 など）を、種類と ID に分ける。
+/// 機能仕様（feature）と実装と検証（verify）は、機能 1 つずつではなく、機能全部をまとめて 1 つの工程成果物にする（ID は付けない）。
 pub fn parse(bundle: &str) -> Result<(Stage, String), String> {
     let (name, id) = bundle.split_once(':').unwrap_or((bundle, ""));
     let Some(st) = stage(name) else {
-        return Err(format!("工程成果物 {} はありません（field・strategy・model・feature:<ID>・verify:<ID>・change:<ID>）", q(bundle)));
+        return Err(format!("工程成果物 {} はありません（field・strategy・model・feature・verify・change:<ID>）", q(bundle)));
     };
-    let need_id = matches!(name, "feature" | "verify" | "change");
-    if need_id && id.is_empty() {
-        let ex = match name {
-            "change" => "CHG-0003",
-            _ => "FEAT-0012",
-        };
-        return Err(format!("工程成果物 {name} には ID が要ります（例：{name}:{ex}）"));
+    if name == "change" && id.is_empty() {
+        return Err("工程成果物 change には ID が要ります（例：change:CHG-0003）".into());
     }
-    if !need_id && !id.is_empty() {
+    if matches!(name, "feature" | "verify") && !id.is_empty() {
+        return Err(format!("工程成果物 {name} は、機能全部をまとめて確かめます。ID は付けません（{name}）"));
+    }
+    if name != "change" && !id.is_empty() {
         return Err(format!("工程成果物 {name} に ID は付けません"));
     }
     Ok((st, id.to_string()))
 }
 
-/// 前の工程の工程成果物の名前を返す（feature:FEAT-0012 の前は model、verify:FEAT-0012 の前は feature:FEAT-0012）。
+/// 前の版の、機能ごとの工程成果物の名前（feature:FEAT-0012・verify:FEAT-0012）を、今の名前（feature・verify）に直す。
+/// 前の版で書いた受容の記録（acceptances.yaml の bundle）を、そのまま読むため。
+pub fn current_bundle(name: &str) -> &str {
+    match name.split_once(':') {
+        Some((k @ ("feature" | "verify"), _)) => k,
+        _ => name,
+    }
+}
+
+/// 前の工程の工程成果物の名前を返す（feature の前は model、verify の前は feature）。
 pub fn previous_bundle(bundle: &str) -> String {
-    let Ok((st, id)) = parse(bundle) else { return String::new() };
-    if st.previous.is_empty() {
-        return String::new();
-    }
-    if st.previous == "feature" {
-        return format!("feature:{id}");
-    }
+    let Ok((st, _)) = parse(bundle) else { return String::new() };
     st.previous.to_string()
 }
 
@@ -208,20 +231,9 @@ pub fn files(s: &Spec, bundle: &str) -> Result<Vec<String>, String> {
             strategy_files(&mut set);
         }
         "feature" | "verify" => {
-            let Some(f) = s.features.iter().rfind(|d| d.value.id == id) else {
-                return Err(format!("機能仕様 {id} がありません"));
-            };
-            add(&mut set, &f.path);
-            for r in &f.value.requirements {
-                let Some(t) = &r.touches else { continue };
-                if !t.context.is_empty() {
-                    add(&mut set, &format!("spec/contexts/{}/model.yaml", t.context));
-                }
-                for fl in &t.flows {
-                    add(&mut set, &pos_file(s, fl));
-                }
-                for el in &t.elements {
-                    add(&mut set, &pos_file(s, el));
+            for f in &s.features {
+                for p in feature_files(s, &f.value.id) {
+                    add(&mut set, &p);
                 }
             }
         }
@@ -237,6 +249,28 @@ pub fn files(s: &Spec, bundle: &str) -> Result<Vec<String>, String> {
         _ => {}
     }
     Ok(set.into_iter().collect())
+}
+
+/// 機能仕様 1 つと、それが touches で参照する要素のあるファイル（触れるコンテキストのモデル、流れなど）。
+/// 無いファイルも返す（呼ぶ側が、あるものだけを使う）。
+pub fn feature_files(s: &Spec, id: &str) -> Vec<String> {
+    let mut out = BTreeSet::new();
+    let Some(f) = s.features.iter().rfind(|d| d.value.id == id) else { return vec![] };
+    out.insert(f.path.clone());
+    for r in &f.value.requirements {
+        let Some(t) = &r.touches else { continue };
+        if !t.context.is_empty() {
+            out.insert(format!("spec/contexts/{}/model.yaml", t.context));
+        }
+        for fl in &t.flows {
+            out.insert(pos_file(s, fl));
+        }
+        for el in &t.elements {
+            out.insert(pos_file(s, el));
+        }
+    }
+    out.remove("");
+    out.into_iter().collect()
 }
 
 /// ID か名前で書かれた要素がある仕様のファイルを返す。
@@ -430,9 +464,9 @@ fn version_less(a: &str, b: &str) -> bool {
 /// 仕様にある工程成果物をすべて返す（工程の順）。
 pub fn all_bundles(s: &Spec) -> Vec<String> {
     let mut out: Vec<String> = vec!["field".into(), "strategy".into(), "model".into()];
-    for f in &s.features {
-        out.push(format!("feature:{}", f.value.id));
-        out.push(format!("verify:{}", f.value.id));
+    if !s.features.is_empty() {
+        out.push("feature".into());
+        out.push("verify".into());
     }
     for c in &s.changes {
         out.push(format!("change:{}", c.value.id));
@@ -440,7 +474,8 @@ pub fn all_bundles(s: &Spec) -> Vec<String> {
     out
 }
 
-/// 記録のファイル名から、工程成果物の名前を戻す（feature-FEAT-0012 → feature:FEAT-0012）。
+/// 記録のファイル名から、工程成果物の名前を戻す（change-CHG-0003 → change:CHG-0003）。
+/// 機能ごとに確かめていた前の版の記録（feature-FEAT-0012）は feature:FEAT-0012 に戻る（今の工程成果物の名前としては読めない）。
 pub fn stem(file: &str) -> String {
     let b = base(file);
     let b = b.strip_suffix(".yaml").unwrap_or(b);
@@ -476,13 +511,15 @@ mod tests {
 
     #[test]
     fn parse_bundles() {
-        assert!(parse("feature").is_err(), "ID の無い feature を受け付けました");
+        assert!(parse("feature").is_ok(), "機能全部の feature を受け付けませんでした");
+        assert!(parse("feature:FEAT-0001").is_err(), "機能 1 つの feature を受け付けました");
+        assert!(parse("change").is_err(), "ID の無い change を受け付けました");
         assert!(parse("field:X").is_err(), "ID の付いた field を受け付けました");
-        assert_eq!(previous_bundle("verify:FEAT-0001"), "feature:FEAT-0001");
-        assert_eq!(previous_bundle("feature:FEAT-0001"), "model");
-        assert_eq!(record_path(KIND_APPROVAL, "feature:FEAT-0001"), "spec/approvals/feature-FEAT-0001.yaml");
-        assert_eq!(parse("feature").unwrap_err(), "工程成果物 feature には ID が要ります（例：feature:FEAT-0012）");
-        assert_eq!(parse("x").unwrap_err(), "工程成果物 \"x\" はありません（field・strategy・model・feature:<ID>・verify:<ID>・change:<ID>）");
+        assert_eq!(previous_bundle("verify"), "feature");
+        assert_eq!(previous_bundle("feature"), "model");
+        assert_eq!(record_path(KIND_APPROVAL, "feature"), "spec/approvals/feature.yaml");
+        assert_eq!(parse("feature:FEAT-0012").unwrap_err(), "工程成果物 feature は、機能全部をまとめて確かめます。ID は付けません（feature）");
+        assert_eq!(parse("x").unwrap_err(), "工程成果物 \"x\" はありません（field・strategy・model・feature・verify・change:<ID>）");
         assert_eq!(stem("spec/approvals/feature-FEAT-0012.yaml"), "feature:FEAT-0012");
         assert_eq!(stem("spec/approvals/model.yaml"), "model");
     }

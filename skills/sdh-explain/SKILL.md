@@ -26,7 +26,7 @@ user-invocable: false
 
 | 種類 | 工程成果物 | いつ書くか | 書き直すか |
 |---|---|---|---|
-| 全体解説 | field・strategy・model・feature:\<ID\>・verify:\<ID\> | 工程成果物の審査・承認の前 | **本文（YAML）が変わるたびに書き直す**。`sdh status` が「解説の台本の書き直しが要るもの」に出す |
+| 全体解説 | field・strategy・model・feature・verify | 工程成果物の審査・承認の前 | **本文（YAML）が変わるたびに書き直す**。`sdh status` が「解説の台本の書き直しが要るもの」に出す |
 | 変更の解説 | change:\<ID\> | 変更要求の承認の前 | **承認した後は書き直さない**（その変更の記録として残す。古くなるのは当然で、`sdh status` も出さない） |
 
 ## 置き場所
@@ -154,7 +154,7 @@ steps:
 
 ## しないこと
 
-- 審査・承認・受容（`sdh examine`・`sdh approve`・`sdh accept`）を実行しません。
+- 審査・承認・受容・見直し（`sdh examine`・`sdh approve`・`sdh accept`・`sdh restart`）を実行しません。
 - `spec/` を書き換えません。解説で仕様の問題に気づいたら、台本には書かず、人への問いとして別に示します。
 - 承認済みの変更要求（change:\<ID\>）の台本を書き直しません。
 - 書き出した zip をコミットしません。

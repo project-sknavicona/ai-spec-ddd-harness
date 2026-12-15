@@ -825,22 +825,15 @@ mod tests {
         assert_eq!(r.elements.iter().map(|(e, st)| (e.as_str(), st.map(|st| st.number))).collect::<Vec<_>>(), vec![("REL-0001", Some(2)), ("Order", Some(3))]);
         assert_eq!(
             bundles(&r),
-            vec![
-                ("strategy", REASON_DIRECT),
-                ("model", REASON_DIRECT),
-                ("feature:FEAT-0001", REASON_DIRECT),
-                ("verify:FEAT-0001", REASON_DIRECT),
-                ("feature:FEAT-0002", REASON_CHAINED),
-                ("verify:FEAT-0002", REASON_CHAINED),
-            ]
+            vec![("strategy", REASON_DIRECT), ("model", REASON_DIRECT), ("feature", REASON_DIRECT), ("verify", REASON_DIRECT)]
         );
         assert_eq!(r.bundles[0].kind, "審査");
         assert_eq!(r.bundles[1].kind, "承認");
 
-        // 機能仕様の要素だけ：機能仕様へ戻り、視野・戦略設計・戦術設計と、ほかの機能仕様は確認し直さない
+        // 機能仕様の要素だけ：機能仕様（機能全部）へ戻り、視野・戦略設計・戦術設計は確認し直さない
         let r = compute(&s, &[], &[], Origin::Id("REQ-0001-01")).unwrap().rework;
         assert_eq!(r.step.map(|st| st.number), Some(4));
-        assert_eq!(bundles(&r), vec![("feature:FEAT-0001", REASON_DIRECT), ("verify:FEAT-0001", REASON_DIRECT)]);
+        assert_eq!(bundles(&r), vec![("feature", REASON_DIRECT), ("verify", REASON_DIRECT)]);
 
         // 法則は、つながりをたどる規則が無い。変更要求が起点なら止めずに、たどれない部分に出し、見直し始める工程（戦術設計）を出す
         let im = compute(&s, &[], &[], Origin::Id("CHG-0002")).unwrap();
