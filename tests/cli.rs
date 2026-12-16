@@ -1528,6 +1528,54 @@ fn rounds_fold_and_restart() {
     assert_eq!(run_with(&["restart", "--root", r, "--reason", "x"], "y\n", &|| Err("denied".into())).0, 2);
 }
 
+// 作業が終わった後（verify を確かめた後）に始めた作業では、すべての工程の回数を 0 から数える。
+// 機能を足すために視野を直したとき、視野の審査は 2 回目ではなく 1 回目になる。
+#[test]
+fn rounds_reset_after_completion() {
+    let _l = lock();
+    if !has("git") {
+        eprintln!("git がありません");
+        return;
+    }
+    let _e = EnvGuard::set(&[("CLAUDECODE", ""), ("CLAUDE_CODE_ENTRYPOINT", ""), ("GITHUB_ACTIONS", "")]);
+    let td = tempdir();
+    let root = td.path();
+    let r = s(root);
+    solo_setup(root, "format: sdh/harness@1\n");
+    let read = |p: &str| std::fs::read_to_string(root.join(p)).unwrap_or_default();
+    let commit = |m: &str| {
+        git(root, &["add", "."]);
+        git(root, &["commit", "-q", "-m", m]);
+    };
+    // 前の作業：視野を 1 回確かめ、verify の承認で作業が終わった（記録の日時だけを前の日に置く）
+    let f = read("spec/examinations/field.yaml");
+    assert!(f.contains("round: 1\n"), "{f}");
+    let at = f.lines().find(|l| l.starts_with("at: ")).unwrap().to_string();
+    w(root, "spec/examinations/field.yaml", &f.replace(&at, "at: \"2026-01-01T10:00:00+09:00\""));
+    w(
+        root,
+        "spec/approvals/verify.yaml",
+        "format: sdh/signoff@1\nkind: approval\nbundle: verify\nby: rev@example.com\nat: \"2026-01-02T10:00:00+09:00\"\ntool_version: 0.3.0\nfiles: []\nround: 1\nepoch: 0\n",
+    );
+    commit("前の作業が終わった");
+
+    // 機能を足すために視野を直す：前の作業の回数は持ち越さない
+    w(root, "spec/field.yaml", "format: sdh/field@1\ncontexts: [a]\nlaws: [builtin/*]\n# 機能を足す\n");
+    commit("field");
+    let (_, out) = sdh("", &["status", "--root", r]);
+    assert!(out.contains("spec/field.yaml）　確かめた回数：見直しの後 0 回"), "{out}");
+    let (code, out) = sdh("y\n", &["examine", "--root", r, "field"]);
+    assert_eq!(code, 0, "{out}");
+    assert!(read("spec/examinations/field.yaml").contains("round: 1\n"), "{}", read("spec/examinations/field.yaml"));
+    commit("field 1");
+
+    // 新しい作業の中で、もう一度直せば 2 回目
+    w(root, "spec/field.yaml", "format: sdh/field@1\ncontexts: [a]\nlaws: [builtin/*]\n# 機能を足す 2\n");
+    commit("field 2");
+    assert_eq!(sdh("y\n", &["examine", "--root", r, "field"]).0, 0);
+    assert!(read("spec/examinations/field.yaml").contains("round: 2\n"), "{}", read("spec/examinations/field.yaml"));
+}
+
 // sdh contract はファイルごとの約束を出し、sdh check --format sarif は SARIF 2.1.0 を出す。
 #[test]
 fn contract_and_sarif() {
