@@ -5,6 +5,7 @@
 //! 前の工程の直しを、今の工程の確かめにまとめる（まとめた記録は、前の工程の回数を増やさない）。
 //! 回数が目安を超えるときや、1 回の確かめが重すぎるときは、工程を一から見直すこと（sdh restart）を人に提案する。
 //! 提案するだけで、見直すかどうか、どの工程から見直すかは人が決める。見直すと、その工程から後の回数は 0 に戻る。
+//! 実装と検証（verify）を確かめると、作業は終わる。その後に始めた作業（機能の追加など）では、すべての工程の回数を 0 から数える。
 //! 変更要求（change）は、本番で動き始めた後の変更なので、ここでは数えない。
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -125,20 +126,36 @@ pub fn limits(s: &Spec) -> Limits {
     }
 }
 
-/// 工程成果物の、いちばん新しい確かめの記録（審査・承認のどちらか。見直しの回数と回数が大きいほう）。
-pub fn latest_record(root: &Path, bundle: &str) -> Option<Record> {
-    [KIND_EXAMINATION, KIND_APPROVAL].iter().filter_map(|k| load(root, k, bundle).ok().flatten()).max_by_key(|r| (r.epoch, r.round))
+/// 記録の日時（at）。読めなければ None。時間帯の違う記録も比べられるよう、日時として読む。
+fn record_time(r: &Record) -> Option<chrono::DateTime<chrono::FixedOffset>> {
+    chrono::DateTime::parse_from_rfc3339(&r.at).ok()
 }
 
-/// 前の見直しの後に、その工程を確かめた回数（まとめて確かめた記録は数えない）。
+/// 工程成果物の、いちばん新しい確かめの記録（審査・承認のどちらか。見直しの回数・日時・回数が大きいほう）。
+/// 作業が終わった後は回数が 1 に戻るので、回数より日時を先に比べる。
+pub fn latest_record(root: &Path, bundle: &str) -> Option<Record> {
+    [KIND_EXAMINATION, KIND_APPROVAL].iter().filter_map(|k| load(root, k, bundle).ok().flatten()).max_by_key(|r| (r.epoch, record_time(r), r.round))
+}
+
+/// 前の作業が終わった日時：実装と検証（verify）の、いちばん新しい確かめの記録の日時。
+/// verify を確かめられるのは、前の工程がすべて有効なときだけなので、この日時で作業がひと区切りついている。
+pub fn completed_at(root: &Path) -> Option<chrono::DateTime<chrono::FixedOffset>> {
+    [KIND_EXAMINATION, KIND_APPROVAL].iter().filter_map(|k| load(root, k, "verify").ok().flatten()).filter_map(|r| record_time(&r)).max()
+}
+
+/// 前の見直しと、前の作業の終わり（verify の確かめ）の後に、その工程を確かめた回数（まとめて確かめた記録は数えない）。
+/// 作業が終わった後に始めた作業（機能の追加など）は、新しい作業なので、すべての工程を 0 回から数える。
 pub fn rounds_used(s: &Spec, bundle: &str) -> i64 {
     if order_index(bundle).is_none() {
         return 0;
     }
     let ep = epoch(&load_restarts(&s.root).unwrap_or_default(), bundle);
+    let done = completed_at(&s.root);
     match latest_record(&s.root, bundle) {
         None => 0,
         Some(rec) if rec.epoch != ep => 0,
+        // 前の作業の中の記録（verify の確かめと一緒にまとめて書いた記録と、verify 自身の記録を含む）
+        Some(rec) if done.is_some_and(|d| record_time(&rec).is_none_or(|t| t <= d)) => 0,
         // 回数を数える前の版の記録は、1 回として数える
         Some(rec) => rec.round.max(1),
     }
