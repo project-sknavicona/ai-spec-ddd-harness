@@ -36,7 +36,7 @@ pub const CAUSE_CORRECTION: &str = "correction";
 pub const SOLO_STAGES: &[&str] = &["model", "feature", "verify", "change"];
 pub const CHANGE_CAUSES: &[&str] = &[CAUSE_ENVIRONMENT, CAUSE_LEARNING, CAUSE_CORRECTION];
 /// 根拠（basis）の種類：法令・契約・規格・内部の規則。
-pub const BASIS_KINDS: &[&str] = &["law", "contract", "standard", "internal-rule"];
+pub const BASIS_KINDS: &[&str] = &["law", "contract", "standard", "internal-rule", "decision"];
 pub const FACT_KINDS: &[&str] = &[
     "component",
     "relation",
@@ -52,8 +52,9 @@ pub const FACT_KINDS: &[&str] = &[
 ];
 pub const LAW_SELECTOR_KEYS: &[&str] = &["context", "role", "layer"];
 
-static RE_ID: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^([A-Z][A-Z0-9]*)-([0-9]{4,})$").unwrap());
-static RE_SUB_ID: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^([A-Z][A-Z0-9]*)-([0-9]{4,})-([0-9]{2,})$").unwrap());
+// ID は <種類>-<番号>、下位の ID は <種類>-<親の番号>-<番号>。どちらも後ろに、何のための要素かを表すキーワードを付けてよい（FEAT-0009-DOOD）
+static RE_ID: LazyLock<Regex> = LazyLock::new(|| Regex::new(&format!(r"^([A-Z][A-Z0-9]*)-([0-9]{{4,}})(?:-({}))?$", super::ID_KEYWORD)).unwrap());
+static RE_SUB_ID: LazyLock<Regex> = LazyLock::new(|| Regex::new(&format!(r"^([A-Z][A-Z0-9]*)-([0-9]{{4,}})-([0-9]{{2,}})(?:-({}))?$", super::ID_KEYWORD)).unwrap());
 
 /// 語彙・ID・参照を確かめる。tool_version は sdh コマンドの版。
 pub fn validate(s: &Spec, tool_version: &str) -> Vec<Problem> {
@@ -124,7 +125,7 @@ impl Validator<'_> {
         }
         if parent.is_empty() {
             let Some(m) = RE_ID.captures(id) else {
-                self.add("SPEC-ID", p, format!("ID {} の形が違います（{prefix}-<4 桁以上の番号>）", q(id)));
+                self.add("SPEC-ID", p, format!("ID {} の形が違います（{prefix}-<4 桁以上の番号>。後ろに -<英大文字のキーワード> を付けてよい）", q(id)));
                 return;
             };
             if &m[1] != prefix {
@@ -133,7 +134,7 @@ impl Validator<'_> {
             return;
         }
         let Some(m) = RE_SUB_ID.captures(id) else {
-            self.add("SPEC-ID", p, format!("ID {} の形が違います（{prefix}-<機能仕様の番号>-<2 桁以上の番号>）", q(id)));
+            self.add("SPEC-ID", p, format!("ID {} の形が違います（{prefix}-<機能仕様の番号>-<2 桁以上の番号>。後ろに -<英大文字のキーワード> を付けてよい）", q(id)));
             return;
         };
         if &m[1] != prefix {
@@ -211,6 +212,17 @@ impl Validator<'_> {
             }
             for p in &ps[1..] {
                 self.add("SPEC-ID", p, format!("ID {} が重複しています（最初は {}）", q(id), ps[0]));
+            }
+        }
+        // キーワードだけを変えて、同じ番号を 2 度使っていないか（テストは番号の部分で受入基準を指すので、番号が同じだと結び付けを取り違える）
+        let mut by_core: std::collections::BTreeMap<&str, Vec<&String>> = std::collections::BTreeMap::new();
+        for id in self.s.id_all.keys() {
+            by_core.entry(super::id_core(id)).or_default().push(id);
+        }
+        let dups: Vec<(String, Vec<String>)> = by_core.into_iter().filter(|(_, v)| v.len() > 1).map(|(c, v)| (c.to_string(), v.into_iter().cloned().collect())).collect();
+        for (core, ids) in dups {
+            if let Some(p) = self.s.id_all.get(&ids[1]).and_then(|ps| ps.first()).cloned() {
+                self.add("SPEC-ID", &p, format!("番号 {core} を、キーワードを変えて 2 度使っています（{}）", ids.join("・")));
             }
         }
     }
@@ -621,6 +633,7 @@ pub fn basis_kind_label(kind: &str) -> &str {
         "contract" => "契約",
         "standard" => "規格",
         "internal-rule" => "内部の規則",
+        "decision" => "設計判断",
         other => other,
     }
 }

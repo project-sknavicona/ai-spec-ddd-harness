@@ -55,7 +55,7 @@
       "severity": "error",
       "degree": 1,
       "strength": "verified",
-      "message": "ID \"TR-12\" の形が違います（REL-<4 桁以上の番号>）",
+      "message": "ID \"TR-12\" の形が違います（REL-<4 桁以上の番号>。後ろに -<英大文字のキーワード> を付けてよい）",
       "question": "参照先の名前か ID を変えましたか。重複しているなら、どちらが正しい要素ですか",
       "facts": [],
       "trace": [

@@ -69,7 +69,7 @@ fn write_new(root: &Path, rel: &str, content: &str) -> Result<(), String> {
 /// ID の種類ごとに、使われていない次の番号を返す。消した ID も再利用しないよう、
 /// 今の仕様にある番号の最大の次を使う（廃止は消さずに deprecated にする決まりなので、最大は残っている）。
 fn next_id(s: &Spec, prefix: &str) -> String {
-    let re = Regex::new(&format!("^{prefix}-([0-9]{{4,}})$")).unwrap();
+    let re = Regex::new(&format!("^{prefix}-([0-9]{{4,}})(?:-{})?$", spec::ID_KEYWORD)).unwrap();
     let mut max: u64 = 0;
     for id in s.id_pos.keys() {
         if let Some(m) = re.captures(id)
@@ -82,7 +82,7 @@ fn next_id(s: &Spec, prefix: &str) -> String {
     if prefix == "ADR" {
         for m in glob(&s.root, "spec/decisions/ADR-*.md") {
             let name = crate::util::base(&m);
-            if let Some(n) = name.strip_prefix("ADR-").and_then(|x| x.strip_suffix(".md")).and_then(|x| x.parse::<u64>().ok()) {
+            if let Some(n) = name.strip_prefix("ADR-").and_then(|x| x.strip_suffix(".md")).and_then(|x| spec::id_core(&format!("ADR-{x}")).trim_start_matches("ADR-").parse::<u64>().ok()) {
                 max = max.max(n);
             }
         }
@@ -99,10 +99,17 @@ pub fn cmd_new(args: &[String], io: &mut Io) -> i32 {
     fs.string("root", ".", "リポジトリの根")
         .string("affects", "", "変更要求が影響する要素（コンマ区切り。change のとき必須）")
         .string("source", "", "変更要求の出典（観測記録の ID か課題の番号。change のとき必須）")
+        .string("key", "", "ID の後ろに付けるキーワード（英大文字。例：DOOD。何のための要素かが ID だけで分かるように付ける）")
         .string("cause", "", "変更要求の原因の種類（environment・learning・correction。change のとき。省くと、ひな型にコメントで残す）");
     if !fs.parse(&args[1..], io.stderr) {
         return EXIT_USAGE;
     }
+    let key = fs.str("key").to_string();
+    if !key.is_empty() && !Regex::new(&format!("^{}$", spec::ID_KEYWORD)).unwrap().is_match(&key) {
+        let _ = writeln!(io.stderr, "--key {key} は使えません（英大文字で始まる語を - でつなぐ。例：DOOD、SELF-UPDATE）");
+        return EXIT_USAGE;
+    }
+    let with_key = |id: String| if key.is_empty() { id } else { format!("{id}-{key}") };
     let root = root_of(&fs);
     let s = match spec::load(&root) {
         Ok((s, _)) => s,
@@ -110,16 +117,17 @@ pub fn cmd_new(args: &[String], io: &mut Io) -> i32 {
     };
     let (rel, content) = match kind.as_str() {
         "feature" => {
-            let id = next_id(&s, "FEAT");
-            let num = id.trim_start_matches("FEAT-").to_string();
+            let id = with_key(next_id(&s, "FEAT"));
+            let num = spec::id_core(&id).trim_start_matches("FEAT-").to_string();
             (
                 format!("spec/features/{id}.yaml"),
                 format!(
                     "format: sdh/feature@1
 id: {id}
 title: （機能の名前を書く）
+purpose: （何のための機能か。誰の、どんな困りごとを解くか）
 requirements:
-  - id: REQ-{num}-01
+  - id: REQ-{num}-01          # 後ろに、この要求を表すキーワードを付ける（例：REQ-{num}-01-SOCKET）
     ears: （〜とき、システムは〜しなければならない）
     rationale: （なぜ要るかを書く）
     # basis:                   # 理由が法令・契約・規格・内部の規則によるときだけ、出典を書く（任意）
@@ -129,7 +137,7 @@ requirements:
     #   elements: […]
     #   flows: […]
 acceptance:
-  - id: AC-{num}-01
+  - id: AC-{num}-01           # 要求と同じキーワードを付ける（例：AC-{num}-01-SOCKET）。テストは核（AC-{num}-01）で指してよい
     requirement: REQ-{num}-01
     given: （前提を書く）
     when: （操作を書く）
@@ -139,7 +147,7 @@ acceptance:
             )
         }
         "flow" => {
-            let id = next_id(&s, "FLOW");
+            let id = with_key(next_id(&s, "FLOW"));
             let ctx = s.context_map.as_ref().and_then(|c| c.value.contexts.first()).map(|c| c.name.clone()).unwrap_or_else(|| "main".into());
             let vo = s.models.iter().find_map(|m| m.value.value_objects.first()).map(|v| v.name.clone()).unwrap_or_else(|| "Money".into());
             (
@@ -179,7 +187,7 @@ steps:
             } else {
                 format!("cause: {cause:<17} # 原因の種類：environment / learning / correction")
             };
-            let id = next_id(&s, "CHG");
+            let id = with_key(next_id(&s, "CHG"));
             let items: Vec<&str> = affects.split(',').map(str::trim).collect();
             (
                 format!("spec/changes/{id}.yaml"),
@@ -190,14 +198,14 @@ steps:
             )
         }
         "observation" => {
-            let id = next_id(&s, "OBS");
+            let id = with_key(next_id(&s, "OBS"));
             (
                 format!("spec/observations/{id}.yaml"),
                 format!("format: sdh/observation@1\nid: {id}\ntitle: （分かったことを書く）\nsource: （出典：障害・問い合わせ・計測と日付）\nrelates_to: []\n# measurements:            # 目標（品質の目標・運用の項目）の値を測ったとき\n#   - {{ target: QLT-…, value: … }}\n"),
             )
         }
         "adr" => {
-            let id = next_id(&s, "ADR");
+            let id = with_key(next_id(&s, "ADR"));
             let today = crate::util::local_now().format("%Y-%m-%d");
             // 先頭の YAML は sdh コマンドが読む部分。relates_to に関わる指摘と sdh contract に、選ばなかった案（rejected）を添える
             (

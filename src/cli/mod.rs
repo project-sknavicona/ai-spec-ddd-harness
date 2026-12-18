@@ -265,6 +265,38 @@ fn cmd_explain(args: &[String], io: &mut Io) -> i32 {
         let _ = writeln!(io.stderr, "{usage}");
         return EXIT_USAGE;
     }
+    // --kana figures：図の読み上げ（sdh が仕様から作る聞かせる文）の読みを出す。読み違いは .sdh/explain/readings.yaml に `語: 読み` で書く
+    if fs.flag("kana") && fs.args()[0] == "figures" {
+        let mut jobs: std::collections::BTreeMap<String, crate::show::VoiceJob> = Default::default();
+        let mut pages = vec![show::render_map(&s), show::system_overview(&s)];
+        for b in crate::signoff::all_bundles(&s).into_iter().filter(|b| !b.contains(':')) {
+            if let Ok(v) = show::build(&s, &b) {
+                pages.push(show::render_design(&s, &v));
+                for (k, _) in show::detail_parts(&s, &v) {
+                    pages.push(show::render_detail(&s, &v, &k).html);
+                }
+            }
+        }
+        for h in &pages {
+            for j in show::fig_jobs(h) {
+                jobs.entry(j.audio.clone()).or_insert(j);
+            }
+        }
+        let jobs: Vec<crate::show::VoiceJob> = jobs.into_values().collect();
+        let (u, started) = match voice::ensure(&u, auto, &fs.str("runtime"), wait, io.stderr) {
+            Ok(r) => (r.url, r.started),
+            Err(e) => {
+                let _ = writeln!(io.stderr, "{e}");
+                return EXIT_USAGE;
+            }
+        };
+        let _ = writeln!(io.stderr, "図の読み上げの文 {} 件の読みを出します（読み違いは .sdh/explain/readings.yaml に `語: 読み` で書く）", jobs.len());
+        let bad = voice::kana_list(&u, &jobs, io.stdout, io.stderr);
+        if let Some(rt) = started {
+            let _ = voice::stop(&rt);
+        }
+        return if bad > 0 { EXIT_FAIL } else { EXIT_OK };
+    }
     let v = match show::build(&s, &fs.args()[0]) {
         Ok(v) => v,
         Err(e) => {
@@ -337,6 +369,19 @@ fn cmd_explain(args: &[String], io: &mut Io) -> i32 {
         }
     };
     let bad = voice::kana_list(&u, &jobs, io.stdout, io.stderr);
+    // 字幕に、本文の英字の語を読み仮名で書いたものが無いか（字幕は本文と同じ表記で書き、読みは say に書く）
+    // 本文の英字の語のうち、字幕に読み仮名で書かれやすいもの（ID や長い語は除き、数を絞る。VOICEVOX に 1 語ずつ問い合わせるため）
+    let word_re = regex::Regex::new(r"\.?[A-Za-z][A-Za-z0-9_-]+").expect("正規表現");
+    let id_re = regex::Regex::new(r"^[A-Z]+-[0-9]").expect("正規表現");
+    let mut words: Vec<String> = v.files.iter().flat_map(|(_, t)| word_re.find_iter(t).map(|m| m.as_str().to_string()).collect::<Vec<_>>()).filter(|w| (2..=16).contains(&w.len()) && !id_re.is_match(w)).collect();
+    words.sort();
+    words.dedup();
+    words.truncate(400);
+    let speaker = jobs[0].speaker.clone();
+    let texts: Vec<(usize, String)> = e.steps.iter().enumerate().map(|(i, st)| (i, st.text.clone())).collect();
+    for w in voice::kana_leaks(&voice::readings(&u, &speaker, &words), &texts) {
+        let _ = writeln!(io.stderr, "警告：{w}");
+    }
     // 起動したコンテナは、使い終わったら止める（人が動かしていた VOICEVOX は止めない）
     if let Some(rt) = started
         && voice::stop(&rt)

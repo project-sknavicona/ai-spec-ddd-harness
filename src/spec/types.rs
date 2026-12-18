@@ -150,6 +150,8 @@ spec_struct!(
     /// spec/strategic/context-map.yaml。
     ContextMap("contextmap") {
         format: String = "format" required,
+        purpose: String = "purpose" optional,
+        background: String = "background" optional,
         contexts: Vec<Context> = "contexts" required,
         relations: Vec<Relation> = "relations" optional,
     }
@@ -171,6 +173,7 @@ spec_struct!(Relation("relation") {
     carries: Vec<String> = "carries" optional,
     translations: Vec<Translation> = "translations" optional,
     status: String = "status" optional,
+    rationale: String = "rationale" optional,
 });
 
 spec_struct!(Translation("translation") {
@@ -322,6 +325,7 @@ spec_struct!(
         format: String = "format" required,
         id: String = "id" required,
         title: String = "title" required,
+        purpose: String = "purpose" optional,
         status: String = "status" optional,
         requirements: Vec<Requirement> = "requirements" required,
         acceptance: Vec<Acceptance> = "acceptance" required,
