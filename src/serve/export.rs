@@ -4,7 +4,7 @@
 //! - 中身：`sdh-explain/index.html`（一覧）・`decisions.html`（判断票）・`map.html`（資料の地図）・`visual.html`（AI の目視）・
 //!   `design/<工程成果物>.html`（設計書）・`fulltext/<工程成果物>--<鍵>.html`（全文）・`source/<工程成果物>.html`（原文）・
 //!   `changes/<変更要求>.html`（変更要求の解説）・`checks/<工程成果物>.html`（要チェック項目）・`adr/<ID>.html`（設計判断の記録）・
-//!   `audio/*.mp3`（音声。ffmpeg が無ければ `audio/*.wav`）・`はじめに.txt`。立ち絵はページに埋め込む。
+//!   `audio/*.mp3`（音声。sdh の中で MP3 にする。できなかったものだけ `audio/*.wav`）・`はじめに.txt`。立ち絵はページに埋め込む。
 //! - ページは、サーバーの作るものをそのまま使い、サーバーの場所を指すリンク（`/b/…`・`/audio/…` など）を、
 //!   ファイルの場所を指す相対のリンクに置き換える。ファイル名は、工程成果物の `:` を `-` にする（`:` は URL の区切りと読まれ、
 //!   Windows ではファイル名に使えないため）。
@@ -152,18 +152,19 @@ pub fn export(cfg: Config, out: &Path, log: &mut dyn Write) -> Result<(usize, us
     // ページを作る（サーバーと同じ作り方）
     *st.vv.lock().unwrap_or_else(|e| e.into_inner()) = vv;
     let note = "書き出した時点の内容です（sdh explain --export）。案件・コミット・作成した日時は、下の見出しの直後にあります。";
-    // 書き出す音声。ffmpeg があれば MP3 にして小さくする（WAV のままだと、解説 40 分で 100 MB を超えるため）
+    // 書き出す音声。MP3 にして小さくする（WAV のままだと、解説 40 分で 100 MB を超えるため）。外のコマンドは使わない
     let mut audio: BTreeSet<String> = BTreeSet::new();
     for b in &bundles {
         if let ScriptState::Ok(e) = show::script_state(&s, b) {
             audio.extend(show::voice_jobs(&e).into_iter().map(|j| j.audio));
         }
     }
-    let mp3 = has_ffmpeg();
+    let fig_audio: Vec<String> = fig.iter().map(|j| j.audio.clone()).collect();
+    let mut mp3s = to_mp3_all(&dir, audio.iter().chain(fig_audio.iter()).cloned().collect());
     let mut sounds: Vec<(String, Vec<u8>)> = vec![];
     let mut renamed: Vec<(String, String)> = vec![];
     for a in &audio {
-        if mp3 && let Some(b) = to_mp3(&dir, a) {
+        if let Some(b) = mp3s.remove(a) {
             let m = a.replace(".wav", ".mp3");
             renamed.push((a.clone(), m.clone()));
             sounds.push((format!("{TOP}/{m}"), b));
@@ -174,12 +175,9 @@ pub fn export(cfg: Config, out: &Path, log: &mut dyn Write) -> Result<(usize, us
             sounds.push((format!("{TOP}/{a}"), b));
         }
     }
-    if mp3 {
-        let _ = writeln!(log, "音声 {} 件を MP3 にしました", renamed.len());
-    } else if !audio.is_empty() {
-        let _ = writeln!(log, "注意：ffmpeg が無いので、音声は WAV のまま入れます（ffmpeg を入れると、MP3 にして約 1/10 の大きさになります）");
-    }
-    let rename = |h: String| -> String { renamed.iter().fold(h, |h, (w, m)| h.replace(&format!("/{w}\""), &format!("/{m}\""))) };
+    // 音声の名前（audio/<16 桁>.wav）は、ページの中で、属性（"/audio/…"・"audio/…"）にも、台本の JSON（\"/audio/…\"）にも出る。
+    // 名前は中身の指紋で重ならないので、前後を見ずに置き換える
+    let rename = |h: String| -> String { renamed.iter().fold(h, |h, (w, m)| h.replace(w.as_str(), m)) };
     let mut files: Vec<(String, Vec<u8>)> = vec![];
     files.push((format!("{TOP}/index.html"), relink(&show::with_notice(&index(&st), note), &bundles, &parts, "").into_bytes()));
     // 判断票（全工程で 1 つ）。変更要求の解説は、工程ごとに b/ に置く
@@ -234,7 +232,7 @@ pub fn export(cfg: Config, out: &Path, log: &mut dyn Write) -> Result<(usize, us
     let mut fig_fail = 0;
     let mut fig_renamed: Vec<(String, String)> = vec![];
     for j in &fig {
-        if mp3 && let Some(b) = to_mp3(&dir, &j.audio) {
+        if let Some(b) = mp3s.remove(&j.audio) {
             let m = j.audio.replace(".wav", ".mp3");
             fig_renamed.push((j.audio.clone(), m.clone()));
             sounds.push((format!("{TOP}/{m}"), b));
@@ -244,13 +242,20 @@ pub fn export(cfg: Config, out: &Path, log: &mut dyn Write) -> Result<(usize, us
             fig_fail += 1;
         }
     }
+    let as_wav = sounds.iter().filter(|(n, _)| n.ends_with(".wav")).count();
+    if !renamed.is_empty() || !fig_renamed.is_empty() {
+        let _ = writeln!(log, "音声 {} 件を MP3 にしました", renamed.len() + fig_renamed.len());
+    }
+    if as_wav > 0 {
+        let _ = writeln!(log, "注意：音声 {as_wav} 件は MP3 にできなかったので、WAV のまま入れます");
+    }
     if fig_fail > 0 {
         let _ = writeln!(log, "注意：図の読み上げの音声を {fig_fail} 件入れられませんでした（その説明は読み上げません）");
     }
     if !fig_renamed.is_empty() {
         for (_, b) in files.iter_mut() {
             if let Ok(h) = String::from_utf8(b.clone()) {
-                let h2 = fig_renamed.iter().fold(h, |h, (w, m)| h.replace(&format!("/{w}\""), &format!("/{m}\"")));
+                let h2 = fig_renamed.iter().fold(h, |h, (w, m)| h.replace(w.as_str(), m));
                 *b = h2.into_bytes();
             }
         }
@@ -275,9 +280,15 @@ pub fn export(cfg: Config, out: &Path, log: &mut dyn Write) -> Result<(usize, us
     Ok((pages, fail))
 }
 
-/// ffmpeg が使えるか。
-fn has_ffmpeg() -> bool {
-    std::process::Command::new("ffmpeg").arg("-version").output().is_ok_and(|o| o.status.success())
+/// 音声をまとめて MP3 にする（CPU のコアの数だけ並べて）。MP3 にできたものだけを返す。
+fn to_mp3_all(dir: &Path, wavs: BTreeSet<String>) -> BTreeMap<String, Vec<u8>> {
+    let wavs: Vec<String> = wavs.into_iter().collect();
+    let n = std::thread::available_parallelism().map_or(1, |n| n.get()).clamp(1, 16);
+    let chunk = wavs.len().div_ceil(n).max(1);
+    std::thread::scope(|sc| {
+        let hs: Vec<_> = wavs.chunks(chunk).map(|c| sc.spawn(move || c.iter().filter_map(|w| Some((w.clone(), to_mp3(dir, w)?))).collect::<Vec<_>>())).collect();
+        hs.into_iter().flat_map(|h| h.join().unwrap_or_default()).collect()
+    })
 }
 
 /// 音声を MP3 にする（作った MP3 は音声の隣に取っておき、次から使い回す）。できなければ None（WAV のまま入れる）。
@@ -290,19 +301,58 @@ fn to_mp3(dir: &Path, wav: &str) -> Option<Vec<u8>> {
     if !src.is_file() {
         return None;
     }
+    let mp3 = wav_to_mp3(&std::fs::read(&src).ok()?).ok()?;
     let tmp = out.with_extension("mp3.part");
-    let ok = std::process::Command::new("ffmpeg")
-        .args(["-loglevel", "error", "-y", "-i"])
-        .arg(&src)
-        .args(["-ac", "1", "-codec:a", "libmp3lame", "-b:a", "48k", "-f", "mp3"])
-        .arg(&tmp)
-        .output()
-        .is_ok_and(|o| o.status.success());
-    if !ok || std::fs::rename(&tmp, &out).is_err() {
+    if std::fs::write(&tmp, &mp3).and_then(|_| std::fs::rename(&tmp, &out)).is_err() {
         let _ = std::fs::remove_file(&tmp);
-        return None;
     }
-    std::fs::read(&out).ok()
+    Some(mp3)
+}
+
+/// MP3 の速さ（kbps）。声だけなので、16 kHz・モノラルなら 48 kbps で十分に聞き取れる。
+const MP3_KBPS: u32 = 48;
+
+/// WAV（PCM の 16 ビット）を MP3（固定の速さ）にする。
+pub(crate) fn wav_to_mp3(wav: &[u8]) -> Result<Vec<u8>, String> {
+    if wav.len() < 12 || &wav[0..4] != b"RIFF" || &wav[8..12] != b"WAVE" {
+        return Err("WAV ではありません".into());
+    }
+    let (mut fmt, mut data) = (None, None);
+    let mut i = 12;
+    while i + 8 <= wav.len() {
+        let id = &wav[i..i + 4];
+        let len = u32::from_le_bytes([wav[i + 4], wav[i + 5], wav[i + 6], wav[i + 7]]) as usize;
+        let body = &wav[i + 8..(i + 8).saturating_add(len).min(wav.len())];
+        match id {
+            b"fmt " => fmt = Some(body),
+            b"data" => data = Some(body),
+            _ => {}
+        }
+        // チャンクは偶数のバイトにそろえて並ぶ
+        i = i.saturating_add(8).saturating_add(len).saturating_add(len & 1);
+    }
+    let (Some(f), Some(d)) = (fmt, data) else { return Err("WAV に fmt か data がありません".into()) };
+    if f.len() < 16 {
+        return Err("WAV の fmt が短すぎます".into());
+    }
+    let format = u16::from_le_bytes([f[0], f[1]]);
+    let channels = u16::from_le_bytes([f[2], f[3]]);
+    let rate = u32::from_le_bytes([f[4], f[5], f[6], f[7]]);
+    let bits = u16::from_le_bytes([f[14], f[15]]);
+    if format != 1 || bits != 16 || channels == 0 {
+        return Err(format!("16 ビットの PCM ではありません（形式 {format}・{bits} ビット・{channels} チャンネル）"));
+    }
+    let mut enc = rusty_mp3::Mp3Encoder::new(rusty_mp3::Mp3EncoderConfig { bitrate_kbps: MP3_KBPS, vbr_quality: None });
+    enc.push_pcm_s16le(d, channels, rate).map_err(|e| format!("MP3 にできません：{e:?}"))?;
+    enc.finish();
+    let mut out = Vec::with_capacity(d.len() / 8);
+    while let Ok(p) = enc.next_packet() {
+        out.extend_from_slice(&p);
+    }
+    if out.is_empty() {
+        return Err("MP3 が空です".into());
+    }
+    Ok(out)
 }
 
 /// 圧縮しない zip（stored）を書く。名前は UTF-8 と印を付ける（日本語の名前のため）。
@@ -397,6 +447,45 @@ fn base64(data: &[u8]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// 16 kHz・モノラル・16 ビットの WAV（VOICEVOX が返す形）。途中に余分なチャンクを入れる。
+    fn sine_wav(secs: f32) -> Vec<u8> {
+        let rate = 16_000u32;
+        let pcm: Vec<u8> = (0..(rate as f32 * secs) as usize)
+            .flat_map(|i| (((i as f32 * 440.0 * std::f32::consts::TAU / rate as f32).sin() * 12_000.0) as i16).to_le_bytes())
+            .collect();
+        let mut w = b"RIFF\0\0\0\0WAVE".to_vec();
+        w.extend(b"fmt \x10\0\0\0\x01\0\x01\0");
+        w.extend(rate.to_le_bytes());
+        w.extend((rate * 2).to_le_bytes());
+        w.extend(b"\x02\0\x10\0LIST\x03\0\0\0abc\0data");
+        w.extend((pcm.len() as u32).to_le_bytes());
+        w.extend(&pcm);
+        let n = (w.len() - 8) as u32;
+        w[4..8].copy_from_slice(&n.to_le_bytes());
+        w
+    }
+
+    #[test]
+    fn wav_becomes_a_smaller_mp3_of_the_same_length() {
+        let wav = sine_wav(3.0);
+        let mp3 = wav_to_mp3(&wav).expect("MP3 にできる");
+        assert!(mp3.len() * 4 < wav.len(), "小さくなる：{} → {}", wav.len(), mp3.len());
+        // 読み戻すと、同じ速さ・ほぼ同じ長さ（3 秒）になる
+        let mut d = rusty_mp3::Mp3Decoder::new();
+        d.push(&mp3);
+        d.flush();
+        let (mut n, mut rate) = (0usize, 0u32);
+        while let Ok(f) = d.next_frame() {
+            rate = f.sample_rate;
+            n += f.samples.len() / usize::from(f.channels.max(1));
+        }
+        assert_eq!(rate, 16_000);
+        let secs = n as f64 / 16_000.0;
+        assert!((2.9..3.2).contains(&secs), "長さ {secs} 秒");
+        assert!(wav_to_mp3(b"RIFF\0\0\0\0WAVEdata").is_err());
+        assert!(wav_to_mp3(b"not a wav").is_err());
+    }
 
     #[test]
     fn checksums_and_base64() {
