@@ -69,6 +69,7 @@ pub fn run(args: &[String], io: &mut Io) -> i32 {
         "contract" => cmd_contract(rest, io),
         "explain" => cmd_explain(rest, io),
         "review" => signoffcmd::cmd_review(rest, io),
+        "resolve" => signoffcmd::cmd_resolve(rest, io),
         "attest" => signoffcmd::cmd_attest(rest, io),
         "recheck" => signoffcmd::cmd_recheck(rest, io),
         "ci" => signoffcmd::cmd_ci(rest, io),
@@ -109,6 +110,7 @@ fn usage(w: &mut dyn Write) {
   examine <工程成果物>   審査する（人の端末だけ。書いた本人でもできる。承認の工程は、一人で通す条件を満たすときだけ）
   approve <工程成果物>   承認する（人の端末だけ。書いた人以外）
   review [--from <結果のファイル>] <工程成果物>   AI レビュアーの結果を、中身の指紋と一緒に記録する（一人で通すときの証拠）
+  resolve [--note <直したこと>] <工程成果物> [<番号|鍵>]   判断票の項目を直して対処したことを残す（項目を省くと、項目と前の対処の一覧）
   accept --law <法則> --at <位置> --reason <理由> [--until <日付>]   警告を受け容れる（人の端末だけ。--until は見直しの期限）
   restart [<工程>] --reason <理由>   工程を一から見直す（人の端末だけ。工程を省くと直しの起点から。その工程から後の確かめの回数を 0 に戻す）
   attest -- <テストのコマンド>   テストを実行して受領証を残す

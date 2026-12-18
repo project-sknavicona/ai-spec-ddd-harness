@@ -486,6 +486,10 @@ fn index(st: &State) -> String {
                 signoff::STALE => format!("判断票を読んで、{how}し直す（{who}）"),
                 _ => format!("判断票を読んで{how}する（{who}）"),
             };
+            // 済んだ工程は、判断票から項目と解説を外すので、決めることの数・字数・解説の時間を出さない
+            let done = ev.status == signoff::VALID && !b.contains(':');
+            let (checks, seconds, chars, chars_all) = if done { (None, None, None, None) } else { (checks, seconds, chars, chars_all) };
+            let (script, bad) = if done { ("あり".to_string(), false) } else { (script, bad) };
             IndexRow { signoff: format!("{how}：{label}"), bundle: b, script, script_bad: bad, checks, changed, seconds, chars, chars_all, next }
         })
         .collect();

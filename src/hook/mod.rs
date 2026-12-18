@@ -84,7 +84,7 @@ const CONTRACT_MAX_CHARS: usize = 6000;
 const CONTRACT_SEEN_DIR: &str = ".sdh/log/contract";
 
 /// AI が書き換えてはならない場所（sdh コマンドだけが書く記録）。
-const PROTECTED: &[&str] = &["spec/examinations/", "spec/approvals/", "spec/reviews/", ACCEPTANCES_PATH, signoff::RESTARTS_PATH, ".sdh/attest/"];
+const PROTECTED: &[&str] = &["spec/examinations/", "spec/approvals/", "spec/reviews/", "spec/resolutions/", ACCEPTANCES_PATH, signoff::RESTARTS_PATH, ".sdh/attest/"];
 
 /// AI のセッションから実行してはならない sdh のコマンド。
 const HUMAN_ONLY: &[&str] = &["examine", "approve", "accept", "restart"];
@@ -360,8 +360,8 @@ pub fn bash_written(root: &Path, tool_version: &str) -> Vec<String> {
         let d = protected_path(&rel);
         if !d.deny.is_empty() {
             // sdh attest は AI が実行してよい（受領証は sdh コマンドが書く）。Bash の中で sdh コマンドが書いた記録は、ここでは咎めない
-            // sdh review も同じ（AI レビューの記録は sdh コマンドが書く）
-            if rel.starts_with(".sdh/attest/") || rel.starts_with("spec/reviews/") {
+            // sdh review・sdh resolve も同じ（AI レビューの記録・判断票の項目の対処の記録は sdh コマンドが書く）
+            if rel.starts_with(".sdh/attest/") || rel.starts_with("spec/reviews/") || rel.starts_with("spec/resolutions/") {
                 continue;
             }
             bad.push(d.deny);
