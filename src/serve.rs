@@ -246,6 +246,59 @@ fn prefetch_all(st: &State) {
     stop_vv(st);
 }
 
+/// 判断票（全工程）。工程ごとの判断票を、前の工程から順に 1 つのページに並べる（変更要求の解説は別のページ）。
+fn sheets_page(st: &State) -> (u16, String) {
+    let s = match spec::load(&st.cfg.root) {
+        Ok((s, _)) => s,
+        Err(e) => return (200, error_page(&e.to_string())),
+    };
+    let sections: Vec<(String, String)> = signoff::all_bundles(&s).into_iter().filter(|b| !b.contains(':')).map(|b| {
+        let (_, h) = bundle_page(st, &b);
+        (b, h)
+    }).collect();
+    (200, show::combine_sheets(&s, &sections))
+}
+
+/// 設計判断の記録の ID：仕様にあるものと、仕様の文が挙げているもの（無いものは「ありません」のページになる）。
+fn adr_ids(s: &spec::Spec) -> std::collections::BTreeSet<String> {
+    let mut adrs: std::collections::BTreeSet<String> = s.decisions.iter().map(|d| d.value.id.clone()).collect();
+    let re = regex::Regex::new(r"ADR-[0-9]+(?:-[A-Z][A-Z0-9]*)*").expect("正規表現");
+    for d in s.features.iter().map(|d| d.path.clone()).chain(s.models.iter().map(|d| d.path.clone())).chain(s.flows.iter().map(|d| d.path.clone())) {
+        if let Ok(t) = std::fs::read_to_string(s.root.join(&d)) {
+            adrs.extend(re.find_iter(&t).map(|m| m.as_str().to_string()));
+        }
+    }
+    adrs
+}
+
+/// 横断検索の対象にする、全部のページ（サーバーの場所と HTML）。判断票は全工程で 1 つのページを入れる。
+fn all_pages(st: &State) -> Vec<(String, String)> {
+    let s = match spec::load(&st.cfg.root) {
+        Ok((s, _)) => s,
+        Err(_) => return vec![],
+    };
+    let mut out = vec![("/".to_string(), index(st)), ("/j/".to_string(), sheets_page(st).1), ("/m/".to_string(), show::render_map(&s)), ("/v/".to_string(), show::render_visual(&st.cfg.root))];
+    for b in signoff::all_bundles(&s) {
+        let p = show::url_path(&b);
+        if b.contains(':') {
+            out.push((format!("/b/{p}"), bundle_page(st, &b).1));
+        } else {
+            out.push((format!("/s/{p}"), design_page(st, &b).1));
+        }
+        if let Ok(v) = show::build(&s, &b) {
+            for (k, _) in show::detail_parts(&s, &v) {
+                out.push((format!("/d/{p}/{}", show::url_path(&k)), detail_page(st, &b, &k).1));
+            }
+        }
+        out.push((format!("/r/{p}"), raw_page(st, &b).1));
+        out.push((format!("/c/{p}"), checks_page(st, &b).1));
+    }
+    for id in adr_ids(&s) {
+        out.push((format!("/a/{id}"), show::render_adr(&s, &id)));
+    }
+    out
+}
+
 /// 1 つの要求に答える。
 fn handle(st: &State, mut c: TcpStream) -> std::io::Result<()> {
     let _ = c.set_read_timeout(Some(Duration::from_secs(10)));
@@ -267,11 +320,45 @@ fn handle(st: &State, mut c: TcpStream) -> std::io::Result<()> {
     let path = decode(target.split('?').next().unwrap_or(""));
     let (code, ctype, body): (u16, &str, Vec<u8>) = if path == "/" {
         (200, "text/html; charset=utf-8", index(st).into_bytes())
+    } else if path == "/j/" || path.strip_prefix("/b/").is_some_and(|b| !b.is_empty() && !b.contains(':') && !b.contains("%3A")) {
+        // 判断票は全工程で 1 つ（工程ごとの判断票の場所も、ここを出す）
+        let (code, html) = sheets_page(st);
+        (code, "text/html; charset=utf-8", html.into_bytes())
     } else if let Some(b) = path.strip_prefix("/b/") {
         let (code, html) = bundle_page(st, b);
         (code, "text/html; charset=utf-8", html.into_bytes())
     } else if let Some(b) = path.strip_prefix("/c/") {
         let (code, html) = checks_page(st, b);
+        (code, "text/html; charset=utf-8", html.into_bytes())
+    } else if let Some((b, part)) = path.strip_prefix("/d/").and_then(|x| x.rsplit_once('/')) {
+        let (code, html) = detail_page(st, b, part);
+        (code, "text/html; charset=utf-8", html.into_bytes())
+    } else if let Some(id) = path.strip_prefix("/a/") {
+        let html = match spec::load(&st.cfg.root) {
+            Ok((s, _)) => show::render_adr(&s, id),
+            Err(e) => error_page(&e.to_string()),
+        };
+        (200, "text/html; charset=utf-8", html.into_bytes())
+    } else if path == "/search.js" {
+        // 横断検索の索引（検索の欄に初めて入ったときに読む）
+        let mut es = vec![];
+        for (u, h) in all_pages(st) {
+            es.extend(show::search_entries(u.trim_start_matches('/'), &h));
+        }
+        (200, "text/javascript; charset=utf-8", show::search_index_js(&es).into_bytes())
+    } else if path == "/m/" {
+        let html = match spec::load(&st.cfg.root) {
+            Ok((s, _)) => show::render_map(&s),
+            Err(e) => error_page(&e.to_string()),
+        };
+        (200, "text/html; charset=utf-8", html.into_bytes())
+    } else if path == "/v/" {
+        (200, "text/html; charset=utf-8", show::render_visual(&st.cfg.root).into_bytes())
+    } else if let Some(b) = path.strip_prefix("/s/") {
+        let (code, html) = design_page(st, b);
+        (code, "text/html; charset=utf-8", html.into_bytes())
+    } else if let Some(b) = path.strip_prefix("/r/") {
+        let (code, html) = raw_page(st, b);
         (code, "text/html; charset=utf-8", html.into_bytes())
     } else if let Some(name) = path.strip_prefix("/audio/") {
         match audio(st, name) {
@@ -289,6 +376,19 @@ fn handle(st: &State, mut c: TcpStream) -> std::io::Result<()> {
         }
     } else {
         (404, "text/plain; charset=utf-8", "ありません".as_bytes().to_vec())
+    };
+    // 図の読み上げの音声を、求められたときに VOICEVOX で作れるよう覚えておく。工程ごとの判断票へのリンクは、判断票（全工程）の中へ向ける
+    let body = if ctype.starts_with("text/html")
+        && let Ok(h) = std::str::from_utf8(&body)
+    {
+        remember(st, &show::fig_jobs(h));
+        match spec::load(&st.cfg.root) {
+            // 資料の中の ID に、それが何かを短く説明するツールチップを付ける
+            Ok((s, _)) => show::id_tips(&s, &show::sheet_links(h, &signoff::all_bundles(&s))).into_bytes(),
+            Err(_) => body,
+        }
+    } else {
+        body
     };
     respond(&mut c, code, ctype, if method == "HEAD" { &[] } else { &body })
 }
@@ -339,6 +439,7 @@ fn index(st: &State) -> String {
         Ok((s, _)) => s,
         Err(e) => return error_page(&e.to_string()),
     };
+    let dir = explain_dir(&st.cfg.root);
     let rows: Vec<IndexRow> = signoff::all_bundles(&s)
         .into_iter()
         .map(|b| {
@@ -348,25 +449,113 @@ fn index(st: &State) -> String {
                 signoff::STALE => "失効",
                 _ => "まだ",
             };
+            let mut seconds = None;
             let (script, bad) = match show::script_state(&s, &b) {
                 ScriptState::None => ("なし".to_string(), false),
-                ScriptState::Ok(_) => ("あり".to_string(), false),
+                ScriptState::Ok(e) => {
+                    seconds = Some(script_seconds(&dir, &e));
+                    ("あり".to_string(), false)
+                }
                 ScriptState::Problems(ps) if ps.iter().any(|p| p.starts_with("台本が古い")) => ("古い（書き直しが要る）".to_string(), true),
                 ScriptState::Problems(_) => ("問題あり".to_string(), true),
             };
-            let checks = show::build(&s, &b).ok().and_then(|v| if v.no_rules { None } else { Some(v.questions.len()) });
-            IndexRow { signoff: format!("{}：{label}", signoff::kind_text(&ev.kind)), bundle: b, script, script_bad: bad, checks }
+            let view = show::build(&s, &b).ok();
+            let checks = view.as_ref().and_then(|v| if v.no_rules { None } else { Some(v.questions.len()) });
+            // 判断票の字数と、前回の記録から変わった要素の数
+            // 字数は、開いたときのページ（解説の再生の部分も含む）と同じに数える
+            let ex = match show::script_state(&s, &b) {
+                ScriptState::Ok(e) => Some(e),
+                _ => None,
+            };
+            let sheet = view.as_ref().and_then(|v| show::render_with_base(&s, v, ex.as_ref().map(|e| e.base.as_str()).unwrap_or(""), ex.as_ref()).ok());
+            let chars = sheet.as_ref().map(|r| r.chars);
+            // 畳みを開いたときに増える字数を、同じ HTML の上で数えて、表示の字数に足す
+            let chars_all = sheet.as_ref().and_then(|r| {
+                let extra = show::text_len_all(&r.html).saturating_sub(show::text_len(&r.html));
+                (extra > 0).then_some(r.chars + extra)
+            });
+            let changed = sheet.as_ref().and_then(|r| r.changes).map_or(0, |(a, c, d)| a + c + d);
+            let how = signoff::kind_text(&ev.kind);
+            let who = if ev.kind == signoff::KIND_EXAMINATION { "書いた人がしてよい" } else { "書いた人以外がする" };
+            let prev = signoff::previous_bundle(&b);
+            let prev_ok = prev.is_empty() || signoff::evaluate(&s, &prev, &st.cfg.version).status == signoff::VALID;
+            let next = match ev.status.as_str() {
+                signoff::VALID => "なし".to_string(),
+                _ if !prev_ok => format!("前の工程（{}）が有効になるのを待つ（担当が別の人なら、その人に先に頼む）。判断票は今から読んでよい", show::bundle_name(&prev)),
+                signoff::STALE if changed > 0 => format!("判断票の「前回から変わったもの」{changed} 件を確かめて、{how}し直す（{who}）"),
+                signoff::STALE => format!("判断票を読んで、{how}し直す（{who}）"),
+                _ => format!("判断票を読んで{how}する（{who}）"),
+            };
+            IndexRow { signoff: format!("{how}：{label}"), bundle: b, script, script_bad: bad, checks, changed, seconds, chars, chars_all, next }
         })
         .collect();
-    show::index_page(&rows)
+    show::index_page(&rows, &index_info(&st.cfg.root, &s))
+}
+
+/// どの仕様のいつの姿か（案件の名前・コミット・枝・作った日時）。git が無ければ、分かるものだけ。
+fn index_info(root: &Path, s: &spec::Spec) -> show::IndexInfo {
+    let git = |args: &[&str]| crate::gitx::run(root, args).unwrap_or_default().trim().to_string();
+    // 案件の名前は、origin の名前（無ければ、リポジトリの根のフォルダーの名前）
+    let origin = git(&["remote", "get-url", "origin"]);
+    let from_origin = origin.trim_end_matches('/').rsplit(['/', ':']).next().unwrap_or("").trim_end_matches(".git").to_string();
+    let top = git(&["rev-parse", "--show-toplevel"]);
+    let dir_name = |p: &str| Path::new(p).file_name().map(|x| x.to_string_lossy().into_owned()).unwrap_or_default();
+    let project = if !from_origin.is_empty() { from_origin } else if !top.is_empty() { dir_name(&top) } else { dir_name(&root.to_string_lossy()) };
+    let commit: String = git(&["rev-parse", "HEAD"]).chars().take(12).collect();
+    let branch = git(&["rev-parse", "--abbrev-ref", "HEAD"]);
+    let dirty = !git(&["status", "--porcelain", "--", "spec"]).is_empty();
+    let contexts = s.context_map.as_ref().map(|m| m.value.contexts.iter().map(|c| if c.title.is_empty() { c.name.clone() } else { c.title.clone() }).collect()).unwrap_or_default();
+    let mut features: Vec<(String, String)> = s.features.iter().map(|f| (f.value.id.clone(), f.value.title.clone())).collect();
+    features.sort();
+    let purpose = s.context_map.as_ref().map(|m| m.value.purpose.trim().to_string()).unwrap_or_default();
+    let overview = show::system_overview(s);
+    let why = show::why_box(s, true);
+    show::IndexInfo { project, at: crate::util::now_rfc3339(), commit, branch: if branch == "HEAD" { String::new() } else { branch }, dirty, contexts, features, purpose, why, overview }
+}
+
+/// 解説を聞き終えるまでのおよその秒数。作ってある音声は長さを読み、無いものは字幕の長さから見積もる（再生の仕組みと同じ見積もり）。
+fn script_seconds(dir: &Path, e: &show::Explain) -> f64 {
+    e.steps
+        .iter()
+        .map(|st| {
+            // 長さは、WAV の先頭（fmt と data の見出し）だけで分かる
+            let made = if st.audio.is_empty() {
+                None
+            } else {
+                std::fs::File::open(dir.join(&st.audio)).ok().and_then(|f| {
+                    let mut head = Vec::with_capacity(4096);
+                    std::io::Read::take(f, 4096).read_to_end(&mut head).ok()?;
+                    wav_seconds(&head)
+                })
+            };
+            made.unwrap_or_else(|| (st.text.chars().count() as f64 * 0.13).max(2.5)) + 0.35
+        })
+        .sum()
+}
+
+/// WAV の長さ（秒）。fmt の 1 秒あたりのバイト数と、data の大きさから求める。
+pub(crate) fn wav_seconds(b: &[u8]) -> Option<f64> {
+    if b.len() < 12 || &b[0..4] != b"RIFF" || &b[8..12] != b"WAVE" {
+        return None;
+    }
+    let (mut i, mut rate, mut data) = (12usize, 0u32, 0u32);
+    while i + 8 <= b.len() {
+        let id = &b[i..i + 4];
+        let size = u32::from_le_bytes(b[i + 4..i + 8].try_into().ok()?);
+        if id == b"fmt " && i + 20 <= b.len() {
+            rate = u32::from_le_bytes(b[i + 16..i + 20].try_into().ok()?);
+        } else if id == b"data" {
+            data = size;
+            break;
+        }
+        i += 8 + size as usize + (size as usize & 1);
+    }
+    (rate > 0 && data > 0).then(|| data as f64 / rate as f64)
 }
 
 /// 隣のページへのリンクの文字。どの工程成果物のページかが分かるよう、工程成果物の名前を前に付ける（例「戦略設計の要チェック項目」）。
 fn page_label(bundle: &str, page: &str) -> String {
-    let name = show::bundle_name(bundle);
-    // 名前が ID で終わる（例「機能仕様 FEAT-0001」）ときは、ID と「の」の間を空ける
-    let sep = if name.chars().last().is_some_and(|c| c.is_ascii_alphanumeric()) { " " } else { "" };
-    format!("{name}{sep}の{page}")
+    format!("{}{page}", show::with_no(&show::bundle_name(bundle)))
 }
 
 /// 要チェック項目のページ。
@@ -378,9 +567,59 @@ fn checks_page(st: &State, bundle: &str) -> (u16, String) {
     match show::build(&s, bundle) {
         Ok(v) => {
             let html = show::checks_page(&v);
-            let links = format!("<a href=\"/\">← 仕様の全体像</a>　<a href=\"/b/{}\">{} →</a>", show::url_path(bundle), show::html_escape(&page_label(bundle, "全体解説")));
+            let links = format!("<a href=\"/\">← 仕様の全体像</a>　<a href=\"/b/{}\">{} →</a>", show::url_path(bundle), show::html_escape(&page_label(bundle, "判断票と要約")));
             (200, show::with_notice(&html, &links))
         }
+        Err(e) => (404, error_page(&e)),
+    }
+}
+
+/// 詳細のページ（工程成果物の全文の一部。機能仕様は 1 つずつ、前の工程の再掲は別のページ）。
+fn detail_page(st: &State, bundle: &str, part: &str) -> (u16, String) {
+    let s = match spec::load(&st.cfg.root) {
+        Ok((s, _)) => s,
+        Err(e) => return (200, error_page(&e.to_string())),
+    };
+    let v = match show::build(&s, bundle) {
+        Ok(v) => v,
+        Err(e) => return (404, error_page(&e)),
+    };
+    // 部分を指さない全文の入口（/d/<工程>/）は、最初の部分を出す
+    let first = show::detail_parts(&s, &v).first().map(|(k, _)| k.clone()).unwrap_or_default();
+    let part = if part.is_empty() { first.as_str() } else { part };
+    if part != "*" && !show::detail_parts(&s, &v).iter().any(|(k, _)| k == part) {
+        return (404, error_page(&format!("{bundle} に、詳細 {part} はありません")));
+    }
+    let base = match show::script_state(&s, bundle) {
+        ScriptState::Ok(e) => e.base,
+        _ => String::new(),
+    };
+    match show::render_detail_with_base(&s, &v, part, &base) {
+        Ok(r) => (200, r.html),
+        Err(e) => (200, error_page(&e)),
+    }
+}
+
+/// 設計書（決まっていること）のページ。
+fn design_page(st: &State, bundle: &str) -> (u16, String) {
+    let s = match spec::load(&st.cfg.root) {
+        Ok((s, _)) => s,
+        Err(e) => return (200, error_page(&e.to_string())),
+    };
+    match show::build(&s, bundle) {
+        Ok(v) => (200, show::render_design(&s, &v)),
+        Err(e) => (404, error_page(&e)),
+    }
+}
+
+/// 原文のページ。
+fn raw_page(st: &State, bundle: &str) -> (u16, String) {
+    let s = match spec::load(&st.cfg.root) {
+        Ok((s, _)) => s,
+        Err(e) => return (200, error_page(&e.to_string())),
+    };
+    match show::build(&s, bundle) {
+        Ok(v) => (200, show::render_raw(&v)),
         Err(e) => (404, error_page(&e)),
     }
 }
@@ -394,14 +633,21 @@ fn bundle_page(st: &State, bundle: &str) -> (u16, String) {
         Ok(v) => v,
         Err(e) => return (404, error_page(&e)),
     };
-    let back = &format!("<a href=\"/\">← 仕様の全体像</a>　<a href=\"/c/{}\">{} →</a>", show::url_path(bundle), show::html_escape(&page_label(bundle, "要チェック項目")));
+    // 要チェック項目のページは、判断票の「決めること」と同じ中身なので、ここからは案内しない
+    let back = &"<a href=\"/\">← 仕様の全体像</a>".to_string();
     match show::script_state(&s, bundle) {
         ScriptState::None => {
-            let html = show::render(&s, &v, None).html;
+            let html = match show::render_with_base(&s, &v, "", None) {
+                Ok(r) => r.html,
+                Err(err) => return (200, error_page(&err)),
+            };
             (200, show::with_notice(&html, &format!("{back}　{}の解説の台本は、まだありません（AI に /sdh:sdh-run で頼むと書きます）。", show::html_escape(&show::bundle_name(bundle)))))
         }
         ScriptState::Problems(ps) => {
-            let html = show::render(&s, &v, None).html;
+            let html = match show::render_with_base(&s, &v, "", None) {
+                Ok(r) => r.html,
+                Err(err) => return (200, error_page(&err)),
+            };
             let list: String = ps.iter().map(|p| format!("<li>{}</li>", show::html_escape(p))).collect();
             (200, show::with_notice(&html, &format!("{back}　解説の台本に問題があるので、解説は再生できません（AI に /sdh:sdh-run で直すよう頼む）：<ul>{list}</ul>")))
         }

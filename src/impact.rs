@@ -426,6 +426,8 @@ pub fn compute(s: &Spec, facts: &[Fact], unobserved: &[Unobserved], origin: Orig
         }
     }
     let mut code_label: BTreeMap<String, String> = BTreeMap::new();
+    // テストは受入基準を核（AC-0009-01）で指す。仕様の ID（キーワード付きなら AC-0009-01-SOCKET）に戻す
+    let ac_full: BTreeMap<&str, &str> = s.features.iter().flat_map(|d| d.value.acceptance.iter().map(|a| (crate::spec::id_core(&a.id), a.id.as_str()))).collect();
     for f in facts {
         let v = &f.content.value;
         let sget = |k: &str| v.get(k).and_then(Value::as_str).unwrap_or("").to_string();
@@ -438,7 +440,7 @@ pub fn compute(s: &Spec, facts: &[Fact], unobserved: &[Unobserved], origin: Orig
             let file = sget("file");
             let n = format!("test:{file}");
             code_label.insert(n.clone(), file);
-            g.add(&f.subject, &n);
+            g.add(ac_full.get(f.subject.as_str()).copied().unwrap_or(&f.subject), &n);
         } else if f.content.evidence.origin == fact::ORIGIN_VISUAL {
             let mut file = f.content.evidence.source.as_str();
             if let Some(i) = file.rfind(':') {
@@ -583,8 +585,9 @@ pub fn compute(s: &Spec, facts: &[Fact], unobserved: &[Unobserved], origin: Orig
     res.acceptance.sort();
     res.acceptance.dedup();
     for f in facts {
-        if f.kind == "trace" && f.predicate == "tested_by" && res.acceptance.binary_search(&f.subject).is_ok() {
-            res.retests.push(Retest { acceptance: f.subject.clone(), test: f.str_value("test").to_string(), file: f.str_value("file").to_string() });
+        let full = ac_full.get(f.subject.as_str()).map(|x| x.to_string()).unwrap_or_else(|| f.subject.clone());
+        if f.kind == "trace" && f.predicate == "tested_by" && res.acceptance.binary_search(&full).is_ok() {
+            res.retests.push(Retest { acceptance: full.clone(), test: f.str_value("test").to_string(), file: f.str_value("file").to_string() });
         }
     }
     res.retests.sort();

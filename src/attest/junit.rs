@@ -242,6 +242,11 @@ fn rust_module(file: &str) -> String {
 /// r のファイル名（拡張子を除く）をクラス名に含むものに絞る（Java の OrderTest.java → com.shop.OrderTest など）。
 /// Rust（.rs）は、ファイルのモジュールのパスで始まるテストのパスに絞る。
 pub(super) fn lookup(tests: &BTreeMap<String, String>, r: &TestRef) -> Vec<String> {
+    lookup_names(tests, r).into_iter().map(|k| tests[&k].clone()).collect()
+}
+
+/// 受入基準に結び付いたテストの、受領証の中の名前。
+pub fn lookup_names(tests: &BTreeMap<String, String>, r: &TestRef) -> Vec<String> {
     let mut hit: Vec<&String> = tests.keys().filter(|k| matches(k, r)).collect();
     if hit.len() > 1 && !r.file.is_empty() {
         let narrowed: Vec<&String> = if r.file.ends_with(".rs") {
@@ -262,7 +267,7 @@ pub(super) fn lookup(tests: &BTreeMap<String, String>, r: &TestRef) -> Vec<Strin
             hit = narrowed;
         }
     }
-    hit.into_iter().map(|k| tests[k].clone()).collect()
+    hit.into_iter().cloned().collect()
 }
 
 #[cfg(test)]

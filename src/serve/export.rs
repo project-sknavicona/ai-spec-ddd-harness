@@ -1,19 +1,39 @@
 //! sdh explain --export。サーバーで見るのと同じページ（仕様の全体像・全体解説・要チェック項目）を、
 //! 音声ごと 1 つの zip にまとめる。展開して index.html を開けば、サーバーも VOICEVOX も無しで読める（別の PC へ持ち出せる）。
 //!
-//! - 中身：`sdh-explain/index.html`（一覧）・`b/<工程成果物>.html`（全体解説）・`c/<工程成果物>.html`（要チェック項目）・
-//!   `audio/*.wav`（音声）・`はじめに.txt`。立ち絵はページに埋め込む。
+//! - 中身：`sdh-explain/index.html`（一覧）・`decisions.html`（判断票）・`map.html`（資料の地図）・`visual.html`（AI の目視）・
+//!   `design/<工程成果物>.html`（設計書）・`fulltext/<工程成果物>--<鍵>.html`（全文）・`source/<工程成果物>.html`（原文）・
+//!   `changes/<変更要求>.html`（変更要求の解説）・`checks/<工程成果物>.html`（要チェック項目）・`adr/<ID>.html`（設計判断の記録）・
+//!   `audio/*.mp3`（音声。ffmpeg が無ければ `audio/*.wav`）・`はじめに.txt`。立ち絵はページに埋め込む。
 //! - ページは、サーバーの作るものをそのまま使い、サーバーの場所を指すリンク（`/b/…`・`/audio/…` など）を、
 //!   ファイルの場所を指す相対のリンクに置き換える。ファイル名は、工程成果物の `:` を `-` にする（`:` は URL の区切りと読まれ、
 //!   Windows ではファイル名に使えないため）。
 //! - 音声は、書き出す前にまとめて作る（作れなければ、その旨を出して、字幕だけで進むページにする）。
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use super::*;
 
 /// zip の中の、いちばん上のフォルダー。
 const TOP: &str = "sdh-explain";
+
+/// サーバーの場所の頭（1 文字）を、zip の中のフォルダー名（中身が分かる名前）にする。
+fn folder(kind: &str) -> &'static str {
+    match kind {
+        "b" => "changes",  // 変更要求の解説
+        "c" => "checks",   // 要チェック項目
+        "d" => "fulltext", // 全文（詳細）
+        "r" => "source",   // 原文
+        "s" => "design",   // 設計書
+        "a" => "adr",      // 設計判断の記録
+        _ => unreachable!("知らない場所の頭：{kind}"),
+    }
+}
+
+/// zip の中の一番上に置くページのファイル名。
+const DECISIONS: &str = "decisions.html"; // 判断票（全工程で 1 つ）
+const MAP: &str = "map.html"; // 資料の地図
+const VISUAL: &str = "visual.html"; // AI の目視の結果
 
 /// ファイル名にする工程成果物の名前。
 fn file_name(bundle: &str) -> String {
@@ -21,12 +41,29 @@ fn file_name(bundle: &str) -> String {
 }
 
 /// サーバーの場所を指すリンクを、ファイルの場所を指す相対のリンクに置き換える。up はページの置き場所から一番上までの `../`。
-fn relink(html: &str, bundles: &[String], up: &str) -> String {
+/// parts は工程成果物ごとの詳細のページの鍵（詳細のページは `d/<工程成果物>--<鍵>.html`）。
+fn relink(html: &str, bundles: &[String], parts: &BTreeMap<String, Vec<String>>, up: &str) -> String {
+    let html = &show::sheet_links(html, bundles);
     let mut h = html.replace("href=\"/\"", &format!("href=\"{up}index.html\"")).replace("\"/audio/", &format!("\"{up}audio/"));
+    h = h.replace("data-idx=\"/search.js\"", &format!("data-idx=\"{up}search.js\""));
+    // AI の目視の結果・資料の地図・判断票（一番上のファイル）
+    h = h.replace("href=\"/v/\"", &format!("href=\"{up}{VISUAL}\"")).replace("href=\"/m/\"", &format!("href=\"{up}{MAP}\"")).replace("href=\"/j/\"", &format!("href=\"{up}{DECISIONS}\"")).replace("href=\"/j/#", &format!("href=\"{up}{DECISIONS}#")).replace("href=\"/#", &format!("href=\"{up}index.html#"));
+    // 設計書の全文の入口（/s/<工程>#design-full）と、図の要素を指す行き先（#k=…）は、下の置き換えで s/<工程>.html#… になる
+    h = regex::Regex::new(r#"href="/a/(ADR-[0-9]+(?:-[A-Z][A-Z0-9]*)*)""#).expect("正規表現").replace_all(&h, format!("href=\"{up}{}/$1.html\"", folder("a")).as_str()).into_owned();
     for b in bundles {
         let (p, f) = (show::url_path(b), file_name(b));
-        for (kind, end) in [("b", "\""), ("b", "#"), ("c", "\""), ("c", "#")] {
-            h = h.replace(&format!("href=\"/{kind}/{p}{end}"), &format!("href=\"{up}{kind}/{f}.html{end}"));
+        for (kind, end) in [("b", "\""), ("b", "#"), ("c", "\""), ("c", "#"), ("r", "\""), ("r", "#"), ("s", "\""), ("s", "#")] {
+            h = h.replace(&format!("href=\"/{kind}/{p}{end}"), &format!("href=\"{up}{}/{f}.html{end}", folder(kind)));
+        }
+        // 全文の入口（/d/<工程>/）は、最初の部分のページへ
+        if let Some(k) = parts.get(b).and_then(|v| v.first()) {
+            h = h.replace(&format!("href=\"/d/{p}/\""), &format!("href=\"{up}{}/{f}--{}.html\"", folder("d"), file_name(k)));
+        }
+        for k in parts.get(b).into_iter().flatten() {
+            let kp = show::url_path(k);
+            for end in ["\"", "#"] {
+                h = h.replace(&format!("href=\"/d/{p}/{kp}{end}"), &format!("href=\"{up}{}/{f}--{}.html{end}", folder("d"), file_name(k)));
+            }
         }
     }
     h
@@ -58,8 +95,37 @@ pub fn export(cfg: Config, out: &Path, log: &mut dyn Write) -> Result<(usize, us
         }
     }
     let dir = explain_dir(&cfg.root);
+    // 詳細のページの鍵
+    let mut parts: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for b in &bundles {
+        if let Ok(v) = show::build(&s, b) {
+            parts.insert(b.clone(), show::detail_parts(&s, &v).into_iter().map(|(k, _)| k).collect());
+        }
+    }
+    let (tx, _rx) = mpsc::channel();
+    let st = State { cfg, vv: Mutex::new(None), jobs: Mutex::new(BTreeMap::new()), making: Mutex::new(()), started: Mutex::new(None), last_made: Mutex::new(Instant::now()), log: tx };
+    let cfg = &st.cfg;
+    // 図の読み上げの音声（ページの中の data-a）。台本の音声と同じ VOICEVOX の起動で作るため、先にページから集める
+    let mut fig_map: BTreeMap<String, VoiceJob> = BTreeMap::new();
+    {
+        let mut htmls = vec![index(&st), show::render_map(&s)];
+        for b in &bundles {
+            htmls.push(bundle_page(&st, b).1);
+            htmls.push(design_page(&st, b).1);
+            for k in parts.get(b).into_iter().flatten() {
+                htmls.push(detail_page(&st, b, k).1);
+            }
+        }
+        for h in &htmls {
+            for j in show::fig_jobs(h) {
+                fig_map.entry(j.audio.clone()).or_insert(j);
+            }
+        }
+    }
+    let script_audio: BTreeSet<String> = jobs.iter().map(|j| j.audio.clone()).collect();
+    let fig: Vec<VoiceJob> = fig_map.into_values().filter(|j| !script_audio.contains(&j.audio)).collect();
     // 音声を作る（足りない分だけ）。作れなければ、字幕だけで進むページにする
-    let missing: Vec<VoiceJob> = jobs.iter().filter(|j| !dir.join(&j.audio).is_file()).cloned().collect();
+    let missing: Vec<VoiceJob> = jobs.iter().chain(fig.iter()).filter(|j| !dir.join(&j.audio).is_file()).cloned().collect();
     let mut vv: Option<Result<voice::Url, (Instant, String)>> = None;
     let mut fail = 0;
     if !missing.is_empty() {
@@ -74,6 +140,7 @@ pub fn export(cfg: Config, out: &Path, log: &mut dyn Write) -> Result<(usize, us
                     let _ = writeln!(log, "起動した VOICEVOX を止めました");
                 }
                 vv = Some(Ok(r.url));
+                let _ = writeln!(log, "（台本の音声と、図の読み上げの音声 {} 件を含む）", fig.len());
             }
             Err(e) => {
                 let _ = writeln!(log, "エラー：{e}（音声の無いセリフは、字幕だけで進みます）");
@@ -83,39 +150,159 @@ pub fn export(cfg: Config, out: &Path, log: &mut dyn Write) -> Result<(usize, us
         }
     }
     // ページを作る（サーバーと同じ作り方）
-    let (tx, _rx) = mpsc::channel();
-    let st = State { cfg, vv: Mutex::new(vv), jobs: Mutex::new(BTreeMap::new()), making: Mutex::new(()), started: Mutex::new(None), last_made: Mutex::new(Instant::now()), log: tx };
-    let note = "書き出した時点の内容です（sdh explain --export）。";
-    let mut files: Vec<(String, Vec<u8>)> = vec![];
-    files.push((format!("{TOP}/index.html"), relink(&show::with_notice(&index(&st), note), &bundles, "").into_bytes()));
+    *st.vv.lock().unwrap_or_else(|e| e.into_inner()) = vv;
+    let note = "書き出した時点の内容です（sdh explain --export）。案件・コミット・作成した日時は、下の見出しの直後にあります。";
+    // 書き出す音声。ffmpeg があれば MP3 にして小さくする（WAV のままだと、解説 40 分で 100 MB を超えるため）
     let mut audio: BTreeSet<String> = BTreeSet::new();
+    for b in &bundles {
+        if let ScriptState::Ok(e) = show::script_state(&s, b) {
+            audio.extend(show::voice_jobs(&e).into_iter().map(|j| j.audio));
+        }
+    }
+    let mp3 = has_ffmpeg();
+    let mut sounds: Vec<(String, Vec<u8>)> = vec![];
+    let mut renamed: Vec<(String, String)> = vec![];
+    for a in &audio {
+        if mp3 && let Some(b) = to_mp3(&dir, a) {
+            let m = a.replace(".wav", ".mp3");
+            renamed.push((a.clone(), m.clone()));
+            sounds.push((format!("{TOP}/{m}"), b));
+            continue;
+        }
+        // 作れなかった音声は入れない（ページは字幕だけで進む）
+        if let Ok(b) = std::fs::read(dir.join(a)) {
+            sounds.push((format!("{TOP}/{a}"), b));
+        }
+    }
+    if mp3 {
+        let _ = writeln!(log, "音声 {} 件を MP3 にしました", renamed.len());
+    } else if !audio.is_empty() {
+        let _ = writeln!(log, "注意：ffmpeg が無いので、音声は WAV のまま入れます（ffmpeg を入れると、MP3 にして約 1/10 の大きさになります）");
+    }
+    let rename = |h: String| -> String { renamed.iter().fold(h, |h, (w, m)| h.replace(&format!("/{w}\""), &format!("/{m}\""))) };
+    let mut files: Vec<(String, Vec<u8>)> = vec![];
+    files.push((format!("{TOP}/index.html"), relink(&show::with_notice(&index(&st), note), &bundles, &parts, "").into_bytes()));
+    // 判断票（全工程で 1 つ）。変更要求の解説は、工程ごとに b/ に置く
+    let mut sections: Vec<(String, String)> = vec![];
     for b in &bundles {
         let f = file_name(b);
         let (_, mut page) = bundle_page(&st, b);
         if let ScriptState::Ok(e) = show::script_state(&s, b) {
             page = embed_images(&st, &page, b, &e);
-            audio.extend(show::voice_jobs(&e).into_iter().map(|j| j.audio));
         }
-        files.push((format!("{TOP}/b/{f}.html"), relink(&page, &bundles, "../").into_bytes()));
+        if !b.contains(':') {
+            sections.push((b.clone(), page.clone()));
+        } else {
+            files.push((format!("{TOP}/{}/{f}.html", folder("b")), rename(relink(&page, &bundles, &parts, "../")).into_bytes()));
+        }
         let (_, checks) = checks_page(&st, b);
-        files.push((format!("{TOP}/c/{f}.html"), relink(&checks, &bundles, "../").into_bytes()));
-    }
-    let pages = files.len();
-    for a in &audio {
-        // 作れなかった音声は入れない（ページは字幕だけで進む）
-        if let Ok(b) = std::fs::read(dir.join(a)) {
-            files.push((format!("{TOP}/{a}"), b));
+        files.push((format!("{TOP}/{}/{f}.html", folder("c")), relink(&checks, &bundles, &parts, "../").into_bytes()));
+        for k in parts.get(b).into_iter().flatten() {
+            let (_, d) = detail_page(&st, b, k);
+            files.push((format!("{TOP}/{}/{f}--{}.html", folder("d"), file_name(k)), relink(&d, &bundles, &parts, "../").into_bytes()));
+        }
+        let (_, r) = raw_page(&st, b);
+        files.push((format!("{TOP}/{}/{f}.html", folder("r")), relink(&r, &bundles, &parts, "../").into_bytes()));
+        if !b.starts_with("change:") {
+            let (_, d) = design_page(&st, b);
+            files.push((format!("{TOP}/{}/{f}.html", folder("s")), relink(&d, &bundles, &parts, "../").into_bytes()));
         }
     }
+    // 設計判断の記録：仕様にあるものと、仕様の文が挙げているもの（無いものは「ありません」のページになる）
+    let adrs = adr_ids(&s);
+    for id in &adrs {
+        files.push((format!("{TOP}/{}/{id}.html", folder("a")), relink(&show::render_adr(&s, id), &bundles, &parts, "../").into_bytes()));
+    }
+    files.push((format!("{TOP}/{VISUAL}"), relink(&show::render_visual(&st.cfg.root), &bundles, &parts, "").into_bytes()));
+    files.push((format!("{TOP}/{MAP}"), relink(&show::render_map(&s), &bundles, &parts, "").into_bytes()));
+    files.push((format!("{TOP}/{DECISIONS}"), rename(relink(&show::combine_sheets(&s, &sections), &bundles, &parts, "")).into_bytes()));
+    // 横断検索の索引。行き先は、サーバーの場所を、一番上から見たファイルの場所に置き換える
+    let search_js = {
+        let mut es = vec![];
+        for (u, h) in all_pages(&st) {
+            let href = relink(&format!("<a href=\"{u}\">"), &bundles, &parts, "");
+            let file = href.trim_start_matches("<a href=\"").trim_end_matches("\">").to_string();
+            if file.starts_with('/') {
+                continue;
+            }
+            es.extend(show::search_entries(&file, &h));
+        }
+        show::search_index_js(&es)
+    };
+    let pages = files.len();
+    files.push((format!("{TOP}/search.js"), search_js.into_bytes()));
+    let mut fig_fail = 0;
+    let mut fig_renamed: Vec<(String, String)> = vec![];
+    for j in &fig {
+        if mp3 && let Some(b) = to_mp3(&dir, &j.audio) {
+            let m = j.audio.replace(".wav", ".mp3");
+            fig_renamed.push((j.audio.clone(), m.clone()));
+            sounds.push((format!("{TOP}/{m}"), b));
+        } else if let Ok(b) = std::fs::read(dir.join(&j.audio)) {
+            sounds.push((format!("{TOP}/{}", j.audio), b));
+        } else {
+            fig_fail += 1;
+        }
+    }
+    if fig_fail > 0 {
+        let _ = writeln!(log, "注意：図の読み上げの音声を {fig_fail} 件入れられませんでした（その説明は読み上げません）");
+    }
+    if !fig_renamed.is_empty() {
+        for (_, b) in files.iter_mut() {
+            if let Ok(h) = String::from_utf8(b.clone()) {
+                let h2 = fig_renamed.iter().fold(h, |h, (w, m)| h.replace(&format!("/{w}\""), &format!("/{m}\"")));
+                *b = h2.into_bytes();
+            }
+        }
+    }
+    // 資料の中の ID に、それが何かを短く説明するツールチップを付ける
+    for (p, b) in files.iter_mut() {
+        if p.ends_with(".html")
+            && let Ok(h) = String::from_utf8(b.clone())
+        {
+            *b = show::id_tips(&s, &h).into_bytes();
+        }
+    }
+    files.extend(sounds);
     files.push((
         format!("{TOP}/はじめに.txt"),
-        "index.html をブラウザーで開いてください（ダブルクリック）。\r\n仕様の全体像の一覧から、工程成果物ごとの全体解説（音声付き）と要チェック項目を読めます。\r\nサーバーや VOICEVOX は要りません。\r\n".as_bytes().to_vec(),
+        "index.html をブラウザーで開いてください（ダブルクリック）。サーバーや VOICEVOX は要りません。\r\n\r\nファイルとフォルダーの中身：\r\n  index.html      仕様の全体像（最初に開くページ）\r\n  decisions.html  判断票（審査・承認で決めること。全工程で 1 つ。音声の解説付き）\r\n  map.html        資料の地図（どこで何が見られるか）\r\n  design/         設計書（工程ごと）\r\n  fulltext/       全文（工程ごとの全文を、読み切れる大きさに分けたもの）\r\n  source/         原文（仕様のファイルの中身）\r\n  changes/        変更要求の解説\r\n  checks/         要チェック項目\r\n  adr/            設計判断の記録\r\n  visual.html     AI の目視の結果\r\n  audio/          音声（ページが使う。直接開く必要はありません）\r\n".as_bytes().to_vec(),
     ));
     if let Some(d) = out.parent().filter(|d| !d.as_os_str().is_empty()) {
         std::fs::create_dir_all(d).map_err(|e| format!("{} を作れません：{e}", d.display()))?;
     }
     write_zip(out, &files).map_err(|e| format!("{} に書けません：{e}", out.display()))?;
     Ok((pages, fail))
+}
+
+/// ffmpeg が使えるか。
+fn has_ffmpeg() -> bool {
+    std::process::Command::new("ffmpeg").arg("-version").output().is_ok_and(|o| o.status.success())
+}
+
+/// 音声を MP3 にする（作った MP3 は音声の隣に取っておき、次から使い回す）。できなければ None（WAV のまま入れる）。
+fn to_mp3(dir: &Path, wav: &str) -> Option<Vec<u8>> {
+    let out = dir.join(wav.replace(".wav", ".mp3"));
+    if let Ok(b) = std::fs::read(&out) {
+        return Some(b);
+    }
+    let src = dir.join(wav);
+    if !src.is_file() {
+        return None;
+    }
+    let tmp = out.with_extension("mp3.part");
+    let ok = std::process::Command::new("ffmpeg")
+        .args(["-loglevel", "error", "-y", "-i"])
+        .arg(&src)
+        .args(["-ac", "1", "-codec:a", "libmp3lame", "-b:a", "48k", "-f", "mp3"])
+        .arg(&tmp)
+        .output()
+        .is_ok_and(|o| o.status.success());
+    if !ok || std::fs::rename(&tmp, &out).is_err() {
+        let _ = std::fs::remove_file(&tmp);
+        return None;
+    }
+    std::fs::read(&out).ok()
 }
 
 /// 圧縮しない zip（stored）を書く。名前は UTF-8 と印を付ける（日本語の名前のため）。
@@ -223,8 +410,14 @@ mod tests {
     fn links_point_to_files() {
         let bundles = vec!["field".to_string(), "feature:FEAT-0001".to_string()];
         let h = "<a href=\"/\">x</a><a href=\"/b/feature:FEAT-0001\">y</a><a href=\"/b/field#s1\">z</a><a href=\"/c/field\">c</a>{\"a\":\"/audio/0.wav\"}";
-        let r = relink(h, &bundles, "../");
-        assert_eq!(r, "<a href=\"../index.html\">x</a><a href=\"../b/feature-FEAT-0001.html\">y</a><a href=\"../b/field.html#s1\">z</a><a href=\"../c/field.html\">c</a>{\"a\":\"../audio/0.wav\"}");
+        let mut parts = BTreeMap::new();
+        parts.insert("feature".to_string(), vec!["FEAT-0001".to_string(), "prev".to_string()]);
+        let r = relink(h, &bundles, &parts, "../");
+        assert_eq!(r, "<a href=\"../index.html\">x</a><a href=\"../changes/feature-FEAT-0001.html\">y</a><a href=\"../decisions.html#field--s1\">z</a><a href=\"../checks/field.html\">c</a>{\"a\":\"../audio/0.wav\"}");
+        // 詳細と原文のページ
+        let bundles = vec!["feature".to_string()];
+        let r = relink("<a href=\"/d/feature/FEAT-0001#ac-AC-0001-01\">a</a><a href=\"/d/feature/prev\">p</a><a href=\"/r/feature\">r</a>", &bundles, &parts, "../");
+        assert_eq!(r, "<a href=\"../fulltext/feature--FEAT-0001.html#ac-AC-0001-01\">a</a><a href=\"../fulltext/feature--prev.html\">p</a><a href=\"../source/feature.html\">r</a>");
     }
 
     #[test]

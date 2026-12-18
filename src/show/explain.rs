@@ -7,7 +7,7 @@
 //! bundle: field
 //! fingerprint: 0123456789abcdef  # 台本を書いたときの本文の指紋（sdh explain --targets）。本文が変わったら台本は古い
 //! voices:                        # 話す人。credit は音声の利用規約が求める表記
-//!   z: { name: ずんだもん, speaker: 3, credit: "VOICEVOX:ずんだもん" }
+//!   z: { name: ミル, speaker: 2, credit: "VOICEVOX:四国めたん", image: "sdh:miru" }
 //! steps:                         # 上から順に読み上げる
 //!   - { target: field-scope, who: z, text: 検査するフォルダーから説明します。 }
 //! ```
@@ -16,7 +16,10 @@
 //!   台本はその印（変更の概要 diff、変える前 old-…、消した del-…）も指せる。変更の解説（change:<ID>）で書く。
 //! - `fingerprint` が今の本文の指紋と違えば、台本は古いのでエラー（YAML を直したら、台本も書き直す）。
 //! - `target` は、`sdh explain --targets` が出す本文の場所の id。本文に無い id はエラー。
-//! - `say` は任意。読み上げる文を字幕と変えるとき（読み違いを避けるとき）に書く。
+//! - `say` は任意。読み上げる文を字幕と変えるとき（読み違いを避けるとき）に書く。字幕（text）は本文と同じ表記で書き、
+//!   漢数字の数（「四百二十四」など）はエラー（読み方は say に書く）。
+//! - 実装と検証（verify）では、合否・受領証を言うセリフは、検証の結果（verify-…）か要約の機能仕様の行（sum-…）を指す。
+//! - 字幕の 2 桁以上の数は、指す場所の本文にあること（number_problems）。
 //! - `speaker`（VOICEVOX の話者の番号）がある人は、音声で話す。音声には `credit` が要る（画面に常に出す）。
 //!   `speed` は話す速さ（既定 1.1）。
 //! - `image` は任意。立ち絵の画像（リポジトリの根からの相対パス）。無ければ、名前の頭文字の丸で話す人を示す。
@@ -168,6 +171,17 @@ pub fn parse_explain(text: &str, bundle: &str, fingerprint: &str, targets: &BTre
                 if len == 0 || len > MAX_TEXT {
                     errs.push(format!("{at}：text は 1〜{MAX_TEXT} 字です（{len} 字）"));
                 }
+                // 字幕は目で読むもの。数は本文と同じ算用数字で書き、読み方は say に書く
+                if let Some(m) = kanji_number(&st.text) {
+                    errs.push(format!("{at}：字幕（text）の数は算用数字で書きます（「{m}」）。読み方を変えたいときは say に書きます"));
+                }
+                // 実装と検証：合否・受領証の話は、本文の検証の結果か受入基準の行を指す（画面に無いものを、あるように言わない）
+                if bundle.split(':').next() == Some("verify") && VERIFY_WORDS.iter().any(|w| st.text.contains(w)) && !VERIFY_TARGETS.iter().any(|p| st.target.starts_with(p)) {
+                    errs.push(format!(
+                        "{at}：合否・受領証の話は、検証の結果（verify-receipt・verify-notpass・verify-review）か、要約の機能仕様の行（sum-…）か、決めることの項目（q-…）を指します（target {}）",
+                        st.target
+                    ));
+                }
                 steps.push(st);
             }
         }
@@ -176,6 +190,50 @@ pub fn parse_explain(text: &str, bundle: &str, fingerprint: &str, targets: &BTre
         errs.push("steps が空です".into());
     }
     if errs.is_empty() { Ok(Explain { bundle: b, base: s(&root, "base"), voices, steps }) } else { Err(errs) }
+}
+
+/// 字幕の数（2 桁以上の数と、小数・版）が、セリフの指す場所の本文にあるかを確かめる。
+/// 本文に無い数（記録に残らない数や、別の場所の数）を、画面にあるように言わないため。texts は id → 本文の文字。
+pub fn number_problems(e: &Explain, texts: &BTreeMap<String, String>) -> Vec<String> {
+    let re = regex::Regex::new(r"[0-9][0-9,]*(?:\.[0-9]+)*").expect("正規表現");
+    let mut out = vec![];
+    for (i, st) in e.steps.iter().enumerate() {
+        let body = texts.get(&st.target).map(|t| t.replace(',', "")).unwrap_or_default();
+        for m in re.find_iter(&st.text) {
+            let n = m.as_str().trim_end_matches(',').replace(',', "");
+            if n.len() < 2 && !n.contains('.') {
+                continue;
+            }
+            if !body.contains(&n) {
+                out.push(format!("steps の {} 番目：字幕の数「{}」は、指している場所（{}）の本文にありません。数は、それが出ている場所を指して言います", i + 1, m.as_str(), st.target));
+            }
+        }
+    }
+    out
+}
+
+/// 台本を読み上げるおよその秒数（字幕の長さから見積もる。再生の仕組みと同じ見積もり）。
+pub fn estimate_seconds(e: &Explain) -> f64 {
+    e.steps.iter().map(|st| (st.text.chars().count() as f64 * 0.13).max(2.5) + 0.35).sum()
+}
+
+/// 実装と検証の台本で、検証の結果を指して言う語。
+const VERIFY_WORDS: &[&str] = &["合格", "不合格", "合否", "受領証"];
+/// 検証の結果を出している本文の場所。
+const VERIFY_TARGETS: &[&str] = &["verify-", "sheet-point", "q-"];
+
+/// 漢数字で書いた数（十・百・千を含み、前後に数字の漢字が付くもの。例「四百二十四」「十三」「一・二十七」）。
+/// 「十分」「百聞」のように、数字の漢字が隣に無いものは数として扱わない。
+fn kanji_number(t: &str) -> Option<String> {
+    let re = regex::Regex::new(r"[〇一二三四五六七八九十百千・]*(?:[一二三四五六七八九][十百千]|[十百千][〇一二三四五六七八九])[〇一二三四五六七八九十百千]*").expect("正規表現");
+    // 数でない言葉（「八百屋」など）は除く
+    const WORDS: &[&str] = &["八百屋", "八百長", "三百代言", "十八番", "八百万", "四十八手"];
+    re.find_iter(t).find(|m| !WORDS.iter().any(|w| t[m.start()..].starts_with(w) || w.contains(m.as_str()) && t.contains(w))).map(|m| m.as_str().trim_matches('・').to_string())
+}
+
+#[cfg(test)]
+pub(crate) fn kanji_number_for_test(t: &str) -> Option<String> {
+    kanji_number(t)
 }
 
 /// JSON の文字列にする（HTML の script の中に埋めるので、< も逃がす）。

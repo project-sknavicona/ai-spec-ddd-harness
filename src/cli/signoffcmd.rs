@@ -947,18 +947,23 @@ pub fn cmd_review(args: &[String], io: &mut Io) -> i32 {
 pub fn cmd_attest(args: &[String], io: &mut Io) -> i32 {
     let mut fs = Flags::new("attest");
     fs.string("root", ".", "リポジトリの根")
-        .multi("junit", "テストのコマンドが書く JUnit の XML の場所（リポジトリの根からの相対。* を使える。何度でも書ける）");
+        .multi("junit", "テストのコマンドが書く JUnit の XML の場所（リポジトリの根からの相対。* を使える。何度でも書ける）")
+        .multi("coverage", "カバレッジのファイル（Go の coverprofile・LCOV・Cobertura・JaCoCo の XML。テストのコマンドの後に読む。何度でも書ける）")
+        .multi("lint", "静的解析の結果のファイル（SARIF・go vet -json・cargo clippy --message-format=json・ESLint の JSON。テストのコマンドの後に読む。何度でも書ける）");
     if !fs.parse(args, io.stderr) {
         return EXIT_USAGE;
     }
     let command: Vec<String> = fs.args().to_vec();
     let junit = fs.multi_values("junit");
+    let coverage_files = fs.multi_values("coverage");
+    let lint_files = fs.multi_values("lint");
     if command.is_empty() {
         let _ = writeln!(io.stderr, "使い方: sdh attest [--root <パス>] [--junit <XML の場所>]... -- <テストのコマンド>");
         let _ = writeln!(io.stderr, "  例：sdh attest -- go test -json ./...");
         let _ = writeln!(io.stderr, "  例：sdh attest -- cargo test");
         let _ = writeln!(io.stderr, "  例：sdh attest --junit 'target/surefire-reports/*.xml' -- mvn -q test");
         let _ = writeln!(io.stderr, "  例：sdh attest --junit report.xml -- pytest --junitxml=report.xml");
+        let _ = writeln!(io.stderr, "  例：sdh attest --coverage cover.out --lint vet.json -- sh -c 'go vet -json ./... 2> vet.json; go test -json -coverprofile=cover.out ./...'");
         return EXIT_USAGE;
     }
     let root = root_of(&fs);
@@ -972,7 +977,8 @@ pub fn cmd_attest(args: &[String], io: &mut Io) -> i32 {
         .iter()
         .filter(|f| f.kind == "trace" && f.predicate == "tested_by")
         .map(|f| attest::TestRef {
-            ac: f.subject.clone(),
+            // テストは核（AC-0009-01）で指すので、仕様の ID（キーワード付きなら AC-0009-01-SOCKET）に戻す
+            ac: acs.iter().find(|a| spec::id_core(a) == f.subject).cloned().unwrap_or_else(|| f.subject.clone()),
             test: f.str_value("test").to_string(),
             file: f.str_value("file").to_string(),
         })
@@ -991,6 +997,9 @@ pub fn cmd_attest(args: &[String], io: &mut Io) -> i32 {
     };
     let code = out.status.code().unwrap_or(1);
     // 標準出力の go test -json・cargo test と、--junit の XML を読み、合わせる（バックエンドとフロントエンドを 1 回で確かめるため）
+    // 合格の根拠：テストが出力した文
+    let mut evidence = attest::evidence_go(&out.stdout);
+    evidence.extend(attest::evidence_cargo(&out.stdout));
     let mut tests = attest::go_test_json(&out.stdout);
     let mut readers: Vec<&str> = vec![];
     if !tests.is_empty() {
@@ -1010,6 +1019,11 @@ pub fn cmd_attest(args: &[String], io: &mut Io) -> i32 {
                 return EXIT_USAGE;
             }
         };
+        for r in &reps {
+            if let Ok(b) = std::fs::read(root.join(r)) {
+                evidence.extend(attest::evidence_junit(&b));
+            }
+        }
         reports = reps;
         if reports.is_empty() {
             let _ = writeln!(
@@ -1033,6 +1047,26 @@ pub fn cmd_attest(args: &[String], io: &mut Io) -> i32 {
             );
         }
     }
+    // カバレッジと静的解析（テストのコマンドが書いたファイルを読む）
+    let mut coverage: Option<attest::Coverage> = None;
+    for f in &coverage_files {
+        match std::fs::read_to_string(root.join(f)).map_err(|e| e.to_string()).and_then(|t| attest::parse_coverage(&root, &t)) {
+            Ok(c) => coverage.get_or_insert_with(Default::default).merge(c),
+            Err(e) => {
+                let _ = writeln!(io.stderr, "カバレッジ {f} を読めません：{e}");
+            }
+        }
+    }
+    let mut lint: Option<attest::Lint> = None;
+    for f in &lint_files {
+        match std::fs::read_to_string(root.join(f)).map_err(|e| e.to_string()).and_then(|t| attest::parse_lint(&root, &t)) {
+            Ok(l) => lint.get_or_insert_with(Default::default).merge(l),
+            Err(e) => {
+                let _ = writeln!(io.stderr, "静的解析の結果 {f} を読めません：{e}");
+            }
+        }
+    }
+    let srcs = attest::sources(&refs, &tests);
     let commit = gitx::head(&root);
     let dirty = gitx::run(&root, &["status", "--porcelain"]).is_ok_and(|st| !st.trim().is_empty());
     let rec = attest::Receipt {
@@ -1047,6 +1081,15 @@ pub fn cmd_attest(args: &[String], io: &mut Io) -> i32 {
         results: attest::results(&acs, &refs, &tests),
         tests,
         reports,
+        env: format!("{}/{}", std::env::consts::OS, std::env::consts::ARCH),
+        evidence: {
+            // 受入基準に結び付いたテストの出力だけを残す（受領証を大きくしないため）
+            let keep = &srcs;
+            evidence.into_iter().filter(|(k, _)| keep.contains_key(k) || keep.keys().any(|n| n.ends_with(&format!("#{k}")) || k.ends_with(&format!("::{n}")))).collect()
+        },
+        sources: srcs,
+        coverage,
+        lint,
     };
     let path = match attest::save(&root, &rec) {
         Ok(p) => p,
@@ -1058,6 +1101,25 @@ pub fn cmd_attest(args: &[String], io: &mut Io) -> i32 {
     let count = |v: &str| rec.results.values().filter(|x| *x == v).count();
     let (pass, fail, not_run) = (count("pass"), count("fail"), count("not_run"));
     let _ = writeln!(io.stdout, "受領証：{path}（受入基準 {} 件：pass {pass}、fail {fail}、not_run {not_run}）", rec.results.len());
+    let with_ev = rec.results.keys().filter(|ac| rec.sources.keys().any(|n| crate::show::ac_tests_match(ac, n) && rec.evidence.contains_key(n))).count();
+    let _ = writeln!(io.stdout, "  合格の根拠（テストが出力した、確かめた値）：受入基準 {} 件のうち {with_ev} 件", rec.results.len());
+    match &rec.coverage {
+        Some(c) => {
+            let (a, b) = c.total();
+            let _ = writeln!(io.stdout, "  カバレッジ：{:.1}%（{a} / {b} {}。{}）", if b == 0 { 0.0 } else { a as f64 * 100.0 / b as f64 }, c.unit, c.format);
+        }
+        None => {
+            let _ = writeln!(io.stdout, "  カバレッジ：記録していません（--coverage でカバレッジのファイルを渡す）");
+        }
+    }
+    match &rec.lint {
+        Some(l) => {
+            let _ = writeln!(io.stdout, "  静的解析：{}。指摘 {} 件", l.tools.join("・"), l.findings.len());
+        }
+        None => {
+            let _ = writeln!(io.stdout, "  静的解析：記録していません（--lint で静的解析の結果のファイルを渡す）");
+        }
+    }
     for (ac, v) in &rec.results {
         if v != "pass" {
             let _ = writeln!(io.stdout, "  {ac}：{v}");

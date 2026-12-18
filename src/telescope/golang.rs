@@ -133,7 +133,7 @@ impl Observer<'_> {
             }
             let mut ids = std::collections::BTreeSet::new();
             for m in RE_AC.find_iter(&fd.doc) {
-                ids.insert(m.as_str().to_string());
+                ids.insert(crate::spec::id_core(m.as_str()).to_string());
             }
             if let Some(m) = RE_AC_NAME_GO.captures(&fd.name) {
                 ids.insert(format!("AC-{}-{}", &m[1], &m[2]));

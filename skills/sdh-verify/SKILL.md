@@ -9,12 +9,15 @@ user-invocable: false
 ## 手順
 
 1. 変更をコミットしてから、`sdh attest` でテストを実行し、テストの受領証を作ります。受入基準がすべて pass になるまで直します。受領証もコミットします。
-   - Go（NetCOBOL のテストも Go）：`sdh attest -- go test -json ./...`
-   - Rust：`sdh attest -- cargo test`（テストの名前は `cargo test` が出すパス。受入基準の ID は関数の名前 `ac_0012_01_…` か、テストの直前のコメントに書く）。`Cargo.lock` は先にコミットしておく（受領証と一緒にコミットすると、受領証が使えなくなる）
-   - Java（Maven）：`sdh attest --junit 'target/surefire-reports/*.xml' -- mvn -q test`（Gradle は `--junit 'build/test-results/test/*.xml' -- gradle test`）
-   - Python：`sdh attest --junit report.xml -- pytest --junitxml=report.xml`
-   - TypeScript：`sdh attest --junit junit.xml -- npx vitest run --reporter=junit --outputFile=junit.xml`（jest なら jest-junit）
+   - **テストと一緒に、カバレッジと静的解析も必ず実施し、受領証に入れます**（`--coverage`・`--lint`）。どちらかが無いと、判断票に V7・V8 として出ます。静的解析の指摘は、判断票に V9 として出ます（直すか、直さない理由を人に問う）。
+   - 結果のファイル（`cover.out`・`vet.json` など）は、コミットしない場所に書きます（`.gitignore` に足す）。コミットすると、受領証の後にコードでないファイルが変わり、受領証が使えなくなります。
+   - Go（NetCOBOL のテストも Go）：`sdh attest --coverage cover.out --lint vet.json -- sh -c 'go vet -json ./... > vet.json 2>&1; go test -json -coverpkg=./... -coverprofile=cover.out ./...'`（golangci-lint があれば `golangci-lint run --out-format sarif > lint.sarif` を足し、`--lint lint.sarif` も渡す）
+   - Rust：`sdh attest --coverage lcov.info --lint clippy.json -- sh -c 'cargo clippy --message-format=json > clippy.json; cargo llvm-cov --lcov --output-path lcov.info -- --show-output'`（cargo-llvm-cov が無ければ入れる。`--show-output` は、合格したテストの出力も残すため）。テストの名前は `cargo test` が出すパス。受入基準の ID は関数の名前 `ac_0012_01_…` か、テストの直前のコメントに書く。`Cargo.lock` は先にコミットしておく（受領証と一緒にコミットすると、受領証が使えなくなる）
+   - Java（Maven）：`sdh attest --junit 'target/surefire-reports/*.xml' --coverage target/site/jacoco/jacoco.xml --lint target/spotbugsSarif.json -- mvn -q verify`（JaCoCo と、SARIF を出す静的解析（SpotBugs・PMD など）を pom に入れる。Gradle は `--junit 'build/test-results/test/*.xml'` と、JaCoCo の XML）
+   - Python：`sdh attest --junit report.xml --coverage coverage.xml --lint ruff.sarif -- sh -c 'ruff check --output-format sarif > ruff.sarif; pytest --junitxml=report.xml -o junit_logging=all --cov --cov-report=xml'`
+   - TypeScript：`sdh attest --junit junit.xml --coverage coverage/lcov.info --lint eslint.json -- sh -c 'npx eslint -f json -o eslint.json .; npx vitest run --coverage --coverage.reporter=lcov --reporter=junit --outputFile=junit.xml'`（jest なら jest-junit と `--coverage`）
    - 言語が混ざるとき（例：Go のバックエンドと TypeScript のフロントエンド）は、1 回にまとめます。標準出力の `go test -json` と、`--junit` の XML の両方を読みます：`sdh attest --junit frontend/junit.xml -- sh -c 'cd backend && go test -json ./...; cd ../frontend && npx vitest run --reporter=junit --outputFile=junit.xml'`
+   - 受領証を作ったときに出る「合格の根拠」が、受入基準の数より少なければ、確かめた実際の値を出力していないテストがあります。sdh-implement の決まりどおりに、テストに出力を足してから、やり直します（判断票に V10 として出ます）。
    - 受入基準が not_run のままなら、テストに受入基準の ID が書かれているか（Java は `@DisplayName` かコメント、Python は docstring かコメント、TypeScript は題）を確認します。
 2. `sdh check` を実行します。結果が pass か pass_with_boundary（エラーが無い）であることを確認します。
 3. `code-reviewer` エージェントを起動し、仕様とコードの食い違い、テストの中身が受入基準と合っているかを見させます（sdh コマンドでは測れない部分）。指摘を片付けます。

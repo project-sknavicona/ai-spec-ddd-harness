@@ -2,6 +2,7 @@ use super::*;
 use crate::check::TempDir;
 use crate::spec;
 use std::collections::BTreeSet;
+use crate::signoff;
 
 fn spec_with(files: &[(&str, &str)]) -> (TempDir, Spec) {
     let d = TempDir::new("sdh-show").unwrap();
@@ -15,6 +16,11 @@ fn spec_with(files: &[(&str, &str)]) -> (TempDir, Spec) {
 }
 
 const MAP: &str = "format: sdh/context-map@1\ncontexts:\n  - { name: a, title: A }\n  - { name: b, title: B }\n";
+
+/// 工程成果物の全文（詳細のページをすべてまとめたもの）。
+fn full(s: &Spec, v: &View) -> String {
+    render_detail(s, v, "*").html
+}
 
 fn rules(qs: &[Question]) -> Vec<&str> {
     qs.iter().map(|q| q.rule).collect()
@@ -44,10 +50,11 @@ out_of_field:
     assert!(v.questions[0].title.contains("`test/**`"));
     assert!(v.questions[1].title.contains("`c`"));
     assert!(v.questions[2].title.contains("`src/b/schema/**`"));
-    assert_eq!(v.questions[5].items, vec![("外部の振る舞い".to_string(), "ソースが無い".to_string())]);
+    // 視野外の全文は本文の表にあるので、要チェック項目では書き出しだけを並べる
+    assert_eq!(v.questions[5].items, vec![("外部の振る舞い".to_string(), "代わりの確かめ方：ソースが無い".to_string())]);
 
     // 全体には、YAML のコメントがそのまま出る
-    let html = page(&s, &v);
+    let html = render_raw(&v);
     assert!(html.contains("# 決まった置き場所"));
     assert!(html.contains("# 例外"));
     // 要チェック項目は本文（全体解説）に出さず、別のページと審査・承認の端末に出す
@@ -59,6 +66,79 @@ out_of_field:
     let t = checks_text(&v);
     assert!(t.contains("1. ") && t.contains("勧める案"), "{t}");
     assert!(!t.contains("決まった置き場所"));
+}
+
+#[test]
+fn long_out_of_field_and_explained_placement() {
+    let long = "長い説明。".repeat(50);
+    let field = format!(
+        "format: sdh/field@1\ncontexts: [a]\nlaws: [builtin/*]\ncode:\n  include: [src/**, cmd/**]\n  contexts:\n    - {{ match: \"src/a/domain/**\", context: a, layer: domain }}\n    - {{ match: \"src/a/app/**\", context: a, layer: app }}\n    # 入口は振り分けるだけなので、a の app に置く\n    - {{ match: \"cmd/**\", context: a, layer: app }}\nout_of_field:\n  - {{ item: {long}, reason: ソースが無い }}\n"
+    );
+    let (_d, s) = spec_with(&[("spec/field.yaml", field.as_str()), ("spec/strategic/context-map.yaml", MAP)]);
+    let v = build(&s, "field").unwrap();
+    assert_eq!(rules(&v.questions), vec!["F3", "F6", "F7"]);
+    // 置き場所の理由が書いてあれば、根拠に添えて、理由が正しいかを問う
+    assert!(v.questions[0].evidence.iter().any(|(k, x)| k == "書いてある理由" && x.contains("振り分けるだけ")), "{:?}", v.questions[0]);
+    assert!(v.questions[0].advice.contains("理由が書いてある"));
+    assert_eq!(v.questions[2].target, "field-out-1");
+    // タイトルは「視野の審査」（名前と「の」の間を空けない）
+    assert!(page(&s, &v).contains("<title>視野の判断票</title>"));
+    assert!(render_detail(&s, &v, "all").html.contains("<title>視野の詳細：本文</title>"));
+}
+
+#[test]
+fn review_fixes() {
+    // 数でない言葉は、漢数字の数として扱わない
+    assert_eq!(super::explain::kanji_number_for_test("八百屋で買う"), None);
+    assert_eq!(super::explain::kanji_number_for_test("十三の機能"), Some("十三".to_string()));
+    // 表の「共通の理由」の印は、数え方と同じ判定（書き出しの 1 文が同じときだけ略す）
+    let (_d, s) = spec_with(&[("spec/field.yaml", "format: sdh/field@1\ncontexts: [a]\n"), ("spec/strategic/context-map.yaml", MAP), ("spec/contexts/a/model.yaml", MODEL_A)]);
+    let v = build(&s, "model").unwrap();
+    let html = render_detail(&s, &v, "main").html;
+    assert!(!html.contains("共通の理由</span><span class=\"dim\">補足：</span>監査"), "{html}");
+    // 比べる前回が無くても、「前回から変わったもの」の場所はある（承認した後も台本が壊れないように）
+    let r = render_with_base(&s, &v, "", None).unwrap();
+    assert!(r.html.contains("id=\"diff\"") && r.targets.iter().any(|(id, _)| id == "diff"));
+    // 指紋は、前回の承認からの変化（M3）や手元の状態で変わらない
+    let mut v2 = v.clone();
+    v2.questions.push(Question { rule: "M3", title: "北極星".into(), ..Default::default() });
+    assert_eq!(fingerprint(&v), fingerprint(&v2));
+}
+
+#[test]
+fn single_context_flow_and_adr_pages() {
+    let fl = "format: sdh/flow@1\nid: FLOW-0001\ntitle: 内側\ncarries: Money\nsteps:\n  - { context: a }\n";
+    let adr = "---\nformat: sdh/decision@1\nid: ADR-0001\ntitle: 旧版と同じにする\nrejected:\n  - { option: 作り直す, reason: 移行が重い }\n---\n# 決めたこと\n旧版と同じ。\n";
+    let (d, s) = spec_with(&[("spec/field.yaml", "format: sdh/field@1\ncontexts: [a, b]\n"), ("spec/strategic/context-map.yaml", MAP), ("spec/flows/FLOW-0001.yaml", fl), ("spec/decisions/ADR-0001.md", adr)]);
+    let v = build(&s, "strategy").unwrap();
+    assert!(rules(&v.questions).contains(&"S5"), "{:?}", rules(&v.questions));
+    // 設計判断の記録のページ（題名・選ばなかった案・本文）。無い ID は、無いと書く
+    let p = render_adr(&s, "ADR-0001");
+    assert!(p.contains("旧版と同じにする") && p.contains("作り直す：移行が重い") && p.contains("旧版と同じ。"), "{p}");
+    assert!(render_adr(&s, "ADR-0009").contains("spec/decisions/ にありません"));
+    // AI の目視の結果のページ
+    std::fs::create_dir_all(d.path().join(".sdh/visual")).unwrap();
+    std::fs::write(d.path().join(".sdh/visual/x.ndjson"), "{\"kind\":\"relation\",\"axis\":\"dependency\",\"subject\":\"a/Dockerfile\",\"predicate\":\"depends_on\",\"content\":{\"value\":{\"target\":\"a/x.ps1\"},\"evidence\":{\"source\":\"a/Dockerfile:3\"}}}\n").unwrap();
+    let vp = render_visual(d.path());
+    assert!(vp.contains("a/<wbr>Dockerfile:3") && vp.contains("depends_on"), "{vp}");
+}
+
+#[test]
+fn record_paths_outside_spec_are_not_written() {
+    let (d, s) = spec_with(&[("spec/field.yaml", "format: sdh/field@1\ncontexts: [a]\n"), ("spec/strategic/context-map.yaml", MAP)]);
+    let git = |args: &[&str]| crate::gitx::run(d.path(), args).unwrap();
+    git(&["init", "-q"]);
+    let mut files = signoff::snapshot(&s, "field").unwrap();
+    // 細工した記録：一時フォルダーの外を指すパス
+    files.push(signoff::FileBlob { path: "../../escaped.txt".into(), blob: files[0].blob.clone() });
+    let rec = signoff::Record { format: signoff::FORMAT.into(), kind: "examination".into(), bundle: "field".into(), at: "2026-12-01T09:00:00+09:00".into(), files, round: 1, ..Default::default() };
+    signoff::save(d.path(), &rec).unwrap();
+    git(&["add", "-A"]);
+    std::fs::write(d.path().join("spec/field.yaml"), "format: sdh/field@1\ncontexts: [a]\nout_of_field:\n  - { item: 端末, reason: 外 }\n").unwrap();
+    let (s, _) = spec::load(d.path()).unwrap();
+    let v = build(&s, "field").unwrap();
+    let _ = render_with_base(&s, &v, "", None).unwrap();
+    assert!(!std::env::temp_dir().join("escaped.txt").exists());
 }
 
 #[test]
@@ -74,15 +154,15 @@ code:
     let (_d, s) = spec_with(&[("spec/field.yaml", field), ("spec/strategic/context-map.yaml", MAP)]);
     let v = build(&s, "field").unwrap();
     assert!(v.questions.is_empty());
-    assert!(!page(&s, &v).contains("要チェック項目"));
+    assert!(!full(&s, &v).contains("要チェック項目"));
 }
 
 #[test]
 fn strategy_rules() {
     let (_d, s) = spec_with(&[("spec/field.yaml", "format: sdh/field@1\ncontexts: [a, b]\n"), ("spec/strategic/context-map.yaml", MAP)]);
     let v = build(&s, "strategy").unwrap();
-    assert_eq!(rules(&v.questions), vec!["S1"]);
-    assert!(page(&s, &v).contains("<svg"));
+    assert_eq!(rules(&v.questions), vec!["S1", "S8", "S7"]);
+    assert!(full(&s, &v).contains("<svg"));
 
     let map = r#"format: sdh/context-map@1
 contexts:
@@ -126,9 +206,29 @@ terms:
         ("spec/strategic/glossary.yaml", gl),
     ]);
     let v = build(&s, "strategy").unwrap();
-    assert_eq!(rules(&v.questions), vec!["S2", "S3", "S4", "S6"]);
+    assert_eq!(rules(&v.questions), vec!["S2", "S3", "S4", "S6", "S8", "S7"]);
     assert_eq!(v.questions[1].evidence[0], ("rounding".to_string(), "half_up → floor".to_string()));
-    assert_eq!(v.questions[2].evidence[0], ("許容差".to_string(), "0".to_string()));
+    // 個別の理由を持つ通しの約束は、流れごとに問う（許容差の意味を添える）
+    assert_eq!(v.questions[2].items, vec![("E2E-0001（許容差 0（ずれを許さない））：一致する".to_string(), "理由：請求と計上を揃える".to_string())]);
+    assert_eq!(v.questions[2].target, "sec-e2e-FLOW-0001");
+    // 要チェック項目のページは、種類を読む人の言葉で出す
+    assert!(checks_page(&v).contains("合否を決める物差し（基準）を決める・変える"));
+}
+
+#[test]
+fn promises_with_the_common_reason_are_asked_together() {
+    let fl = |id: &str, e: &str| format!("format: sdh/flow@1\nid: {id}\ntitle: 流れ {id}\ncarries: Money\nsteps:\n  - {{ context: a }}\n  - {{ context: b }}\nend_to_end:\n{e}");
+    let f1 = fl("FLOW-0001", "  - { id: E2E-0001, statement: s1, tolerance: 0, rationale: 旧版と同じ。理由 1 }\n  - { id: E2E-0002, statement: s2, tolerance: 0, rationale: 旧版と同じ。 }\n");
+    let f2 = fl("FLOW-0002", "  - { id: E2E-0003, statement: s3, tolerance: 0, rationale: 旧版と同じ }\n  - { id: E2E-0004, statement: s4, tolerance: 0, rationale: 請求を揃える }\n");
+    let (_d, s) = spec_with(&[("spec/field.yaml", "format: sdh/field@1\ncontexts: [a, b]\n"), ("spec/strategic/context-map.yaml", MAP), ("spec/flows/FLOW-0001.yaml", f1.as_str()), ("spec/flows/FLOW-0002.yaml", f2.as_str())]);
+    let v = build(&s, "strategy").unwrap();
+    let s4: Vec<&Question> = v.questions.iter().filter(|q| q.rule == "S4").collect();
+    assert_eq!(s4.len(), 2);
+    assert!(s4[0].title.starts_with("2 本の流れの通しの約束 3 件を、共通の理由でまとめて決めています"), "{}", s4[0].title);
+    // 約束ごとに要旨と、その約束だけの補足の理由を並べる
+    assert_eq!(s4[0].items[0], ("E2E-0001（FLOW-0001）：s1".to_string(), "補足の理由：理由 1".to_string()));
+    assert_eq!(s4[0].items[1], ("E2E-0002（FLOW-0001）：s2".to_string(), String::new()));
+    assert!(s4[1].title.contains("FLOW-0002") && s4[1].items[0].0.starts_with("E2E-0004"), "{:?}", s4[1]);
 }
 
 const CHANGE_BASE: &[(&str, &str)] = &[
@@ -171,7 +271,7 @@ fn change_rules() {
     // どの項目も、本文の変更要求の場所を指す。本文には原因の種類の行がある
     let ids: BTreeSet<String> = targets(&s, &v).into_iter().map(|(id, _)| id).collect();
     assert!(v.questions.iter().all(|q| ids.contains(&q.target)), "{ids:?}");
-    assert!(page(&s, &v).contains("<th>原因の種類</th><td>―</td>"));
+    assert!(full(&s, &v).contains("<th>原因の種類</th><td>―</td>"));
     let t = checks_text(&v);
     assert!(t.contains("- LAW-0001") && t.contains("- 外部の決済（視野外）"), "{t}");
 
@@ -182,7 +282,7 @@ fn change_rules() {
     );
     let v = build(&s, "change:CHG-0001").unwrap();
     assert!(!v.no_rules && v.questions.is_empty(), "{:?}", rules(&v.questions));
-    assert!(page(&s, &v).contains("<th>原因の種類</th><td>correction（初期の要求定義の不備の訂正）</td>"));
+    assert!(full(&s, &v).contains("<th>原因の種類</th><td>correction（初期の"));
     assert!(checks_page(&v).contains("要チェック項目はありません"));
 
     // 縮小（shrink）は C3 だけ
@@ -197,12 +297,232 @@ fn change_rules() {
 }
 
 #[test]
-fn other_bundles_have_no_rules_yet() {
+fn every_bundle_has_rules() {
     let (_d, s) = spec_with(&[("spec/field.yaml", "format: sdh/field@1\ncontexts: [a]\n"), ("spec/strategic/context-map.yaml", MAP)]);
     let v = build(&s, "model").unwrap();
-    assert!(v.no_rules);
+    assert!(!v.no_rules && v.questions.is_empty());
     assert!(v.files.iter().any(|(p, _)| p == "spec/field.yaml"));
     assert!(build(&s, "nothing").is_err());
+}
+
+const MODEL_A: &str = "format: sdh/model@1
+context: a
+aggregates:
+  - name: Order
+    invariants:
+      - { id: INV-0001, statement: s1, rationale: 旧版と同じ（ADR-0001）。 }
+      - { id: INV-0002, statement: s2, rationale: 旧版と同じ（ADR-0001）。順を守るため }
+      - { id: INV-0003, statement: s3, rationale: 旧版と同じ（ADR-0001） }
+      - { id: INV-0004, statement: s4, rationale: 監査で求められた }
+      - { id: INV-0005, statement: s5, rationale: '' }
+";
+
+#[test]
+fn model_rules_and_common_rationale() {
+    let (_d, s) = spec_with(&[("spec/field.yaml", "format: sdh/field@1\ncontexts: [a]\n"), ("spec/strategic/context-map.yaml", MAP), ("spec/contexts/a/model.yaml", MODEL_A)]);
+    let v = build(&s, "model").unwrap();
+    assert_eq!(rules(&v.questions), vec!["M1", "M4", "M2"]);
+    assert_eq!(v.questions[0].items[0].0, "INV-0005");
+    // 共通の理由でまとめて決めたこと自体を問う（内訳を添える）
+    assert!(v.questions[1].title.starts_with("3 件の要素を、共通の理由でまとめて決めています"), "{:?}", v.questions[1]);
+    assert_eq!(v.questions[1].evidence[1].1, "不変条件 3 件（そのうち 1 件は、共通の理由に、その要素だけの補足を足しています）");
+    // 違う理由の要素は、決まりの文と理由を並べる
+    assert_eq!(v.questions[2].evidence[0].1, "旧版と同じ（ADR-0001）");
+    assert_eq!(v.questions[2].items, vec![("INV-0004　決まり：s4".to_string(), "理由：監査で求められた".to_string())]);
+    assert_eq!(v.questions[2].target, "inv-INV-0004");
+    // 本文：共通の理由は先頭で 1 度だけ書き、表では略す。その要素だけの理由は残す
+    let html = render_detail(&s, &v, "main").html;
+    assert!(html.contains("id=\"common-rationale\"") && html.contains("「旧版と同じ（ADR-0001）」"), "{html}");
+    assert!(html.contains("<span class=\"cmn\" title=\"ページの先頭の「共通の理由」\">共通の理由</span><span class=\"dim\">補足：</span>順を守るため"), "{html}");
+    assert!(html.contains("監査で求められた"));
+    // 言葉が初めて出る所に、意味を添える
+    assert!(page(&s, &v).contains("<dfn class=\"t\" title=\"集約がいつも守る決まり\">不変条件</dfn>"));
+    // 前の工程の再掲は、別のページにする
+    assert_eq!(detail_parts(&s, &v).into_iter().map(|x| x.0).collect::<Vec<_>>(), ["main", "prev"]);
+    assert!(render_detail(&s, &v, "prev").html.contains("このページは、前の工程の再掲です（視野と戦略設計）"));
+    assert!(!html.contains("field-scope"));
+    // 判断票と要約：決めることと、要約。共通の理由で決めた要素は件数だけ
+    let sheet = page(&s, &v);
+    assert!(sheet.contains("この承認で決めること（3 件）") && sheet.contains("id=\"q-3\""), "{sheet}");
+    assert!(sheet.contains("href=\"/d/model/main#inv-INV-0004\""), "{sheet}");
+    // 共通の理由の内訳（種類ごとの数と、補足のある数）
+    // 共通の理由の内訳は、決まっていることなので設計書に出す（判断票には出さない）
+    let design = super::render_design(&s, &v).replace('\u{a0}', " ");
+    assert!(design.contains("同じ理由「旧版と同じ（ADR-0001）」で決めています。内訳は 不変条件 3 件（そのうち 1 件は、共通の理由に、その要素だけの補足を足しています）"), "{design}");
+    assert!(!design.contains("決めること 1") && design.contains("data-k=\"ctx:a\""), "{design}");
+    // 判断票の先頭に、前の工程の状態と、記録のしかた
+    assert!(sheet.contains("先に、前の工程を順に済ませます") && sheet.contains("<code>sdh examine field</code>") && sheet.contains("<code>sdh examine strategy</code>") && sheet.contains("<code>sdh approve model</code>"), "{sheet}");
+    // 判断票には、決めることだけを書く（言葉の一覧・全文の一覧は載せず、設計書への入口だけを置く）
+    assert!(!sheet.contains("id=\"terms\"") && sheet.contains("href=\"/s/model\"") && !sheet.contains("href=\"/d/model/prev\""), "{sheet}");
+    let t: Vec<String> = targets(&s, &v).into_iter().map(|x| x.0).collect();
+    assert_eq!(&t[..3], &["page-top", "sheet-point", "sheet-decide"]);
+}
+
+const FEAT_1: &str = "format: sdh/feature@1
+id: FEAT-0001
+title: 入口
+requirements:
+  - { id: REQ-0001-01, ears: e1, rationale: 旧版と同じ。, touches: { context: a, flows: [FLOW-0001] } }
+  - { id: REQ-0001-02, ears: e2, rationale: 旧版と同じ。 }
+  - { id: REQ-0001-03, ears: e3, rationale: 旧版と同じ。 }
+  - { id: REQ-0001-04, ears: e4, rationale: 人が選んだ }
+  - { id: REQ-0001-05, ears: e5, rationale: '' }
+acceptance:
+  - { id: AC-0001-01, requirement: REQ-0001-01, given: g, when: w, then: t }
+  - { id: AC-0001-02, requirement: REQ-0001-02, given: g, when: w, then: 結果は REQ-0001-01 と同じ }
+  - { id: AC-0001-03, requirement: REQ-0001-03, given: g, when: w, then: t }
+  - { id: AC-0001-04, requirement: REQ-0001-04, given: g, when: w, then: t }
+";
+
+fn feature_spec() -> (TempDir, Spec) {
+    let fl = |id: &str| format!("format: sdh/flow@1\nid: {id}\ntitle: 流れ {id}\ncarries: Money\nsteps:\n  - {{ context: a }}\n  - {{ context: b }}\n");
+    let (f1, f2) = (fl("FLOW-0001"), fl("FLOW-0002"));
+    spec_with(&[
+        ("spec/field.yaml", "format: sdh/field@1\ncontexts: [a, b]\n"),
+        ("spec/strategic/context-map.yaml", MAP),
+        ("spec/flows/FLOW-0001.yaml", f1.as_str()),
+        ("spec/flows/FLOW-0002.yaml", f2.as_str()),
+        ("spec/features/FEAT-0001.yaml", FEAT_1),
+    ])
+}
+
+#[test]
+fn feature_rules_and_flow_coverage() {
+    let (_d, s) = feature_spec();
+    let v = build(&s, "feature").unwrap();
+    assert_eq!(rules(&v.questions), vec!["R1", "R2", "R3", "R5", "R6", "R4", "R9"]);
+    // 要求の一覧には、要求の文を添える
+    assert_eq!(v.questions[0].items[0], ("REQ-0001-05".to_string(), "要求：e5".to_string()));
+    assert_eq!(v.questions[1].items[0], ("REQ-0001-05（FEAT-0001）".to_string(), "要求：e5\n理由：（無い）".to_string()));
+    // 問いの行き先は、本文にある要求の場所（ID に添えた機能仕様の名前を含めない）
+    assert_eq!(v.questions[1].target, "req-REQ-0001-05");
+    // 無い区切り（prev）は返さない
+    let keys: Vec<String> = detail_parts(&s, &v).into_iter().map(|x| x.0).collect();
+    assert!(keys.contains(&part_of(&s, &v, "sheet-summary")) && keys.contains(&part_of(&s, &v, "nowhere")));
+    // 触れない流れには、道筋と、道筋のコンテキストに触れる機能を添える
+    assert_eq!(
+        v.questions[2].items,
+        vec![("FLOW-0002：流れ FLOW-0002".to_string(), "照らす候補の機能（コンテキストに関わる要求の多い順）：FEAT-0001（入口。そのコンテキストに関わる要求 1 件）\n道筋：A（a） → B（b）".to_string())]
+    );
+    assert_eq!(v.questions[3].items.len(), 4);
+    assert_eq!(v.questions[5].items[0].0, "REQ-0001-04　要求：e4");
+    // 詳細は、機能仕様ごとのページと、前の工程の再掲のページに分ける
+    assert_eq!(detail_parts(&s, &v).into_iter().map(|x| x.0).collect::<Vec<_>>(), ["FEAT-0001", "prev"]);
+    assert_eq!(part_of(&s, &v, "ac-AC-0001-02"), "FEAT-0001");
+    assert_eq!(part_of(&s, &v, "flow-FLOW-0001"), "prev");
+    let html = full(&s, &v);
+    // 載せる流れと、載せない流れ（どの要求も触れない）
+    assert!(html.contains("id=\"feat-flows\"") && html.contains("（どの要求も関わらない）：<code>FLOW-0002</code>"), "{html}");
+    // 本文の ID は、その要素へのリンクになる（自分の行の ID はリンクにしない）
+    assert!(html.contains("<a class=\"idl\" href=\"#flow-FLOW-0001\""), "{html}");
+    assert!(!html.contains("href=\"#ac-AC-0001-01\""), "{html}");
+    // 機能仕様には、テストの合否の列は無い
+    assert!(!html.contains("<th>テスト</th>"));
+}
+
+#[test]
+fn verify_shows_results() {
+    let (_d, s) = feature_spec();
+    let mut v = build(&s, "verify").unwrap();
+    // git の無い一時フォルダーでは、受領証は見つからない
+    assert_eq!(rules(&v.questions), vec!["V1"]);
+    assert!(page(&s, &v).contains("受領証がありません"));
+    // 要約は、機能仕様ごとの 1 行
+    assert!(super::render_design(&s, &v).contains("id=\"sum-FEAT-0001\""));
+    // 受領証があれば、本文の先頭に要約を、受入基準の行に合否を出す
+    let mut results = std::collections::BTreeMap::new();
+    for (ac, r) in [("AC-0001-01", "pass"), ("AC-0001-02", "pass"), ("AC-0001-03", "fail")] {
+        results.insert(ac.to_string(), r.to_string());
+    }
+    let rc = crate::attest::Receipt { commit: "0123456789abcdef".into(), at: "2026-12-16T10:00:00+09:00".into(), command: vec!["go".into(), "test".into()], results, ..Default::default() };
+    let finding = signoff::ReviewFinding { summary: "名前が違う".into(), resolution: "declined".into(), reason: "利用者に見えない".into(), ..Default::default() };
+    let review = signoff::Review { bundle: "verify".into(), round: 2, reviews: vec![signoff::ReviewerResult { reviewer: "code-reviewer".into(), findings: vec![finding] }], ..Default::default() };
+    let vi = VerifyInfo { receipt: Some(rc), commit: "0123456789abcdef".into(), head: "0123456789abcdef".into(), review: Some(review), ..Default::default() };
+    v.questions = rules_verify(&s, &vi);
+    v.verify = Some(vi);
+    // 合格の根拠・カバレッジ・静的解析が無ければ、それぞれ決めることに出る
+    assert_eq!(rules(&v.questions), vec!["V3", "V10", "V7", "V8", "V4"]);
+    assert_eq!(v.questions[0].items, vec![("AC-0001-03".to_string(), "不合格".to_string()), ("AC-0001-04".to_string(), "結果なし".to_string())]);
+    let html = page(&s, &v).replace('\u{a0}', " ");
+    assert!(html.contains("4 件の受入基準のうち、合格 2 件</b>　不合格 1 件　未実行 0 件　結果なし 1 件"), "{html}");
+    assert!(html.contains("id=\"verify-notpass\"") && html.contains("id=\"verify-review\"") && html.contains("意図どおりなので直さない"), "{html}");
+    assert!(html.contains("href=\"/d/verify/FEAT-0001#ac-AC-0001-03\""), "{html}");
+    let detail = render_detail(&s, &v, "FEAT-0001").html;
+    assert!(detail.contains("<th>期待する結果（どうあるべきか）</th>") && detail.contains("<th>実際の結果（テストの記録）</th>") && detail.contains("<span class=\"res ng\">不合格</span>"), "{detail}");
+    assert!(detail.contains("テストが、確かめた実際の値を出力していません") || detail.contains("結び付くテストがありません"), "{detail}");
+    // 機能仕様の全文の受入基準は「どうあるべきか」だけ
+    let fv = build(&s, "feature").unwrap();
+    let fd = render_detail(&s, &fv, "FEAT-0001").html;
+    assert!(fd.contains("<th>期待する結果（どうあるべきか）</th>") && !fd.contains("実際の結果"), "{fd}");
+    // 根拠・カバレッジ・静的解析を記録すれば、V10・V7・V8 は消え、静的解析の指摘は V9 で問う
+    {
+        let rc = v.verify.as_mut().unwrap().receipt.as_mut().unwrap();
+        rc.tests.insert("TestAC_0001_01_X".into(), "pass".into());
+        rc.tests.insert("TestAC_0001_02_Y".into(), "pass".into());
+        rc.evidence.insert("TestAC_0001_01_X".into(), "実際: 合計=1200".into());
+        rc.evidence.insert("TestAC_0001_02_Y".into(), "実際: 端数=0".into());
+        rc.coverage = Some(crate::attest::Coverage { format: "go-coverprofile".into(), unit: "statements".into(), files: [("a/x.go".to_string(), (8, 10))].into_iter().collect() });
+        rc.lint = Some(crate::attest::Lint { tools: vec!["go vet".into()], findings: vec![crate::attest::Finding { tool: "go vet".into(), rule: "printf".into(), level: "warning".into(), file: "a/x.go".into(), line: 3, message: "bad".into() }] });
+    }
+    let vi2 = v.verify.clone().unwrap();
+    assert_eq!(rules(&rules_verify(&s, &vi2)), vec!["V3", "V9", "V4"]);
+    let detail = render_detail(&s, &v, "FEAT-0001").html;
+    assert!(detail.contains("実際: 合計=1200"), "{detail}");
+    let q = render_detail(&s, &v, "quality").html;
+    assert!(q.contains("80.0%") && q.contains("printf") && q.contains("4 件のうち"), "{q}");
+    assert!(super::render_design(&s, &v).contains("80.0"));
+    // 検証の結果が変われば、指紋も変わる（古い結果を語る台本を残さない）
+    let fp = fingerprint(&v);
+    v.verify.as_mut().unwrap().receipt.as_mut().unwrap().results.insert("AC-0001-04".into(), "pass".into());
+    assert_ne!(fp, fingerprint(&v));
+}
+
+#[test]
+fn script_checks_numbers_and_verify_claims() {
+    let (_d, s) = feature_spec();
+    let v = build(&s, "verify").unwrap();
+    let ids: BTreeSet<String> = targets(&s, &v).into_iter().map(|x| x.0).collect();
+    let script = |text: &str, target: &str| format!("format: sdh/explain@1\nbundle: verify\nfingerprint: {}\nvoices:\n  z: {{ name: ミル }}\nsteps:\n  - {{ target: {target}, who: z, text: {text} }}\n", fingerprint(&v));
+    let errs = |t: &str, g: &str| parse_explain(&script(t, g), "verify", &fingerprint(&v), &ids).err().unwrap_or_default().join("\n");
+    assert!(errs("受入基準は四百二十四件です。", "sheet-point").contains("「四百二十四」"));
+    assert!(errs("十分に確かめました。", "sheet-point").is_empty());
+    assert!(errs("424 件がすべて合格です。", "sheet-decide").contains("合否・受領証の話は"));
+    assert!(errs("424 件がすべて合格です。", "verify-receipt").is_empty());
+    // 字幕の数は、指す場所の本文にあること（1 桁の数は問わない）
+    let ex = |text: &str, target: &str| parse_explain(&script(text, target), "verify", &fingerprint(&v), &ids).unwrap();
+    let html = page(&s, &v);
+    let texts = diff::element_texts(&html, &ids);
+    // 要約の表は設計書に移したので、判断票の要点を指す（1 桁の数は問わない）
+    assert!(explain::number_problems(&ex("決めることは 1 件です。", "sheet-point"), &texts).is_empty());
+    let p = explain::number_problems(&ex("指摘は 23 件でした。", "sheet-point"), &texts);
+    assert!(p.len() == 1 && p[0].contains("「23」"), "{p:?}");
+}
+
+#[test]
+fn stale_bundle_is_compared_with_the_last_record() {
+    let (d, s) = spec_with(&[("spec/field.yaml", "format: sdh/field@1\ncontexts: [a]\nout_of_field:\n  - { item: 外部, reason: ソースが無い }\n"), ("spec/strategic/context-map.yaml", MAP)]);
+    let git = |args: &[&str]| crate::gitx::run(d.path(), args).unwrap();
+    git(&["init", "-q"]);
+    // 審査の記録を残し、中身を git に入れる（記録はブロブ ID を持つ）
+    let files = signoff::snapshot(&s, "field").unwrap();
+    let rec = signoff::Record { format: signoff::FORMAT.into(), kind: "examination".into(), bundle: "field".into(), at: "2026-12-01T09:00:00+09:00".into(), files, round: 1, ..Default::default() };
+    signoff::save(d.path(), &rec).unwrap();
+    git(&["add", "-A"]);
+    // 記録の後に、視野外を 1 件足す
+    std::fs::write(d.path().join("spec/field.yaml"), "format: sdh/field@1\ncontexts: [a]\nout_of_field:\n  - { item: 外部, reason: ソースが無い }\n  - { item: 端末, reason: 外のソフト }\n").unwrap();
+    let (s, _) = spec::load(d.path()).unwrap();
+    let v = build(&s, "field").unwrap();
+    // 判断票には、変わった要素の一覧と、詳細へのリンク
+    let r = render_with_base(&s, &v, "", None).unwrap();
+    assert!(r.html.contains("前回から変わったもの（足した 1・変えた 0・消した 0）"), "{}", r.html);
+    assert!(r.html.contains("前回の審査（2026-12-01T09:00:00+09:00）の記録からの違いです"), "{}", r.html);
+    assert!(r.html.contains("href=\"/d/field/all#field-out-2\""), "{}", r.html);
+    assert_eq!(r.changes, Some((1, 0, 0)));
+    // 詳細のページには、変わった要素の印
+    let d = render_detail_with_base(&s, &v, "all", "").unwrap();
+    assert!(d.html.contains("<tr data-d=\"add\" id=\"field-out-2\">"), "{}", d.html);
+    // 台本も、変更の概要を指せる
+    assert!(targets_with_base(&s, &v, "").unwrap().iter().any(|(id, _)| id == "diff"));
 }
 
 #[test]
@@ -239,12 +559,12 @@ out_of_field:
 "#;
     let (_d, s) = spec_with(&[("spec/field.yaml", field), ("spec/strategic/context-map.yaml", MAP)]);
     let v = build(&s, "field").unwrap();
-    let h = page(&s, &v).replace("<wbr>", "");
+    let h = full(&s, &v).replace("<wbr>", "");
     for want in ["src/a/domain/**", "src/b/domain/**", "src/legacy/**", "tsconfig.json", "sdh コマンドが構文を解析して読む", "外部の振る舞い", "ソースが無い", "先頭の注記", "b の注記", "builtin/*", "<svg"] {
         assert!(h.contains(want), "{want} がありません");
     }
-    let ids: Vec<String> = targets(&s, &v).into_iter().map(|(id, _)| id).collect();
-    for want in ["field-scope", "field-row-a", "field-map-2", "field-reader-typescript", "field-out-1", "raw"] {
+    let ids: Vec<String> = render_detail(&s, &v, "*").targets.into_iter().map(|(id, _)| id).collect();
+    for want in ["field-scope", "field-row-a", "field-map-2", "field-reader-typescript", "field-out-1"] {
         assert!(ids.iter().any(|i| i == want), "{want} がありません: {ids:?}");
     }
 }
@@ -255,7 +575,7 @@ fn explain_is_checked_and_played() {
     let v = build(&s, "field").unwrap();
     let ids: BTreeSet<String> = targets(&s, &v).into_iter().map(|(id, _)| id).collect();
     let fp = fingerprint(&v);
-    let good = format!("format: sdh/explain@1\nbundle: field\nfingerprint: {fp}\nvoices:\n  z: {{ name: ずんだもん, speaker: 3, credit: \"VOICEVOX:ずんだもん\" }}\n  m: {{ name: 聞き手 }}\nsteps:\n  - {{ target: field-scope, who: z, text: \"見る範囲です。</script>\" }}\n  - {{ target: field-out, who: m, text: 視野の外は？ }}\n");
+    let good = format!("format: sdh/explain@1\nbundle: field\nfingerprint: {fp}\nvoices:\n  z: {{ name: ずんだもん, speaker: 3, credit: \"VOICEVOX:ずんだもん\" }}\n  m: {{ name: 聞き手 }}\nsteps:\n  - {{ target: page-top, who: z, text: \"見る範囲です。</script>\" }}\n  - {{ target: sheet-decide, who: m, text: 視野の外は？ }}\n");
     let p = script_path(d.path(), "field");
     assert!(p.ends_with(".sdh/explain/field.yaml"), "{}", p.display());
     assert!(script_path(d.path(), "change:CHG-0001").ends_with(".sdh/explain/change-CHG-0001.yaml"));
@@ -293,7 +613,7 @@ fn voice_jobs_use_say_and_merge_same_audio() {
     let v = build(&s, "field").unwrap();
     let ids: BTreeSet<String> = targets(&s, &v).into_iter().map(|(id, _)| id).collect();
     let fp = fingerprint(&v);
-    let y = format!("format: sdh/explain@1\nbundle: field\nfingerprint: {fp}\nvoices:\n  z: {{ name: ずんだもん, speaker: 3, speed: 1.2, credit: \"VOICEVOX:ずんだもん\" }}\nsteps:\n  - {{ target: field-scope, who: z, text: \"FLOW-0001 です。\", say: フロー、いちです。 }}\n  - {{ target: field-out, who: z, text: \"FLOW-0001 です。\", say: フロー、いちです。 }}\n");
+    let y = format!("format: sdh/explain@1\nbundle: field\nfingerprint: {fp}\nvoices:\n  z: {{ name: ずんだもん, speaker: 3, speed: 1.2, credit: \"VOICEVOX:ずんだもん\" }}\nsteps:\n  - {{ target: page-top, who: z, text: \"FLOW-0001 です。\", say: フロー、いちです。 }}\n  - {{ target: sheet-decide, who: z, text: \"FLOW-0001 です。\", say: フロー、いちです。 }}\n");
     let e = parse_explain(&y, "field", &fp, &ids).unwrap();
     let jobs = voice_jobs(&e);
     assert_eq!(jobs.len(), 1, "同じ音声は 1 つにまとめる");
@@ -307,7 +627,7 @@ fn stale_script() {
     let fp = fingerprint(&v);
     let p = script_path(d.path(), "field");
     std::fs::create_dir_all(p.parent().unwrap()).unwrap();
-    std::fs::write(&p, format!("format: sdh/explain@1\nbundle: field\nfingerprint: {fp}\nvoices:\n  z: {{ name: 説明 }}\nsteps:\n  - {{ target: field-scope, who: z, text: 見る範囲です。 }}\n")).unwrap();
+    std::fs::write(&p, format!("format: sdh/explain@1\nbundle: field\nfingerprint: {fp}\nvoices:\n  z: {{ name: 説明 }}\nsteps:\n  - {{ target: page-top, who: z, text: 見る範囲です。 }}\n")).unwrap();
     assert!(matches!(script_state(&s, "field"), ScriptState::Ok(_)));
     // 本文（YAML）が変わると、指紋が変わり、台本は古い
     std::fs::write(d.path().join("spec/field.yaml"), "format: sdh/field@1\ncontexts: [a, b]\nlaws: [builtin/*]\n").unwrap();
@@ -326,7 +646,7 @@ fn images_and_mascots() {
     let p = script_path(d.path(), "field");
     std::fs::create_dir_all(p.parent().unwrap()).unwrap();
     let write = |z: &str, m: &str| {
-        std::fs::write(&p, format!("format: sdh/explain@1\nbundle: field\nfingerprint: {fp}\nvoices:\n  z: {{ name: ミル, image: \"{z}\" }}\n  m: {{ name: トイ, image: \"{m}\" }}\nsteps:\n  - {{ target: field-scope, who: m, text: 何ですか？ }}\n  - {{ target: field-scope, who: z, text: 見る範囲です。 }}\n")).unwrap();
+        std::fs::write(&p, format!("format: sdh/explain@1\nbundle: field\nfingerprint: {fp}\nvoices:\n  z: {{ name: ミル, image: \"{z}\" }}\n  m: {{ name: トイ, image: \"{m}\" }}\nsteps:\n  - {{ target: page-top, who: m, text: 何ですか？ }}\n  - {{ target: page-top, who: z, text: 見る範囲です。 }}\n")).unwrap();
     };
     // 組み込みのマスコットは、ファイルが無くても使える
     write("sdh:miru", "sdh:toi");
@@ -382,14 +702,120 @@ fn bundles_are_shown_by_their_japanese_names() {
     assert_eq!(bundle_name("feature:FEAT-0001"), "機能仕様 FEAT-0001");
     assert_eq!(bundle_name("verify:FEAT-0001"), "実装と検証 FEAT-0001");
     assert_eq!(bundle_name("change:CHG-0003"), "変更要求 CHG-0003");
-    let page = super::index_page(&[super::IndexRow { bundle: "strategy".into(), signoff: "審査：有効".into(), script: "—".into(), script_bad: false, checks: Some(2) }]);
+    let page = super::index_page(
+        &[super::IndexRow { bundle: "strategy".into(), signoff: "審査：有効".into(), script: "—".into(), script_bad: false, checks: Some(2), ..Default::default() }],
+        &super::IndexInfo::default(),
+    );
     assert!(page.contains("<td>戦略設計</td>"), "{page}");
-    // 一覧の上に、工程成果物どうしの関係の図を出す
-    assert!(page.contains("class=\"bmap\"") && page.contains("機能仕様"), "{page}");
+    // 一覧の上に、工程の並びの図を出す（左から右へ、確かめ方と、後の承認が前の中身を含むこと）
+    assert!(page.contains("class=\"iflow\"") && page.contains("④ 機能仕様") && page.contains("変更要求"), "{page}");
     // 図にある種類は、まだ 1 件も無くても表に行を出す（図と表が食い違わないように）
     for kind in ["機能仕様", "実装と検証", "変更要求"] {
         assert!(page.contains(&format!("<td>{kind}</td>")), "{kind} の行がありません: {page}");
     }
     assert!(page.contains("まだありません"), "{page}");
-    assert!(page.contains("<a href=\"/b/strategy\">全体解説</a>") && page.contains("<a href=\"/c/strategy\">要チェック項目</a>（2 件）"), "{page}");
+    assert!(page.contains("<a href=\"/b/strategy\">判断票</a>") && page.contains("決めること 2 件"), "{page}");
+    // 審査と承認の説明は、表より前に置く（表を読む時点で区別できるように）
+    assert!(page.find("<b>審査</b>") < page.find("<table class=\"idx\""), "{page}");
+}
+
+#[test]
+fn diff_words_says_what_was_added() {
+    assert_eq!(super::diff_words("旧版と同じ（ADR-0001・ADR-0003）", "旧版と同じ（ADR-0001）").as_deref(), Some("（共通の理由との違い：共通の理由に「・ADR-0003」を足している）"));
+    assert_eq!(super::diff_words("旧版と同じ", "旧版と同じ（ADR-0001）").as_deref(), Some("（共通の理由との違い：共通の理由から「（ADR-0001）」を除いている）"));
+    assert_eq!(super::diff_words("まったく別の長い理由の文がここに入っていて共通の理由とはほとんど重ならないもの", "旧版と同じにするという理由の文で、ほかの多くが使っているもの"), None);
+}
+
+#[test]
+fn diff_parts_handles_quotes_in_the_added_text() {
+    assert_eq!(super::diff_parts("「至急」旧版どおりにする", "旧版どおりにする"), ("「至急」".to_string(), String::new()));
+}
+
+#[test]
+fn other_decisions_in_supplements_are_asked_separately() {
+    let els: Vec<(&'static str, String, String)> = vec![
+        ("要求", "REQ-1".into(), "旧版と同じ（ADR-0001）。".into()),
+        ("要求", "REQ-2".into(), "旧版と同じ（ADR-0001）。".into()),
+        ("要求", "REQ-3".into(), "旧版と同じ（ADR-0001）。人が決めた：順を固定する。".into()),
+        ("要求", "REQ-4".into(), "旧版と同じ（ADR-0001）。プロジェクトごとに決めておけるように。".into()),
+    ];
+    let texts: std::collections::BTreeMap<String, String> = [("REQ-3".to_string(), "要求：三".to_string())].into_iter().collect();
+    let q = super::other_decision_question("R8", &els, &texts).expect("問う");
+    // 「決めた」と書いた補足だけを拾い、「決めておける」は拾わない
+    assert_eq!(q.items.len(), 1);
+    assert_eq!(q.items[0].0, "REQ-3（要求）　決定：人が決めた：順を固定する。");
+    assert!(q.items[0].1.starts_with("本文：三"), "{:?}", q.items);
+    // 共通の理由でまとめて問う一覧からは除く
+    let c = super::common_reason_question("R6", &els, &texts, &Default::default(), "x").expect("問う");
+    assert!(c.items.iter().all(|(k, _)| !k.contains("REQ-3")), "{:?}", c.items);
+}
+
+#[test]
+fn sentences_and_comments_helpers() {
+    assert_eq!(super::split_sentences("一つ目（中に。がある）。二つ目。"), vec!["一つ目（中に。がある）。".to_string(), "二つ目。".to_string()]);
+    let yaml = "relations:\n  # 上の関係とは別\n\n  # 理由その一\n  # 理由その二\n  - id: REL-0002\n    upstream: a\n";
+    assert_eq!(super::comments_above(yaml, "REL-0002"), "理由その一 理由その二");
+    assert_eq!(super::comments_above(yaml, "REL-0009"), "");
+}
+
+#[test]
+fn acceptance_is_linked_to_tests_by_name() {
+    let tests: std::collections::BTreeMap<String, String> = [
+        ("TestAC_0001_01_Usage".to_string(), "pass".to_string()),
+        ("TestAC_0001_010_Other".to_string(), "pass".to_string()),
+        ("test_ac_0002_03".to_string(), "fail".to_string()),
+    ]
+    .into_iter()
+    .collect();
+    // 区切りの記号と大文字・小文字は問わない。別の ID の頭（AC-0001-010）には結び付けない
+    assert_eq!(super::html::ac_tests("AC-0001-01", &tests), vec![("TestAC_0001_01_Usage".to_string(), "pass".to_string())]);
+    assert_eq!(super::html::ac_tests("AC-0002-03", &tests).len(), 1);
+    assert!(super::html::ac_tests("AC-0003-01", &tests).is_empty());
+    // 受入基準の ID にキーワードがあっても、テストは核（AC-0001-01）で結ぶ
+    assert_eq!(super::html::ac_tests("AC-0001-01-USAGE", &tests).len(), 1);
+}
+
+#[test]
+fn ids_may_carry_a_keyword() {
+    let feat = "format: sdh/feature@1\nid: FEAT-0001-ORDER\ntitle: t\npurpose: 注文を受けるため\nrequirements:\n  - id: REQ-0001-01-PLACE\n    ears: e\n    rationale: r\nacceptance:\n  - id: AC-0001-01-PLACE\n    requirement: REQ-0001-01-PLACE\n    given: g\n    when: w\n    then: t\n";
+    let (_d, s) = spec_with(&[("spec/field.yaml", "format: sdh/field@1\ncontexts: [a]\n"), ("spec/features/FEAT-0001-ORDER.yaml", feat)]);
+    let errs: Vec<String> = crate::spec::validate(&s, "0").into_iter().filter(|f| f.law == "SPEC-ID").map(|f| f.message).filter(|m| m.contains("ID") || m.contains("要求")).collect();
+    assert!(errs.is_empty(), "{errs:?}");
+    // 目的が書いてあれば、R9 は出ない
+    let v = build(&s, "feature").unwrap();
+    assert!(!rules(&v.questions).contains(&"R9"));
+}
+
+#[test]
+fn figure_read_aloud_uses_voicevox_audio() {
+    let (_d, s) = feature_spec();
+    // 聞かせる文は、見せる文と別に作る。数と単位の間の空きを詰め、読み違えやすい語（値）は読みに書き換える
+    assert_eq!(super::interact::spoken(&s, "渡す値 8 個（ContainerSpec）"), "渡すあたい8個");
+    assert_eq!(super::interact::spoken(&s, "<b>REL-0001</b> 既定値と数値"), "きていちとすうち");
+    // 読みに書き換えた語のまわりの空きも詰める。「（続きは詳細）」と、名前の _ やオプションの -- は読まない
+    assert_eq!(super::interact::spoken(&s, "値 が 8 件 です…（続きは詳細）"), "あたいが8件です");
+    assert_eq!(super::interact::spoken(&s, "removed_outside を実行"), "removed outside を実行");
+    // コードの名前は読まない（並べた括弧は括弧ごと）
+    assert_eq!(super::interact::spoken(&s, "作業ディレクトリを目印 koya.workdir に記録する"), "作業ディレクトリを目印に記録する");
+    assert_eq!(super::interact::spoken(&s, "要求に目印（koya.managed・koya.hash、使い捨てなら koya.oneshot）を入れる"), "要求に目印を入れる");
+    // 見せる行に、聞かせる文と音声を付ける。ページから、VOICEVOX で作る一覧にする
+    let html = format!("<template data-k=\"x\">{}</template><script>{{\"end\":{}}}</script>", super::interact::line(&s, "要求 8 件", "要求は8件です。"), super::interact::say_json(&s, "流れの手順です"));
+    let jobs = super::fig_jobs(&html);
+    assert_eq!(jobs.len(), 2, "{html}");
+    assert!(jobs.iter().all(|j| j.audio.starts_with("audio/") && j.speaker == super::interact::FIG_SPEAKER));
+    assert!(jobs.iter().any(|j| j.say == "要求は8件です。"));
+    // 長い説明は、文の切れ目で切って、続きは画面にあると言う
+    let long = "あ".repeat(120) + "。" + &"い".repeat(120) + "。";
+    let j = super::fig_jobs(&super::interact::line(&s, "x", &long));
+    assert_eq!(j[0].say, "あ".repeat(120) + "。続きは画面にあります。");
+}
+
+#[test]
+fn every_page_says_where_it_is_and_the_map_lists_destinations() {
+    let (_d, s) = feature_spec();
+    let v = build(&s, "feature").unwrap();
+    let design = super::render_design(&s, &v);
+    assert!(design.contains("class=\"gnav\"") && design.contains("href=\"/m/\"") && design.contains("gk on"), "{design}");
+    let map = super::render_map(&s);
+    assert!(map.contains("資料の地図") && map.contains("やりたいことから探す") && map.contains("href=\"/b/feature\"") && map.contains("href=\"/s/feature\""), "{map}");
 }

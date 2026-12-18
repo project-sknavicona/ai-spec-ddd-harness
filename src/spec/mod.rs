@@ -13,6 +13,30 @@ pub use load::{NoSpec, front_matter, load};
 pub use types::*;
 pub use validate::*;
 
+/// ID の後ろに付ける、何のための要素かを表すキーワード（英大文字で始まる語を - でつなぐ。例：DOOD、SELF-UPDATE）。
+pub const ID_KEYWORD: &str = r"[A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)*";
+
+/// ID の核（種類と番号）。後ろのキーワードを除く（FEAT-0009-DOOD → FEAT-0009、AC-0009-01-SOCKET → AC-0009-01）。
+/// テストの名前やコメントは核だけで受入基準を指せるので、テストと仕様は核で結ぶ。
+pub fn id_core(id: &str) -> &str {
+    let mut end = 0usize;
+    let mut pos = 0usize;
+    for (i, seg) in id.split('-').enumerate() {
+        if i > 0 && seg.chars().next().is_some_and(|c| c.is_ascii_alphabetic()) {
+            break;
+        }
+        end = pos + seg.len();
+        pos = end + 1;
+    }
+    &id[..end]
+}
+
+/// ID のキーワード（無ければ空）。
+pub fn id_keyword(id: &str) -> &str {
+    let c = id_core(id);
+    id.get(c.len() + 1..).unwrap_or("")
+}
+
 /// 読み込みと形の検査で見つかった問題。法則が指摘に変える。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Problem {
@@ -95,5 +119,21 @@ impl Spec {
     /// ID ごとのすべての位置（重複の検査用）。
     pub fn all_ids(&self) -> &BTreeMap<String, Vec<Pos>> {
         &self.id_all
+    }
+}
+
+#[cfg(test)]
+mod id_tests {
+    use super::{id_core, id_keyword};
+
+    #[test]
+    fn keyword_is_split_from_the_numbered_core() {
+        assert_eq!(id_core("FEAT-0009-DOOD"), "FEAT-0009");
+        assert_eq!(id_keyword("FEAT-0009-DOOD"), "DOOD");
+        assert_eq!(id_core("AC-0009-01-SOCKET-GID"), "AC-0009-01");
+        assert_eq!(id_keyword("AC-0009-01-SOCKET-GID"), "SOCKET-GID");
+        assert_eq!(id_core("REQ-0001-05"), "REQ-0001-05");
+        assert_eq!(id_keyword("REQ-0001-05"), "");
+        assert_eq!(id_core("ADR-0001"), "ADR-0001");
     }
 }

@@ -282,7 +282,7 @@ impl Law for AcTest {
         for ft in &input.spec.features {
             for a in &ft.value.acceptance {
                 known.insert(&a.id);
-                if tested.get(a.id.as_str()).is_some_and(|v| !v.is_empty()) {
+                if tested.get(crate::spec::id_core(&a.id)).is_some_and(|v| !v.is_empty()) {
                     continue;
                 }
                 let (sev, state) = if ft.value.status == "live" {
