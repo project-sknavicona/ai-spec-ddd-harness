@@ -157,12 +157,13 @@ pub fn find_receipt(root: &Path, git: &dyn Fn(&[&str]) -> Result<String, String>
     Err(NONE.into())
 }
 
-/// テストの結果を変えないファイル（受領証・審査・承認・AI レビューの記録と、解説の台本）。これだけを足したコミットなら、前のコミットの受領証を使ってよい。
+/// テストの結果を変えないファイル（受領証・審査・承認・AI レビュー・判断票の項目の対処の記録と、解説の台本）。これだけを足したコミットなら、前のコミットの受領証を使ってよい。
 fn record_path(f: &str) -> bool {
     f.starts_with(&format!("{DIR}/"))
         || f.starts_with("spec/approvals/")
         || f.starts_with("spec/examinations/")
         || f.starts_with("spec/reviews/")
+        || f.starts_with("spec/resolutions/")
         || f.starts_with(".sdh/explain/")
         || f == "spec/acceptances.yaml"
         || f == "spec/restarts.yaml"

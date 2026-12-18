@@ -32,6 +32,7 @@ spec/
   examinations/*.yaml           審査の記録（書いた本人でもできる確認。sdh コマンドだけが書く）
   approvals/*.yaml              承認の記録（書いた人以外による確認。sdh コマンドだけが書く）
   reviews/*.yaml                AI レビューの記録（一人で通すときの証拠。sdh コマンドだけが書く。04 で説明）
+  resolutions/*.yaml            判断票の項目ごとの対処の記録（sdh コマンドだけが書く。04 の「判断票の項目ごとの対処」で説明）
   detail/<ID>.md                AI の領域：人が決めたことから導いた詳細（審査・承認の対象外。下で説明）
 .sdh/
   visual/*.ndjson               AI の目視を固定したもの（03 で説明）
