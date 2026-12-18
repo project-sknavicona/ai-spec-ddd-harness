@@ -717,6 +717,11 @@ fn top(p: &str) -> &str {
 
 // ---------------------------------------------------------------- 戦略設計の規則
 
+/// このシステムの名前（context-map.yaml の name）。書かれていなければ None。
+pub fn system_name(s: &Spec) -> Option<String> {
+    s.context_map.as_ref().map(|m| m.value.name.trim().to_string()).filter(|n| !n.is_empty())
+}
+
 fn rules_strategy(s: &Spec) -> Vec<Question> {
     let mut qs = vec![];
     let (ctxs, rels) = match &s.context_map {
@@ -726,17 +731,24 @@ fn rules_strategy(s: &Spec) -> Vec<Question> {
     let mut qs_tail = vec![];
     // S8：このシステムの目的と、作る背景（何のために、なぜ作るか）。設計の全部の判断の拠りどころなので、先に問う
     if let Some(d) = &s.context_map {
-        let (p, b) = (d.value.purpose.trim(), d.value.background.trim());
-        if p.is_empty() || b.is_empty() {
-            let missing: Vec<&str> = [(p.is_empty(), "目的（purpose：何のためのシステムか）"), (b.is_empty(), "背景（background：なぜ作るのか。困りごと・きっかけ・作らないと何が起きるか）")].iter().filter(|(m, _)| *m).map(|(_, w)| *w).collect();
+        let (n, p, b) = (d.value.name.trim(), d.value.purpose.trim(), d.value.background.trim());
+        if n.is_empty() || p.is_empty() || b.is_empty() {
+            let gaps = [(n.is_empty(), "名前", "名前（name：図や解説でこのシステムを呼ぶ名前）"), (p.is_empty(), "目的", "目的（purpose：何のためのシステムか）"), (b.is_empty(), "作る背景", "背景（background：なぜ作るのか。困りごと・きっかけ・作らないと何が起きるか）")];
+            let words: Vec<&str> = gaps.iter().filter(|g| g.0).map(|g| g.1).collect();
+            let missing: Vec<&str> = gaps.iter().filter(|g| g.0).map(|g| g.2).collect();
+            let what = match words.as_slice() {
+                [a] => a.to_string(),
+                [a, b] => format!("{a}と、{b}"),
+                _ => format!("{}と、{}", words[..words.len() - 1].join("・"), words[words.len() - 1]),
+            };
             qs_tail.push(Question {
                 rule: "S8",
                 kind: P7_OUTSIDE,
-                title: format!("このシステムの{}が、仕様に書かれていません。書かずに進めてよいですか。", if p.is_empty() && b.is_empty() { "目的と、作る背景" } else if p.is_empty() { "目的" } else { "作る背景" }),
-                advice: "context-map.yaml に書く。purpose は 1 文、background は、なぜ作るのか（どんな困りごとか、何がきっかけか、作らないと何が起きるか）。AI が推測で埋めず、作ることを決めた人に聞く。".into(),
+                title: format!("このシステムの{what}が、仕様に書かれていません。書かずに進めてよいですか。"),
+                advice: "context-map.yaml に書く。name は図や解説で呼ぶ名前（フォルダーやリポジトリの名前ではなく、業務で呼ぶ名前）、purpose は 1 文、background は、なぜ作るのか（どんな困りごとか、何がきっかけか、作らないと何が起きるか）。AI が推測で埋めず、作ることを決めた人に聞く。".into(),
                 evidence: vec![("書かれていない欄".into(), missing.join("\n"))],
                 target: "cm-why".into(),
-                place: "context-map.yaml の purpose・background".into(),
+                place: "context-map.yaml の name・purpose・background".into(),
                 ..Default::default()
             });
         }

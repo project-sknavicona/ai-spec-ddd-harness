@@ -2135,7 +2135,11 @@ pub fn why_box(s: &Spec, open: bool) -> String {
     } else {
         format!("<div class=\"whyb\">{}</div>", txt(&b))
     };
-    format!("<div class=\"why\"><div class=\"whyh\">このシステムの目的</div><p>{purpose}</p><details{}><summary>なぜ作るのか（背景）</summary>{back}</details></div>", if open || b.is_empty() { " open" } else { "" })
+    let head = match super::system_name(s) {
+        Some(n) => format!("このシステム（<b>{}</b>）の目的", esc(&n)),
+        None => "このシステムの目的<span class=\"whymiss\">（名前が書かれていません：context-map.yaml の name）</span>".to_string(),
+    };
+    format!("<div class=\"why\"><div class=\"whyh\">{head}</div><p>{purpose}</p><details{}><summary>なぜ作るのか（背景）</summary>{back}</details></div>", if open || b.is_empty() { " open" } else { "" })
 }
 
 fn context_map(w: &mut W, s: &Spec, src: &Src) {

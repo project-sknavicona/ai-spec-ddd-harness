@@ -861,3 +861,24 @@ fn every_page_says_where_it_is_and_the_map_lists_destinations() {
     let map = super::render_map(&s);
     assert!(map.contains("資料の地図") && map.contains("やりたいことから探す") && map.contains("href=\"/b/feature\"") && map.contains("href=\"/s/feature\""), "{map}");
 }
+
+#[test]
+fn system_name_comes_from_the_context_map() {
+    // 名前を書けば、図と目的の囲みにその名前が出て、S8 は名前を問わない
+    let named = "format: sdh/context-map@1\nname: 店舗注文システム\npurpose: 注文を受ける\nbackground: 手作業で困っている\ncontexts:\n  - { name: a, title: A }\n  - { name: b, title: B }\n";
+    let (_d, s) = spec_with(&[("spec/field.yaml", "format: sdh/field@1\ncontexts: [a, b]\n"), ("spec/strategic/context-map.yaml", named)]);
+    assert_eq!(super::system_name(&s).as_deref(), Some("店舗注文システム"));
+    assert!(super::system_overview(&s).contains("店舗注文システム"));
+    assert!(super::why_box(&s, true).contains("店舗注文システム"));
+    assert!(!build(&s, "strategy").unwrap().questions.iter().any(|q| q.rule == "S8"));
+
+    // 書かなければ、フォルダーの名前ではなく「このシステム」と出し、S8 で名前を問う
+    let (d, s) = spec_with(&[("spec/field.yaml", "format: sdh/field@1\ncontexts: [a, b]\n"), ("spec/strategic/context-map.yaml", MAP)]);
+    let folder = d.path().canonicalize().unwrap().file_name().unwrap().to_string_lossy().into_owned();
+    assert_eq!(super::system_name(&s), None);
+    let fig = super::system_overview(&s);
+    assert!(fig.contains("このシステム"));
+    assert!(!fig.contains(&folder));
+    let s8 = build(&s, "strategy").unwrap().questions.into_iter().find(|q| q.rule == "S8").unwrap();
+    assert!(s8.title.contains("名前"), "{}", s8.title);
+}
