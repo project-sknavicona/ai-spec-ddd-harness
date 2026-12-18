@@ -150,6 +150,7 @@ spec_struct!(
     /// spec/strategic/context-map.yaml。
     ContextMap("contextmap") {
         format: String = "format" required,
+        name: String = "name" optional,
         purpose: String = "purpose" optional,
         background: String = "background" optional,
         contexts: Vec<Context> = "contexts" required,
