@@ -894,9 +894,10 @@ fn feat_tpl(s: &Spec, f: &crate::spec::Feature) -> String {
     o
 }
 
-/// このシステムの呼び名（仕様に名前の欄が無いので、リポジトリのフォルダーの名前）。
+/// このシステムの呼び名（context-map.yaml の name）。書かれていなければ「このシステム」。
+/// フォルダーやリポジトリの名前は使わない（ブランチごとのフォルダーでは main などになり、名前にならない）。
 fn system_name(s: &Spec) -> String {
-    s.root.canonicalize().ok().and_then(|p| p.file_name().map(|x| x.to_string_lossy().into_owned())).unwrap_or_else(|| "このシステム".into())
+    super::system_name(s).unwrap_or_else(|| "このシステム".into())
 }
 
 /// 視野外の項目の、最初の括弧の中（例：「podman・docker・nerdctl」）。長ければ切る。
