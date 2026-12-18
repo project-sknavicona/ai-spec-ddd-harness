@@ -106,7 +106,8 @@ pub struct Unread {
 }
 
 /// 受入基準の ID（コメントや文字列に書く形）。
-pub static RE_AC: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\bAC-[0-9]{4,}-[0-9]{2,}\b").unwrap());
+/// 後ろにキーワード（AC-0009-01-SOCKET）があっても読み、核（AC-0009-01）にして出す。
+pub static RE_AC: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\bAC-[0-9]{4,}-[0-9]{2,}(?:-[A-Z][A-Z0-9]*)*\b").unwrap());
 
 /// 名前に書く形（多くの言語で名前に - は使えないので _ で区切る。例：test_AC_0012_01、TestAC_0012_01）。
 /// Java・Python・Rust の関数名は小文字で書くのが普通なので、大文字と小文字を区別しない（例：ac_0012_01_rounds）。
@@ -117,7 +118,7 @@ pub fn ac_ids(name: &str, texts: &[&str]) -> Vec<String> {
     let mut set = std::collections::BTreeSet::new();
     for t in texts {
         for m in RE_AC.find_iter(t) {
-            set.insert(m.as_str().to_string());
+            set.insert(crate::spec::id_core(m.as_str()).to_string());
         }
     }
     if let Some(m) = RE_AC_NAME.captures(name) {

@@ -3,10 +3,12 @@
 
 mod cargo;
 mod junit;
+mod quality;
 mod recheck;
 
 pub use cargo::*;
 pub use junit::*;
+pub use quality::*;
 pub use recheck::*;
 
 use std::collections::BTreeMap;
@@ -37,6 +39,16 @@ pub struct Receipt {
     pub tests: BTreeMap<String, String>,
     /// 読んだ JUnit の XML（空なら JSON に出さない）
     pub reports: Vec<String>,
+    /// テストを動かした環境（OS/アーキテクチャ。空なら JSON に出さない。古い受領証には無い）
+    pub env: String,
+    /// 合格の根拠：テストの名前 → テストが実行中に出力した文（確かめた実際の値。空なら JSON に出さない）
+    pub evidence: BTreeMap<String, String>,
+    /// 受入基準に結び付いたテストの名前 → テストのファイル（根拠として、テストのコードを示すため）
+    pub sources: BTreeMap<String, String>,
+    /// カバレッジ（None は実施していない）
+    pub coverage: Option<Coverage>,
+    /// 静的解析（None は実施していない）
+    pub lint: Option<Lint>,
 }
 
 impl ToJson for Receipt {
@@ -55,6 +67,21 @@ impl ToJson for Receipt {
         ];
         if !self.reports.is_empty() {
             kv.push(("reports".into(), Value::strs(&self.reports)));
+        }
+        if !self.env.is_empty() {
+            kv.push(("env".into(), Value::str(&self.env)));
+        }
+        if !self.evidence.is_empty() {
+            kv.push(("evidence".into(), self.evidence.to_json()));
+        }
+        if !self.sources.is_empty() {
+            kv.push(("sources".into(), self.sources.to_json()));
+        }
+        if let Some(c) = &self.coverage {
+            kv.push(("coverage".into(), c.to_json()));
+        }
+        if let Some(l) = &self.lint {
+            kv.push(("lint".into(), l.to_json()));
         }
         Value::Obj(kv)
     }
@@ -118,6 +145,11 @@ impl Receipt {
             results: map("results")?,
             tests: map("tests")?,
             reports: strs("reports")?,
+            env: s("env")?,
+            evidence: map("evidence")?,
+            sources: map("sources")?,
+            coverage: json_field(v, "coverage").and_then(Coverage::from_json),
+            lint: json_field(v, "lint").and_then(Lint::from_json),
         })
     }
 }
@@ -154,6 +186,17 @@ pub fn go_test_json(out: &[u8]) -> BTreeMap<String, String> {
         }
     }
     res
+}
+
+/// 受入基準に結び付いたテストの名前 → テストのファイル。
+pub fn sources(refs: &[TestRef], tests: &BTreeMap<String, String>) -> BTreeMap<String, String> {
+    let mut out = BTreeMap::new();
+    for r in refs.iter().filter(|r| !r.file.is_empty()) {
+        for n in lookup_names(tests, r) {
+            out.entry(n).or_insert_with(|| r.file.clone());
+        }
+    }
+    out
 }
 
 /// テストの結果から受入基準ごとの合否を決める。結び付いたテストが 1 つでも落ちれば fail、
@@ -299,8 +342,12 @@ mod tests {
         assert_eq!(save(&root, &rc).unwrap(), ".sdh/attest/abc.json");
         let text = std::fs::read_to_string(root.join(".sdh/attest/abc.json")).unwrap();
         assert!(text.contains("\"Test\\u003cA\\u003e\": \"pass\""), "{text}");
-        assert!(!text.contains("reports") && text.ends_with("}\n"));
+        assert!(!text.contains("reports") && !text.contains("\"env\"") && text.ends_with("}\n"));
         assert_eq!(load_receipt(&root, "abc").unwrap(), rc);
+        // 動かした環境は、あれば書き、読み戻せる
+        rc.env = "linux/x86_64".into();
+        save(&root, &rc).unwrap();
+        assert_eq!(load_receipt(&root, "abc").unwrap().env, "linux/x86_64");
         let _ = std::fs::remove_dir_all(&root);
     }
 }

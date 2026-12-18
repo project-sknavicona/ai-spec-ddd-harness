@@ -205,6 +205,15 @@ pub fn synthesis(u: &Url, speaker: &str, query: &str) -> Result<Vec<u8>, String>
     Ok(r.body)
 }
 
+/// 音声の標本化の周波数（Hz）。VOICEVOX の既定（24000）より下げて、音声のファイルを小さくする（声なら聞き分けに困らない）。
+pub const SAMPLING_RATE: u32 = 16000;
+
+/// 読み上げの設定の、出力の標本化の周波数を変える。
+pub fn set_sampling_rate(query: &str, rate: u32) -> String {
+    let re = regex::Regex::new(r#""outputSamplingRate"\s*:\s*[0-9]+"#).expect("正規表現");
+    re.replace(query, format!("\"outputSamplingRate\":{rate}").as_str()).into_owned()
+}
+
 /// 読み上げの設定の速さを変える。
 pub fn set_speed(query: &str, speed: f64) -> String {
     let re = regex::Regex::new(r#""speedScale"\s*:\s*[-+0-9.eE]+"#).expect("正規表現");
@@ -440,7 +449,7 @@ pub fn make_one(u: &Url, j: &VoiceJob, dir: &Path) -> Result<(), String> {
         return Err(format!("話者の番号（voices の speaker）がありません：{}", j.audio));
     }
     let q = audio_query(u, &j.speaker, &j.say).map_err(|e| format!("読みを作れません：{}（{e}）", j.audio))?;
-    let wav = synthesis(u, &j.speaker, &set_speed(&q, j.speed)).map_err(|e| format!("音声を作れません：{}（{e}）", j.audio))?;
+    let wav = synthesis(u, &j.speaker, &set_sampling_rate(&set_speed(&q, j.speed), SAMPLING_RATE)).map_err(|e| format!("音声を作れません：{}（{e}）", j.audio))?;
     let path = dir.join(&j.audio);
     let tmp = path.with_extension(format!("part{}", std::process::id()));
     let written = path.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|_| std::fs::write(&tmp, &wav)).and_then(|_| std::fs::rename(&tmp, &path));
@@ -485,6 +494,31 @@ pub fn kana_list(u: &Url, jobs: &[VoiceJob], out: &mut dyn Write, log: &mut dyn 
         }
     }
     fail
+}
+
+/// 読み（カナ）から、アクセントと区切りの印を除く。
+fn plain_kana(k: &str) -> String {
+    k.chars().filter(|c| !matches!(c, '\'' | '/' | '_' | '、' | ' ' | '　')).collect()
+}
+
+/// 字幕に、英字の語の読みをカタカナで書いたもの（例：.koya を「コヤ」、rm を「アールエム」）が無いかを調べる。
+/// readings は（英字の語, その読み）、texts は（何番目のセリフか, 字幕）。字幕には英字の語のまま書き、読みは say に書く決まり。
+pub fn kana_leaks(readings: &[(String, String)], texts: &[(usize, String)]) -> Vec<String> {
+    let mut out = vec![];
+    for (i, t) in texts {
+        for (word, kana) in readings {
+            let k = plain_kana(kana);
+            if k.chars().count() >= 3 && t.contains(&k) && !t.contains(word.as_str()) {
+                out.push(format!("steps の {} 番目：字幕に「{k}」とあります。本文の「{word}」の読みなら、字幕は「{word}」と書き、読みは say に書きます", i + 1));
+            }
+        }
+    }
+    out
+}
+
+/// 英字の語の読みを、VOICEVOX から取る（字幕の読み仮名を見つけるため）。
+pub fn readings(u: &Url, speaker: &str, words: &[String]) -> Vec<(String, String)> {
+    words.iter().filter_map(|w| audio_query(u, speaker, w).ok().map(|q| (w.clone(), kana(&q)))).collect()
 }
 
 #[cfg(test)]

@@ -318,7 +318,7 @@ fn basis_schema() {
         assert_eq!(code, 0, "通るはずの根拠 {ok:?} で check が落ちます:\n{out}");
     }
     for (bad, want) in [
-        ("        basis:\n          - { kind: rumor, ref: x }\n", "basis の kind \"rumor\" は使えません（使えるのは law・contract・standard・internal-rule）"),
+        ("        basis:\n          - { kind: rumor, ref: x }\n", "basis の kind \"rumor\" は使えません（使えるのは law・contract・standard・internal-rule・decision）"),
         ("        basis:\n          - { kind: law }\n", "aggregates[0].invariants[0].basis[0]：必須の項目 \"ref\" がありません"),
         ("        basis:\n          - { ref: 消費税法 }\n", "aggregates[0].invariants[0].basis[0]：必須の項目 \"kind\" がありません"),
         ("        basis:\n          - { kind: law, ref: 消費税法, article: 28 }\n", "aggregates[0].invariants[0].basis[0]：知らない項目 \"article\" です"),

@@ -51,6 +51,25 @@ fn elements(html: &str, ids: &BTreeSet<String>) -> BTreeMap<String, El> {
     out
 }
 
+/// id の付いた要素の文字（タグを除く）。台本の検査で、セリフが言う数が、指す場所にあるかを確かめるために使う。
+pub fn element_texts(html: &str, ids: &BTreeSet<String>) -> BTreeMap<String, String> {
+    let re = regex::Regex::new(r#"<([a-z][a-z0-9]*)\b[^>]*?\sid="([^"]+)"[^>]*>"#).expect("正規表現");
+    let heads = regex::Regex::new(r"<h[123][\s>]|<footer").expect("正規表現");
+    let tags = regex::Regex::new(r"(?s)<(script|style|svg)\b.*?</(script|style|svg)>|<[^>]+>").expect("正規表現");
+    let mut out = BTreeMap::new();
+    for c in re.captures_iter(html) {
+        let id = c[2].to_string();
+        if !ids.contains(&id) {
+            continue;
+        }
+        let m = c.get(0).expect("一致");
+        let tag = &c[1];
+        let end = if matches!(tag, "h1" | "h2" | "h3") { heads.find_at(html, m.end()).map(|x| x.start()).unwrap_or(html.len()) } else { close_of(html, tag, m.start()).unwrap_or(m.end()) };
+        out.insert(id, super::html::unescape(&tags.replace_all(&html[m.start()..end], " ")));
+    }
+    out
+}
+
 /// start の開きタグに対応する閉じタグの終わり。
 fn close_of(html: &str, tag: &str, start: usize) -> Option<usize> {
     let open = format!("<{tag}");
@@ -174,9 +193,9 @@ pub fn mark(now: &str, base: &str, now_labels: &[(String, String)], base_labels:
         gone.push_str(&format!("<div class=\"dgone\" id=\"del-{}\"><div class=\"dgl\">消した：{}</div>{wrapped}</div>", super::html::escape(id), super::html::escape(label)));
     }
     let summary = format!(
-        "<h2 id=\"diff\">変更の概要</h2><p class=\"lead2\">基点 <code>{}</code> からの違いです。足した要素は緑、変えた要素は黄の印で、変える前の中身を取り消し線で直前に並べています。</p>\
+        "<h2 id=\"diff\">変更の概要</h2><p class=\"lead2\">{}からの違いです。足した要素は緑、変えた要素は黄の印で、変える前の中身を取り消し線で直前に並べています。</p>\
 <ul class=\"dsum\"><li>足した：{}</li><li>変えた：{}</li><li>消した：{}</li></ul>{}",
-        super::html::escape(base_ref),
+        base_label(base_ref),
         link(&added),
         link(&changed),
         if removed.is_empty() { "なし".to_string() } else { removed.iter().map(|(_, l)| super::html::escape(l)).collect::<Vec<_>>().join("、") },
@@ -186,6 +205,12 @@ pub fn mark(now: &str, base: &str, now_labels: &[(String, String)], base_labels:
     let at = html.find("<h2").unwrap_or(html.len());
     html.insert_str(at, &summary);
     Diff { html, added, changed, removed }
+}
+
+/// 基点の書き方。コミット（変更の解説の base）なら ID を、そうでなければ（前回の審査・承認の記録など）文をそのまま出す。
+fn base_label(base_ref: &str) -> String {
+    let is_ref = !base_ref.contains(char::is_whitespace) && base_ref.is_ascii();
+    if is_ref { format!("基点 <code>{}</code> ", super::html::escape(base_ref)) } else { super::html::escape(base_ref) }
 }
 
 /// 見比べたときに増える、台本が指せる場所。
