@@ -22,6 +22,31 @@ fn cmd_name(kind: &str) -> &'static str {
     if kind == signoff::KIND_EXAMINATION { "examine" } else { "approve" }
 }
 
+const YES_USAGE: &str = "最後の確認（[y/N]）を y と答えたものとして進める（判断票に残った項目の理由は、-y でも聞く）";
+
+/// 確認を飛ばすフラグ（-y・--yes。Go 風に -yes・--y も同じ）。
+fn is_yes_flag(a: &str) -> bool {
+    matches!(a, "-y" | "--y" | "-yes" | "--yes")
+}
+
+/// 理由を 1 行読む。空なら聞き直す。入力が尽きたら None。
+fn read_reason(io: &mut Io) -> Option<String> {
+    loop {
+        let _ = write!(io.stdout, "    理由：");
+        let _ = io.stdout.flush();
+        let mut line = String::new();
+        match io.stdin.read_line(&mut line) {
+            Ok(0) | Err(_) => return None,
+            Ok(_) => {}
+        }
+        let t = line.trim();
+        if !t.is_empty() {
+            return Some(t.to_string());
+        }
+        let _ = writeln!(io.stdout, "    理由は省略できません。そのままでよいとした理由を書いてください");
+    }
+}
+
 fn read_answer(io: &mut Io) -> bool {
     let mut ans = String::new();
     let _ = io.stdin.read_line(&mut ans);
@@ -33,13 +58,16 @@ fn read_answer(io: &mut Io) -> bool {
 pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
     let name = cmd_name(kind);
     let mut fs = Flags::new(name);
-    fs.string("root", ".", "リポジトリの根").string("today", "", TODAY_USAGE);
-    if !fs.parse(args, io.stderr) {
+    fs.string("root", ".", "リポジトリの根").string("today", "", TODAY_USAGE).bool("y", YES_USAGE).bool("yes", YES_USAGE);
+    // -y は、工程成果物の後ろに書いても効く（sdh examine strategy -y）。ほかのフラグは前に書く
+    let (yes_args, rest): (Vec<String>, Vec<String>) = args.iter().cloned().partition(|a| is_yes_flag(a));
+    if !fs.parse(&rest, io.stderr) {
         return EXIT_USAGE;
     }
+    let yes = !yes_args.is_empty() || fs.flag("y") || fs.flag("yes");
     let Ok(today) = today_of(&fs, io.stderr) else { return EXIT_USAGE };
     if fs.args().len() != 1 {
-        let _ = writeln!(io.stderr, "使い方: sdh {name} <工程成果物>（field・strategy・model・feature・verify・change:<ID>）");
+        let _ = writeln!(io.stderr, "使い方: sdh {name} [-y] <工程成果物>（field・strategy・model・feature・verify・change:<ID>）");
         return EXIT_USAGE;
     }
     let bundle = fs.args()[0].clone();
@@ -339,11 +367,15 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
     }
     show_content(io.stdout, &root, &shown, prev_rec.as_ref());
 
-    let _ = write!(io.stdout, "\n{} しますか？ [y/N] ", signoff::kind_text(kind));
-    let _ = io.stdout.flush();
-    if !read_answer(io) {
-        let _ = writeln!(io.stdout, "やめました");
-        return EXIT_FAIL;
+    if yes {
+        let _ = writeln!(io.stdout, "\n{}します（-y）", signoff::kind_text(kind));
+    } else {
+        let _ = write!(io.stdout, "\n{} しますか？ [y/N] ", signoff::kind_text(kind));
+        let _ = io.stdout.flush();
+        if !read_answer(io) {
+            let _ = writeln!(io.stdout, "やめました");
+            return EXIT_FAIL;
+        }
     }
     let at = now_rfc3339();
     // 判断票に残っている項目（直さずに、そのままでよいと決めたもの）ごとに、理由を聞いて対処を残す（spec/resolutions/）。
@@ -354,19 +386,21 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
         if v.questions.is_empty() {
             continue;
         }
-        let _ = writeln!(io.stdout, "\n■ {b} の判断票に残っている項目 {} 件を、そのままでよいと決めたものとして記録します。項目ごとに理由を書いてください（Enter で省略）", v.questions.len());
+        // 理由は必須（-y でも聞く）。空なら聞き直し、入力が尽きたら何も記録せずにやめる
+        let _ = writeln!(io.stdout, "\n■ {b} の判断票に残っている項目 {} 件を、そのままでよいと決めたものとして記録します。項目ごとに理由を書いてください（省略できません）", v.questions.len());
         let mut rs = vec![];
         for (i, q) in v.questions.iter().enumerate() {
-            let _ = write!(io.stdout, "  決めること {}（{}）：{}\n    理由：", i + 1, q.rule, q.title);
-            let _ = io.stdout.flush();
-            let mut line = String::new();
-            let _ = io.stdin.read_line(&mut line);
+            let _ = writeln!(io.stdout, "  決めること {}（{}）：{}", i + 1, q.rule, q.title);
+            let Some(line) = read_reason(io) else {
+                let _ = writeln!(io.stdout, "\n理由が無いので、やめました（何も記録していません）");
+                return EXIT_FAIL;
+            };
             rs.push(signoff::Resolution {
                 key: signoff::resolution_key(q.rule, &q.target),
                 rule: q.rule.into(),
                 title: q.title.clone(),
                 how: signoff::HOW_ACCEPTED.into(),
-                note: line.trim().to_string(),
+                note: line,
                 by: who.clone(),
                 at: at.clone(),
                 via: name.into(),
