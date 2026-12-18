@@ -499,12 +499,8 @@ fn index(st: &State) -> String {
 /// どの仕様のいつの姿か（案件の名前・コミット・枝・作った日時）。git が無ければ、分かるものだけ。
 fn index_info(root: &Path, s: &spec::Spec) -> show::IndexInfo {
     let git = |args: &[&str]| crate::gitx::run(root, args).unwrap_or_default().trim().to_string();
-    // 案件の名前は、origin の名前（無ければ、リポジトリの根のフォルダーの名前）
-    let origin = git(&["remote", "get-url", "origin"]);
-    let from_origin = origin.trim_end_matches('/').rsplit(['/', ':']).next().unwrap_or("").trim_end_matches(".git").to_string();
-    let top = git(&["rev-parse", "--show-toplevel"]);
-    let dir_name = |p: &str| Path::new(p).file_name().map(|x| x.to_string_lossy().into_owned()).unwrap_or_default();
-    let project = if !from_origin.is_empty() { from_origin } else if !top.is_empty() { dir_name(&top) } else { dir_name(&root.to_string_lossy()) };
+    // 案件の名前は、context-map.yaml の name（書かれていなければ出さない。フォルダーやリポジトリの名前は使わない）
+    let project = show::system_name(s).unwrap_or_default();
     let commit: String = git(&["rev-parse", "HEAD"]).chars().take(12).collect();
     let branch = git(&["rev-parse", "--abbrev-ref", "HEAD"]);
     let dirty = !git(&["status", "--porcelain", "--", "spec"]).is_empty();
