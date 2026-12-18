@@ -150,6 +150,60 @@ fn signoff_flow() {
     assert!(code != 0, "n と答えたのに記録しました");
 }
 
+// 判断票の項目ごとの対処：審査・承認では、残っている項目を、理由と一緒に「そのまま認めた」として残す。
+// 直したことは sdh resolve で残す。同じ項目がまた出たら、前の対処を一覧と判断票に添える。
+#[test]
+fn item_resolutions_are_kept() {
+    let _l = lock();
+    if !has("git") {
+        eprintln!("git がありません");
+        return;
+    }
+    let _e = EnvGuard::set(&[("CLAUDECODE", ""), ("CLAUDE_CODE_ENTRYPOINT", "")]);
+    let td = tempdir();
+    let root = td.path();
+    let r = s(root);
+    w(root, "spec/harness.yaml", "format: sdh/harness@1\n");
+    w(root, "spec/field.yaml", "format: sdh/field@1\ncontexts: [a]\nlaws: [builtin/*]\nout_of_field:\n  - { item: 外部, reason: ソースが無い }\n");
+    w(root, "spec/strategic/context-map.yaml", "format: sdh/context-map@1\ncontexts:\n  - { name: a }\n");
+    git_init(root, "dev", "dev@example.com");
+    git(root, &["add", "."]);
+    git(root, &["commit", "-q", "-m", "spec"]);
+    let (code, list) = sdh("", &["resolve", "--root", r, "field"]);
+    assert_eq!(code, 0, "{list}");
+    assert!(list.contains("決めること 1　"), "{list}");
+    let n = list.matches("決めること ").count();
+    assert!(n >= 1);
+    // 審査：1 件目にだけ理由を書く
+    let (code, out) = sdh("y\n外部は別の担当が見る\n", &["examine", "--root", r, "field"]);
+    assert_eq!(code, 0, "{out}");
+    assert!(out.contains("spec/resolutions/field.yaml"), "{out}");
+    let y = std::fs::read_to_string(root.join("spec/resolutions/field.yaml")).unwrap();
+    assert_eq!(y.matches("how: accepted").count(), n, "{y}");
+    assert!(y.contains("note: 外部は別の担当が見る") && y.contains("by: dev@example.com") && y.contains("via: examine"), "{y}");
+    // 記録は仕様の置き場所として認められ、sdh check に「決まった置き場所でない」と出ない
+    let (_, out) = sdh("", &["check", "--root", r]);
+    assert!(!out.contains("spec/resolutions/field.yaml"), "{out}");
+    // 直したことを残す（番号か鍵で指す。何をどう直したかは必須）
+    let (code, _) = sdh("", &["resolve", "--root", r, "field", "1"]);
+    assert!(code != 0, "--note が無いのに記録しました");
+    let (code, out) = sdh("", &["resolve", "--root", r, "--note", "視野外の理由を書き直した", "field", "1"]);
+    assert_eq!(code, 0, "{out}");
+    let y = std::fs::read_to_string(root.join("spec/resolutions/field.yaml")).unwrap();
+    assert!(y.contains("how: fixed") && y.contains("note: 視野外の理由を書き直した") && y.contains("via: resolve"), "{y}");
+    // 一覧には、前の対処を新しいものまで出す
+    let (_, list) = sdh("", &["resolve", "--root", r, "field"]);
+    assert!(list.contains("前の対処：そのまま認めた") && list.contains("前の対処：直した") && list.contains("視野外の理由を書き直した"), "{list}");
+    let (code, _) = sdh("", &["resolve", "--root", r, "--note", "x", "field", "99"]);
+    assert!(code != 0, "無い番号を受け付けました");
+    // 直して判断票から消えた項目も、鍵で残せる
+    let (code, out) = sdh("", &["resolve", "--root", r, "--note", "読み方を直した", "field", "F4:field-reader-go"]);
+    assert_eq!(code, 0, "{out}");
+    assert!(out.contains("直して消えた項目として残しました"), "{out}");
+    let (code, _) = sdh("", &["resolve", "--root", r, "--note", "x", "field", "でたらめ"]);
+    assert!(code != 0, "鍵の形でないものを受け付けました");
+}
+
 #[test]
 fn signoff_refuses_ai() {
     let _l = lock();

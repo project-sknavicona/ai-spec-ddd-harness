@@ -346,6 +346,34 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
         return EXIT_FAIL;
     }
     let at = now_rfc3339();
+    // 判断票に残っている項目（直さずに、そのままでよいと決めたもの）ごとに、理由を聞いて対処を残す（spec/resolutions/）。
+    // 同じ項目がまた出たとき、前にどう決めたかを判断票に添えるため
+    let mut answers: Vec<(String, Vec<signoff::Resolution>)> = vec![];
+    for b in fold.iter().chain(std::iter::once(&bundle)) {
+        let Ok(v) = show::build(&s, b) else { continue };
+        if v.questions.is_empty() {
+            continue;
+        }
+        let _ = writeln!(io.stdout, "\n■ {b} の判断票に残っている項目 {} 件を、そのままでよいと決めたものとして記録します。項目ごとに理由を書いてください（Enter で省略）", v.questions.len());
+        let mut rs = vec![];
+        for (i, q) in v.questions.iter().enumerate() {
+            let _ = write!(io.stdout, "  決めること {}（{}）：{}\n    理由：", i + 1, q.rule, q.title);
+            let _ = io.stdout.flush();
+            let mut line = String::new();
+            let _ = io.stdin.read_line(&mut line);
+            rs.push(signoff::Resolution {
+                key: signoff::resolution_key(q.rule, &q.target),
+                rule: q.rule.into(),
+                title: q.title.clone(),
+                how: signoff::HOW_ACCEPTED.into(),
+                note: line.trim().to_string(),
+                by: who.clone(),
+                at: at.clone(),
+                via: name.into(),
+            });
+        }
+        answers.push((b.clone(), rs));
+    }
     let (round, epoch) = signoff::next_round(&s, &bundle);
     let mut saved = vec![];
     // 前の工程の記録を先に書く（この工程の記録は、前の工程が有効であることを前提にする）
@@ -377,6 +405,15 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
         Err(e) => {
             let _ = writeln!(io.stderr, "{e}");
             return EXIT_USAGE;
+        }
+    }
+    for (b, rs) in answers {
+        match signoff::add_resolutions(&s, &b, rs) {
+            Ok(path) => saved.push(path),
+            Err(e) => {
+                let _ = writeln!(io.stderr, "{e}");
+                return EXIT_USAGE;
+            }
         }
     }
     let count = if round > 0 { format!("。{bundle} は見直しの後 {round} 回目") } else { String::new() };
@@ -870,6 +907,111 @@ fn unclaimed_observations(s: &Spec) -> Vec<String> {
 
 /// sdh review [--from <結果のファイル>] <工程成果物>：AI レビュアーの結果を、今の中身の指紋と一緒に記録する。
 /// --from を付けなければ、今の記録が、一人で通す条件を満たしているかを出す。AI のセッションから実行してよい（受領証と同じ）。
+/// sdh resolve：判断票の項目に、直して対処したことを残す（spec/resolutions/<工程成果物>.yaml）。
+/// 項目を指定しなければ、今の項目と、その鍵・前の対処を出す。そのままでよいと決めたことは、人が審査・承認のときに残す。
+pub fn cmd_resolve(args: &[String], io: &mut Io) -> i32 {
+    let mut fs = Flags::new("resolve");
+    fs.string("root", ".", "リポジトリの根").string("note", "", "何をどう直したか（項目を指定するときは必須）");
+    if !fs.parse(args, io.stderr) {
+        return EXIT_USAGE;
+    }
+    let usage = "使い方: sdh resolve [--note <何をどう直したか>] <工程成果物> [<番号|鍵>]（項目を指すときは --note が要る。番号は判断票の「決めること」の番号。鍵は 規則:場所）";
+    if fs.args().is_empty() || fs.args().len() > 2 {
+        let _ = writeln!(io.stderr, "{usage}");
+        return EXIT_USAGE;
+    }
+    let bundle = fs.args()[0].clone();
+    if let Err(e) = signoff::parse(&bundle) {
+        let _ = writeln!(io.stderr, "{e}");
+        return EXIT_USAGE;
+    }
+    let root = root_of(&fs);
+    let s = match spec::load(&root) {
+        Ok((s, _)) => s,
+        Err(e) => return report_err(io.stderr, &e),
+    };
+    let v = match show::build(&s, &bundle) {
+        Ok(v) => v,
+        Err(e) => {
+            let _ = writeln!(io.stderr, "{e}");
+            return EXIT_USAGE;
+        }
+    };
+    let past = match signoff::load_resolutions(&root, &bundle) {
+        Ok(r) => r,
+        Err(e) => {
+            let _ = writeln!(io.stderr, "{e}");
+            return EXIT_USAGE;
+        }
+    };
+    if fs.args().len() == 1 {
+        if v.questions.is_empty() {
+            let _ = writeln!(io.stdout, "{bundle} の判断票に、決めることはありません");
+        }
+        for (i, q) in v.questions.iter().enumerate() {
+            let key = signoff::resolution_key(q.rule, &q.target);
+            let _ = writeln!(io.stdout, "決めること {}　{key}\n  {}", i + 1, q.title);
+            for r in past.of(&key) {
+                let _ = writeln!(io.stdout, "  前の対処：{}（{}・{}）{}", signoff::how_text(&r.how), r.at.chars().take(10).collect::<String>(), r.by, if r.note.is_empty() { String::new() } else { format!("：{}", r.note) });
+            }
+        }
+        return EXIT_OK;
+    }
+    let pick = &fs.args()[1];
+    // 番号は今の判断票の項目。鍵は、直して判断票から消えた項目も指せる（直した後に残すとき）
+    let (rule, target, title, gone) = match pick.parse::<usize>() {
+        Ok(n) if n >= 1 && n <= v.questions.len() => {
+            let q = &v.questions[n - 1];
+            (q.rule.to_string(), q.target.clone(), q.title.clone(), false)
+        }
+        Ok(_) => {
+            let _ = writeln!(io.stderr, "{bundle} の決めることは {} 件です（sdh resolve {bundle} で一覧）", v.questions.len());
+            return EXIT_USAGE;
+        }
+        Err(_) => match v.questions.iter().find(|q| signoff::resolution_key(q.rule, &q.target) == *pick) {
+            Some(q) => (q.rule.to_string(), q.target.clone(), q.title.clone(), false),
+            None => {
+                let ok = regex::Regex::new(r"^[A-Z]+[0-9]+:[^\s:]+$").expect("正規表現").is_match(pick);
+                if !ok {
+                    let _ = writeln!(io.stderr, "{pick} は項目の番号でも鍵（規則:場所。例 F4:field-reader-go）でもありません（sdh resolve {bundle} で一覧）");
+                    return EXIT_USAGE;
+                }
+                let (r, t) = pick.split_once(':').unwrap_or_default();
+                let title = past.of(pick).last().map(|x| x.title.clone()).unwrap_or_default();
+                (r.to_string(), t.to_string(), title, true)
+            }
+        },
+    };
+    let note = fs.str("note").trim().to_string();
+    if note.is_empty() {
+        let _ = writeln!(io.stderr, "--note に、何をどう直したかを書いてください");
+        return EXIT_USAGE;
+    }
+    let who = gitx::user_email(&root);
+    let r = signoff::Resolution {
+        key: signoff::resolution_key(&rule, &target),
+        rule,
+        title,
+        how: signoff::HOW_FIXED.into(),
+        note,
+        by: who,
+        at: now_rfc3339(),
+        via: "resolve".into(),
+    };
+    let key = r.key.clone();
+    match signoff::add_resolutions(&s, &bundle, vec![r]) {
+        Ok(path) => {
+            let gone = if gone { "。今の判断票には無い項目なので、直して消えた項目として残しました" } else { "" };
+            let _ = writeln!(io.stdout, "記録しました：{path}（{key} を直した{gone}。この記録をコミットしてください）");
+            EXIT_OK
+        }
+        Err(e) => {
+            let _ = writeln!(io.stderr, "{e}");
+            EXIT_USAGE
+        }
+    }
+}
+
 pub fn cmd_review(args: &[String], io: &mut Io) -> i32 {
     let mut fs = Flags::new("review");
     fs.string("root", ".", "リポジトリの根").string("from", "", "AI レビュアーの結果を書いた YAML のファイル（reviews: レビュアーごとの、直さずに残した指摘）");

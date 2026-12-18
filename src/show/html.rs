@@ -716,7 +716,9 @@ pub fn render(s: &Spec, v: &View, ex: Option<&Explain>) -> Rendered {
         w.p("<p>決めることはありません（規則に当てはまるものが無い）。</p>");
     } else {
         w.p("<ol class=\"checks nonum\">");
+        let past = crate::signoff::load_resolutions(&s.root, &v.bundle).unwrap_or_default();
         for (i, q) in v.questions.iter().enumerate() {
+            let before = past_resolutions(&past, q);
             let a = w.id(&format!("q-{}", i + 1), &format!("決めること {}：{}", i + 1, q.title.chars().take(40).collect::<String>()));
             // 判断票の中の場所（要約・検証の結果）は、このページの中へ。ほかは詳細のページへ
             // 検証の結果は判断票の中へ。全体像・要約にある場所は設計書へ。ほかは設計書の全文（詳細）へ
@@ -736,7 +738,7 @@ pub fn render(s: &Spec, v: &View, ex: Option<&Explain>) -> Rendered {
                 super::point::Cat::Bulk => "bulk",
                 super::point::Cat::Check => "check",
             };
-            w.p(&format!("<li{a} class=\"qcard {cc}\"><div class=\"qhead\"><b class=\"qn\">決めること {}</b>{}</div><div class=\"qq\">{}</div><a class=\"go\" href=\"{href}\">{go}</a>{}</li>", i + 1, super::point::cat_badge(c), marked_txt(&q.title), question_body(q, how, false)));
+            w.p(&format!("<li{a} class=\"qcard {cc}\"><div class=\"qhead\"><b class=\"qn\">決めること {}</b>{}</div><div class=\"qq\">{}</div><a class=\"go\" href=\"{href}\">{go}</a>{before}{}</li>", i + 1, super::point::cat_badge(c), marked_txt(&q.title), question_body(q, how, false)));
         }
         w.p("</ol>");
     }
@@ -3688,7 +3690,33 @@ pub fn combine_sheets(s: &Spec, sections: &[(String, String)]) -> String {
     let mut player = String::new();
     let mut toc = String::new();
     let mut overview = String::new();
+    let mut done_n = 0usize;
     for (b, page) in sections {
+        let st = crate::signoff::evaluate(s, b, crate::cli::VERSION);
+        let qn = super::build(s, b).map(|v| v.questions.len()).unwrap_or(0);
+        // 審査・承認が有効な工程は、決め終えているので、項目と解説を出さない（何を決めたかは記録の YAML に残る）。
+        // 失効した工程は、決め直すので、これまでどおり全部出す
+        if st.status == crate::signoff::VALID {
+            done_n += qn;
+            let kind = crate::signoff::kind_text(&st.kind);
+            let when = st.record.as_ref().map(|r| {
+                let day: String = r.at.chars().take(10).collect();
+                if r.by.is_empty() { day } else { format!("{day}・{}", r.by) }
+            });
+            let when = when.filter(|w| !w.is_empty()).map(|w| format!("（{}）", esc(&w))).unwrap_or_default();
+            body.push_str(&format!(
+                "<section class=\"jsec done\" id=\"{}\"><div class=\"jsec-h\"><span class=\"jst {}\">{kind} 有効</span></div><h2>{}</h2><p class=\"jdone\">この工程は{kind}が済んでいます{when}。決めたこと（{qn} 件）は、この判断票から外しました。{kind}の記録は <code>{}</code>、項目ごとの対処の記録は <code>{}</code> にあります。決まっている中身は<a href=\"/s/{}\">設計書</a>にあります。仕様が変わって{kind}が失効すると、ここにまた出ます（前と同じ項目には、前の対処を添えます）。</p></section>",
+                esc(b),
+                st.status,
+                esc(&bundle_name(b)),
+                esc(&crate::signoff::record_path(&st.kind, b)),
+                esc(&crate::signoff::resolutions_path(b)),
+                pct(b)
+            ));
+            toc.push_str(&format!("<li><a href=\"#{}\">{}（済み）</a></li>", esc(b), esc(&bundle_name(b))));
+            overview.push_str(&format!("<a class=\"st ok\" href=\"#{}\"><span class=\"st-m\">✓</span>{}<span class=\"st-w\">{kind}済み</span></a>", esc(b), esc(&bundle_name(b))));
+            continue;
+        }
         let main_start = page.find("<main>").map(|i| i + "<main>".len()).unwrap_or(0);
         let main_end = page.find("<footer>").unwrap_or(page.len());
         let mut sec = GNAV.replace_all(&page[main_start..main_end], "").into_owned();
@@ -3701,13 +3729,7 @@ pub fn combine_sheets(s: &Spec, sections: &[(String, String)]) -> String {
         }
         sec = ID.replace_all(&sec, |c: &regex::Captures| format!(" id=\"{b}--{}\"", &c[1])).into_owned();
         sec = HREF.replace_all(&sec, |c: &regex::Captures| if c[1].starts_with("k=") { c[0].to_string() } else { format!("href=\"#{b}--{}\"", &c[1]) }).into_owned();
-        let st = crate::signoff::evaluate(s, b, crate::cli::VERSION);
-        let word = match st.status.as_str() {
-            crate::signoff::VALID => "有効",
-            crate::signoff::STALE => "失効",
-            _ => "まだ",
-        };
-        let qn = super::build(s, b).map(|v| v.questions.len()).unwrap_or(0);
+        let word = if st.status == crate::signoff::STALE { "失効" } else { "まだ" };
         let mut listen = String::new();
         if let Some(c) = STEPS.captures(page) {
             let steps = TARGET.replace_all(&c[1], |m: &regex::Captures| format!("\"t\":\"{b}--{}\"", &m[1])).into_owned();
@@ -3721,11 +3743,12 @@ pub fn combine_sheets(s: &Spec, sections: &[(String, String)]) -> String {
         }
         body.push_str(&format!("<section class=\"jsec\" id=\"{}\"><div class=\"jsec-h\"><span class=\"jst {}\">{} {word}</span>{listen}</div>{sec}</section>", esc(b), st.status, crate::signoff::kind_text(&st.kind)));
         toc.push_str(&format!("<li><a href=\"#{}\">{}（{qn} 件）</a></li>", esc(b), esc(&bundle_name(b))));
-        overview.push_str(&format!("<a class=\"st {}\" href=\"#{}\"><span class=\"st-m\">{}</span>{}<span class=\"st-w\">{word}・決めること {qn} 件</span></a>", match st.status.as_str() { crate::signoff::VALID => "ok", crate::signoff::STALE => "stale", _ => "none" }, esc(b), match st.status.as_str() { crate::signoff::VALID => "✓", crate::signoff::STALE => "!", _ => "○" }, esc(&bundle_name(b))));
+        overview.push_str(&format!("<a class=\"st {}\" href=\"#{}\"><span class=\"st-m\">{}</span>{}<span class=\"st-w\">{word}・決めること {qn} 件</span></a>", if st.status == crate::signoff::STALE { "stale" } else { "none" }, esc(b), if st.status == crate::signoff::STALE { "!" } else { "○" }, esc(&bundle_name(b))));
     }
-    let total: usize = sections.iter().map(|(b, _)| super::build(s, b).map(|v| v.questions.len()).unwrap_or(0)).sum();
+    let total: usize = sections.iter().map(|(b, _)| super::build(s, b).map(|v| v.questions.len()).unwrap_or(0)).sum::<usize>() - done_n;
+    let done = if done_n > 0 { format!("。審査・承認が済んだ工程の {done_n} 件は外しています") } else { String::new() };
     let head = format!(
-        "{}<h1 id=\"top\">判断票<span class=\"sub\">審査・承認で、人が決めること（全工程）</span></h1><p class=\"lead2\">工程ごとに、sdh コマンドの規則が見つけた「人が決めること」だけを並べています（全部で {total} 件）。決まっていること（設計の中身）は、別の資料の設計書にあります。工程は前から順に記録します。</p><div class=\"stages\">{}</div>",
+        "{}<h1 id=\"top\">判断票<span class=\"sub\">審査・承認で、人が決めること（全工程）</span></h1><p class=\"lead2\">工程ごとに、sdh コマンドの規則が見つけた「人が決めること」だけを並べています（全部で {total} 件{done}）。決まっていること（設計の中身）は、別の資料の設計書にあります。工程は前から順に記録します。</p><div class=\"stages\">{}</div>",
         gnav("", Here::Sheet),
         overview
     );
@@ -3741,10 +3764,33 @@ pub fn combine_sheets(s: &Spec, sections: &[(String, String)]) -> String {
     format!(
         "<!doctype html><html lang=\"ja\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\
 <title>判断票</title><style>{CSS}{FIG_CSS}</style></head><body{}><div class=\"layout\"><nav class=\"toc\"><div class=\"tt\">工程</div><ol>{toc}</ol></nav><main>{head}{body}\
-<footer>sdh が YAML と記録から機械的に作成</footer></main></div>{player}{script}<script>{OPEN_JS}{FIG_JS}</script></body></html>\n",
+<footer>sdh が YAML と記録から機械的に作成</footer></main></div>{player}{script}<script>{OPEN_JS}{FIG_JS}{DONE_JS}</script></body></html>\n",
         if has_player { " class=\"has-player\"" } else { "" }
     )
 }
+
+/// 同じ項目（規則と場所が同じ）に、前にどう対処したか（spec/resolutions/）。新しい順に 3 件まで出す。
+fn past_resolutions(past: &crate::signoff::Resolutions, q: &super::Question) -> String {
+    let rs = past.of(&crate::signoff::resolution_key(q.rule, &q.target));
+    if rs.is_empty() {
+        return String::new();
+    }
+    let li: String = rs
+        .iter()
+        .rev()
+        .take(3)
+        .map(|r| {
+            let day: String = r.at.chars().take(10).collect();
+            let note = if r.note.is_empty() { "（理由の記録なし）".to_string() } else { format!("：{}", esc(&r.note)) };
+            format!("<li><b>{}</b>（{}・{}）{note}</li>", crate::signoff::how_text(&r.how), esc(&day), esc(&r.by))
+        })
+        .collect();
+    let more = if rs.len() > 3 { format!("<li class=\"dim\">ほかに {} 件（{}）</li>", rs.len() - 3, esc(&crate::signoff::resolutions_path(&past.bundle))) } else { String::new() };
+    format!("<div class=\"qpast\"><b>前にも出た項目です。前の対処</b><ul>{li}{more}</ul></div>")
+}
+
+/// 判断票の中の、外した項目（済んだ工程の <工程>--<場所>）を指すリンクで開いたときは、その工程の部分へ移る。
+const DONE_JS: &str = "(function(){function go(){const h=decodeURIComponent(location.hash.slice(1));if(!h||document.getElementById(h))return;const i=h.indexOf('--');const e=i>0&&document.getElementById(h.slice(0,i));if(e)e.scrollIntoView();}window.addEventListener('hashchange',go);go();})();";
 
 /// 工程ごとの判断票を指すリンク（/b/<工程>、/b/<工程>#<場所>）を、判断票（全工程）の中の場所へ置き換える。変更要求の解説は別のページのまま。
 pub fn sheet_links(html: &str, bundles: &[String]) -> String {

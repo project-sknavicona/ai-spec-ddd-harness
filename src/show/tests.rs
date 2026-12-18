@@ -526,6 +526,48 @@ fn stale_bundle_is_compared_with_the_last_record() {
 }
 
 #[test]
+fn sheet_drops_the_items_of_a_stage_whose_record_is_valid() {
+    let (d, s) = spec_with(&[("spec/field.yaml", "format: sdh/field@1\ncontexts: [a]\nout_of_field:\n  - { item: 外部, reason: ソースが無い }\n"), ("spec/strategic/context-map.yaml", MAP)]);
+    let git = |args: &[&str]| crate::gitx::run(d.path(), args).unwrap();
+    git(&["init", "-q"]);
+    let sheet = |s: &Spec| {
+        let sec = page(s, &build(s, "field").unwrap());
+        combine_sheets(s, &[("field".to_string(), sec)])
+    };
+    // 記録が無い間は、決めることを出す
+    let before = sheet(&s);
+    let qn = build(&s, "field").unwrap().questions.len();
+    assert!(qn > 0);
+    assert!(before.contains("id=\"field--q-1\""), "{before}");
+    // 審査を記録すると、項目と解説を外し、済んだことと記録の場所だけを出す
+    let files = signoff::snapshot(&s, "field").unwrap();
+    let rec = signoff::Record { format: signoff::FORMAT.into(), kind: "examination".into(), bundle: "field".into(), by: "担当".into(), at: "2026-12-01T09:00:00+09:00".into(), files, round: 1, ..Default::default() };
+    signoff::save(d.path(), &rec).unwrap();
+    git(&["add", "-A"]);
+    let (s, _) = spec::load(d.path()).unwrap();
+    assert_eq!(signoff::evaluate(&s, "field", crate::cli::VERSION).status, signoff::VALID);
+    let after = sheet(&s);
+    assert!(!after.contains("id=\"field--q-1\""), "{after}");
+    assert!(!after.contains("この工程の解説を聞く"), "{after}");
+    assert!(after.contains("この工程は審査が済んでいます（2026-12-01・担当）。決めたこと（"), "{after}");
+    assert!(after.contains("spec/examinations/field.yaml"), "{after}");
+    assert!(after.contains(&format!("全部で 0 件。審査・承認が済んだ工程の {qn} 件は外しています")), "{after}");
+    assert!(after.contains("spec/resolutions/field.yaml"), "{after}");
+    // 審査で、1 件目をそのまま認めたと残す
+    let q1 = build(&s, "field").unwrap().questions[0].clone();
+    let r = signoff::Resolution { key: signoff::resolution_key(q1.rule, &q1.target), rule: q1.rule.into(), title: q1.title.clone(), how: signoff::HOW_ACCEPTED.into(), note: "外部は別の担当が見る".into(), by: "担当".into(), at: "2026-12-01T09:00:00+09:00".into(), via: "examine".into() };
+    signoff::add_resolutions(&s, "field", vec![r]).unwrap();
+    // 記録の後に仕様が変わる（失効する）と、また出す。前と同じ項目には、前の対処を添える
+    std::fs::write(d.path().join("spec/field.yaml"), "format: sdh/field@1\ncontexts: [a]\nout_of_field:\n  - { item: 外部, reason: ソースが無い }\n  - { item: 端末, reason: 外のソフト }\n").unwrap();
+    let (s, _) = spec::load(d.path()).unwrap();
+    let again = sheet(&s);
+    assert!(again.contains("id=\"field--q-1\""));
+    let q1now = build(&s, "field").unwrap().questions.iter().position(|q| q.rule == q1.rule && q.target == q1.target);
+    assert!(q1now.is_some(), "同じ項目がまた出る");
+    assert!(again.contains("前にも出た項目です。前の対処") && again.contains("<b>そのまま認めた</b>（2026-12-01・担当）：外部は別の担当が見る"), "{again}");
+}
+
+#[test]
 fn same_input_same_output() {
     let (_d, s) = spec_with(&[("spec/field.yaml", "format: sdh/field@1\ncontexts: [a]\n"), ("spec/strategic/context-map.yaml", MAP)]);
     let a = page(&s, &build(&s, "field").unwrap());
