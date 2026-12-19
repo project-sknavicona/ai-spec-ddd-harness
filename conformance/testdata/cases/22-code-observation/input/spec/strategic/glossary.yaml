@@ -1,0 +1,14 @@
+format: sdh/glossary@1
+terms:
+  - term: 注文
+    code_name: Order
+    meanings:
+      - { context: ordering, definition: 利用者が確定した買い物 }
+  - term: 決済の依頼
+    code_name: PaymentRequest
+    meanings:
+      - { context: payment, definition: 決済代行に送る依頼 }
+  - term: 配送
+    code_name: Shipment
+    meanings:
+      - { context: shipping, definition: 注文の品を届けること }

@@ -1,0 +1,6 @@
+format: sdh/model@1
+context: ordering
+aggregates:
+  - name: Order
+value_objects:
+  - name: Money

@@ -1,0 +1,4 @@
+format: sdh/polestars@1
+polestars:
+  - pattern: application-service
+    path: src/payment/application/runner.go

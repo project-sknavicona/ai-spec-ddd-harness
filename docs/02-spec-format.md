@@ -417,6 +417,19 @@ laws:
 
 - 法則は、仕様の観測事実とコードの観測事実の両方に当てはめます。たとえば上の LAW-0001 は、`context-map.yaml` に精算から注文への関係を宣言しても、コードで精算のパッケージが注文のパッケージを import しても、違反になります。
 - `object` は、依存（`relation`）のように行き先がある観測事実で使います。行き先の無い種類（`component` など）は、`subject` だけで選びます。
+- `object` だけは、行き先の名前（`target`）でも選べます。パターンの `**` と `*` が使えます（例：`object: { target: os/exec }`、`object: { target: "net/**" }`）。コンテキストに属さない行き先（標準ライブラリなど）は、`target` でしか選べません。`subject` に `target` を書くと、形の誤り（SPEC-SCHEMA）です。
+- `predicate` に使える主なもの：`depends_on`（リポジトリの中への依存）、`imports_external`（Go の、標準ライブラリ・外のモジュールへの import）、`uses_type`（Go の、別のパッケージの型の参照。`target` は `<フォルダー>.<型名>`）。目視の観測事実の述語（例：`runs_process`）も選べますが、目視が無い・古いところは判定されません（03 の「目視の固定」）。
+
+```yaml
+  - id: LAW-0002
+    title: application 層はプロセスを起動しない
+    forbid:
+      kind: relation
+      subject: { layer: application }
+      predicate: imports_external
+      object: { target: os/exec }
+    rationale: 外の部品（プロセス・HTTP・ファイル）を組むのは infrastructure 層に寄せ、application 層は手順だけを持つため
+```
 
 **SSA の法則の雛形**：SSA（constitution の StellarSystemArchitecture）を採る案件のために、恒星・衛星の原則を法則にした `laws.yaml` の雛形を配ります（06 の Q7 の 4 つ）。sdh コマンドには組み込まず、案件が雛形を取り込んだときだけ検査します。`role` を書かない案件、雛形を取り込まない案件には影響しません。雛形は `templates/ssa-laws.yaml` です。段 3 で確認した結果、今の閉じた書き方で表せたのは ORBIT-NO-REVERSE（恒星のドメイン層を「内部」とみなす近似）だけでした。残りの 3 つは、仕様の形式を広げず、AI レビュアー（domain-reviewer）の観点に回します（06 の Q10）。形式を広げると、SSA を採らない案件にも重さが及ぶからです。
 

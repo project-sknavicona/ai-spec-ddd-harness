@@ -241,6 +241,163 @@ impl Law for ModelCodeName {
     }
 }
 
+// ---- CARRIES-TYPE ----
+
+pub(super) struct CarriesType;
+
+impl Law for CarriesType {
+    fn id(&self) -> &str {
+        "CARRIES-TYPE"
+    }
+
+    /// 別のコンテキストのドメイン層の型を使っているとき、その 2 つの間の関係（下流 → 上流）の carries に、その型の名前があるかを見る。
+    /// 関係そのものが無い依存は CONTEXT-BOUNDARY が指摘するので、ここでは見ない。
+    /// 型の参照を読めるのは Go の望遠鏡だけ。ほかの言語のコードがあれば、その分を未観測にする。
+    fn check(&self, input: &Input) -> Result {
+        let mut res = Result::default();
+        // "下流→上流" → 運ぶ値の名前
+        let mut carries: BTreeMap<String, BTreeSet<&str>> = BTreeMap::new();
+        if let Some(cm) = &input.spec.context_map {
+            for r in &cm.value.relations {
+                let e = carries.entry(format!("{}→{}", r.downstream, r.upstream)).or_default();
+                e.extend(r.carries.iter().map(|c| c.as_str()));
+            }
+        }
+        let mut other_langs: BTreeSet<&str> = BTreeSet::new();
+        for f in input.facts {
+            if f.content.evidence.origin == ORIGIN_SPEC {
+                continue;
+            }
+            if f.kind == "component" && f.predicate == "is_unit" {
+                other_langs.insert(str_of(f, "lang"));
+            }
+            if f.kind != "relation" || f.predicate != "uses_type" {
+                continue;
+            }
+            let (from, to) = (str_of(f, "from_context"), str_of(f, "to_context"));
+            // 運ぶ値は、上流のドメイン層の型（値オブジェクトなど）。上流のサービス（application 層の型）を呼ぶことは値を運ぶことではないので、
+            // ここでは見ない（層ごとに禁じたいときは laws.yaml の object の layer で書く）
+            if from.is_empty() || to.is_empty() || from == to || str_of(f, "to_layer") != "domain" {
+                continue;
+            }
+            let ty = str_of(f, "type");
+            let Some(cs) = carries.get(&format!("{from}→{to}")) else { continue };
+            if cs.contains(ty) {
+                continue;
+            }
+            res.findings.push(Finding {
+                law: "CARRIES-TYPE".into(),
+                gap: report::GAP_INNER.into(),
+                severity: report::SEVERITY_ERROR.into(),
+                degree: 1.0,
+                strength: strength_of(&[f]),
+                message: format!(
+                    "{}（{}）が {}（{}）の型 {} を使っていますが、{} から {} への関係の運ぶ値（carries）に {} がありません",
+                    f.subject,
+                    from,
+                    str_of(f, "target"),
+                    to,
+                    ty,
+                    from,
+                    to,
+                    ty
+                ),
+                question: format!("{ty} は {to} から {from} へ渡す値ですか。渡すなら関係の carries に足しますか。渡さないなら、{from} の型に変換して受け取れますか"),
+                facts: vec![f.id.clone()],
+                trace: vec![f.content.evidence.source.clone()],
+                ..Default::default()
+            });
+        }
+        if !carries.is_empty() && !other_langs.is_empty() {
+            res.unobserved.push(Unobserved {
+                what: format!("{} のコードの型の参照（CARRIES-TYPE）", other_langs.into_iter().collect::<Vec<_>>().join("・")),
+                reason: "型の参照を読めるのは Go の望遠鏡だけ".into(),
+            });
+        }
+        res
+    }
+}
+
+// ---- GLOSSARY-CODE-NAME ----
+
+pub(super) struct GlossaryCodeName;
+
+impl Law for GlossaryCodeName {
+    fn id(&self) -> &str {
+        "GLOSSARY-CODE-NAME"
+    }
+
+    /// 用語集の code_name ごとに、その言葉の意味を書いたコンテキスト（無ければ全部）のコードに、同じ名前の型（またはプログラム）があるかを見る。
+    /// コンテキストのコードに型の宣言が 1 つも無いとき（書く前の骨組み・視野に無い）は、未観測にする（MODEL-CODE-NAME と同じ）。
+    fn check(&self, input: &Input) -> Result {
+        let mut res = Result::default();
+        let Some(g) = &input.spec.glossary else { return res };
+        let mut names: BTreeSet<String> = BTreeSet::new(); // "ctx:名前"
+        let mut declared_ctx: BTreeSet<&str> = BTreeSet::new();
+        for f in input.facts {
+            if f.content.evidence.origin == ORIGIN_SPEC || f.kind != "component" {
+                continue;
+            }
+            if matches!(f.predicate.as_str(), "declares_type" | "declares_program") {
+                let ctx = str_of(f, "context");
+                declared_ctx.insert(ctx);
+                names.insert(format!("{ctx}:{}", str_of(f, "name")));
+            }
+        }
+        // 集約・値オブジェクトと同じ名前は MODEL-CODE-NAME が見るので、ここでは見ない（同じずれを 2 度出さない）
+        let mut model_names: BTreeSet<&str> = BTreeSet::new();
+        for m in &input.spec.models {
+            model_names.extend(m.value.aggregates.iter().map(|a| a.name.as_str()));
+            model_names.extend(m.value.value_objects.iter().map(|v| v.name.as_str()));
+        }
+        let text = String::from_utf8_lossy(&g.bytes);
+        for t in &g.value.terms {
+            if t.code_name.is_empty() || model_names.contains(t.code_name.as_str()) {
+                continue;
+            }
+            let ctxs: Vec<&str> = if t.meanings.is_empty() {
+                declared_ctx.iter().copied().collect()
+            } else {
+                t.meanings.iter().map(|m| m.context.as_str()).collect()
+            };
+            let observed: Vec<&str> = ctxs.iter().copied().filter(|c| declared_ctx.contains(c)).collect();
+            if observed.is_empty() {
+                res.unobserved.push(Unobserved {
+                    what: format!("言葉 {} の code_name {} とコードの名前の照らし合わせ（GLOSSARY-CODE-NAME）", t.term, t.code_name),
+                    reason: "その言葉を使うコンテキストのコードに、型の宣言が無い（視野に無い、または書く前）".into(),
+                });
+                continue;
+            }
+            if observed.iter().any(|c| names.contains(&format!("{c}:{}", t.code_name))) {
+                continue;
+            }
+            let line = text
+                .lines()
+                .position(|l| {
+                    let l = l.trim_start().trim_start_matches("- ");
+                    l.strip_prefix("code_name:").is_some_and(|v| v.trim().trim_matches(|c| c == '"' || c == '\'') == t.code_name)
+                })
+                .map(|i| i + 1);
+            let pos = match line {
+                Some(n) => format!("{}:{n}", g.path),
+                None => g.path.clone(),
+            };
+            res.findings.push(Finding {
+                law: "GLOSSARY-CODE-NAME".into(),
+                gap: report::GAP_INNER.into(),
+                severity: report::SEVERITY_ERROR.into(),
+                degree: 1.0,
+                strength: report::STRENGTH_VERIFIED.into(),
+                message: format!("言葉 {} の code_name {} に当たる型（またはプログラム）が、{} のコードにありません", t.term, t.code_name, observed.join("・")),
+                question: format!("{} はコードで別の名前になっていますか。用語集とコードのどちらの名前に揃えますか", t.code_name),
+                trace: vec![pos],
+                ..Default::default()
+            });
+        }
+        res
+    }
+}
+
 // ---- AC-TEST ----
 
 pub(super) struct AcTest;

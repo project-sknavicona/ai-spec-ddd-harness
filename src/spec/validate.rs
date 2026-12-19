@@ -51,6 +51,8 @@ pub const FACT_KINDS: &[&str] = &[
     "trace",
 ];
 pub const LAW_SELECTOR_KEYS: &[&str] = &["context", "role", "layer"];
+/// 目的語側（object）だけで使える選び方。行き先の名前（例：os/exec）。
+pub const LAW_OBJECT_ONLY_KEYS: &[&str] = &["target"];
 
 // ID は <種類>-<番号>、下位の ID は <種類>-<親の番号>-<番号>。どちらも後ろに、何のための要素かを表すキーワードを付けてよい（FEAT-0009-DOOD）
 static RE_ID: LazyLock<Regex> = LazyLock::new(|| Regex::new(&format!(r"^([A-Z][A-Z0-9]*)-([0-9]{{4,}})(?:-({}))?$", super::ID_KEYWORD)).unwrap());
@@ -496,14 +498,20 @@ impl Validator<'_> {
             self.expect_id(&law.id, "LAW", "", &p);
             let Some(fb) = &law.forbid else { continue };
             self.enumv(&p, "forbid の kind", &fb.kind, FACT_KINDS);
-            for sel in [&fb.subject, &fb.object] {
+            for (is_object, sel) in [(false, &fb.subject), (true, &fb.object)] {
                 for (k, val) in sel {
                     match k.as_str() {
                         "context" => self.need_context(ctx, val, &p),
                         "role" => self.enumv(&p, "role", val, ROLES),
                         "layer" => {}
+                        "target" if is_object => {}
                         _ => {
-                            self.add("SPEC-SCHEMA", &p, format!("選び方 {} は使えません（使えるのは {}）", q(k), LAW_SELECTOR_KEYS.join("・")));
+                            let mut keys: Vec<&str> = LAW_SELECTOR_KEYS.to_vec();
+                            if is_object {
+                                keys.extend(LAW_OBJECT_ONLY_KEYS);
+                            }
+                            let side = if is_object { "object" } else { "subject" };
+                            self.add("SPEC-SCHEMA", &p, format!("{side} の選び方 {} は使えません（使えるのは {}）", q(k), keys.join("・")));
                         }
                     }
                 }
