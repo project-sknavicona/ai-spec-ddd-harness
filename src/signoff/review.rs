@@ -127,7 +127,7 @@ pub fn required_reviewers(stage: &str) -> &'static [&'static str] {
     match stage {
         "model" => &["spec-reviewer", "domain-reviewer", "flow-reviewer"],
         "feature" => &["spec-reviewer", "domain-reviewer"],
-        "verify" => &["code-reviewer"],
+        "verify" => &["code-reviewer", "domain-reviewer"],
         "change" => &["spec-reviewer"],
         _ => &[],
     }
@@ -255,4 +255,21 @@ pub fn review_problems(s: &Spec, bundle: &str) -> Vec<String> {
         out.push(format!("片付けていない AI レビューの指摘が {open} 件あります"));
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn input(names: &[&str]) -> ReviewInput {
+        ReviewInput { reviews: names.iter().map(|n| ReviewerResult { reviewer: n.to_string(), findings: vec![] }).collect() }
+    }
+
+    // 実装と検証では、code-reviewer に加えて、コードの境界を見る domain-reviewer の結果も要る。
+    #[test]
+    fn verify_needs_code_and_domain_reviewers() {
+        let err = validate_input("verify", &input(&["code-reviewer"])).unwrap_err();
+        assert!(err.contains("domain-reviewer の結果がありません"), "{err}");
+        assert!(validate_input("verify", &input(&["code-reviewer", "domain-reviewer"])).is_ok());
+    }
 }

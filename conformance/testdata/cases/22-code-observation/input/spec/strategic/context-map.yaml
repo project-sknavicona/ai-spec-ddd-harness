@@ -1,0 +1,11 @@
+format: sdh/context-map@1
+contexts:
+  - { name: ordering, status: live, layers: [domain] }
+  - { name: payment, status: live, layers: [application] }
+  - { name: shipping, status: live, layers: [domain] }
+relations:
+  - id: REL-0001
+    upstream: ordering
+    downstream: payment
+    pattern: customer-supplier
+    carries: [Money]
