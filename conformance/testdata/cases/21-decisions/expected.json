@@ -24,6 +24,21 @@
       ]
     },
     {
+      "law": "CARRIES-TYPE",
+      "gap": "inner-gap",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "src/payment/application（payment）が src/ordering/domain.Order（ordering）の型 Order を使っていますが、payment から ordering への関係の運ぶ値（carries）に Order がありません",
+      "question": "Order は ordering から payment へ渡す値ですか。渡すなら関係の carries に足しますか。渡さないなら、payment の型に変換して受け取れますか",
+      "facts": [
+        "F-00202395f2ed2745"
+      ],
+      "trace": [
+        "src/payment/application/service.go:5"
+      ]
+    },
+    {
       "law": "CONTEXT-BOUNDARY",
       "gap": "inner-gap",
       "severity": "error",

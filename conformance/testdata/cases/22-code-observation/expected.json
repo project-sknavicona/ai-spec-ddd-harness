@@ -1,0 +1,141 @@
+{
+  "verdict": "fail",
+  "field": {
+    "examined": false,
+    "approved": false,
+    "digest": "sha256:5d2178143202bd1489b7133114860fb6a5c1ca5567d01d08958e04846f189bca",
+    "contexts": [
+      "ordering",
+      "payment",
+      "shipping"
+    ]
+  },
+  "findings": [
+    {
+      "law": "CARRIES-TYPE",
+      "gap": "inner-gap",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "src/payment/application（payment）が src/ordering/domain.Order（ordering）の型 Order を使っていますが、payment から ordering への関係の運ぶ値（carries）に Order がありません",
+      "question": "Order は ordering から payment へ渡す値ですか。渡すなら関係の carries に足しますか。渡さないなら、payment の型に変換して受け取れますか",
+      "facts": [
+        "F-00202395f2ed2745"
+      ],
+      "trace": [
+        "src/payment/application/service.go:14"
+      ]
+    },
+    {
+      "law": "GLOSSARY-CODE-NAME",
+      "gap": "inner-gap",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "言葉 決済の依頼 の code_name PaymentRequest に当たる型（またはプログラム）が、payment のコードにありません",
+      "question": "PaymentRequest はコードで別の名前になっていますか。用語集とコードのどちらの名前に揃えますか",
+      "facts": [],
+      "trace": [
+        "spec/strategic/glossary.yaml:8"
+      ]
+    },
+    {
+      "law": "LAW-0001",
+      "gap": "inner-gap",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "LAW-0001「application 層はプロセスを起動しない」に反しています：src/payment/application → os/exec（コード）",
+      "question": "「application 層はプロセスを起動しない」に反してよい理由はありますか。あるなら、例外として ADR に残しますか",
+      "facts": [
+        "F-5d00ec04684c59e3"
+      ],
+      "trace": [
+        "src/payment/application/runner.go:5",
+        "spec/laws.yaml:3"
+      ]
+    },
+    {
+      "law": "LAW-0001",
+      "gap": "inner-gap",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "LAW-0001「application 層はプロセスを起動しない」に反しています：src/payment/application → os/exec（コード）",
+      "question": "「application 層はプロセスを起動しない」に反してよい理由はありますか。あるなら、例外として ADR に残しますか",
+      "facts": [
+        "F-5d00ec04684c59e3"
+      ],
+      "trace": [
+        "src/payment/application/service.go:5",
+        "spec/laws.yaml:3"
+      ]
+    },
+    {
+      "law": "LAW-0002",
+      "gap": "inner-gap",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "LAW-0002「application 層は HTTP を直接使わない」に反しています：src/payment/application → net/http（コード）",
+      "question": "「application 層は HTTP を直接使わない」に反してよい理由はありますか。あるなら、例外として ADR に残しますか",
+      "facts": [
+        "F-adfdd4101d3e4af5"
+      ],
+      "trace": [
+        "src/payment/application/service.go:4",
+        "spec/laws.yaml:11"
+      ]
+    },
+    {
+      "law": "POLESTAR-CLEAN",
+      "gap": "inner-gap",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "北極星（application-service）の src/payment/application/runner.go が LAW-0001 に違反しています：LAW-0001「application 層はプロセスを起動しない」に反しています：src/payment/application → os/exec（コード）",
+      "question": "このコードを手本として真似させてよいですか。北極星を直しますか、それとも登録を外しますか",
+      "facts": [
+        "F-5d00ec04684c59e3"
+      ],
+      "trace": [
+        "src/payment/application/runner.go:5",
+        "spec/laws.yaml:3"
+      ]
+    },
+    {
+      "law": "SPEC-SCHEMA",
+      "gap": "spec",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "subject の選び方 \"target\" は使えません（使えるのは context・role・layer）",
+      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式の版を上げる提案をしますか",
+      "facts": [],
+      "trace": [
+        "spec/laws.yaml:19"
+      ]
+    }
+  ],
+  "unobserved": [
+    {
+      "what": "言葉 配送 の code_name Shipment とコードの名前の照らし合わせ（GLOSSARY-CODE-NAME）",
+      "reason": "その言葉を使うコンテキストのコードに、型の宣言が無い（視野に無い、または書く前）"
+    },
+    {
+      "what": "稼働中の仕様の変更（SPEC-LIVE-CHANGE）",
+      "reason": "比べる基点が無い（sdh check --base <基点> で確かめる）"
+    },
+    {
+      "what": "公開の契約の版（CONTRACT-VERSION）",
+      "reason": "比べる基点が無い（sdh check --base <基点> で確かめる）"
+    }
+  ],
+  "assumptions": [],
+  "non_claims": [
+    "振る舞いが正しいこと",
+    "テストの中身が受入基準と合っていること",
+    "目視に漏れが無いこと",
+    "AI の領域が人の領域と意味の上で食い違っていないこと"
+  ]
+}

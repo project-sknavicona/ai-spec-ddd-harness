@@ -241,7 +241,7 @@ pub fn build(s: &Spec, rel: &str) -> Contract {
     }
 
     // 設計判断：このファイルに当てはまる法則と、このコンテキストの要素に関わるもの
-    let mut laws: BTreeSet<String> = ["LAYER-DIRECTION", "CONTEXT-BOUNDARY", "MODEL-CODE-NAME", "AC-TEST", "POLESTAR-CLEAN"].iter().map(|x| x.to_string()).collect();
+    let mut laws: BTreeSet<String> = ["LAYER-DIRECTION", "CONTEXT-BOUNDARY", "CARRIES-TYPE", "MODEL-CODE-NAME", "AC-TEST", "POLESTAR-CLEAN"].iter().map(|x| x.to_string()).collect();
     laws.extend(c.laws.iter().map(|l| l.id.clone()));
     let mut elements = own;
     elements.extend(c.requirements.iter().flat_map(|r| {
@@ -321,6 +321,7 @@ pub fn to_text(c: &Contract) -> String {
         let _ = writeln!(b, "  - ほかのコンテキストへの依存は、関係が宣言されていないので不可 [CONTEXT-BOUNDARY]");
     } else {
         let _ = writeln!(b, "  - 上流のコンテキスト：{}。これ以外のコンテキストには依存しない [CONTEXT-BOUNDARY]", links(&c.upstream));
+        let _ = writeln!(b, "  - 上流のコンテキストのドメイン層の型は、その関係の運ぶ値にあるものだけを使う [CARRIES-TYPE]");
     }
     if !c.downstream.is_empty() {
         let _ = writeln!(b, "  - 下流（このコンテキストに依存してよい側）：{}。下流には依存しない", links(&c.downstream));

@@ -45,7 +45,7 @@ pub fn project_laws(input: &Input, selected: &dyn Fn(&str) -> bool) -> Result {
             if !selects(&forbid.subject, side(f, true), &roles) {
                 continue;
             }
-            if !forbid.object.is_empty() && !selects(&forbid.object, side(f, false), &roles) {
+            if !forbid.object.is_empty() && !selects_object(&forbid.object, f, &roles) {
                 continue;
             }
             hits.push(f);
@@ -134,6 +134,22 @@ fn selects(sel: &BTreeMap<String, String>, p: Place, roles: &BTreeMap<&str, &str
         }
     }
     true
+}
+
+/// 目的語側を選ぶ。target（行き先の名前。パターンの ** と * が使える。例：os/exec、net/**）は、
+/// コンテキストに属さない行き先（標準ライブラリなど、imports_external の行き先）も選べる。
+fn selects_object(sel: &BTreeMap<String, String>, f: &Fact, roles: &BTreeMap<&str, &str>) -> bool {
+    let mut rest: BTreeMap<String, String> = BTreeMap::new();
+    for (k, v) in sel {
+        if k == "target" {
+            if !crate::telescope::match_path(v, str_of(f, "target")) {
+                return false;
+            }
+        } else {
+            rest.insert(k.clone(), v.clone());
+        }
+    }
+    rest.is_empty() || selects(&rest, side(f, false), roles)
 }
 
 fn origin_text(f: &Fact) -> &'static str {
