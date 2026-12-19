@@ -147,7 +147,7 @@ files:                        # レビューした時点の中身の指紋（工
 reviews: （結果のファイルと同じ）
 ```
 
-- **要るレビュアー**：model は spec-reviewer・domain-reviewer・flow-reviewer、feature は spec-reviewer・domain-reviewer、verify は code-reviewer、change は spec-reviewer です（05 の skill が起動するものと同じ）。足りなければ、記録しません。
+- **要るレビュアー**：model は spec-reviewer・domain-reviewer・flow-reviewer、feature は spec-reviewer・domain-reviewer、verify は code-reviewer・domain-reviewer、change は spec-reviewer です（05 の skill が起動するものと同じ）。足りなければ、記録しません。
 - **指紋**：工程成果物のファイルのブロブ ID です。verify は、コードも見るので、視野のコード全体から計算した指紋（`code#field`）も入れます。中身が変われば、記録は今の中身のものではなくなり、レビューし直しになります。
 - **回数（round）**：中身が変わってから記録し直すたびに、1 ずつ増えます。前の記録の中身が審査か承認を受けていれば、新しい変更の 1 回目として数え直します。上限（`max_rounds`）を超えた工程成果物は、一人では通せません。直すたびに新しい指摘が出て収束しないのは、進め方そのものを書いた人以外が見たほうがよい兆しだからです。
 - AI レビューの記録は、審査・承認の記録の指紋には入れません。審査・承認の失効の判定には使わず、一人で通すとき（`sdh examine`）と CI（`sdh ci signoffs`）で確かめます。受領証と同じ扱いです。
@@ -418,7 +418,7 @@ acceptances:
 | 項目 | 中身 | 関わる法則 |
 |---|---|---|
 | コンテキストと層 | `field.yaml` の `code.contexts` で最初に当てはまったもの。コンテキストの題と役割 | — |
-| 依存してよい先 | 同じコンテキストの中と、関係の上流（関係の ID・型・運ぶ値）。下流（このコンテキストに依存してよい側）も、依存しない先として出す | CONTEXT-BOUNDARY |
+| 依存してよい先 | 同じコンテキストの中と、関係の上流（関係の ID・型・運ぶ値）。上流のドメイン層の型は、運ぶ値にあるものだけを使うこと。下流（このコンテキストに依存してよい側）も、依存しない先として出す | CONTEXT-BOUNDARY・CARRIES-TYPE |
 | 層の向き | ドメイン層なら、同じコンテキストのほかの層に依存しないこと。ほかの層なら、ドメイン層から依存させないこと | LAYER-DIRECTION |
 | 案件の法則 | `laws.yaml` の法則のうち、`forbid` の `subject` がこのファイルのコンテキスト・役割・層に当てはまるもの | 案件の法則 |
 | 集約・値オブジェクト | 名前・状態・不変条件・値の規約。同じ名前の型を、このコンテキストのコードに置くこと | MODEL-CODE-NAME |

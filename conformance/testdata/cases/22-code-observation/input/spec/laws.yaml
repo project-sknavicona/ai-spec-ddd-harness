@@ -1,0 +1,25 @@
+format: sdh/laws@1
+laws:
+  - id: LAW-0001
+    title: application 層はプロセスを起動しない
+    forbid:
+      kind: relation
+      subject: { layer: application }
+      predicate: imports_external
+      object: { target: os/exec }
+    rationale: 外の部品を組むのは infrastructure 層に寄せる
+  - id: LAW-0002
+    title: application 層は HTTP を直接使わない
+    forbid:
+      kind: relation
+      subject: { layer: application }
+      predicate: imports_external
+      object: { target: "net/**" }
+    rationale: 外の部品を組むのは infrastructure 層に寄せる
+  - id: LAW-0003
+    title: target は目的語の側だけで使える（主語の側に書くと形の誤り）
+    forbid:
+      kind: relation
+      subject: { target: os/exec }
+      predicate: imports_external
+    rationale: 主語は観測したコードの側なので、行き先の名前では選ばない

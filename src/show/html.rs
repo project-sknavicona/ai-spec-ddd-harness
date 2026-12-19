@@ -1703,7 +1703,9 @@ fn layer_label(l: &str) -> String {
 const CODE_LAWS: &[(&str, &str)] = &[
     ("LAYER-DIRECTION", "層の依存の向き（業務の規則の層は、ほかの層に依存しない）"),
     ("CONTEXT-BOUNDARY", "コンテキストの境界（関係を宣言していないコンテキストに依存しない。依存は、関係の受け取る側から渡す側へだけ）"),
+    ("CARRIES-TYPE", "別のコンテキストのドメイン層の型は、関係の運ぶ値（carries）にあるものだけを使う"),
     ("MODEL-CODE-NAME", "仕様の集約・値オブジェクトの名前と、コードの型の名前が合う"),
+    ("GLOSSARY-CODE-NAME", "用語集の code_name と、コードの型の名前が合う"),
     ("AC-TEST", "受入基準ごとに、それを名前に持つテストがある"),
     ("STATE-UNREACHABLE", "集約の状態の遷移に、着けない状態や出口の無い状態が無い"),
     ("FLOW-THROUGH", "流れに沿って値を受け渡しても、通しの約束が成り立つ"),

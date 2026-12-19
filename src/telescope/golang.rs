@@ -1,6 +1,8 @@
 //! Go の望遠鏡。字句解析（clex）と、宣言の並びだけを見る小さな構文解析で、法則に要る観測事実だけを読む。
 //! Go 版は標準ライブラリの go/parser を使う。ここでは同じ観測事実（パッケージ・型の宣言・import・テスト関数と
 //! その doc コメント）を出すのに要る範囲だけを読む。関数の中身の文法は確かめない。
+//! 加えて、リポジトリの外（標準ライブラリ・外のモジュール）への import と、別のパッケージの型の参照（パッケージ名.型名）を読む。
+//! 型の参照は、関数の中も含めて語の並び（名前 . 名前）だけで見つける。名前が import の名前と同じ変数で隠れていても区別しない。
 
 use std::collections::{BTreeMap, HashMap};
 use std::sync::LazyLock;
@@ -20,7 +22,18 @@ static RE_AC_NAME_GO: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"AC_?([0-9]
 
 /// 視野の Go のファイルを読んで観測事実を作る。
 pub fn observe(sc: &Scope, tool_version: &str) -> (Vec<Fact>, Vec<Unread>) {
-    let mut o = Observer { sc, ver: format!("go-telescope@{tool_version}"), module: String::new(), facts: vec![], unread: vec![], pkg_place: HashMap::new(), imports: vec![] };
+    let mut o = Observer {
+        sc,
+        ver: format!("go-telescope@{tool_version}"),
+        module: String::new(),
+        facts: vec![],
+        unread: vec![],
+        pkg_place: HashMap::new(),
+        pkg_name: HashMap::new(),
+        pkg_types: HashMap::new(),
+        imports: vec![],
+        refs: vec![],
+    };
     o.load_module();
     let files: Vec<&String> = sc.files.iter().filter(|f| f.ends_with(".go")).collect();
     let mut unmapped: BTreeMap<String, usize> = BTreeMap::new();
@@ -51,7 +64,12 @@ struct Observer<'a> {
     unread: Vec<Unread>,
     /// パッケージのフォルダー → コンテキストと層
     pkg_place: HashMap<String, Place>,
+    /// パッケージのフォルダー → package の名前
+    pkg_name: HashMap<String, String>,
+    /// パッケージのフォルダー → トップレベルで宣言した型の名前
+    pkg_types: HashMap<String, std::collections::HashSet<String>>,
     imports: Vec<PendingImport>,
+    refs: Vec<PendingRefs>,
 }
 
 struct PendingImport {
@@ -60,6 +78,17 @@ struct PendingImport {
     file: String,
     line: usize,
     digest: String,
+}
+
+/// 1 つのファイルの、別のパッケージの名前の参照（後で、import と型の宣言から型の参照に直す）。
+struct PendingRefs {
+    from: String,
+    file: String,
+    digest: String,
+    /// （名前を付けた import の名前、パス）
+    imports: Vec<(String, String)>,
+    /// （パッケージの名前、参照した名前、行）
+    refs: Vec<(String, String, usize)>,
 }
 
 impl Observer<'_> {
@@ -100,6 +129,7 @@ impl Observer<'_> {
         match self.pkg_place.get(&d) {
             None => {
                 self.pkg_place.insert(d.clone(), place.clone());
+                self.pkg_name.insert(d.clone(), f.package.0.clone());
                 let v = vmap! {"lang" => "go", "name" => f.package.0, "context" => place.context, "layer" => place.layer};
                 let ev = self.ev(rel, f.package.1, &dg);
                 self.facts.push(Fact::new("component", "code", &d, "is_package", v, ev));
@@ -112,8 +142,15 @@ impl Observer<'_> {
         }
 
         if !is_test {
-            for (p, line) in &f.imports {
-                self.imports.push(PendingImport { from: d.clone(), target: p.clone(), file: rel.into(), line: *line, digest: dg.clone() });
+            for im in &f.imports {
+                self.imports.push(PendingImport { from: d.clone(), target: im.path.clone(), file: rel.into(), line: im.line, digest: dg.clone() });
+            }
+            if !f.refs.is_empty() {
+                let imports = f.imports.iter().map(|im| (im.name.clone(), im.path.clone())).collect();
+                self.refs.push(PendingRefs { from: d.clone(), file: rel.into(), digest: dg.clone(), imports, refs: f.refs.clone() });
+            }
+            for (name, _) in &f.types {
+                self.pkg_types.entry(d.clone()).or_default().insert(name.clone());
             }
             for (name, line) in &f.types {
                 let v = vmap! {"name" => name.as_str(), "context" => place.context, "layer" => place.layer};
@@ -146,8 +183,9 @@ impl Observer<'_> {
         }
     }
 
-    /// import をリポジトリの中のパッケージのフォルダーに直して、依存の観測事実を作る。
-    /// 標準ライブラリや外のモジュールへの依存は、法則が使わないので観測事実にしない。
+    /// import の行き先を決めて、依存の観測事実を作る。
+    /// リポジトリの中のパッケージへの import は depends_on（ファイルごとに 1 つ。出典は import の行）。
+    /// 標準ライブラリや外のモジュールへの import は imports_external（法則は使わず、laws.yaml で禁じるのに使う）。
     fn resolve_relations(&mut self) {
         if self.module.is_empty() {
             if !self.imports.is_empty() {
@@ -158,18 +196,23 @@ impl Observer<'_> {
         let mut seen = std::collections::HashSet::new();
         let imports = std::mem::take(&mut self.imports);
         for im in imports {
-            if im.target != self.module && !im.target.starts_with(&format!("{}/", self.module)) {
-                continue;
-            }
-            let t = im.target.strip_prefix(&self.module).unwrap_or(&im.target);
-            let mut target = t.strip_prefix('/').unwrap_or(t).to_string();
-            if target.is_empty() {
-                target = ".".into();
-            }
-            if !seen.insert(format!("{}→{target}", im.from)) {
-                continue;
-            }
             let from = self.pkg_place.get(&im.from).cloned().unwrap_or_default();
+            let Some(target) = self.in_module(&im.target) else {
+                if !seen.insert(format!("{}→{}", im.file, im.target)) {
+                    continue;
+                }
+                let kv: Vec<(String, Value)> = vec![
+                    ("target".into(), Value::str(&im.target)),
+                    ("from_context".into(), Value::str(&from.context)),
+                    ("from_layer".into(), Value::str(&from.layer)),
+                ];
+                let ev = self.ev(&im.file, im.line, &im.digest);
+                self.facts.push(Fact::new("relation", "dependency", &im.from, "imports_external", Value::map(kv), ev));
+                continue;
+            };
+            if !seen.insert(format!("{}→{target}", im.file)) {
+                continue;
+            }
             let mut kv: Vec<(String, Value)> = vec![
                 ("target".into(), Value::str(&target)),
                 ("from_context".into(), Value::str(&from.context)),
@@ -182,6 +225,59 @@ impl Observer<'_> {
             let ev = self.ev(&im.file, im.line, &im.digest);
             self.facts.push(Fact::new("relation", "dependency", &im.from, "depends_on", Value::map(kv), ev));
         }
+        self.resolve_type_refs();
+    }
+
+    /// import のパスが go.mod の module の下なら、リポジトリの中のフォルダー（根なら .）を返す。
+    fn in_module(&self, path: &str) -> Option<String> {
+        if path != self.module && !path.starts_with(&format!("{}/", self.module)) {
+            return None;
+        }
+        let t = path.strip_prefix(&self.module).unwrap_or(path);
+        let t = t.strip_prefix('/').unwrap_or(t);
+        Some(if t.is_empty() { ".".into() } else { t.to_string() })
+    }
+
+    /// パッケージ名.名前 の参照のうち、リポジトリの中のパッケージの型に当たるものを、型の参照（uses_type）にする。
+    /// ファイルと型の組ごとに 1 つ。出典は、そのファイルで最初に参照した行。
+    fn resolve_type_refs(&mut self) {
+        let refs = std::mem::take(&mut self.refs);
+        let mut seen = std::collections::HashSet::new();
+        for r in refs {
+            // このファイルで使える名前 → パッケージのフォルダー
+            let mut names: HashMap<String, String> = HashMap::new();
+            for (name, path) in &r.imports {
+                let Some(dir) = self.in_module(path) else { continue };
+                let n = if name.is_empty() { self.pkg_name.get(&dir).cloned().unwrap_or_default() } else { name.clone() };
+                if n.is_empty() || n == "_" || n == "." {
+                    continue;
+                }
+                names.insert(n, dir);
+            }
+            let from = self.pkg_place.get(&r.from).cloned().unwrap_or_default();
+            for (q, name, line) in &r.refs {
+                let Some(dir) = names.get(q) else { continue };
+                if !self.pkg_types.get(dir).is_some_and(|ts| ts.contains(name)) {
+                    continue;
+                }
+                let target = format!("{dir}.{name}");
+                if !seen.insert(format!("{}→{target}", r.file)) {
+                    continue;
+                }
+                let mut kv: Vec<(String, Value)> = vec![
+                    ("target".into(), Value::str(&target)),
+                    ("type".into(), Value::str(name)),
+                    ("from_context".into(), Value::str(&from.context)),
+                    ("from_layer".into(), Value::str(&from.layer)),
+                ];
+                if let Some(to) = self.pkg_place.get(dir) {
+                    kv.push(("to_context".into(), Value::str(&to.context)));
+                    kv.push(("to_layer".into(), Value::str(&to.layer)));
+                }
+                let ev = self.ev(&r.file, *line, &r.digest);
+                self.facts.push(Fact::new("relation", "dependency", &r.from, "uses_type", Value::map(kv), ev));
+            }
+        }
     }
 }
 
@@ -190,11 +286,23 @@ impl Observer<'_> {
 struct GoFile {
     /// パッケージの名前と、その行
     package: (String, usize),
-    /// import のパスと、その行（名前を付けた import は名前の行）
-    imports: Vec<(String, usize)>,
+    imports: Vec<GoImport>,
     /// トップレベルの型の宣言の名前と、その行
     types: Vec<(String, usize)>,
     funcs: Vec<FuncDecl>,
+    /// 名前 . 名前 の並び（パッケージ名.型名 の候補）と、その行。a.b.c の b.c は含めない
+    refs: Vec<(String, String, usize)>,
+}
+
+/// import の 1 つ。
+#[derive(Debug)]
+struct GoImport {
+    /// import のパス
+    path: String,
+    /// 名前を付けた import の名前（_ や . を含む）。付けていなければ空
+    name: String,
+    /// 行（名前を付けた import は名前の行）
+    line: usize,
 }
 
 #[derive(Debug)]
@@ -350,24 +458,44 @@ fn parse(src: &str) -> Option<GoFile> {
             _ => return None,
         }
     }
+    f.refs = selector_refs(&code);
     Some(f)
+}
+
+/// 名前 . 名前 の並びを集める（import の宣言の中は、名前 . 名前 の並びにならないので含まれない）。
+/// 前に . がある名前（a.b.c の b）は、パッケージの名前ではないので飛ばす。
+fn selector_refs(code: &[(Token, usize)]) -> Vec<(String, String, usize)> {
+    let is = |j: usize, kind: Kind, text: Option<&str>| code.get(j).is_some_and(|x| x.0.kind == kind && text.is_none_or(|t| x.0.text == t));
+    let mut out = vec![];
+    for j in 0..code.len() {
+        if !is(j, Kind::Ident, None) || !is(j + 1, Kind::Punct, Some(".")) || !is(j + 2, Kind::Ident, None) {
+            continue;
+        }
+        if j > 0 && is(j - 1, Kind::Punct, Some(".")) {
+            continue;
+        }
+        out.push((code[j].0.text.clone(), code[j + 2].0.text.clone(), code[j + 2].0.line));
+    }
+    out
 }
 
 /// import の 1 つ（[名前] "パス"）を読み、次の位置を返す。
 fn import_spec(code: &[(Token, usize)], mut i: usize, f: &mut GoFile) -> Option<usize> {
     let first = &code.get(i)?.0;
     let mut line = first.line;
-    if first.kind == Kind::Ident || first.text == "." {
+    let named = first.kind == Kind::Ident || first.text == ".";
+    if named {
         i += 1;
     }
     let p = &code.get(i)?.0;
     if p.kind != Kind::String {
         return None;
     }
-    if first.kind != Kind::Ident && first.text != "." {
+    if !named {
         line = p.line;
     }
-    f.imports.push((p.text.clone(), line));
+    let name = if named { first.text.clone() } else { String::new() };
+    f.imports.push(GoImport { path: p.text.clone(), name, line });
     i += 1;
     match code.get(i).map(|x| x.0.text.as_str()) {
         Some(";") => Some(i + 1),
@@ -529,7 +657,9 @@ func helper() {} // AC-0009-09
         tt::has(&lines, &["declares_type", "src/ordering/domain.Order"]);
         tt::has(&lines, &["declares_type", "src/ordering/domain.Money"]);
         tt::has(&lines, &["depends_on", "src/ordering/domain", "target=src/ordering/infrastructure", "to_layer=infrastructure"]);
-        tt::none(&lines, &["depends_on", "target=fmt"]); // 標準ライブラリは依存にしない
+        tt::none(&lines, &["depends_on", "target=fmt"]); // 標準ライブラリは depends_on にしない
+        tt::has(&lines, &["imports_external", "src/ordering/domain", "target=fmt", "from_layer=domain"]);
+        tt::none(&lines, &["imports_external", "target=testing"]); // テストのファイルの import は読まない
         tt::has(&lines, &["tested_by", "AC-0001-01", "test=TestOrder"]);
         tt::has(&lines, &["tested_by", "AC-0001-02", "test=TestOrder"]);
         tt::has(&lines, &["tested_by", "AC-0001-03", "test=TestAC_0001_03_Rounding"]);
@@ -585,8 +715,8 @@ func TestBlock[T any](t *T) {}
 "#;
         let f = parse(src).expect("読めるはず");
         assert_eq!(f.package, ("a".to_string(), 1));
-        let imps: Vec<(&str, usize)> = f.imports.iter().map(|(p, l)| (p.as_str(), *l)).collect();
-        assert_eq!(imps, vec![("x/dot", 4), ("x/blank", 5), ("x/alias", 6), ("x/single", 8)]);
+        let imps: Vec<(&str, &str, usize)> = f.imports.iter().map(|im| (im.path.as_str(), im.name.as_str(), im.line)).collect();
+        assert_eq!(imps, vec![("x/dot", ".", 4), ("x/blank", "_", 5), ("x/alias", "alias", 6), ("x/single", "", 8)]);
         let types: Vec<(&str, usize)> = f.types.iter().map(|(n, l)| (n.as_str(), *l)).collect();
         assert_eq!(types, vec![("A", 14), ("B", 17), ("C", 18)]);
         let funcs: Vec<(&str, bool, usize)> = f.funcs.iter().map(|d| (d.name.as_str(), d.recv, d.line)).collect();
@@ -602,6 +732,66 @@ func TestBlock[T any](t *T) {}
             assert!(parse(src).is_none(), "{src:?} を読めてしまいます");
         }
         assert!(parse("package x\n").is_some());
+    }
+
+    // 依存はファイルごとに出す。別のパッケージの型の参照（パッケージ名.型名）を、関数の中も含めて読む。
+    #[test]
+    fn observe_go_type_refs() {
+        let root = tt::write(&[
+            ("go.mod", "module example.com/shop\n\ngo 1.22\n"),
+            ("src/payment/domain/money.go", "package domain\n\ntype Money int64\n\nfunc Zero() Money { return 0 }\n"),
+            ("src/payment/domain/card.go", "package domain\n\ntype Card struct{}\n"),
+            (
+                "src/ordering/application/a.go",
+                r#"package application
+
+import (
+	"os/exec"
+
+	pay "example.com/shop/src/payment/domain"
+)
+
+func Total() pay.Money {
+	var m pay.Money
+	_ = pay.Zero()
+	_ = exec.Command("x")
+	return m
+}
+"#,
+            ),
+            (
+                "src/ordering/application/b.go",
+                r#"package application
+
+import "example.com/shop/src/payment/domain"
+
+type holder struct{ c domain.Card }
+
+func f(h holder) { _ = h.c.domain.Money }
+"#,
+            ),
+        ]);
+        let sc = tt::scope(root.path(), &["src/**"], &["src/ordering/**=ordering/application", "src/payment/**=payment/domain"]);
+        let (facts, _) = observe(&sc, "0.1.0");
+        // 出典（ファイル:行）も比べるため、行の頭に出典を足す
+        let mut lines: Vec<String> = facts
+            .iter()
+            .map(|f| {
+                let one = tt::lines(std::slice::from_ref(f)).remove(0);
+                format!("{} {}", f.content.evidence.source, one)
+            })
+            .collect();
+        lines.sort();
+        // ファイルごとに 1 つずつ
+        tt::has(&lines, &["depends_on", "src/ordering/application/a.go:6", "target=src/payment/domain"]);
+        tt::has(&lines, &["depends_on", "src/ordering/application/b.go:3", "target=src/payment/domain"]);
+        tt::has(&lines, &["imports_external", "src/ordering/application/a.go:4", "target=os/exec", "from_context=ordering"]);
+        // 型の参照：ファイルと型の組ごとに、最初の行
+        tt::has(&lines, &["uses_type", "src/ordering/application/a.go:9", "target=src/payment/domain.Money", "type=Money", "to_context=payment"]);
+        tt::has(&lines, &["uses_type", "src/ordering/application/b.go:5", "target=src/payment/domain.Card", "from_context=ordering"]);
+        tt::none(&lines, &["uses_type", "type=Zero"]); // 関数は型ではない
+        // b.go の h.c.domain.Money は a.b.c の b.c なので数えない。Money の参照は a.go の 1 つだけ
+        assert_eq!(lines.iter().filter(|l| l.contains("uses_type") && l.contains("type=Money")).count(), 1, "{lines:#?}");
     }
 
     // go.mod が無いと、import の行き先を決められない。
