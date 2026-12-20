@@ -75,6 +75,7 @@ pub fn validate(s: &Spec, tool_version: &str) -> Vec<Problem> {
     v.changes();
     v.targets();
     v.observations();
+    v.stories();
     v.decisions();
     v.out.sort_by(|a, b| a.file.cmp(&b.file).then(a.line.cmp(&b.line)));
     v.out
@@ -548,6 +549,29 @@ impl Validator<'_> {
                 if !self.element_exists(a) {
                     self.add("SPEC-ID", &p, format!("要素 {} は仕様にありません", q(a)));
                 }
+            }
+        }
+    }
+
+    fn stories(&mut self) {
+        for st in &self.s.stories {
+            let p = self.id_pos(&st.value.id, &st.path);
+            self.expect_id(&st.value.id, "STORY", "", &p);
+            self.file_matches_id(&st.path, &st.value.id, &p);
+        }
+        for f in &self.s.features {
+            for story in &f.value.stories {
+                if !self.s.stories.iter().any(|s| &s.value.id == story) {
+                    let p = self.id_pos(&f.value.id, &f.path);
+                    self.add("SPEC-ID", &p, format!("ストーリー {} はありません", q(story)));
+                }
+            }
+        }
+        for c in &self.s.changes {
+            let story = &c.value.story;
+            if !story.is_empty() && !self.s.stories.iter().any(|s| &s.value.id == story) {
+                let p = self.id_pos(&c.value.id, &c.path);
+                self.add("SPEC-ID", &p, format!("ストーリー {} はありません", q(story)));
             }
         }
     }

@@ -27,6 +27,9 @@ spec/
   observations/OBS-*.yaml       観測記録：運用で分かったこと
   changes/CHG-*.yaml            変更要求：稼働中の仕様を変えるとき
   decisions/ADR-*.md            設計判断の記録
+  stories/STORY-*.yaml          ストーリー：誰として・何をしたい・なぜなら（作るものの出発点）
+  delegations.yaml              審査・承認を AI の合議に任せた記録（sdh delegate だけが書く。04 の「AI に任せる」）
+  panels/*.yaml                 AI の合議の票の記録（sdh panel だけが書く）
   acceptances.yaml              警告の受容（04 で説明）
   restarts.yaml                 工程の見直しの記録（sdh restart だけが書く。04 の「確かめの回数と見直し」で説明）
   examinations/*.yaml           審査の記録（書いた本人でもできる確認。sdh コマンドだけが書く）
@@ -36,6 +39,10 @@ spec/
   detail/<ID>.md                AI の領域：人が決めたことから導いた詳細（審査・承認の対象外。下で説明）
 .sdh/
   visual/*.ndjson               AI の目視を固定したもの（03 で説明）
+demo/
+  full.yaml・full.html          全体のデモの台本と、sdh demo が作る HTML（04 の「デモ」）
+  change-<CHG>.yaml・.html      変更点のデモの台本と HTML
+  assets/                       デモで見せる画像（要る場面だけ）
 ```
 
 ## 人の領域と AI の領域
@@ -276,6 +283,25 @@ end_to_end:                   # 通しの約束：端から端まで通して守
 - 2 番目以降のステップには `via`（前のステップから来る関係）が必須です。その関係は、前のステップのコンテキストを上流、このステップのコンテキストを下流に結んでいなければなりません。
 - 反例の探索の範囲を既定（03）から変えるときは、任意の `search` に書きます：`seed`（種）・`min_lines`・`max_lines`（明細の件数）・`min_value`・`max_value`（金額）・`trials`（組の数）。
 
+## ストーリー：stories/STORY-*.yaml
+
+人が AI に相談した要望や悩みを、3 つの項目で書きます。人の言葉は言い換えずに、そのまま書きます。作業を始めるときに AI が聞いて書きます（`sdh new story`）。
+
+```yaml
+format: sdh/story@1
+id: STORY-0001
+title: 期限切れの一覧            # 任意。短い名前
+as: 図書館の司書                 # 誰として（必須）
+want: 期限切れの貸出を、毎朝 1 つの一覧で見たい   # 何をしたい（必須）
+so_that: 督促の電話を漏れなくかけられるから       # なぜなら（必須）
+questions:                       # 任意。進める中で人に聞いた問いと答え（人が求めているものをはっきりさせる問いだけ）
+  - { stage: feature, q: 期限の日が休館日だったら、期限切れに入れますか, a: 入れない }
+```
+
+- 機能仕様は `stories: [STORY-…]` で、変更要求は `story: STORY-…` で、応えるストーリーを指します。無いストーリーを指すと SPEC-ID のエラーです。
+- `sdh story tree` は、ストーリーから、機能仕様・要求・受入基準・触れるコンテキストと要素・流れ・変更要求へのつながりを木にして出します（`--format mermaid` で図）。どのストーリーにもつながっていない機能仕様・変更要求も、別に出します。
+- ストーリーは、審査・承認の工程成果物には入りません（ストーリーを足しても、確かめた工程は失効しません）。
+
 ## 機能仕様：features/FEAT-*.yaml
 
 要求は EARS（「〜とき、システムは〜しなければならない」の型）で書き、受入基準は Given/When/Then（前提・操作・結果）で書きます。
@@ -285,6 +311,7 @@ format: sdh/feature@1
 id: FEAT-0012-COUPON
 title: クーポンによる割引
 purpose: 来店の少ない平日に、常連の利用者を呼び戻すため（販促の担当が、紙のクーポンの集計に毎週半日かけていた）
+stories: [STORY-0003]         # 任意。この機能が応えるストーリー
 requirements:
   - id: REQ-0012-01-APPLY
     ears: 利用者が有効なクーポンを適用したとき、システムは税の計算の前に割引を合成しなければならない
@@ -495,6 +522,7 @@ note: 10 月は 3 件。いずれも端数が .5 ちょうどの明細を含む
 format: sdh/change@1
 id: CHG-0003
 title: 精算の端数処理を注文と揃える
+story: STORY-0004             # 任意。この変更のもとになったストーリー
 sources: [OBS-0007]           # 出典：観測記録か課題。必須
 kind: modify                  # add / modify / shrink / remove
 cause: learning               # 原因の種類。environment / learning / correction。任意

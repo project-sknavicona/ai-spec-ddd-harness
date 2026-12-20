@@ -327,6 +327,7 @@ spec_struct!(
         id: String = "id" required,
         title: String = "title" required,
         purpose: String = "purpose" optional,
+        stories: Vec<String> = "stories" optional,
         status: String = "status" optional,
         requirements: Vec<Requirement> = "requirements" required,
         acceptance: Vec<Acceptance> = "acceptance" required,
@@ -403,6 +404,31 @@ spec_struct!(
         affects: Vec<String> = "affects" required,
         rollback: String = "rollback" optional,
         rationale: String = "rationale" rationale,
+        story: String = "story" optional,
+    }
+);
+
+spec_struct!(
+    /// spec/stories/STORY-*.yaml（ストーリー）。人が AI に相談した、作るものの出発点。
+    /// 誰として（as）・何をしたい（want）・なぜなら（so_that）の 3 つを、人の言葉のまま書く。
+    /// 進める中で人に聞いた問いと答え（人が求めているものをはっきりさせるための問いだけ）を questions に残す。
+    Story("story") {
+        format: String = "format" required,
+        id: String = "id" required,
+        title: String = "title" optional,
+        who: String = "as" required,
+        want: String = "want" required,
+        so_that: String = "so_that" required,
+        questions: Vec<StoryQuestion> = "questions" optional,
+    }
+);
+
+spec_struct!(
+    /// ストーリーについて、進める中で人に聞いた問いと答え。
+    StoryQuestion("storyquestion") {
+        stage: String = "stage" optional,
+        q: String = "q" required,
+        a: String = "a" optional,
     }
 );
 
