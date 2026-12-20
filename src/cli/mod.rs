@@ -61,6 +61,7 @@ pub fn run(args: &[String], io: &mut Io) -> i32 {
         "approve" => signoffcmd::cmd_signoff(signoff::KIND_APPROVAL, rest, io),
         "accept" => signoffcmd::cmd_accept(rest, io),
         "restart" => signoffcmd::cmd_restart(rest, io),
+        "undo" => signoffcmd::cmd_undo(rest, io),
         "status" => signoffcmd::cmd_status(rest, io),
         "impact" => cmd_impact(rest, io),
         "init" => scaffold::cmd_init(rest, io),
@@ -113,6 +114,7 @@ fn usage(w: &mut dyn Write) {
   resolve [--note <直したこと>] <工程成果物> [<番号|鍵>]   判断票の項目を直して対処したことを残す（項目を省くと、項目と前の対処の一覧）
   accept --law <法則> --at <位置> --reason <理由> [--until <日付>]   警告を受け容れる（人の端末だけ。--until は見直しの期限）
   restart [<工程>] --reason <理由>   工程を一から見直す（人の端末だけ。工程を省くと直しの起点から。その工程から後の確かめの回数を 0 に戻す）
+  undo [-y]   いちばん新しい審査・承認を取り消し、前の記録に戻す（人の端末だけ。記録した本人だけ。新しいものから順に戻せる）
   attest -- <テストのコマンド>   テストを実行して受領証を残す
   recheck [--n <数>]   CI で、受領証のテストの一部を再実行して照合する
   ci signoffs   CI で、足された審査・承認の記録を確かめる（承認した人と書いた人が別か。一人で通した記録は、条件・信頼する作者・AI レビューの記録）

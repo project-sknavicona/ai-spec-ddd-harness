@@ -22,7 +22,9 @@ fn cmd_name(kind: &str) -> &'static str {
     if kind == signoff::KIND_EXAMINATION { "examine" } else { "approve" }
 }
 
-const YES_USAGE: &str = "最後の確認（[y/N]）を y と答えたものとして進める（判断票に残った項目の理由は、-y でも聞く）";
+const YES_USAGE: &str = "最後の確認（[y/N]）を y と答えたものとして進める（判断票に新しく出た項目の理由は、-y でも聞く）";
+
+const YES_UNDO_USAGE: &str = "取り消しの確認（[y/N]）を y と答えたものとして進める";
 
 /// 確認を飛ばすフラグ（-y・--yes。Go 風に -yes・--y も同じ）。
 fn is_yes_flag(a: &str) -> bool {
@@ -93,6 +95,15 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
     if (st.kind != kind && !solo) || (solo && !tier.policy) {
         let _ = writeln!(io.stderr, "工程成果物 {bundle} は{}で確かめます（sdh {} {bundle}）", signoff::kind_text(st.kind), cmd_name(st.kind));
         return EXIT_USAGE;
+    }
+    // 同じ確かめ方の記録が今の中身に対して有効なら、確かめ直さない。何も変わっていないのに記録し直すと、
+    // 確かめた回数（round）だけが増え、確かめの回数の目安や一人で通す上限の判断を狂わせるため。
+    // 審査で有効な工程成果物を、書いた人以外が承認するのは、確かめ方が違うので止めない
+    let cur = signoff::evaluate(&s, &bundle, VERSION);
+    if cur.status == signoff::VALID && cur.kind == kind {
+        let when = cur.record.as_ref().map(|r| format!("（{}・{}）", r.at.chars().take(10).collect::<String>(), r.by)).unwrap_or_default();
+        let _ = writeln!(io.stderr, "工程成果物 {bundle} の{}は有効です{when}。記録の後に中身が変わっていないので、確かめ直すことはありません（sdh status）", signoff::kind_text(kind));
+        return EXIT_FAIL;
     }
     if solo && !tier.solo() {
         let _ = writeln!(io.stderr, "工程成果物 {bundle} は承認で確かめます（sdh approve {bundle}）。一人で通す条件（spec/harness.yaml の review.solo）を満たしていません");
@@ -386,10 +397,39 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
         if v.questions.is_empty() {
             continue;
         }
-        // 理由は必須（-y でも聞く）。空なら聞き直し、入力が尽きたら何も記録せずにやめる
-        let _ = writeln!(io.stdout, "\n■ {b} の判断票に残っている項目 {} 件を、そのままでよいと決めたものとして記録します。項目ごとに理由を書いてください（省略できません）", v.questions.len());
-        let mut rs = vec![];
+        // 前にそのまま認めた項目（鍵が同じで、最後の対処が accepted）は、一度決めたものとして聞き直さない。
+        // 仕様を直して審査・承認が失効しても、同じ規則が同じ場所に出る項目の判断は変わらないため。
+        // 新しく出た項目と、直した（fixed）のにまた出た項目だけ聞く
+        let past = match signoff::load_resolutions(&root, b) {
+            Ok(r) => r,
+            Err(e) => {
+                let _ = writeln!(io.stderr, "{e}");
+                return EXIT_USAGE;
+            }
+        };
+        let mut ask = vec![];
+        let mut kept = vec![];
         for (i, q) in v.questions.iter().enumerate() {
+            let key = signoff::resolution_key(q.rule, &q.target);
+            match past.of(&key).last() {
+                Some(p) if p.how == signoff::HOW_ACCEPTED => kept.push((i, q, *p)),
+                _ => ask.push((i, q)),
+            }
+        }
+        if !kept.is_empty() {
+            let _ = writeln!(io.stdout, "\n■ {b} の判断票に残っている項目のうち {} 件は、前にそのままでよいと決めたので、聞き直しません", kept.len());
+            for (i, q, p) in &kept {
+                let note = if p.note.is_empty() { String::new() } else { format!("：{}", p.note) };
+                let _ = writeln!(io.stdout, "  決めること {}（{}）：{}\n    前の判断（{}・{}）{note}", i + 1, q.rule, q.title, p.at.chars().take(10).collect::<String>(), p.by);
+            }
+        }
+        if ask.is_empty() {
+            continue;
+        }
+        // 理由は必須（-y でも聞く）。空なら聞き直し、入力が尽きたら何も記録せずにやめる
+        let _ = writeln!(io.stdout, "\n■ {b} の判断票に残っている項目 {} 件を、そのままでよいと決めたものとして記録します。項目ごとに理由を書いてください（省略できません）", ask.len());
+        let mut rs = vec![];
+        for (i, q) in ask {
             let _ = writeln!(io.stdout, "  決めること {}（{}）：{}", i + 1, q.rule, q.title);
             let Some(line) = read_reason(io) else {
                 let _ = writeln!(io.stdout, "\n理由が無いので、やめました（何も記録していません）");
@@ -630,6 +670,89 @@ pub fn cmd_accept(args: &[String], io: &mut Io) -> i32 {
     }
     let _ = writeln!(io.stdout, "記録しました：{}", signoff::ACCEPTANCES_PATH);
     EXIT_OK
+}
+
+/// sdh undo [-y]：いちばん新しい審査・承認（1 回の sdh examine・sdh approve が書いた記録）を取り消す（人の端末だけ）。
+/// 記録は git の履歴にある前の記録に戻し（前が無ければ消す）、その確かめで残した「そのまま認めた」対処も消す。
+/// 何度も実行すれば、新しい確かめから順に戻る。取り消せるのは、記録した本人だけ（ほかの人の承認を、書いた人が消せないように）。
+pub fn cmd_undo(args: &[String], io: &mut Io) -> i32 {
+    let mut fs = Flags::new("undo");
+    fs.string("root", ".", "リポジトリの根").bool("y", YES_UNDO_USAGE).bool("yes", YES_UNDO_USAGE);
+    let (yes_args, rest): (Vec<String>, Vec<String>) = args.iter().cloned().partition(|a| is_yes_flag(a));
+    if !fs.parse(&rest, io.stderr) {
+        return EXIT_USAGE;
+    }
+    let yes = !yes_args.is_empty() || fs.flag("y") || fs.flag("yes");
+    if !fs.args().is_empty() {
+        let _ = writeln!(io.stderr, "使い方: sdh undo [-y]（いちばん新しい審査・承認を取り消す）");
+        return EXIT_USAGE;
+    }
+    if let Err(e) = (io.check_human)() {
+        let _ = writeln!(io.stderr, "{e}");
+        return EXIT_USAGE;
+    }
+    let root = root_of(&fs);
+    let plan = match signoff::plan_undo(&root) {
+        Ok(Some(p)) => p,
+        Ok(None) => {
+            let _ = writeln!(io.stderr, "取り消す審査・承認の記録がありません");
+            return EXIT_FAIL;
+        }
+        Err(e) => {
+            let _ = writeln!(io.stderr, "{e}");
+            return EXIT_USAGE;
+        }
+    };
+    let who = crate::gitx::user_email(&root);
+    if who.is_empty() {
+        let _ = writeln!(io.stderr, "取り消す人が分かりません。git config user.email を設定してください");
+        return EXIT_USAGE;
+    }
+    let day = |r: &Record| r.at.chars().take(10).collect::<String>();
+    if plan.by != who {
+        let _ = writeln!(
+            io.stderr,
+            "いちばん新しい確かめ（{}・{}）は、あなた（{who}）の記録ではないので取り消せません。取り消せるのは、記録した本人だけです",
+            plan.at, plan.by
+        );
+        return EXIT_FAIL;
+    }
+    let _ = writeln!(io.stdout, "いちばん新しい確かめ（{}・{}）を取り消します", plan.at, plan.by);
+    for f in &plan.files {
+        let what = format!("{} の{}", f.current.bundle, signoff::kind_text(&f.current.kind));
+        let via = if f.current.via.is_empty() { String::new() } else { format!("（{} の確かめにまとめたもの）", f.current.via) };
+        match &f.previous {
+            Some((_, p)) => {
+                let _ = writeln!(io.stdout, "  - {}：{what}{via}を取り消し、前の記録（{}・{}）に戻す", f.path, day(p), p.by);
+            }
+            None => {
+                let _ = writeln!(io.stdout, "  - {}：{what}{via}を取り消す（前の記録が無いので、記録を消す）", f.path);
+            }
+        }
+    }
+    for (rel, n) in &plan.resolutions {
+        let _ = writeln!(io.stdout, "  - {rel}：この確かめで残した「そのまま認めた」{n} 件を消す（次の確かめで、また理由を聞く）");
+    }
+    if yes {
+        let _ = writeln!(io.stdout, "\n取り消します（-y）");
+    } else {
+        let _ = write!(io.stdout, "\n取り消しますか？ [y/N] ");
+        let _ = io.stdout.flush();
+        if !read_answer(io) {
+            let _ = writeln!(io.stdout, "やめました");
+            return EXIT_FAIL;
+        }
+    }
+    match signoff::apply_undo(&root, &plan) {
+        Ok(done) => {
+            let _ = writeln!(io.stdout, "取り消しました：{}（この変更をコミットしてください。続けて sdh undo を打てば、その前の確かめも取り消せます）", done.join("・"));
+            EXIT_OK
+        }
+        Err(e) => {
+            let _ = writeln!(io.stderr, "{e}");
+            EXIT_USAGE
+        }
+    }
 }
 
 /// sdh restart [<工程>] --reason <理由>：工程を一から見直す（人の端末だけ）。

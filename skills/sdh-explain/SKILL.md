@@ -176,7 +176,7 @@ steps:
 
 ## しないこと
 
-- 審査・承認・受容・見直し（`sdh examine`・`sdh approve`・`sdh accept`・`sdh restart`）を実行しません。
+- 審査・承認・受容・見直し・取り消し（`sdh examine`・`sdh approve`・`sdh accept`・`sdh restart`・`sdh undo`）を実行しません。
 - `spec/` を書き換えません。解説で仕様の問題に気づいたら、台本には書かず、人への問いとして別に示します。
 - 承認済みの変更要求（change:\<ID\>）の台本を書き直しません。
 - 書き出した zip をコミットしません。
