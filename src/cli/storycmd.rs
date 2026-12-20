@@ -29,11 +29,18 @@ pub fn cmd_story(args: &[String], io: &mut Io) -> i32 {
         _ => ("list", args),
     };
     let mut fs = Flags::new(&format!("story {sub}"));
-    fs.string("root", ".", "リポジトリの根").string("format", "text", "出力の形（text・mermaid。mermaid は tree のときだけ）");
+    fs.string("root", ".", "リポジトリの根")
+        .string("format", "text", "出力の形（text・mermaid。mermaid は tree のときだけ）")
+        .int("depth", 0, "木の深さ（1：ストーリーと機能・変更要求まで、2：要求まで、3：受入基準・コンテキストまで。0 は全部）");
     if !fs.parse(rest, io.stderr) {
         return EXIT_USAGE;
     }
     let format = fs.str("format");
+    let depth = fs.int_value("depth");
+    if depth < 0 {
+        let _ = writeln!(io.stderr, "--depth は 0 以上です");
+        return EXIT_USAGE;
+    }
     if format != "text" && format != "mermaid" {
         let _ = writeln!(io.stderr, "--format は text か mermaid です");
         return EXIT_USAGE;
@@ -80,6 +87,11 @@ pub fn cmd_story(args: &[String], io: &mut Io) -> i32 {
     if roots.is_empty() {
         let _ = writeln!(io.stdout, "ストーリーはまだありません（sdh new story で作る）");
         return EXIT_OK;
+    }
+    if depth > 0 {
+        for r in &mut roots {
+            prune(r, depth as usize);
+        }
     }
     if format == "mermaid" {
         let _ = write!(io.stdout, "{}", mermaid(&roots));
@@ -140,7 +152,7 @@ fn story_node(s: &Spec, st: &Story) -> Node {
 fn feature_node(s: &Spec, f: &Feature) -> Node {
     let mut n = Node::new(&f.id, format!("機能 {}  {}", f.id, f.title));
     for r in &f.requirements {
-        let mut rn = Node::new(&r.id, format!("要求 {}  {}", r.id, r.ears));
+        let mut rn = Node::new(&r.id, format!("要求 {}  {}", r.id, short(&r.ears)));
         for a in f.acceptance.iter().filter(|a| a.requirement == r.id) {
             rn.children.push(Node::new(&a.id, format!("受入基準 {}", a.id)));
         }
@@ -164,6 +176,31 @@ fn feature_node(s: &Spec, f: &Feature) -> Node {
         n.children.push(rn);
     }
     n
+}
+
+/// 長い文（要求の EARS など）を、木で読める長さに切る。
+fn short(s: &str) -> String {
+    const MAX: usize = 40;
+    let t: String = s.split_whitespace().collect::<Vec<_>>().join(" ");
+    if t.chars().count() <= MAX { t } else { format!("{}…", t.chars().take(MAX).collect::<String>()) }
+}
+
+/// 木を depth の深さで切る（根の子が深さ 1）。切った節には、下にいくつあるかを添える。
+fn prune(n: &mut Node, depth: usize) {
+    fn count(n: &Node) -> usize {
+        n.children.iter().map(|c| 1 + count(c)).sum()
+    }
+    if depth == 0 {
+        let hidden = count(n);
+        if hidden > 0 {
+            n.label += &format!("（下に {hidden} 件。--depth を増やすと出る）");
+        }
+        n.children.clear();
+        return;
+    }
+    for c in &mut n.children {
+        prune(c, depth - 1);
+    }
 }
 
 fn change_node(c: &spec::Change) -> Node {
@@ -222,6 +259,19 @@ fn mermaid(roots: &[Node]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn prune_and_short() {
+        let mut r = Node::new("s", "S");
+        let mut a = Node::new("a", "A");
+        a.children.push(Node::new("a1", "A1"));
+        a.children.push(Node::new("a2", "A2"));
+        r.children.push(a);
+        prune(&mut r, 1);
+        assert_eq!(text_tree(&r), "S\n└─ A（下に 2 件。--depth を増やすと出る）\n");
+        assert_eq!(short(&"あ".repeat(45)), format!("{}…", "あ".repeat(40)));
+        assert_eq!(short("短い"), "短い");
+    }
 
     #[test]
     fn tree_draws_branches() {
