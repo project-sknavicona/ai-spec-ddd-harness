@@ -21,7 +21,7 @@ use crate::spec;
 use crate::util::join;
 use crate::voice;
 
-mod export;
+pub(crate) mod export;
 pub use export::export;
 
 /// サーバーの設定。

@@ -42,6 +42,7 @@ spec/
 demo/
   full.yaml・full.html          全体のデモの台本と、sdh demo が作る HTML（04 の「デモ」）
   change-<CHG>.yaml・.html      変更点のデモの台本と HTML
+  audio/<台本の名前>/*.mp3      読み上げの音声（sdh demo が VOICEVOX で作る。既定の声は冥鳴ひまり）
   assets/                       デモで見せる画像（要る場面だけ）
 ```
 
