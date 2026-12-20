@@ -105,7 +105,7 @@ fn usage(w: &mut dyn Write) {
 コマンド:
   init      spec/ のひな型を作る（作った直後に check が通る）
   new story|feature|flow|change|observation|adr   ひな型を、次の ID で作る（story は --as・--want・--so-that で、人の言葉をそのまま書ける）
-  story [list|tree [<STORY-…>]] [--format text|mermaid]   ストーリーの一覧と、ストーリーから機能・要求・受入基準・コンテキスト・流れ・変更要求へのつながりを木にして出す
+  story [list|tree [<STORY-…>]] [--depth <n>] [--format text|mermaid]   ストーリーの一覧と、ストーリーから機能・要求・受入基準・コンテキスト・流れ・変更要求へのつながりを木にして出す
   why --law <法則> [--at <位置>]   指摘の根拠の鎖を出す
   contract <ファイル>...   ファイルを書くときに守る約束（コンテキスト・層・依存してよい先・法則・規則・受入基準・設計判断）を、仕様から出す
   check     観測 → 判定 → 報告 を行う（--base <基点> で基点と比べる。--new-only で新たな指摘だけ。--today <日付> で受容の見直しの期限を確かめる。--format text|json|sarif）
