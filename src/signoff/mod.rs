@@ -10,6 +10,7 @@ mod resolution;
 mod review;
 mod rounds;
 mod tier;
+mod undo;
 
 pub use accept::*;
 pub use ci::*;
@@ -19,6 +20,7 @@ pub use resolution::*;
 pub use review::*;
 pub use rounds::*;
 pub use tier::*;
+pub use undo::*;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;

@@ -217,6 +217,27 @@ fn item_resolutions_are_kept() {
     assert!(out.contains("直して消えた項目として残しました"), "{out}");
     let (code, _) = sdh("", &["resolve", "--root", r, "--note", "x", "field", "でたらめ"]);
     assert!(code != 0, "鍵の形でないものを受け付けました");
+    // 仕様を直して審査が失効しても、前にそのまま認めた項目は聞き直さない。
+    // 最後の対処が「直した」の項目（決めること 1）だけ、また聞く
+    w(root, "spec/field.yaml", "format: sdh/field@1\n# 注釈\ncontexts: [a]\nlaws: [builtin/*]\nout_of_field:\n  - { item: 外部, reason: ソースが無い }\n");
+    git(root, &["add", "."]);
+    git(root, &["commit", "-q", "-m", "注釈"]);
+    let (code, out) = sdh("y\n直してもまた出るので認める\n", &["examine", "--root", r, "field"]);
+    assert_eq!(code, 0, "{out}");
+    assert_eq!(out.matches("    理由：").count(), 1, "{out}");
+    if n > 1 {
+        assert!(out.contains(&format!("{} 件は、前にそのままでよいと決めたので、聞き直しません", n - 1)) && out.contains("理由1"), "{out}");
+    }
+    let y = std::fs::read_to_string(root.join("spec/resolutions/field.yaml")).unwrap();
+    assert_eq!(y.matches("how: accepted").count(), n + 1, "引き継いだ項目を記録し直しました\n{y}");
+    assert!(y.contains("note: 直してもまた出るので認める"), "{y}");
+    // 前に認めた項目しか残っていなければ、理由を 1 つも聞かずに記録する
+    w(root, "spec/field.yaml", "format: sdh/field@1\n# 注釈 2\ncontexts: [a]\nlaws: [builtin/*]\nout_of_field:\n  - { item: 外部, reason: ソースが無い }\n");
+    git(root, &["add", "."]);
+    git(root, &["commit", "-q", "-m", "注釈 2"]);
+    let (code, out) = sdh("y\n", &["examine", "--root", r, "field"]);
+    assert_eq!(code, 0, "{out}");
+    assert!(!out.contains("    理由：") && out.contains("記録しました"), "{out}");
 }
 
 // -y：最後の確認を聞かずに進む。判断票に残った項目の理由は -y でも聞く。工程成果物の後ろに書いても効く
@@ -248,9 +269,86 @@ fn examine_yes_skips_the_prompts() {
     assert!(out.contains("記録しました") && root.join("spec/examinations/field.yaml").exists(), "{out}");
     let y = std::fs::read_to_string(root.join("spec/resolutions/field.yaml")).unwrap();
     assert!(y.contains("how: accepted") && y.contains("note: 理由0") && y.contains("via: examine"), "{y}");
-    // -y が無く、入力も無ければ、これまでどおり記録しない
+    // 審査が有効な間は、もう一度審査できない（何も聞かずにやめ、記録を変えない）
+    let before = std::fs::read_to_string(root.join("spec/examinations/field.yaml")).unwrap();
+    let (code, out) = sdh(&reasons, &["examine", "--root", r, "field", "-y"]);
+    assert!(code != 0 && out.contains("工程成果物 field の審査は有効です") && out.contains("確かめ直すことはありません") && !out.contains("理由："), "{out}");
+    assert_eq!(std::fs::read_to_string(root.join("spec/examinations/field.yaml")).unwrap(), before);
+    // 中身を直して失効すれば、また審査できる。-y が無く、入力も無ければ、これまでどおり記録しない
+    w(root, "spec/field.yaml", "format: sdh/field@1\n# 注釈\ncontexts: [a]\nlaws: [builtin/*]\nout_of_field:\n  - { item: 外部, reason: ソースが無い }\n");
+    git(root, &["add", "."]);
+    git(root, &["commit", "-q", "-m", "注釈"]);
     let (code, out) = sdh("", &["examine", "--root", r, "field"]);
     assert!(code != 0 && out.contains("やめました"), "{out}");
+}
+
+// 取り消し（sdh undo）：いちばん新しい審査・承認から順に、git の履歴にある前の記録に戻す。前が無ければ記録を消す。
+// その確かめで残した「そのまま認めた」対処も消す。取り消せるのは記録した本人だけ。AI のセッションからは実行できない
+#[test]
+fn undo_signoffs_newest_first() {
+    let _l = lock();
+    if !has("git") {
+        eprintln!("git がありません");
+        return;
+    }
+    let _e = EnvGuard::set(&[("CLAUDECODE", ""), ("CLAUDE_CODE_ENTRYPOINT", "")]);
+    let td = tempdir();
+    let root = td.path();
+    let r = s(root);
+    let read = |p: &str| std::fs::read_to_string(root.join(p)).ok();
+    let commit = |m: &str| {
+        git(root, &["add", "-A"]);
+        git(root, &["commit", "-q", "-m", m]);
+    };
+    w(root, "spec/harness.yaml", "format: sdh/harness@1\n");
+    w(root, "spec/field.yaml", "format: sdh/field@1\ncontexts: [a]\nlaws: [builtin/*]\nout_of_field:\n  - { item: 外部, reason: ソースが無い }\n");
+    w(root, "spec/strategic/context-map.yaml", "format: sdh/context-map@1\ncontexts:\n  - { name: a }\n");
+    git_init(root, "dev", "dev@example.com");
+    commit("spec");
+    let (code, out) = sdh("", &["undo", "--root", r, "-y"]);
+    assert!(code != 0 && out.contains("取り消す審査・承認の記録がありません"), "{out}");
+    let reasons: String = (0..20).map(|i| format!("理由{i}\n")).collect();
+    // 1 回目の審査（コミットする）
+    assert_eq!(sdh(&reasons, &["examine", "--root", r, "field", "-y"]).0, 0);
+    let first = read("spec/examinations/field.yaml").unwrap();
+    assert!(read("spec/resolutions/field.yaml").is_some());
+    commit("examine 1");
+    // 中身を直して 2 回目の審査。日時は秒までなので、1 秒あける
+    std::thread::sleep(std::time::Duration::from_millis(1100));
+    w(root, "spec/field.yaml", "format: sdh/field@1\n# 注釈\ncontexts: [a]\nlaws: [builtin/*]\nout_of_field:\n  - { item: 外部, reason: ソースが無い }\n");
+    commit("注釈");
+    assert_eq!(sdh(&reasons, &["examine", "--root", r, "field", "-y"]).0, 0);
+    assert!(read("spec/examinations/field.yaml").unwrap().contains("round: 2\n"));
+    commit("examine 2");
+    // ほかの人の記録は取り消せない
+    git(root, &["config", "user.email", "rev@example.com"]);
+    let (code, out) = sdh("", &["undo", "--root", r, "-y"]);
+    assert!(code != 0 && out.contains("あなた（rev@example.com）の記録ではない"), "{out}");
+    git(root, &["config", "user.email", "dev@example.com"]);
+    // n と答えれば、何も変えない
+    let (code, out) = sdh("n\n", &["undo", "--root", r]);
+    assert!(code != 0 && out.contains("やめました") && read("spec/examinations/field.yaml").unwrap().contains("round: 2\n"), "{out}");
+    // 1 つ目の取り消し：2 回目の審査を取り消し、1 回目の記録（バイト列そのまま）に戻す。中身を直した後なので失効する
+    let (code, out) = sdh("y\n", &["undo", "--root", r]);
+    assert_eq!(code, 0, "{out}");
+    assert!(out.contains("field の審査を取り消し、前の記録（") && out.contains("取り消しました"), "{out}");
+    assert_eq!(read("spec/examinations/field.yaml").unwrap(), first);
+    let (_, st) = sdh("", &["status", "--root", r]);
+    assert!(st.contains("失効"), "{st}");
+    // 前の記録に戻したもの（新しい確かめではない）は、CI の検査に掛けない
+    commit("undo");
+    let (code, out) = sdh("", &["ci", "signoffs", "--root", r]);
+    assert_eq!(code, 0, "取り消しで戻した記録で CI が落ちます: {out}");
+    // 2 つ目の取り消し：1 回目の審査を取り消す。前の記録が無いので消し、そのとき残した対処も消す
+    let (code, out) = sdh("", &["undo", "--root", r, "-y"]);
+    assert_eq!(code, 0, "{out}");
+    assert!(out.contains("前の記録が無いので、記録を消す") && out.contains("「そのまま認めた」"), "{out}");
+    assert!(read("spec/examinations/field.yaml").is_none() && read("spec/resolutions/field.yaml").is_none());
+    let (code, out) = sdh("", &["undo", "--root", r, "-y"]);
+    assert!(code != 0 && out.contains("取り消す審査・承認の記録がありません"), "{out}");
+    // AI のセッションからは取り消せない
+    let (code, _) = run_with(&["undo", "--root", r, "-y"], "", &|| Err("denied".into()));
+    assert!(code != 0, "人の端末でないのに取り消せました");
 }
 
 #[test]
@@ -651,6 +749,8 @@ acceptance:
     let m = receipts(root);
     let dirty = m.iter().filter(|p| std::fs::read_to_string(p).unwrap().contains(r#""dirty": true"#)).count();
     assert_eq!(dirty, 1, "コミットしていない変更があるのに、dirty と記録していません");
+    // 承認が有効な間は承認し直せないので、承認の記録を外してから確かめる
+    std::fs::remove_file(root.join("spec/approvals/change-CHG-0001.yaml")).unwrap();
     let (code, out) = sdh(&yes_with_reasons(), &["approve", "--root", r, "change:CHG-0001"]);
     assert!(code != 0 && out.contains("コミットしていない変更がある状態で作られています"), "dirty の受領証で承認できました: {out}");
 }
@@ -1576,7 +1676,9 @@ fn rounds_fold_and_restart() {
     let (code, out) = sdh(&yes_with_reasons(), &["examine", "--root", r, "strategy"]);
     assert!(code != 0 && out.contains("前の工程 field の審査が有効ではありません"), "{out}");
     assert_eq!(sdh(&yes_with_reasons(), &["examine", "--root", r, "field"]).0, 0);
-    assert_eq!(sdh(&yes_with_reasons(), &["examine", "--root", r, "strategy"]).0, 0);
+    // 戦略設計の中身は変わっていないので、視野を確かめ直せば戦略設計の審査も有効に戻る（確かめ直すことはない）
+    let (code, out) = sdh(&yes_with_reasons(), &["examine", "--root", r, "strategy"]);
+    assert!(code != 0 && out.contains("工程成果物 strategy の審査は有効です"), "{out}");
     assert!(read("spec/examinations/field.yaml").contains("round: 2\n"));
     commit("signoffs 2");
 
