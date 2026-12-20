@@ -5,9 +5,9 @@
 mod flags;
 mod migrate;
 mod scaffold;
-mod democmd;
+pub mod democmd;
 mod signoffcmd;
-mod storycmd;
+pub mod storycmd;
 
 use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};

@@ -103,6 +103,16 @@ pub fn cmd_story(args: &[String], io: &mut Io) -> i32 {
     EXIT_OK
 }
 
+/// ストーリー 1 つのつながりの木を、文字で返す（sdh explain のストーリーのページが使う）。depth が 0 なら全部。
+pub fn tree_text(s: &Spec, id: &str, depth: usize) -> Option<String> {
+    let st = s.stories.iter().find(|x| x.value.id == id)?;
+    let mut n = story_node(s, &st.value);
+    if depth > 0 {
+        prune(&mut n, depth);
+    }
+    Some(text_tree(&n))
+}
+
 /// 「誰として、何をしたい。なぜなら、…」の 1 文。
 fn sentence(st: &Story) -> String {
     let title = if st.title.is_empty() { String::new() } else { format!("【{}】", st.title) };
