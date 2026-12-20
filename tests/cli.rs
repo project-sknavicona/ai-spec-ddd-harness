@@ -1959,21 +1959,29 @@ fn demo_build_and_check() {
     w(root, "spec/stories/STORY-0001.yaml", "format: sdh/story@1\nid: STORY-0001\nas: 司書\nwant: 期限切れを毎朝見たい\nso_that: 督促を漏れなくするため\n");
     let script = "format: sdh/demo@1\nkind: full\nstory: STORY-0001\ntitle: 貸出管理のお披露目\nsummary: 毎朝の一覧ができました\nscenes:\n  - title: 一覧を開く\n    narration: 朝、一覧を開くと、期限切れの貸出が並びます。\n    points: [期限切れだけが出る]\n    screen: { kind: html, body: \"<h1>期限切れ 3 件</h1>\" }\n  - title: 端末から\n    narration: コマンドでも出せます。\n    screen: { kind: terminal, body: \"$ lend overdue\\n3 件\" }\n";
     w(root, "demo/full.yaml", script);
-    let (code, out) = sdh("", &["demo", "--root", r, "--check"]);
+    let (code, out) = sdh("", &["demo", "--root", r, "--check", "--no-voice"]);
     assert!(code != 0 && out.contains("ありません"), "{out}");
-    let (code, out) = sdh("", &["demo", "--root", r]);
+    let (code, out) = sdh("", &["demo", "--root", r, "--no-voice"]);
     assert_eq!(code, 0, "{out}");
     let html = std::fs::read_to_string(root.join("demo/full.html")).unwrap();
     assert!(html.contains("貸出管理のお披露目") && html.contains("司書") && html.contains("lend overdue") && html.contains("sandbox"), "{html}");
-    let (code, out) = sdh("", &["demo", "--root", r, "--check"]);
+    let (code, out) = sdh("", &["demo", "--root", r, "--check", "--no-voice"]);
     assert_eq!(code, 0, "{out}");
-    w(root, "demo/full.yaml", &script.replace("毎朝の一覧", "朝の一覧"));
+    // 音声が無ければ、--check（音声も確かめる）は止める
     let (code, out) = sdh("", &["demo", "--root", r, "--check"]);
+    assert!(code != 0 && out.contains("音声"), "{out}");
+    assert!(html.contains("VOICEVOX:冥鳴ひまり"), "既定の声のクレジットがありません");
+    w(root, "demo/full.yaml", &script.replace("毎朝の一覧", "朝の一覧"));
+    let (code, out) = sdh("", &["demo", "--root", r, "--check", "--no-voice"]);
     assert!(code != 0 && out.contains("古い"), "{out}");
     let (_, out) = sdh("", &["status", "--root", r]);
     assert!(out.contains("demo/full.html が台本より古い"), "{out}");
     // 変更のデモは、変更要求を指す。script を書いた画面の写しは受け付けない
     w(root, "demo/change-CHG-0001.yaml", "format: sdh/demo@1\nkind: change\nchange: CHG-0001\ntitle: t\nscenes:\n  - { title: a, narration: b, screen: { kind: html, body: \"<script>x</script>\" } }\n");
-    let (code, out) = sdh("", &["demo", "--root", r, "demo/change-CHG-0001.yaml"]);
+    let (code, out) = sdh("", &["demo", "--root", r, "--no-voice", "demo/change-CHG-0001.yaml"]);
     assert!(code != 0 && out.contains("変更要求 CHG-0001 はありません") && out.contains("script"), "{out}");
+    // 利用規約を確かめていない声は使えない
+    w(root, "demo/full.yaml", &script.replace("title: 貸出管理のお披露目", "title: 貸出管理のお披露目\nvoice: { speaker: 99, credit: \"VOICEVOX:だれか\" }"));
+    let (code, out) = sdh("", &["demo", "--root", r, "--no-voice", "demo/full.yaml"]);
+    assert!(code != 0 && out.contains("利用規約"), "{out}");
 }

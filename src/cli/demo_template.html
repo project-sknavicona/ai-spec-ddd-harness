@@ -54,6 +54,8 @@ figcaption{color:var(--mute);font-size:14px;margin-top:8px}
 .progress{flex:1;height:6px;background:var(--line);border-radius:3px;overflow:hidden}
 .progress div{height:100%;width:0;background:var(--accent);transition:width .4s ease}
 .pos{color:var(--mute);font-size:13px;min-width:54px;text-align:right}
+.credit{color:var(--mute);font-size:12px;white-space:nowrap}
+@media (max-width:760px){.credit{display:none}}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
 @keyframes type{from{opacity:0;clip-path:inset(0 100% 0 0)}to{opacity:1;clip-path:inset(0 0 0 0)}}
@@ -67,16 +69,15 @@ figcaption{color:var(--mute);font-size:14px;margin-top:8px}
 <button id="prev" title="前へ（←）">◀</button>
 <button id="play" title="再生・一時停止（Space）">▶ 再生</button>
 <button id="next" title="次へ（→）">▶▶</button>
-<button id="voice" title="読み上げ（ブラウザーの音声合成）">🔈 読み上げ：入</button>
+<button id="voice" title="読み上げ（VOICEVOX）">🔈 読み上げ：入</button>
 <div class="progress"><div id="bar"></div></div>
 <span class="pos" id="pos">1 / {{COUNT}}</span>
+<span class="credit">音声：{{CREDIT}}</span>
 </nav>
 <script>
 (function(){
-  var slides=[].slice.call(document.querySelectorAll('.slide')),i=0,playing=false,timer=null,voice=true,synth=window.speechSynthesis;
+  var slides=[].slice.call(document.querySelectorAll('.slide')),i=0,playing=false,timer=null,voice=true,audio=new Audio();
   var bar=document.getElementById('bar'),pos=document.getElementById('pos'),play=document.getElementById('play'),vbtn=document.getElementById('voice');
-  if(!synth){voice=false;vbtn.textContent='🔇 読み上げ：使えません';vbtn.disabled=true}
-  function jaVoice(){var vs=synth?synth.getVoices():[];for(var k=0;k<vs.length;k++){if(/^ja/i.test(vs[k].lang))return vs[k]}return null}
   function show(n){
     i=Math.max(0,Math.min(slides.length-1,n));
     slides.forEach(function(s,k){s.classList.toggle('on',k===i);s.classList.toggle('off',k<i)});
@@ -84,16 +85,16 @@ figcaption{color:var(--mute);font-size:14px;margin-top:8px}
     pos.textContent=(i+1)+' / '+slides.length;
     if(playing)run();
   }
-  function stop(){clearTimeout(timer);timer=null;if(synth)synth.cancel()}
+  function stop(){clearTimeout(timer);timer=null;audio.onended=audio.onerror=null;audio.pause()}
   function run(){
     stop();
-    var s=slides[i],ms=+s.dataset.ms||5000,spoken=!voice,waited=false;
+    var s=slides[i],ms=+s.dataset.ms||5000,src=s.dataset.audio,spoken=!(voice&&src),waited=false;
     function done(){if(spoken&&waited){if(i<slides.length-1)show(i+1);else toggle(false)}}
     timer=setTimeout(function(){waited=true;done()},ms);
-    if(voice){
-      var u=new SpeechSynthesisUtterance(s.dataset.say||'');u.lang='ja-JP';var v=jaVoice();if(v)u.voice=v;
-      u.onend=u.onerror=function(){spoken=true;done()};
-      synth.speak(u);
+    if(!spoken){
+      audio.onended=audio.onerror=function(){spoken=true;setTimeout(done,500)};
+      audio.src=src;audio.currentTime=0;
+      var p=audio.play();if(p&&p.catch)p.catch(function(){spoken=true;done()});
     }
   }
   function toggle(on){playing=on;play.textContent=on?'❚❚ 一時停止':'▶ 再生';if(on)run();else stop()}
@@ -101,6 +102,7 @@ figcaption{color:var(--mute);font-size:14px;margin-top:8px}
   document.getElementById('next').onclick=function(){show(i+1)};
   play.onclick=function(){if(!playing&&i===slides.length-1)show(0);toggle(!playing)};
   vbtn.onclick=function(){voice=!voice;vbtn.textContent=voice?'🔈 読み上げ：入':'🔇 読み上げ：切';if(playing)run()};
+  if(!slides.some(function(s){return s.dataset.audio})){vbtn.textContent='🔇 音声なし（字幕だけ）';vbtn.disabled=true}
   document.addEventListener('keydown',function(e){
     if(e.key==='ArrowRight')show(i+1);else if(e.key==='ArrowLeft')show(i-1);else if(e.key===' '){e.preventDefault();play.onclick()}
   });
