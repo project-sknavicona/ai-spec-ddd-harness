@@ -30,7 +30,7 @@ user-invocable: false
 
 ## しないこと
 
-- 審査・承認・受容・見直し（`sdh examine`・`sdh approve`・`sdh accept`・`sdh restart`）を実行しません。人の端末でしかできず、フックが止めます。
+- 審査・承認・受容・見直し・取り消し（`sdh examine`・`sdh approve`・`sdh accept`・`sdh restart`・`sdh undo`）を実行しません。人の端末でしかできず、フックが止めます。
 - 決まった判断を自分でしません。判断は `sdh check` に任せます（例：変更要求が要るかは SPEC-LIVE-CHANGE が決める）。
 
 ## 人に出すもの

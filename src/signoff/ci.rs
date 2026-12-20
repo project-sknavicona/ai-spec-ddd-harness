@@ -47,6 +47,11 @@ pub fn check_records(s: &Spec, git: &dyn Fn(&[&str]) -> Result<String, String>, 
                 continue;
             }
         };
+        // 取り消し（sdh undo）で、履歴にあった前の記録に戻したもの：新しい確かめではないので検査しない
+        // （その記録は、足されたときに検査を受けている。中身が変わっていれば失効として sdh status に出る）
+        if restored(git, head, f) {
+            continue;
+        }
         if rec.kind != kind || rec.bundle != bundle || rec.format != FORMAT {
             out.push(p("記録の形（format・kind・bundle）が、置き場所と合っていません。sdh コマンド以外で書かれた疑いがあります".into()));
             continue;
@@ -103,4 +108,26 @@ pub fn check_records(s: &Spec, git: &dyn Fn(&[&str]) -> Result<String, String>, 
         }
     }
     out
+}
+
+/// 今の記録（head の版）が、履歴の前のほうにあった版と同じ中身か（sdh undo で前の記録に戻したか）。
+/// head の版と違う版を挟んで、同じブロブがもっと前にあれば、戻したものとみなす。
+fn restored(git: &dyn Fn(&[&str]) -> Result<String, String>, head: &str, f: &str) -> bool {
+    let Ok(log) = git(&["log", "--format=%H", head, "--", f]) else { return false };
+    let blobs: Vec<Option<String>> = log
+        .split('\n')
+        .map(str::trim)
+        .filter(|c| !c.is_empty())
+        .map(|c| git(&["rev-parse", "--verify", "-q", &format!("{c}:{f}")]).ok().map(|b| b.trim().to_string()).filter(|b| !b.is_empty()))
+        .collect();
+    let Some(Some(cur)) = blobs.first() else { return false };
+    let mut other = false;
+    for b in &blobs[1..] {
+        if b.as_deref() != Some(cur.as_str()) {
+            other = true;
+        } else if other {
+            return true;
+        }
+    }
+    false
 }

@@ -87,7 +87,7 @@ const CONTRACT_SEEN_DIR: &str = ".sdh/log/contract";
 const PROTECTED: &[&str] = &["spec/examinations/", "spec/approvals/", "spec/reviews/", "spec/resolutions/", ACCEPTANCES_PATH, signoff::RESTARTS_PATH, ".sdh/attest/"];
 
 /// AI のセッションから実行してはならない sdh のコマンド。
-const HUMAN_ONLY: &[&str] = &["examine", "approve", "accept", "restart"];
+const HUMAN_ONLY: &[&str] = &["examine", "approve", "accept", "restart", "undo"];
 
 /// ツールの実行前の判定。
 pub fn pre_tool_use(root: &Path, input: &Input, tool_version: &str) -> Decision {
