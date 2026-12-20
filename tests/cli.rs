@@ -1801,3 +1801,179 @@ fn contract_and_sarif() {
     assert_eq!(v.get("version").and_then(|x| x.as_str()), Some("2.1.0"));
     assert!(out.contains("\"ruleId\": \"CONTEXT-BOUNDARY\"") && out.contains("ADR-0001"), "{out}");
 }
+
+// ---- ストーリー・AI に任せる審査と承認・デモ ----
+
+fn votes(approve: usize) -> String {
+    let stances = ["advocate", "advocate", "neutral", "skeptic", "skeptic"];
+    let mut s = "votes:\n".to_string();
+    for (i, st) in stances.iter().enumerate() {
+        let v = if i < approve { "approve" } else { "reject" };
+        s += &format!("  - {{ panelist: {st}-{i}, stance: {st}, vote: {v}, reason: ストーリーに照らした理由{i} }}\n");
+    }
+    s
+}
+
+/// 合議にかける。判断票に残った項目の理由が要ると言われたら、その鍵に理由を付けてかけ直す。
+fn panel(root: &Path, approve: usize, bundle: &str) -> (i32, String) {
+    let r = s(root);
+    let f = root.join(".sdh/log/votes.yaml");
+    w(root, ".sdh/log/votes.yaml", &votes(approve));
+    let (code, out) = sdh("", &["panel", "--root", r, "--from", s(&f), bundle]);
+    if code == 0 || !out.contains("items に無い") {
+        return (code, out);
+    }
+    let mut items = "items:\n".to_string();
+    for l in out.lines().filter_map(|l| l.trim().strip_prefix("- ")) {
+        let key = l.split('（').next().unwrap_or("");
+        items += &format!("  - {{ key: \"{key}\", reason: 合議でそのままでよいとした }}\n");
+    }
+    w(root, ".sdh/log/votes.yaml", &(votes(approve) + &items));
+    sdh("", &["panel", "--root", r, "--from", s(&f), bundle])
+}
+
+// 人が端末で任せたときだけ、AI の合議（5 体の多数決）で審査・承認を記録できる。過半数に届かなければ記録しない。
+// 合議で書いた記録は、CI が委任と票から確かめ直す。
+#[test]
+fn delegate_and_panel() {
+    let _l = lock();
+    if !has("git") {
+        eprintln!("git がありません");
+        return;
+    }
+    let _e = EnvGuard::set(&[("CLAUDECODE", ""), ("CLAUDE_CODE_ENTRYPOINT", ""), ("GITHUB_ACTIONS", "")]);
+    let td = tempdir();
+    let root = td.path();
+    let r = s(root);
+    w(root, "spec/harness.yaml", "format: sdh/harness@1\n");
+    w(root, "spec/field.yaml", "format: sdh/field@1\ncontexts: [a]\nlaws: [SPEC-*]\n");
+    w(root, "spec/strategic/context-map.yaml", "format: sdh/context-map@1\ncontexts:\n  - { name: a }\n");
+    git_init(root, "dev", "dev@example.com");
+    let (code, out) = sdh("", &["new", "story", "--root", r, "--as", "図書館の司書", "--want", "期限切れの貸出を毎朝一覧で見たい", "--so-that", "督促の電話を漏れなくかけられるから"]);
+    assert_eq!(code, 0, "{out}");
+    let (_, out) = sdh("", &["check", "--root", r]);
+    assert!(!out.contains("spec/stories"), "ストーリーのひな型で指摘が出ます: {out}");
+    git(root, &["add", "."]);
+    git(root, &["commit", "-q", "-m", "spec"]);
+
+    // 任されていなければ、合議は使えない
+    let (code, out) = panel(root, 5, "field");
+    assert!(code != 0 && out.contains("任されていません"), "{out}");
+    // 任せるのは人の端末だけ
+    let (code, out) = run_with(&["delegate", "--root", r, "--story", "STORY-0001", "-y"], "", &|| Err("人の端末ではありません".into()));
+    assert!(code != 0 && out.contains("人の端末"), "{out}");
+    let (code, out) = sdh("", &["delegate", "--root", r, "--story", "STORY-9999", "-y"]);
+    assert!(code != 0 && out.contains("ありません"), "{out}");
+    let (code, out) = sdh("", &["delegate", "--root", r, "--story", "STORY-0001", "-y"]);
+    assert_eq!(code, 0, "{out}");
+    git(root, &["add", "."]);
+    git(root, &["commit", "-q", "-m", "delegate"]);
+    let (_, out) = sdh("", &["status", "--root", r]);
+    assert!(out.contains("AI の合議") && out.contains("STORY-0001"), "{out}");
+
+    // 過半数（3 票）で通る。2 票では通らず、記録しない
+    let (code, out) = panel(root, 3, "field");
+    assert_eq!(code, 0, "{out}");
+    let rec = std::fs::read_to_string(root.join("spec/examinations/field.yaml")).unwrap();
+    assert!(rec.contains("by: ai-panel"), "{rec}");
+    let (code, out) = panel(root, 2, "strategy");
+    assert!(code != 0 && out.contains("通りませんでした"), "{out}");
+    assert!(!root.join("spec/examinations/strategy.yaml").exists());
+    let p = std::fs::read_to_string(root.join("spec/panels/strategy.yaml")).unwrap();
+    assert!(p.contains("result: rejected") && p.contains("round: 1"), "{p}");
+    // 顔ぶれが違う票は数えない
+    w(root, ".sdh/log/bad.yaml", &votes(5).replace("stance: skeptic", "stance: advocate"));
+    let (code, out) = sdh("", &["panel", "--root", r, "--from", s(&root.join(".sdh/log/bad.yaml")), "strategy"]);
+    assert!(code != 0 && out.contains("advocate"), "{out}");
+    let (code, out) = panel(root, 4, "strategy");
+    assert_eq!(code, 0, "{out}");
+    let (_, out) = sdh("", &["status", "--root", r]);
+    assert!(out.contains("AI の合議で確かめた"), "{out}");
+    git(root, &["add", "."]);
+    git(root, &["commit", "-q", "-m", "panel"]);
+    let (code, out) = sdh("", &["ci", "signoffs", "--root", r]);
+    assert_eq!(code, 0, "正しい合議の記録で CI が落ちます: {out}");
+
+    // 票を書き換えて（反対を賛成に）コミットしても、記録と票の中身や数が合わなければ CI が止める
+    let p = std::fs::read_to_string(root.join("spec/panels/strategy.yaml")).unwrap();
+    w(root, "spec/panels/strategy.yaml", &p.replace("vote: approve", "vote: reject"));
+    git(root, &["add", "."]);
+    git(root, &["commit", "-q", "-m", "forged"]);
+    let rec = std::fs::read_to_string(root.join("spec/examinations/strategy.yaml")).unwrap();
+    w(root, "spec/examinations/strategy.yaml", &format!("{rec}\n"));
+    git(root, &["add", "."]);
+    git(root, &["commit", "-q", "-m", "touch record"]);
+    let (code, out) = sdh("", &["ci", "signoffs", "--root", r]);
+    assert!(code != 0 && out.contains("過半数"), "書き換えた票を見逃しました: {out}");
+
+    // やめた後は、合議は使えない
+    let (code, out) = sdh("", &["delegate", "--root", r, "--revoke", "-y"]);
+    assert_eq!(code, 0, "{out}");
+    let (code, out) = panel(root, 5, "model");
+    assert!(code != 0 && out.contains("任されていません"), "{out}");
+}
+
+// ストーリーから、機能・要求・受入基準・コンテキスト・流れ・変更要求へのつながりを木にして出す。
+#[test]
+fn story_tree() {
+    let _l = lock();
+    let td = tempdir();
+    let root = td.path();
+    let r = s(root);
+    w(root, "spec/harness.yaml", "format: sdh/harness@1\n");
+    w(root, "spec/field.yaml", "format: sdh/field@1\ncontexts: [lending]\nlaws: [SPEC-*]\n");
+    w(root, "spec/strategic/context-map.yaml", "format: sdh/context-map@1\ncontexts:\n  - { name: lending }\n");
+    w(root, "spec/contexts/lending/model.yaml", "format: sdh/model@1\ncontext: lending\naggregates:\n  - name: Loan\n");
+    w(root, "spec/stories/STORY-0001.yaml", "format: sdh/story@1\nid: STORY-0001\nas: 司書\nwant: 期限切れを毎朝見たい\nso_that: 督促を漏れなくするため\n");
+    w(
+        root,
+        "spec/features/FEAT-0001.yaml",
+        "format: sdh/feature@1\nid: FEAT-0001\ntitle: 期限切れの一覧\nstories: [STORY-0001]\nrequirements:\n  - id: REQ-0001-01\n    ears: 朝の一覧を開いたとき、システムは期限切れの貸出を出さなければならない\n    rationale: 督促のため\n    touches: { context: lending, elements: [Loan] }\nacceptance:\n  - { id: AC-0001-01, requirement: REQ-0001-01, given: 期限切れが 1 件, when: 開く, then: 1 件出る }\n",
+    );
+    w(root, "spec/features/FEAT-0002.yaml", "format: sdh/feature@1\nid: FEAT-0002\ntitle: 孤立\nrequirements:\n  - { id: REQ-0002-01, ears: x, rationale: y }\nacceptance:\n  - { id: AC-0002-01, requirement: REQ-0002-01, given: a, when: b, then: c }\n");
+    let (_, out) = sdh("", &["check", "--root", r]);
+    assert!(!out.contains("ストーリー STORY"), "{out}");
+    let (code, out) = sdh("", &["story", "tree", "--root", r]);
+    assert_eq!(code, 0, "{out}");
+    for want in ["ストーリー STORY-0001", "├─ 機能 FEAT-0001", "要求 REQ-0001-01", "受入基準 AC-0001-01", "コンテキスト lending", "要素 Loan", "ストーリーにつながっていないもの", "機能 FEAT-0002"] {
+        assert!(out.contains(want), "{want} がありません: {out}");
+    }
+    let (_, out) = sdh("", &["story", "tree", "--root", r, "--format", "mermaid", "STORY-0001"]);
+    assert!(out.starts_with("flowchart LR") && !out.contains("FEAT-0002"), "{out}");
+    // 無いストーリーを指すと、check が止める
+    w(root, "spec/features/FEAT-0002.yaml", "format: sdh/feature@1\nid: FEAT-0002\ntitle: 孤立\nstories: [STORY-0009]\nrequirements:\n  - { id: REQ-0002-01, ears: x, rationale: y }\nacceptance:\n  - { id: AC-0002-01, requirement: REQ-0002-01, given: a, when: b, then: c }\n");
+    let (_, out) = sdh("", &["check", "--root", r]);
+    assert!(out.contains("ストーリー \"STORY-0009\" はありません") || out.contains("STORY-0009"), "{out}");
+}
+
+// デモの台本から HTML を作り、台本を変えたら古いと分かる。
+#[test]
+fn demo_build_and_check() {
+    let _l = lock();
+    let td = tempdir();
+    let root = td.path();
+    let r = s(root);
+    w(root, "spec/harness.yaml", "format: sdh/harness@1\n");
+    w(root, "spec/field.yaml", "format: sdh/field@1\ncontexts: [a]\nlaws: [SPEC-*]\n");
+    w(root, "spec/strategic/context-map.yaml", "format: sdh/context-map@1\ncontexts:\n  - { name: a }\n");
+    w(root, "spec/stories/STORY-0001.yaml", "format: sdh/story@1\nid: STORY-0001\nas: 司書\nwant: 期限切れを毎朝見たい\nso_that: 督促を漏れなくするため\n");
+    let script = "format: sdh/demo@1\nkind: full\nstory: STORY-0001\ntitle: 貸出管理のお披露目\nsummary: 毎朝の一覧ができました\nscenes:\n  - title: 一覧を開く\n    narration: 朝、一覧を開くと、期限切れの貸出が並びます。\n    points: [期限切れだけが出る]\n    screen: { kind: html, body: \"<h1>期限切れ 3 件</h1>\" }\n  - title: 端末から\n    narration: コマンドでも出せます。\n    screen: { kind: terminal, body: \"$ lend overdue\\n3 件\" }\n";
+    w(root, "demo/full.yaml", script);
+    let (code, out) = sdh("", &["demo", "--root", r, "--check"]);
+    assert!(code != 0 && out.contains("ありません"), "{out}");
+    let (code, out) = sdh("", &["demo", "--root", r]);
+    assert_eq!(code, 0, "{out}");
+    let html = std::fs::read_to_string(root.join("demo/full.html")).unwrap();
+    assert!(html.contains("貸出管理のお披露目") && html.contains("司書") && html.contains("lend overdue") && html.contains("sandbox"), "{html}");
+    let (code, out) = sdh("", &["demo", "--root", r, "--check"]);
+    assert_eq!(code, 0, "{out}");
+    w(root, "demo/full.yaml", &script.replace("毎朝の一覧", "朝の一覧"));
+    let (code, out) = sdh("", &["demo", "--root", r, "--check"]);
+    assert!(code != 0 && out.contains("古い"), "{out}");
+    let (_, out) = sdh("", &["status", "--root", r]);
+    assert!(out.contains("demo/full.html が台本より古い"), "{out}");
+    // 変更のデモは、変更要求を指す。script を書いた画面の写しは受け付けない
+    w(root, "demo/change-CHG-0001.yaml", "format: sdh/demo@1\nkind: change\nchange: CHG-0001\ntitle: t\nscenes:\n  - { title: a, narration: b, screen: { kind: html, body: \"<script>x</script>\" } }\n");
+    let (code, out) = sdh("", &["demo", "--root", r, "demo/change-CHG-0001.yaml"]);
+    assert!(code != 0 && out.contains("変更要求 CHG-0001 はありません") && out.contains("script"), "{out}");
+}

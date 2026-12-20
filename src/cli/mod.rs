@@ -5,7 +5,9 @@
 mod flags;
 mod migrate;
 mod scaffold;
+mod democmd;
 mod signoffcmd;
+mod storycmd;
 
 use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
@@ -62,6 +64,10 @@ pub fn run(args: &[String], io: &mut Io) -> i32 {
         "accept" => signoffcmd::cmd_accept(rest, io),
         "restart" => signoffcmd::cmd_restart(rest, io),
         "undo" => signoffcmd::cmd_undo(rest, io),
+        "delegate" => signoffcmd::cmd_delegate(rest, io),
+        "panel" => signoffcmd::cmd_panel(rest, io),
+        "story" => storycmd::cmd_story(rest, io),
+        "demo" => democmd::cmd_demo(rest, io),
         "status" => signoffcmd::cmd_status(rest, io),
         "impact" => cmd_impact(rest, io),
         "init" => scaffold::cmd_init(rest, io),
@@ -98,7 +104,8 @@ fn usage(w: &mut dyn Write) {
 
 コマンド:
   init      spec/ のひな型を作る（作った直後に check が通る）
-  new feature|flow|change|observation|adr   ひな型を、次の ID で作る
+  new story|feature|flow|change|observation|adr   ひな型を、次の ID で作る（story は --as・--want・--so-that で、人の言葉をそのまま書ける）
+  story [list|tree [<STORY-…>]] [--format text|mermaid]   ストーリーの一覧と、ストーリーから機能・要求・受入基準・コンテキスト・流れ・変更要求へのつながりを木にして出す
   why --law <法則> [--at <位置>]   指摘の根拠の鎖を出す
   contract <ファイル>...   ファイルを書くときに守る約束（コンテキスト・層・依存してよい先・法則・規則・受入基準・設計判断）を、仕様から出す
   check     観測 → 判定 → 報告 を行う（--base <基点> で基点と比べる。--new-only で新たな指摘だけ。--today <日付> で受容の見直しの期限を確かめる。--format text|json|sarif）
@@ -110,6 +117,9 @@ fn usage(w: &mut dyn Write) {
   explain   サーバーを立て、ブラウザーで、工程成果物の中身と解説（音声付き）を見る。--targets|--check|--kana <工程成果物> は台本を書くため
   examine <工程成果物>   審査する（人の端末だけ。書いた本人でもできる。承認の工程は、一人で通す条件を満たすときだけ。-y で確認を飛ばす）
   approve <工程成果物>   承認する（人の端末だけ。書いた人以外。-y で確認を飛ばす）
+  delegate --story <STORY-…> [--change] [-y]   この作業（1 サイクル）の審査・承認を、AI の合議に任せる（人の端末だけ。--revoke でやめる）
+  panel --from <票のファイル> <工程成果物>   AI の合議（賛成派 2・中立 1・反対派 2）の票を検査し、過半数が賛成なら審査・承認を記録する（任されている間だけ）
+  demo [--check] [<デモの台本>...]   デモの台本（demo/*.yaml）から、HTML と CSS だけのデモ（demo/*.html）を作る。--check は、台本の形と、HTML が台本と合っているかだけを確かめる
   review [--from <結果のファイル>] <工程成果物>   AI レビュアーの結果を、中身の指紋と一緒に記録する（一人で通すときの証拠）
   resolve [--note <直したこと>] <工程成果物> [<番号|鍵>]   判断票の項目を直して対処したことを残す（項目を省くと、項目と前の対処の一覧）
   accept --law <法則> --at <位置> --reason <理由> [--until <日付>]   警告を受け容れる（人の端末だけ。--until は見直しの期限）

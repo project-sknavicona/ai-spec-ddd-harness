@@ -2,7 +2,9 @@
 
 use std::collections::BTreeSet;
 
-use super::{FORMAT, KIND_APPROVAL, KIND_EXAMINATION, VALID, evaluate_record, kind_text, load, parse, review_problems, solo_policy, stem, tier, trusted};
+use super::{
+    FORMAT, KIND_APPROVAL, KIND_EXAMINATION, PANEL_BY, VALID, evaluate_record, kind_text, load, panel_record_problems, parse, review_problems, solo_policy, stem, tier, trusted,
+};
 use crate::spec::Spec;
 
 /// CI で見つかった、審査・承認の記録の問題。
@@ -59,6 +61,16 @@ pub fn check_records(s: &Spec, git: &dyn Fn(&[&str]) -> Result<String, String>, 
         let st = evaluate_record(s, &bundle, kind, tool_version);
         if st.status != VALID {
             out.push(p(format!("{bundle} の{}は有効ではありません（{}）", kind_text(kind), st.reason)));
+        }
+        // AI の合議で書いた記録：人の代わりに、委任（人が sdh delegate で記録し、自分でコミットしたもの）と、合議の票で確かめ直す
+        if rec.by == PANEL_BY {
+            if parse(&bundle).is_ok_and(|(stg, _)| stg.kind != kind) {
+                out.push(p(format!("{bundle} の AI の合議の記録は、{}の記録でなければなりません", kind_text(if kind == KIND_APPROVAL { KIND_EXAMINATION } else { KIND_APPROVAL }))));
+            }
+            for m in panel_record_problems(s, &rec, Some(git)) {
+                out.push(p(format!("{bundle} を AI の合議で確かめていますが、{m}")));
+            }
+            continue;
         }
         let line = git(&["log", "-1", "--format=%H %ae", head, "--", f]);
         let parts: Vec<String> = line.as_deref().unwrap_or("").split_whitespace().map(String::from).collect();

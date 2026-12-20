@@ -92,7 +92,7 @@ fn next_id(s: &Spec, prefix: &str) -> String {
 
 pub fn cmd_new(args: &[String], io: &mut Io) -> i32 {
     let Some(kind) = args.first() else {
-        let _ = writeln!(io.stderr, "使い方: sdh new feature|flow|change|observation|adr [オプション]");
+        let _ = writeln!(io.stderr, "使い方: sdh new story|feature|flow|change|observation|adr [オプション]");
         return EXIT_USAGE;
     };
     let mut fs = Flags::new(&format!("new {kind}"));
@@ -100,7 +100,11 @@ pub fn cmd_new(args: &[String], io: &mut Io) -> i32 {
         .string("affects", "", "変更要求が影響する要素（コンマ区切り。change のとき必須）")
         .string("source", "", "変更要求の出典（観測記録の ID か課題の番号。change のとき必須）")
         .string("key", "", "ID の後ろに付けるキーワード（英大文字。例：DOOD。何のための要素かが ID だけで分かるように付ける）")
-        .string("cause", "", "変更要求の原因の種類（environment・learning・correction。change のとき。省くと、ひな型にコメントで残す）");
+        .string("cause", "", "変更要求の原因の種類（environment・learning・correction。change のとき。省くと、ひな型にコメントで残す）")
+        .string("as", "", "ストーリーの「誰として」（story のとき。人の言葉のまま）")
+        .string("want", "", "ストーリーの「何をしたい」（story のとき。人の言葉のまま）")
+        .string("so-that", "", "ストーリーの「なぜなら」（story のとき。人の言葉のまま）")
+        .string("story", "", "変更要求のもとになったストーリーの ID（change のとき。任意）");
     if !fs.parse(&args[1..], io.stderr) {
         return EXIT_USAGE;
     }
@@ -116,6 +120,22 @@ pub fn cmd_new(args: &[String], io: &mut Io) -> i32 {
         Err(e) => return report_err(io.stderr, &e),
     };
     let (rel, content) = match kind.as_str() {
+        "story" => {
+            let id = with_key(next_id(&s, "STORY"));
+            let val = |k: &str, hint: &str| {
+                let v = fs.str(k).trim().to_string();
+                if v.is_empty() { hint.to_string() } else { yaml_scalar(&v) }
+            };
+            (
+                format!("spec/stories/{id}.yaml"),
+                format!(
+                    "format: sdh/story@1\nid: {id}\ntitle: （ストーリーを短く言い表す名前）\nas: {}\nwant: {}\nso_that: {}\n# questions:               # 進める中で人に聞いた問いと答え（人が求めているものをはっきりさせる問いだけ）\n#   - {{ stage: feature, q: …, a: … }}\n",
+                    val("as", "（誰として。人の言葉のまま）"),
+                    val("want", "（何をしたい。人の言葉のまま）"),
+                    val("so-that", "（なぜなら。人の言葉のまま）")
+                ),
+            )
+        }
         "feature" => {
             let id = with_key(next_id(&s, "FEAT"));
             let num = spec::id_core(&id).trim_start_matches("FEAT-").to_string();
@@ -126,6 +146,7 @@ pub fn cmd_new(args: &[String], io: &mut Io) -> i32 {
 id: {id}
 title: （機能の名前を書く）
 purpose: （何のための機能か。誰の、どんな困りごとを解くか）
+# stories: [STORY-…]         # この機能が応えるストーリー（sdh story tree でつながりを見られる）
 requirements:
   - id: REQ-{num}-01          # 後ろに、この要求を表すキーワードを付ける（例：REQ-{num}-01-SOCKET）
     ears: （〜とき、システムは〜しなければならない）
@@ -187,12 +208,18 @@ steps:
             } else {
                 format!("cause: {cause:<17} # 原因の種類：environment / learning / correction")
             };
+            let story = fs.str("story").to_string();
+            if !story.is_empty() && !s.stories.iter().any(|x| x.value.id == story) {
+                let _ = writeln!(io.stderr, "--story {story} はありません（sdh new story で先に作る）");
+                return EXIT_USAGE;
+            }
+            let story_line = if story.is_empty() { String::new() } else { format!("story: {story}\n") };
             let id = with_key(next_id(&s, "CHG"));
             let items: Vec<&str> = affects.split(',').map(str::trim).collect();
             (
                 format!("spec/changes/{id}.yaml"),
                 format!(
-                    "format: sdh/change@1\nid: {id}\ntitle: （変更の名前を書く）\nsources: [{source}]\nkind: modify              # add / modify / shrink / remove\n{cause_line}\naffects: [{}]\n# rollback:               # 戻し方。変えた後に問題が出たとき、どう戻すか（一人で通す＝書いた本人の審査で確かめるときは必須）\nrationale: （なぜ変えるかを書く）\n",
+                    "format: sdh/change@1\nid: {id}\ntitle: （変更の名前を書く）\n{story_line}sources: [{source}]\nkind: modify              # add / modify / shrink / remove\n{cause_line}\naffects: [{}]\n# rollback:               # 戻し方。変えた後に問題が出たとき、どう戻すか（一人で通す＝書いた本人の審査で確かめるときは必須）\nrationale: （なぜ変えるかを書く）\n",
                     items.join(", ")
                 ),
             )
@@ -216,7 +243,7 @@ steps:
             )
         }
         other => {
-            let _ = writeln!(io.stderr, "知らない種類です: {other}（feature・flow・change・observation・adr）");
+            let _ = writeln!(io.stderr, "知らない種類です: {other}（story・feature・flow・change・observation・adr）");
             return EXIT_USAGE;
         }
     };
@@ -226,6 +253,12 @@ steps:
     }
     let _ = writeln!(io.stdout, "作りました：{rel}");
     EXIT_OK
+}
+
+/// 人の言葉を、YAML の 1 行の値として書く。記号や : で読み違えないよう、いつも二重引用符で囲む。
+fn yaml_scalar(v: &str) -> String {
+    let v = v.replace(['\n', '\r'], " ");
+    format!("\"{}\"", v.replace('\\', "\\\\").replace('"', "\\\""))
 }
 
 /// sdh why：指摘の根拠の鎖（観測事実 → ソースの位置、仕様の位置）を出す。
