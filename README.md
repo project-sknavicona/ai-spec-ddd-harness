@@ -292,6 +292,8 @@ review:
 - [templates/github/CODEOWNERS](templates/github/CODEOWNERS)：審査・承認の記録、`spec/harness.yaml`、ワークフローを、所有者のレビュー必須にします。
 - 署名付きコミットの必須化。
 
+外部のシステム（他社の API など）とつながるなら、[templates/github/sdh-external.yml](templates/github/sdh-external.yml) も `.github/workflows/sdh-external.yml` に写します。相手の仕様書の写しを定期的に取り直し、変わっていれば PR を作ります（[docs/04-tool.md](docs/04-tool.md) の「外部の写しを取り直す」）。
+
 ## 困ったとき
 
 | こうなった | どうする |

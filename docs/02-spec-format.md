@@ -155,6 +155,7 @@ contexts:
       version: "2.3"                                        # 前提にしている相手の版
       snapshot: spec/external/payment-gateway/openapi.yaml  # 相手の仕様書の写し
       digest: sha256:9f2c…                                  # 写しの指紋（sha256sum で求める）
+      source: https://pay.example.com/openapi.yaml           # 任意。写しの取得元（CI が取り直すときに使う。sdh は取得しない）
       uses:                                                 # 任意。使っている操作・イベントと、使う項目
         - name: authorize
           fields:
@@ -170,7 +171,7 @@ relations:
 - `external` を書いたコンテキストは、外部のシステムです。`provider`・`version`・`snapshot`・`digest` は必須です。
 - 写し（`snapshot`）は `spec/external/` の下に置きます。形は相手が決めるので、sdh コマンドは中身を読まず、指紋だけを求めます（OpenAPI・GraphQL のスキーマ・PDF など、何でもよい）。`spec/external/` の下の YAML は、決まった置き場所でない YAML（SPEC-SCHEMA）として扱いません。
 - 写しの指紋が `digest` と違えば、EXTERNAL-SNAPSHOT のエラーになります（03）。写しを取り直して相手の変更に気づいたら、変わった所を確かめ、`version`・`uses`・`digest` を直します。相手の約束の解釈は、人が決めます（01 の P7）。影響する範囲は、この外部を上流にする関係から `sdh impact REL-…` で引けます。
-- sdh コマンドは、写しを取得しません（ネットワークに出ない）。写しを取り直すのは、人か CI です。
+- sdh コマンドは、写しを取得しません（ネットワークに出ない）。写しを取り直すのは、人か CI です。取得元を `source` に書いておくと、CI のひな型（`templates/github/sdh-external.yml`）が `sdh external list --format json` を読んで定期的に取り直し、写しが変わっていれば PR を作ります（04 の「外部の写しを取り直す」）。
 - `uses` の項目は、今は書いて残すだけです。コードとの照合はしません。
 - 外部のシステムの内部の振る舞い（相手がどう端数を処理するか、など）は、今までどおり視野外（`field.yaml` の `out_of_field`）に書きます。
 

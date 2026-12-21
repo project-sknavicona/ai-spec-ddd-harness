@@ -33,7 +33,7 @@
       "question": "相手の仕様書を取得して、この場所に置きますか。置き場所を変えたなら、snapshot を直しますか",
       "facts": [],
       "trace": [
-        "spec/strategic/context-map.yaml:27"
+        "spec/strategic/context-map.yaml:28"
       ]
     },
     {
@@ -46,7 +46,7 @@
       "question": "参照先の名前か ID を変えましたか。重複しているなら、どちらが正しい要素ですか",
       "facts": [],
       "trace": [
-        "spec/strategic/context-map.yaml:17"
+        "spec/strategic/context-map.yaml:18"
       ]
     },
     {
@@ -59,7 +59,7 @@
       "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式の版を上げる提案をしますか",
       "facts": [],
       "trace": [
-        "spec/strategic/context-map.yaml:34"
+        "spec/strategic/context-map.yaml:35"
       ]
     },
     {
@@ -72,7 +72,7 @@
       "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式の版を上げる提案をしますか",
       "facts": [],
       "trace": [
-        "spec/strategic/context-map.yaml:34"
+        "spec/strategic/context-map.yaml:35"
       ]
     }
   ],

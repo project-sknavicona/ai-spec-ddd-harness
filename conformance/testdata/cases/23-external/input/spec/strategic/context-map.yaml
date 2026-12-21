@@ -8,6 +8,7 @@ contexts:
       provider: 決済代行 A 社
       version: "2.3"
       snapshot: spec/external/payment-gateway/openapi.yaml
+      source: https://example.com/payment-gateway/openapi.yaml
       digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
       uses:
         - name: authorize
