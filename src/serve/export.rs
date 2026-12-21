@@ -56,7 +56,8 @@ fn relink(html: &str, bundles: &[String], parts: &BTreeMap<String, Vec<String>>,
         .replace("href=\"/demo/\"", &format!("href=\"{up}{DEMO}\""))
         .replace("href=\"/demo/#", &format!("href=\"{up}{DEMO}#"))
         .replace("src=\"/demo/", &format!("src=\"{up}demo/"))
-        .replace("data-src=\"/demo/", &format!("data-src=\"{up}demo/"));
+        .replace("data-src=\"/demo/", &format!("data-src=\"{up}demo/"))
+        .replace("data-src0=\"/demo/", &format!("data-src0=\"{up}demo/"));
     h = regex::Regex::new(r#"href="/st/([^"/]+)""#).expect("正規表現").replace_all(&h, format!("href=\"{up}stories/$1.html\"").as_str()).into_owned();
     h = h.replace("href=\"/\"", &format!("href=\"{up}index.html\"")).replace("\"/audio/", &format!("\"{up}audio/"));
     h = h.replace("data-idx=\"/search.js\"", &format!("data-idx=\"{up}search.js\""));
@@ -122,7 +123,10 @@ pub fn export(cfg: Config, out: &Path, log: &mut dyn Write) -> Result<(usize, us
     // 図の読み上げの音声（ページの中の data-a）。台本の音声と同じ VOICEVOX の起動で作るため、先にページから集める
     let mut fig_map: BTreeMap<String, VoiceJob> = BTreeMap::new();
     {
-        let mut htmls = vec![index(&st), show::render_map(&s)];
+        let mut htmls = vec![index(&st), show::render_map(&s), portal::stories_page(&s), portal::demo_page(&s)];
+        for story in &s.stories {
+            htmls.push(portal::story_page(&s, &st.cfg.version, &story.value.id).1);
+        }
         for b in &bundles {
             htmls.push(bundle_page(&st, b).1);
             htmls.push(design_page(&st, b).1);
@@ -201,7 +205,7 @@ pub fn export(cfg: Config, out: &Path, log: &mut dyn Write) -> Result<(usize, us
         let id = &story.value.id;
         files.push((format!("{TOP}/stories/{}.html", show::url_path(id)), relink(&portal::story_page(&s, &cfg.version, id).1, &bundles, &parts, "../").into_bytes()));
     }
-    files.push((format!("{TOP}/{DEMO}"), relink(&portal::demo_page(&cfg.root), &bundles, &parts, "").into_bytes()));
+    files.push((format!("{TOP}/{DEMO}"), relink(&portal::demo_page(&s), &bundles, &parts, "").into_bytes()));
     for rel in portal::demo_files(&cfg.root) {
         if let Some((_, b)) = portal::demo_file(&cfg.root, &rel) {
             files.push((format!("{TOP}/demo/{rel}"), b));
