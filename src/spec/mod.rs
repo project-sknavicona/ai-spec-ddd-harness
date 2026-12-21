@@ -90,6 +90,8 @@ pub struct Spec {
     pub polestars: Option<Doc<Polestars>>,
     pub changes: Vec<Doc<Change>>,
     pub observations: Vec<Doc<Observation>>,
+    /// ストーリー（誰として・何をしたい・なぜなら）。作るものの出発点。
+    pub stories: Vec<Doc<Story>>,
     /// 設計判断（ADR）のうち、先頭に YAML のあるもの。YAML の無い ADR は、sdh コマンドは読まない。
     /// Doc の bytes は ADR のファイル全体で、YAML の行番号はファイルの行番号に揃えてある。
     pub decisions: Vec<Doc<Decision>>,

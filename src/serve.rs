@@ -21,7 +21,8 @@ use crate::spec;
 use crate::util::join;
 use crate::voice;
 
-mod export;
+pub(crate) mod export;
+pub mod portal;
 pub use export::export;
 
 /// サーバーの設定。
@@ -277,7 +278,7 @@ fn all_pages(st: &State) -> Vec<(String, String)> {
         Ok((s, _)) => s,
         Err(_) => return vec![],
     };
-    let mut out = vec![("/".to_string(), index(st)), ("/j/".to_string(), sheets_page(st).1), ("/m/".to_string(), show::render_map(&s)), ("/v/".to_string(), show::render_visual(&st.cfg.root))];
+    let mut out = vec![("/".to_string(), portal::top_page(&s)), ("/st/".to_string(), portal::stories_page(&s)), ("/demo/".to_string(), portal::demo_page(&s)), ("/spec/".to_string(), index(st)), ("/j/".to_string(), sheets_page(st).1), ("/m/".to_string(), show::render_map(&s)), ("/v/".to_string(), show::render_visual(&st.cfg.root))];
     for b in signoff::all_bundles(&s) {
         let p = show::url_path(&b);
         if b.contains(':') {
@@ -295,6 +296,10 @@ fn all_pages(st: &State) -> Vec<(String, String)> {
     }
     for id in adr_ids(&s) {
         out.push((format!("/a/{id}"), show::render_adr(&s, &id)));
+    }
+    for story in &s.stories {
+        let id = &story.value.id;
+        out.push((format!("/st/{}", show::url_path(id)), portal::story_page(&s, &st.cfg.version, id).1));
     }
     out
 }
@@ -318,8 +323,41 @@ fn handle(st: &State, mut c: TcpStream) -> std::io::Result<()> {
         return respond(&mut c, 405, "text/plain; charset=utf-8", "GET だけを受け付けます".as_bytes());
     }
     let path = decode(target.split('?').next().unwrap_or(""));
+    let loaded = || spec::load(&st.cfg.root).map(|x| x.0);
     let (code, ctype, body): (u16, &str, Vec<u8>) = if path == "/" {
+        // 最初のページ：ストーリー・設計資料・デモ
+        let html = match loaded() {
+            Ok(s) => portal::top_page(&s),
+            Err(e) => error_page(&e.to_string()),
+        };
+        (200, "text/html; charset=utf-8", html.into_bytes())
+    } else if path == "/spec/" {
+        // 設計資料：今までの「仕様の全体像」の一覧
         (200, "text/html; charset=utf-8", index(st).into_bytes())
+    } else if path == "/st/" {
+        let html = match loaded() {
+            Ok(s) => portal::stories_page(&s),
+            Err(e) => error_page(&e.to_string()),
+        };
+        (200, "text/html; charset=utf-8", html.into_bytes())
+    } else if let Some(id) = path.strip_prefix("/st/") {
+        let (code, html) = match loaded() {
+            Ok(s) => portal::story_page(&s, &st.cfg.version, id),
+            Err(e) => (200, error_page(&e.to_string())),
+        };
+        (code, "text/html; charset=utf-8", html.into_bytes())
+    } else if path == "/demo/" {
+        let html = match loaded() {
+            Ok(s) => portal::demo_page(&s),
+            Err(e) => error_page(&e.to_string()),
+        };
+        (200, "text/html; charset=utf-8", html.into_bytes())
+    } else if let Some(rel) = path.strip_prefix("/demo/") {
+        // sdh demo が作ったデモ（HTML・音声・画像）を、そのまま返す
+        match portal::demo_file(&st.cfg.root, rel) {
+            Some((ctype, b)) => return respond(&mut c, 200, ctype, if method == "HEAD" { &[] } else { &b }),
+            None => (404, "text/plain; charset=utf-8", "ありません".as_bytes().to_vec()),
+        }
     } else if path == "/j/" || path.strip_prefix("/b/").is_some_and(|b| !b.is_empty() && !b.contains(':') && !b.contains("%3A")) {
         // 判断票は全工程で 1 つ（工程ごとの判断票の場所も、ここを出す）
         let (code, html) = sheets_page(st);
@@ -384,7 +422,7 @@ fn handle(st: &State, mut c: TcpStream) -> std::io::Result<()> {
         remember(st, &show::fig_jobs(h));
         match spec::load(&st.cfg.root) {
             // 資料の中の ID に、それが何かを短く説明するツールチップを付ける
-            Ok((s, _)) => show::id_tips(&s, &show::sheet_links(h, &signoff::all_bundles(&s))).into_bytes(),
+            Ok((s, _)) => portal::decorate(&show::id_tips(&s, &show::sheet_links(h, &signoff::all_bundles(&s)))).into_bytes(),
             Err(_) => body,
         }
     } else {

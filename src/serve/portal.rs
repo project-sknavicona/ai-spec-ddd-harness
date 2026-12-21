@@ -1,0 +1,432 @@
+//! sdh explain の入口：最初のページ（ストーリー・設計資料・デモの 3 つ）と、ストーリーのページ・デモのページ。
+//!
+//! - `/`：3 つの入口。
+//! - `/st/`：ストーリーの一覧。`/st/<STORY-…>`：ストーリーごとに、どう解決したか（機能・要求・受入基準と受領証の結果、変更要求、デモ、つながりの木）。
+//! - `/spec/`：設計資料（今までの「仕様の全体像」の一覧。視野・戦略設計・戦術設計・機能仕様・実装と検証・変更要求）。
+//! - `/demo/`：デモの一覧と再生。`/demo/<ファイル>` は、案件の `demo/` の中のファイル（sdh demo が作った HTML・音声・画像）をそのまま返す。
+//! - 設計資料のページ（今までのページ）は、上に入口へ戻る帯を付け、「← 仕様の全体像」を設計資料の一覧へ向ける（decorate）。
+//!
+//! 入力（spec/・demo/・受領証）だけで決まる。判定はしない。
+
+use std::path::Path;
+
+use crate::show::html_escape as esc;
+use crate::signoff;
+use crate::spec::{self, Spec};
+use crate::util::{glob, join};
+
+/// 全ページの上に付ける帯の目印（二重に付けないため）。
+const NAV_MARK: &str = "<!--sdh-top-nav-->";
+
+/// 帯（トップ・ストーリー・設計資料・デモ）。
+pub fn nav(current: &str) -> String {
+    let item = |href: &str, label: &str, key: &str| {
+        let (cur, extra) = if key == current { (" aria-current=\"page\"", "font-weight:700;border-bottom:2px solid currentColor;") } else { ("", "") };
+        format!("<a href=\"{href}\"{cur} style=\"color:inherit;margin-right:18px;text-decoration:none;padding-bottom:2px;{extra}\">{label}</a>")
+    };
+    format!(
+        "{NAV_MARK}<div class=\"sdh-top-nav\" style=\"font:14px/1.4 system-ui,sans-serif;padding:8px 16px;border-bottom:1px solid rgba(128,128,128,.3);display:flex;flex-wrap:wrap;align-items:center\"><b style=\"margin-right:20px\">sdh</b>{}{}{}{}</div>",
+        item("/", "トップ", "top"),
+        item("/st/", "ストーリー", "story"),
+        item("/spec/", "設計資料", "spec"),
+        item("/demo/", "デモ", "demo")
+    )
+}
+
+/// 設計資料のページ（今までのページ）を、入口の中に置く：「仕様の全体像」へのリンクを設計資料の一覧（/spec/）へ向け、上に帯を付ける。
+pub fn decorate(html: &str) -> String {
+    if html.contains(NAV_MARK) {
+        return html.to_string();
+    }
+    let h = html.replace("href=\"/\"", "href=\"/spec/\"").replace("href=\"/#", "href=\"/spec/#");
+    insert_after_body(&h, &nav("spec"))
+}
+
+fn insert_after_body(html: &str, add: &str) -> String {
+    let Some(i) = html.find("<body") else { return format!("{add}{html}") };
+    let Some(j) = html[i..].find('>') else { return html.to_string() };
+    let at = i + j + 1;
+    format!("{}{add}{}", &html[..at], &html[at..])
+}
+
+/// 入口のページの飾り。色と字は設計書の外枠（show::story_page_shell）のものを使う。
+const CSS: &str = ":root{--s:#2f8f6f;--d:#b8643f;--h:#2f5d8a;--bad:#a33a2f}@media (prefers-color-scheme:dark){:root{--s:#7cc8ae;--d:#e9a37f;--h:#8fb8e6;--bad:#ec8a80}}\
+.lead{color:var(--mut);margin:0 0 16px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:12px 0}\
+a.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;color:inherit;text-decoration:none;border-top:6px solid var(--c,var(--s));transition:transform .15s,box-shadow .15s}\
+a.card:hover{box-shadow:0 6px 20px rgba(0,0,0,.08);transform:translateY(-2px)}.card h2{margin:0 0 6px;border:0;padding:0}.card p{margin:0;color:var(--mut)}.card .n{font-size:32px;font-weight:700;color:var(--c,var(--s))}\
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:10px 0}.story{border-left:5px solid var(--s);font-size:17px}\
+.ok{color:var(--ok);font-weight:600}.bad{color:var(--bad);font-weight:600}.mute{color:var(--mut)}pre{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;overflow:auto;font-size:13px;line-height:1.5}\
+.tag{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:10px;padding:0 8px;margin-right:6px;color:var(--mut)}\
+.demo{display:grid;grid-template-columns:260px 1fr;gap:16px}.demo ul{list-style:none;margin:0;padding:0}.demo li button{width:100%;text-align:left;font:inherit;background:var(--card);color:inherit;border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:8px;cursor:pointer}\
+.demo li button[aria-pressed=true]{border-color:var(--d);box-shadow:inset 4px 0 0 var(--d)}.demo iframe{width:100%;height:72vh;border:1px solid var(--line);border-radius:10px;background:#fff}\
+details>summary{cursor:pointer}details table{margin-top:10px}\
+@media (max-width:760px){.demo{grid-template-columns:1fr}.demo iframe{height:60vh}}";
+
+fn page(title: &str, current: &str, body: &str) -> String {
+    insert_after_body(&crate::show::story_page_shell(title, CSS, body), &nav(current))
+}
+
+/// 「誰として、何をしたい。なぜなら、…」。
+fn sentence(st: &spec::Story) -> String {
+    format!("<b>{}</b>として、<b>{}</b>。<br>なぜなら、{}。", esc(&st.who), esc(&st.want), esc(st.so_that.trim_end_matches('。')))
+}
+
+fn story_title(st: &spec::Story) -> String {
+    if st.title.is_empty() { st.want.clone() } else { st.title.clone() }
+}
+
+/// 受入基準の結果。今のコミットの受領証があればそれ、無ければいちばん新しい受領証から。
+/// 返すのは、結果と、どの時点の結果かの説明（今のコミットのものなら空）。
+fn receipt_results(root: &Path) -> (std::collections::BTreeMap<String, String>, String) {
+    let git = |args: &[&str]| crate::gitx::run(root, args);
+    if let Ok((r, _)) = crate::attest::find_receipt(root, &git) {
+        return (r.results, String::new());
+    }
+    let latest = glob(root, &format!("{}/*.json", crate::attest::DIR))
+        .into_iter()
+        .filter_map(|f| crate::attest::load_receipt(root, crate::util::base(&f).trim_end_matches(".json")).ok())
+        .max_by(|a, b| a.at.cmp(&b.at));
+    match latest {
+        Some(r) => {
+            let c: String = r.commit.chars().take(10).collect();
+            (r.results, format!("今のコミットの受領証が無いので、いちばん新しい受領証（コミット {c}・{}）の結果です", r.at.chars().take(16).collect::<String>()))
+        }
+        None => (Default::default(), "テストの受領証がまだありません".into()),
+    }
+}
+
+/// 受入基準の結果の表示。
+fn result_label(results: &std::collections::BTreeMap<String, String>, ac: &str) -> (&'static str, &'static str) {
+    match results.get(ac).map(String::as_str) {
+        Some("pass") => ("ok", "通過"),
+        Some("fail") => ("bad", "失敗"),
+        Some(x) if !x.is_empty() => ("mute", "未実行"),
+        _ => ("mute", "結果なし"),
+    }
+}
+
+/// デモの台本 1 つ（一覧に出す分）。
+struct DemoEntry {
+    /// demo/ からの HTML の場所（例：full.html）
+    html: String,
+    summary: String,
+    scenes: Vec<crate::show::DemoScene>,
+    title: String,
+    kind: String,
+    change: String,
+    story: String,
+    built: bool,
+}
+
+fn demos(root: &Path) -> Vec<DemoEntry> {
+    let mut out = vec![];
+    for rel in glob(root, "demo/*.yaml") {
+        let Ok(src) = std::fs::read_to_string(join(root, &rel)) else { continue };
+        let Ok(d) = crate::yaml::from_str::<crate::cli::democmd::Demo>(&src) else { continue };
+        let html = format!("{}.html", crate::util::base(&rel).trim_end_matches(".yaml"));
+        let built = join(root, &format!("demo/{html}")).exists();
+        let scr = |x: &Option<crate::cli::democmd::Screen>| x.as_ref().map(|x| crate::show::DemoScreen { kind: x.kind.clone(), body: x.body.clone(), src: x.src.clone(), caption: x.caption.clone() });
+        let scenes = d
+            .scenes
+            .iter()
+            .map(|x| crate::show::DemoScene { title: x.title.clone(), narration: x.narration.clone(), points: x.points.clone(), screen: scr(&x.screen), before: scr(&x.before) })
+            .collect();
+        out.push(DemoEntry { html, summary: d.summary, scenes, title: d.title, kind: d.kind, change: d.change, story: d.story, built });
+    }
+    // 全体のデモを先に
+    out.sort_by_key(|d| (d.kind != "full", d.html.clone()));
+    out
+}
+
+/// 最初のページ：ストーリー・設計資料・デモ。
+pub fn top_page(s: &Spec) -> String {
+    let name = crate::show::system_name(s).unwrap_or_default();
+    let purpose = s.context_map.as_ref().map(|m| m.value.purpose.trim().to_string()).unwrap_or_default();
+    let ds = demos(&s.root);
+    let bundles = signoff::all_bundles(s);
+    let body = format!(
+        "<h1>{}</h1><p class=\"lead\">{}</p><div class=\"cards\">\
+<a class=\"card\" href=\"/st/\" style=\"--c:var(--s)\"><div class=\"n\">{}</div><h2>ストーリー</h2><p>誰として・何をしたい・なぜなら。それぞれを、どの機能で、どう解決したか</p></a>\
+<a class=\"card\" href=\"/spec/\" style=\"--c:var(--h)\"><div class=\"n\">{}</div><h2>設計資料</h2><p>視野・戦略設計・戦術設計・機能仕様・実装と検証・変更要求。判断票と解説の音声付き</p></a>\
+<a class=\"card\" href=\"/demo/\" style=\"--c:var(--d)\"><div class=\"n\">{}</div><h2>デモ</h2><p>出来上がったものの説明。全体のデモと、変更要求ごとの変更点のデモ</p></a></div>",
+        esc(if name.is_empty() { "sdh explain" } else { &name }),
+        esc(&purpose),
+        s.stories.len(),
+        bundles.len(),
+        ds.len()
+    );
+    page(if name.is_empty() { "sdh explain" } else { &name }, "top", &body)
+}
+
+/// ストーリーの一覧。
+pub fn stories_page(s: &Spec) -> String {
+    let (results, _) = receipt_results(&s.root);
+    let mut body = String::from("<h1>ストーリー</h1><p class=\"lead\">人が相談した、誰として・何をしたい・なぜなら。選ぶと、どの機能で、どう解決したかを見られます。</p>");
+    if s.stories.is_empty() {
+        body += "<div class=\"box mute\">ストーリーはまだありません（作業の始めに、AI が聞いて spec/stories/ に残します）</div>";
+    }
+    if !s.stories.is_empty() {
+        let ids: Vec<String> = s.stories.iter().map(|x| x.value.id.clone()).collect();
+        body += "<h2>全体の図</h2>";
+        body += &crate::show::story_figure(s, &ids, &results);
+        body += "<h2>ストーリーの一覧</h2>";
+    }
+    body += "<div class=\"cards\">";
+    for st in &s.stories {
+        let v = &st.value;
+        let feats: Vec<&spec::Feature> = s.features.iter().map(|f| &f.value).filter(|f| f.stories.contains(&v.id)).collect();
+        let acs: Vec<&String> = feats.iter().flat_map(|f| f.acceptance.iter().map(|a| &a.id)).collect();
+        let pass = acs.iter().filter(|a| results.get(**a).map(String::as_str) == Some("pass")).count();
+        let changes = s.changes.iter().filter(|c| c.value.story == v.id).count();
+        body += &format!(
+            "<a class=\"card\" href=\"/st/{}\"><h2>{}</h2><p>{}</p><p style=\"margin-top:10px\"><span class=\"tag\">{}</span><span class=\"tag\">機能 {}</span><span class=\"tag\">受入基準 {}/{} 通過</span>{}</p></a>",
+            crate::show::url_path(&v.id),
+            esc(&story_title(v)),
+            sentence(v),
+            esc(&v.id),
+            feats.len(),
+            pass,
+            acs.len(),
+            if changes > 0 { format!("<span class=\"tag\">変更要求 {changes}</span>") } else { String::new() }
+        );
+    }
+    body += "</div>";
+    let loose: Vec<String> = s.features.iter().filter(|f| f.value.stories.is_empty()).map(|f| format!("{} {}", f.value.id, f.value.title)).collect();
+    if !loose.is_empty() {
+        body += &format!("<h2>ストーリーにつながっていない機能</h2><div class=\"box\">{}</div>", loose.iter().map(|l| esc(l)).collect::<Vec<_>>().join("<br>"));
+    }
+    page("ストーリー", "story", &body)
+}
+
+fn state_label(s: &Spec, bundle: &str, version: &str) -> String {
+    let ev = signoff::evaluate(s, bundle, version);
+    let (cls, label) = match ev.status.as_str() {
+        signoff::VALID => ("ok", "有効"),
+        signoff::STALE => ("bad", "失効"),
+        _ => ("mute", "まだ"),
+    };
+    let by = ev.record.as_ref().filter(|_| ev.status == signoff::VALID).map(|r| if r.by == signoff::PANEL_BY { "（AI の合議）".to_string() } else { String::new() }).unwrap_or_default();
+    format!("<span class=\"{cls}\">{}：{label}{by}</span>", signoff::kind_text(&ev.kind))
+}
+
+/// ストーリー 1 つ：どう解決したか。
+pub fn story_page(s: &Spec, version: &str, id: &str) -> (u16, String) {
+    let Some(st) = s.stories.iter().find(|x| x.value.id == id) else {
+        return (404, page("ストーリー", "story", &format!("<p>ストーリー {} はありません。<a href=\"/st/\">一覧へ</a></p>", esc(id))));
+    };
+    let v = &st.value;
+    let (results, when) = receipt_results(&s.root);
+    let mut body = format!("<p><a href=\"/st/\">← ストーリーの一覧</a></p><h1>{}</h1><p class=\"lead\">{}</p><div class=\"box story\">{}</div>", esc(&story_title(v)), esc(&v.id), sentence(v));
+    body += "<h2>図で見る</h2>";
+    body += &crate::show::story_figure(s, std::slice::from_ref(&v.id), &results);
+    if !v.questions.is_empty() {
+        body += "<h2>進める中で人に聞いたこと</h2><table><tr><th>工程</th><th>問い</th><th>答え</th></tr>";
+        for q in &v.questions {
+            body += &format!("<tr><td>{}</td><td>{}</td><td>{}</td></tr>", esc(&q.stage), esc(&q.q), esc(&q.a));
+        }
+        body += "</table>";
+    }
+    // どう解決したか：機能ごとに、目的・要求・受入基準（受領証の結果）・触れる業務の区切り
+    let feats: Vec<&spec::Feature> = s.features.iter().map(|f| &f.value).filter(|f| f.stories.contains(&v.id)).collect();
+    let changes: Vec<&spec::Change> = s.changes.iter().map(|c| &c.value).filter(|c| c.story == v.id).collect();
+    body += "<h2>どう解決したか（詳しく）</h2>";
+    if feats.is_empty() && changes.is_empty() {
+        body += "<div class=\"box mute\">まだ機能仕様・変更要求につながっていません</div>";
+    }
+    if !feats.is_empty() {
+        let acs: Vec<&spec::Acceptance> = feats.iter().flat_map(|f| f.acceptance.iter()).collect();
+        let pass = acs.iter().filter(|a| results.get(&a.id).map(String::as_str) == Some("pass")).count();
+        body += &format!(
+            "<div class=\"box\">機能 {} 件・受入基準 {} 件のうち、テストの受領証で通っているもの {} 件。機能仕様 {}・実装と検証 {}{}</div>",
+            feats.len(),
+            acs.len(),
+            pass,
+            state_label(s, "feature", version),
+            state_label(s, "verify", version),
+            if when.is_empty() { String::new() } else { format!("<br><span class=\"mute\">{}</span>", esc(&when)) }
+        );
+    }
+    for f in &feats {
+        let n = f.acceptance.len();
+        let ok = f.acceptance.iter().filter(|a| results.get(&a.id).map(String::as_str) == Some("pass")).count();
+        let cls = if n > 0 && ok == n { "ok" } else if f.acceptance.iter().any(|a| results.get(&a.id).map(String::as_str) == Some("fail")) { "bad" } else { "mute" };
+        body += &format!(
+            "<details class=\"box\"><summary><b>{} {}</b>　<span class=\"{cls}\">受入基準 {ok} / {n} 通過</span>{}</summary>",
+            esc(&f.id),
+            esc(&f.title),
+            if f.purpose.is_empty() { String::new() } else { format!("<br><span class=\"mute\">何のために：{}</span>", esc(&f.purpose)) }
+        );
+        body += "<table><tr><th>要求</th><th>受入基準と結果</th><th>業務の区切り</th></tr>";
+        for r in &f.requirements {
+            let acs: Vec<String> = f
+                .acceptance
+                .iter()
+                .filter(|a| a.requirement == r.id)
+                .map(|a| {
+                    let (cls, label) = result_label(&results, &a.id);
+                    format!("{} <span class=\"{cls}\">{label}</span>", esc(&a.id))
+                })
+                .collect();
+            let ctx = r.touches.as_ref().map(|t| t.context.clone()).unwrap_or_default();
+            let ctx = s.context_map.as_ref().and_then(|m| m.value.contexts.iter().find(|c| c.name == ctx).map(|c| if c.title.is_empty() { c.name.clone() } else { format!("{}（{}）", c.title, c.name) })).unwrap_or(ctx);
+            let ears: String = r.ears.chars().take(120).collect::<String>() + if r.ears.chars().count() > 120 { "…" } else { "" };
+            body += &format!("<tr><td><b>{}</b><br>{}</td><td>{}</td><td>{}</td></tr>", esc(&r.id), esc(&ears), acs.join("<br>"), esc(&ctx));
+        }
+        body += "</table></details>";
+    }
+    for c in &changes {
+        body += &format!(
+            "<h3>変更要求 {} {}</h3><div class=\"box\">{}<br><span class=\"mute\">変える要素：{}</span><br>{}</div>",
+            esc(&c.id),
+            esc(&c.title),
+            esc(&c.rationale),
+            esc(&c.affects.join("・")),
+            state_label(s, &format!("change:{}", c.id), version)
+        );
+    }
+    let ds: Vec<(usize, DemoEntry)> = demos(&s.root).into_iter().enumerate().filter(|(_, d)| d.story == v.id || changes.iter().any(|c| c.id == d.change)).collect();
+    if !ds.is_empty() {
+        body += "<h2>デモ</h2><div class=\"box\">";
+        for (i, d) in &ds {
+            body += &format!("<a href=\"/demo/#demo-{i}\">{}</a>（{}）<br>", esc(&d.title), if d.kind == "change" { format!("変更点：{}", esc(&d.change)) } else { "全体".into() });
+        }
+        body += "</div>";
+    }
+    if let Some(t) = crate::cli::storycmd::tree_text(s, &v.id, 2) {
+        let t = t.replace("。--depth を増やすと出る", "");
+        body += &format!("<h2>つながり</h2><p class=\"mute\">ストーリーから機能・要求へのつながり（受入基準と業務の区切りは、上の表）</p><pre>{}</pre>", esc(&t));
+    }
+    (200, page(&story_title(v), "story", &body))
+}
+
+/// デモ：設計書と同じ読み物の形。デモの図（一覧と場面）、デモごとの節（場面ごとの動く図。触れると説明、押すと読み上げ）、
+/// 最後に、通しで再生するプレイヤー（sdh demo が作ったスライド。畳んでおく）。
+pub fn demo_page(s: &Spec) -> String {
+    let root = s.root.as_path();
+    let ds = demos(root);
+    let mut body = String::from("<h1>デモ</h1><p class=\"lead\">出来上がったものを、場面ごとに説明します。画面や要点にマウスを載せると説明が出て、押すと読み上げます。「▶ 順に見せる」で、場面の中を順に説明します。</p>");
+    if ds.is_empty() {
+        body += "<div class=\"box mute\">デモはまだありません（検証まで済むと、AI が demo/ に作ります）</div>";
+        return page("デモ", "demo", &body);
+    }
+    let cards: Vec<crate::show::DemoCard> = ds
+        .iter()
+        .map(|d| crate::show::DemoCard { html: d.html.clone(), title: d.title.clone(), kind: d.kind.clone(), change: d.change.clone(), story: d.story.clone(), summary: d.summary.clone(), scenes: d.scenes.clone() })
+        .collect();
+    body += "<h2>デモの一覧</h2>";
+    body += &crate::show::demo_figure(s, &cards);
+    for (i, c) in cards.iter().enumerate() {
+        body += &crate::show::demo_section(s, i, c);
+    }
+    // 通しで再生する（読み上げ付きのスライド）。主役は上の説明なので、畳んでおく
+    body += "<h2 id=\"play\">通しで再生する</h2><details class=\"box\"><summary>読み上げ付きのスライドで、デモを最初から最後まで流す（VOICEVOX:冥鳴ひまり）</summary><div class=\"demo\" style=\"margin-top:10px\"><ul>";
+    for (i, d) in ds.iter().enumerate() {
+        let kind = if d.kind == "change" { format!("変更点：{}", esc(&d.change)) } else { "全体のデモ".to_string() };
+        let note = if d.built { String::new() } else { "<br><span class=\"bad\">HTML がまだありません（sdh demo で作る）</span>".to_string() };
+        body += &format!(
+            "<li><button type=\"button\" data-src=\"/demo/{}\" aria-pressed=\"{}\"><b>{}</b><br><span class=\"mute\">{kind}</span>{note}</button></li>",
+            esc(&d.html),
+            i == 0,
+            esc(&d.title)
+        );
+    }
+    body += &format!(
+        "</ul><iframe id=\"player\" title=\"デモ\" data-src0=\"/demo/{}\" allow=\"autoplay\"></iframe></div></details>\
+<script>(function(){{var f=document.getElementById('player'),bs=[].slice.call(document.querySelectorAll('.demo button')),det=f.closest('details');\
+function pick(b){{bs.forEach(function(x){{x.setAttribute('aria-pressed',x===b)}});f.src=b.dataset.src}}\
+bs.forEach(function(b){{b.onclick=function(){{pick(b)}}}});\
+det.addEventListener('toggle',function(){{if(det.open&&!f.getAttribute('src'))f.src=f.dataset.src0}});\
+document.querySelectorAll('[data-demo]').forEach(function(d){{d.addEventListener('click',function(){{var t=document.querySelector(d.getAttribute('data-demo'));if(t)t.scrollIntoView({{behavior:'smooth',block:'start'}})}})}});}})();</script>",
+        esc(&ds[0].html)
+    );
+    page("デモ", "demo", &body)
+}
+
+/// 案件の demo/ の中のファイル（sdh demo が作った HTML・音声・画像）。demo/ の外は返さない。
+pub fn demo_file(root: &Path, rel: &str) -> Option<(&'static str, Vec<u8>)> {
+    if rel.is_empty() || rel.contains("..") || rel.starts_with('/') || rel.contains('\\') {
+        return None;
+    }
+    let ctype = match rel.rsplit('.').next().unwrap_or("") {
+        "html" => "text/html; charset=utf-8",
+        "mp3" => "audio/mpeg",
+        "wav" => "audio/wav",
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "gif" => "image/gif",
+        "webp" => "image/webp",
+        "svg" => "image/svg+xml",
+        _ => return None,
+    };
+    std::fs::read(join(root, &format!("demo/{rel}"))).ok().map(|b| (ctype, b))
+}
+
+/// 書き出し（zip）に入れる demo/ のファイル（demo/ からの相対の場所）。
+pub fn demo_files(root: &Path) -> Vec<String> {
+    let mut out = vec![];
+    for pat in ["demo/*.html", "demo/audio/*/*.mp3", "demo/audio/*/*.wav", "demo/assets/*", "demo/assets/*/*"] {
+        for f in glob(root, pat) {
+            let rel = f.trim_start_matches("demo/").to_string();
+            if demo_file(root, &rel).is_some() {
+                out.push(rel);
+            }
+        }
+    }
+    out.sort();
+    out.dedup();
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // 今までのページは、「仕様の全体像」へのリンクを設計資料の一覧へ向け、上に帯を付ける。二重には付けない。
+    #[test]
+    fn decorate_points_back_to_spec() {
+        let h = decorate("<html><body class=\"x\"><a href=\"/\">← 仕様の全体像</a><a href=\"/#k\">x</a></body></html>");
+        assert!(h.contains("<body class=\"x\">") && h.contains("href=\"/spec/\">← 仕様の全体像") && h.contains("href=\"/spec/#k\""), "{h}");
+        assert!(h.contains("href=\"/st/\"") && h.contains("href=\"/demo/\"") && h.contains("href=\"/\""), "帯にはトップへのリンクがある：{h}");
+        assert_eq!(decorate(&h), h);
+    }
+
+    // 入口・ストーリー・デモのページ：ストーリーの文、つながる機能、受入基準、デモの一覧が出る。
+    #[test]
+    fn story_and_demo_pages() {
+        let td = crate::check::TempDir::new("sdh-portal-").unwrap();
+        let root = td.path();
+        let w = |p: &str, c: &str| {
+            let p = root.join(p);
+            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+            std::fs::write(p, c).unwrap();
+        };
+        w("spec/harness.yaml", "format: sdh/harness@1\n");
+        w("spec/field.yaml", "format: sdh/field@1\ncontexts: [a]\nlaws: [SPEC-*]\n");
+        w("spec/strategic/context-map.yaml", "format: sdh/context-map@1\nname: 貸出\ncontexts:\n  - { name: a, title: 貸出 }\n");
+        w("spec/stories/STORY-0001.yaml", "format: sdh/story@1\nid: STORY-0001\ntitle: 期限切れ\nas: 司書\nwant: 期限切れを見たい\nso_that: 督促のため\nquestions:\n  - { stage: feature, q: 休館日は, a: 入れない }\n");
+        w("spec/features/FEAT-0001.yaml", "format: sdh/feature@1\nid: FEAT-0001\ntitle: 一覧\nstories: [STORY-0001]\nrequirements:\n  - { id: REQ-0001-01, ears: 出す, rationale: r, touches: { context: a } }\nacceptance:\n  - { id: AC-0001-01, requirement: REQ-0001-01, given: g, when: w, then: t }\n");
+        w("demo/full.yaml", "format: sdh/demo@1\nkind: full\nstory: STORY-0001\ntitle: お披露目\nscenes:\n  - { title: a, narration: b }\n");
+        let s = crate::spec::load(root).unwrap().0;
+        let top = top_page(&s);
+        assert!(top.contains("href=\"/st/\"") && top.contains("href=\"/spec/\"") && top.contains("href=\"/demo/\""), "{top}");
+        let list = stories_page(&s);
+        assert!(list.contains("href=\"/st/STORY-0001\"") && list.contains("期限切れを見たい") && list.contains("機能 1"), "{list}");
+        let (code, one) = story_page(&s, "0.6.0", "STORY-0001");
+        assert_eq!(code, 200);
+        for want in ["<b>司書</b>として", "休館日は", "FEAT-0001 一覧", "AC-0001-01", "貸出（a）", "/demo/#demo-0", "つながり"] {
+            assert!(one.contains(want), "{want} がありません：{one}");
+        }
+        assert_eq!(story_page(&s, "0.6.0", "STORY-9999").0, 404);
+        let demo = demo_page(&s);
+        assert!(demo.contains("data-src=\"/demo/full.html\"") && demo.contains("HTML がまだありません"), "{demo}");
+        assert!(demo.contains("id=\"demo-0\"") && demo.contains("場面 1") && demo.contains("ifig"), "場面ごとの動く図がありません：{demo}");
+    }
+
+    #[test]
+    fn demo_file_stays_inside_demo() {
+        let root = Path::new(".");
+        assert!(demo_file(root, "../Cargo.toml").is_none());
+        assert!(demo_file(root, "/etc/passwd").is_none());
+        assert!(demo_file(root, "full.yaml").is_none(), "台本の YAML は返さない");
+    }
+}

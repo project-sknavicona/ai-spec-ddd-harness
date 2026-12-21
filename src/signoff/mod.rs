@@ -4,6 +4,7 @@
 
 mod accept;
 mod ci;
+mod delegate;
 mod diff;
 mod human;
 mod resolution;
@@ -14,6 +15,7 @@ mod undo;
 
 pub use accept::*;
 pub use ci::*;
+pub use delegate::*;
 pub use diff::diff;
 pub use human::*;
 pub use resolution::*;
