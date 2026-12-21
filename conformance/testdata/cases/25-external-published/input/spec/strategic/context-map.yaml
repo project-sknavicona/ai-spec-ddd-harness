@@ -1,0 +1,29 @@
+format: sdh/context-map@1
+contexts:
+  - name: accounting
+    title: 会計
+  - name: shop
+    title: 店舗注文システム（別の案件）
+    external:
+      provider: 店舗注文システムの案件
+      version: "1"
+      snapshot: spec/external/shop/model.yaml
+      digest: sha256:498f0f627ed657db0b1fe2d9c67d922dc0c6ae0daa0fa11fc918aa7c4404b526
+      uses:
+        - name: ordering.OrderConfirmed
+          version: 1
+          fields:
+            - { name: order_id, type: string }
+            - { name: amount,   type: Money }
+        - name: OrderConfirmed
+          version: 2
+          fields:
+            - { name: amount,   type: integer }
+            - { name: discount, type: Money }
+        - name: OrderCancelled
+relations:
+  - id: REL-0001
+    upstream: shop
+    downstream: accounting
+    pattern: conformist
+    rationale: 注文の確定を、そのまま会計に計上するため

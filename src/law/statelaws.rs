@@ -319,6 +319,7 @@ mod tests {
             stories: vec![],
             decisions: vec![],
             snapshots: Default::default(),
+            published: Default::default(),
             unchecked: vec![],
             id_pos: Default::default(),
             id_all: Default::default(),

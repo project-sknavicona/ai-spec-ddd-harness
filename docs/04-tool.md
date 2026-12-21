@@ -489,6 +489,7 @@ payment-gateway（決済代行 A 社、版 2.3）：写しが仕様の前提と�
   写しの指紋：sha256:eb38…
 ```
 
+- 写しが ほかの案件の `model.yaml` のとき、指紋は公開するイベントの部分だけから求めます（02 の「ほかの案件のシステムとつなぐ」）。`digest` には、ここに出る指紋を写します。
 - 状態は、`ok`（写しが仕様の前提どおり）・`changed`（写しの指紋が `digest` と違う）・`missing`（写しが無い）・`invalid`（写しの置き場所が `spec/external/` の下でない）です。
 - `--format json` は、`externals` の配列に、`context`・`provider`・`version`・`snapshot`・`source`・`digest`・`actual`（写しの今の指紋）・`status` を出します。
 - 終了コードは、状態に関係なく 0 です。合否は `sdh check`（EXTERNAL-SNAPSHOT）が決めます。

@@ -104,6 +104,9 @@ pub(super) fn cmd_external(args: &[String], io: &mut Io) -> i32 {
         let _ = writeln!(io.stdout, "  取得元：{}", if r.source.is_empty() { "（書いていない。写しは人が取り直す）" } else { &r.source });
         if r.status == CHANGED {
             let _ = writeln!(io.stdout, "  仕様の指紋：{}", r.digest);
+        }
+        // 仕様の digest に写す値。ほかの案件の model.yaml の写しは、公開するイベントの部分だけの指紋なので sha256sum とは違う
+        if !r.actual.is_empty() {
             let _ = writeln!(io.stdout, "  写しの指紋：{}", r.actual);
         }
     }

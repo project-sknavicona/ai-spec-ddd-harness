@@ -179,6 +179,36 @@ relations:
   - 型の名前は、用語集の `code_name` と同じく、戦略設計で AI が決めて書きます。
 - 外部のシステムの内部の振る舞い（相手がどう端数を処理するか、など）は、今までどおり視野外（`field.yaml` の `out_of_field`）に書きます。
 
+#### ほかの案件のシステムとつなぐ
+
+相手も sdh で作っている案件なら、相手の `model.yaml` を、そのまま写しにできます。複数の案件をまたぐ大きなシステムで、案件どうしの約束を検査するための仕組みです。
+
+- **提供する側**は、何もしません。今までどおり、ほかの案件に渡すイベントを `published: true` にし、版（`version`）と項目（`fields`）を書いてコミットします。中身を変えたのに版を上げていなければ、提供する側の CONTRACT-VERSION が止めます。
+- **利用する側**は、提供する側の `model.yaml` を写しにし（`snapshot: spec/external/<コンテキスト>/model.yaml`、`source:` に相手のリポジトリのそのファイルの URL）、`uses` に使うイベントを書きます。
+
+```yaml
+  - name: shop
+    title: 店舗注文システム（別の案件）
+    external:
+      provider: 店舗注文システムの案件
+      version: "1"
+      snapshot: spec/external/shop/model.yaml
+      digest: sha256:…                    # sdh external list の「写しの指紋」を写す
+      source: https://raw.githubusercontent.com/<組織>/<リポジトリ>/main/spec/contexts/ordering/model.yaml
+      uses:
+        - name: ordering.OrderConfirmed   # イベントの名前か、コンテキスト.名前
+          version: 1                      # 前提にするイベントの版
+          fields:
+            - { name: order_id, type: string }
+            - { name: amount,   type: Money }
+```
+
+- 写しが sdh の `model.yaml`（`format` が `sdh/model@…`）なら、sdh は公開するイベント（`published: true`）だけを読みます。
+  - 指紋（`digest`）は、ファイル全体ではなく、公開するイベントの部分だけから求めます。相手が公開しない集約や不変条件を直しても、EXTERNAL-SNAPSHOT は落ちません。そのため `sha256sum` の値とは違います。`sdh external list` が出す「写しの指紋」を写してください（04 の「外部の写しを取り直す」）。
+  - EXTERNAL-PUBLISHED（03）が、`uses` を公開するイベントと照合します。使うイベントが無い・名前が複数のイベントに当たる・`version` がイベントの版と違う・項目が無い・項目の型が違う、はエラーです。型は文字として比べます（両側とも sdh の仕様に書いた型の名前なので）。
+- 写しは、1 つのコンテキストの `model.yaml` 1 つです。相手の複数のコンテキストのイベントを使うときは、コンテキストごとに外部のシステムを書き、写しを分けます。
+- 相手が版を上げたことは、利用する側が写しを取り直したとき（04 の「外部の写しを取り直す」）に、どのイベントの何が変わったかとして出ます。
+
 ### glossary.yaml
 
 業務の言葉を、コンテキストごとに書きます。同じ言葉がコンテキストによって違う意味になるときは、両方を書いて違いを明示します。
