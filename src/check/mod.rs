@@ -26,7 +26,18 @@ pub const NON_CLAIMS: &[&str] = &[
 ];
 
 /// 視野の laws に関係なく必ず走らせる法則。仕様の形が崩れていると、ほかの判定の前提が成り立たず、審査・承認の失効は視野で外せないため。
-const ALWAYS_ON: &[&str] = &["SPEC-SCHEMA", "SPEC-ID", "SPEC-RATIONALE", "SIGNOFF-STALE"];
+/// 外部のシステムの法則（EXTERNAL-*）も必ず走らせる。context-map.yaml に external を書いたこと自体が検査の求めであり、
+/// 視野の laws に足し忘れると、相手の変更の検査が黙って止まるため（external が無ければ何も出さない）。
+const ALWAYS_ON: &[&str] = &[
+    "SPEC-SCHEMA",
+    "SPEC-ID",
+    "SPEC-RATIONALE",
+    "SIGNOFF-STALE",
+    "EXTERNAL-SNAPSHOT",
+    "EXTERNAL-ACL-FIELDS",
+    "EXTERNAL-PUBLISHED",
+    "EXTERNAL-REFRESH",
+];
 
 /// 観測事実を集める（判定はしない）。
 pub fn observe(root: &Path, tool_version: &str) -> Result<(Vec<Fact>, Vec<Problem>), NoSpec> {

@@ -271,10 +271,24 @@ impl Validator<'_> {
         if !e.digest.is_empty() && !RE_DIGEST.is_match(&e.digest) {
             self.add("SPEC-SCHEMA", p, format!("外部 {} の digest {} は、sha256:<16 進 64 桁> の形で書きます", q(name), q(&e.digest)));
         }
+        // 照合の材料の書き漏れは、検査が黙って飛ばされるので、形の誤りにする
+        if e.uses.is_empty() {
+            self.add("SPEC-SCHEMA", p, format!("外部 {} に、使う操作・イベント（uses）がありません。何を使うかが無いと、相手の変更の影響を照合できません", q(name)));
+        }
+        let is_model = self.s.published.contains_key(&e.snapshot);
         let mut seen = BTreeSet::new();
         for u in &e.uses {
             if !u.name.is_empty() && !seen.insert(u.name.as_str()) {
                 self.add("SPEC-ID", p, format!("外部 {} の uses に、{} が重複しています", q(name), q(&u.name)));
+            }
+            if u.fields.is_empty() {
+                self.add("SPEC-SCHEMA", p, format!("外部 {} の {} に、使う項目（fields）がありません", q(name), q(&u.name)));
+            }
+            if u.r#type.is_empty() {
+                self.add("SPEC-SCHEMA", p, format!("外部 {} の {} に、翻訳する層の型の名前（type）がありません（EXTERNAL-ACL-FIELDS が照合する）", q(name), q(&u.name)));
+            }
+            if is_model && u.version.is_none() {
+                self.add("SPEC-SCHEMA", p, format!("外部 {} の {} に、前提にするイベントの版（version）がありません。写しが ほかの案件の model.yaml のときは必須です（EXTERNAL-PUBLISHED が照合する）", q(name), q(&u.name)));
             }
         }
     }

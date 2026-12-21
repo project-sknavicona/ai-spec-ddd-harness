@@ -320,6 +320,7 @@ mod tests {
             decisions: vec![],
             snapshots: Default::default(),
             published: Default::default(),
+            refresh_workflow: None,
             unchecked: vec![],
             id_pos: Default::default(),
             id_all: Default::default(),

@@ -64,6 +64,84 @@
         "spec/strategic/context-map.yaml:5",
         "spec/external/shop/model.yaml"
       ]
+    },
+    {
+      "law": "SPEC-SCHEMA",
+      "gap": "spec",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "外部 \"shop\" の \"OrderCancelled\" に、使う項目（fields）がありません",
+      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式の版を上げる提案をしますか",
+      "facts": [],
+      "trace": [
+        "spec/strategic/context-map.yaml:5"
+      ]
+    },
+    {
+      "law": "SPEC-SCHEMA",
+      "gap": "spec",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "外部 \"shop\" の \"OrderCancelled\" に、前提にするイベントの版（version）がありません。写しが ほかの案件の model.yaml のときは必須です（EXTERNAL-PUBLISHED が照合する）",
+      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式の版を上げる提案をしますか",
+      "facts": [],
+      "trace": [
+        "spec/strategic/context-map.yaml:5"
+      ]
+    },
+    {
+      "law": "SPEC-SCHEMA",
+      "gap": "spec",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "外部 \"shop\" の \"OrderCancelled\" に、翻訳する層の型の名前（type）がありません（EXTERNAL-ACL-FIELDS が照合する）",
+      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式の版を上げる提案をしますか",
+      "facts": [],
+      "trace": [
+        "spec/strategic/context-map.yaml:5"
+      ]
+    },
+    {
+      "law": "SPEC-SCHEMA",
+      "gap": "spec",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "外部 \"shop\" の \"OrderConfirmed\" に、翻訳する層の型の名前（type）がありません（EXTERNAL-ACL-FIELDS が照合する）",
+      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式の版を上げる提案をしますか",
+      "facts": [],
+      "trace": [
+        "spec/strategic/context-map.yaml:5"
+      ]
+    },
+    {
+      "law": "SPEC-SCHEMA",
+      "gap": "spec",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "外部 \"shop\" の \"ordering.OrderConfirmed\" に、翻訳する層の型の名前（type）がありません（EXTERNAL-ACL-FIELDS が照合する）",
+      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式の版を上げる提案をしますか",
+      "facts": [],
+      "trace": [
+        "spec/strategic/context-map.yaml:5"
+      ]
+    },
+    {
+      "law": "EXTERNAL-REFRESH",
+      "gap": "spec",
+      "severity": "warning",
+      "degree": 1,
+      "strength": "verified",
+      "message": "外部 shop に、写しの取得元（source）がありません。写しが自動で取り直されず、相手の変更に気づけません",
+      "question": "相手の仕様書の取得元（URL）を source に書きますか。人が手で取り直すと決めたなら、その理由で受け容れますか（sdh accept）",
+      "facts": [],
+      "trace": [
+        "spec/strategic/context-map.yaml:5"
+      ]
     }
   ],
   "unobserved": [],

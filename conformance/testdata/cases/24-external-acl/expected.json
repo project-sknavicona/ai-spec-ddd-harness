@@ -32,6 +32,19 @@
       "severity": "warning",
       "degree": 1,
       "strength": "verified",
+      "message": "外部 payment-gateway の refund の項目を受け渡す型 RefundRequest が、視野のコードに見つかりません。項目を照合していません",
+      "question": "型をまだ書いていませんか。型の名前を変えたなら、uses の type を直しますか。望遠鏡で読めない言語なら、受け容れますか（sdh accept）",
+      "facts": [],
+      "trace": [
+        "spec/strategic/context-map.yaml:5"
+      ]
+    },
+    {
+      "law": "EXTERNAL-ACL-FIELDS",
+      "gap": "inner-gap",
+      "severity": "warning",
+      "degree": 1,
+      "strength": "verified",
       "message": "翻訳する層の型 AuthorizeRequest の項目 Memo は、外部 payment-gateway の authorize の約束（uses の fields）にありません",
       "question": "相手の約束にある項目なら、uses の fields に足しますか。相手に無い値なら、この型から外しますか",
       "facts": [
@@ -44,10 +57,6 @@
     }
   ],
   "unobserved": [
-    {
-      "what": "外部 payment-gateway の refund の項目と、型 RefundRequest の照合（EXTERNAL-ACL-FIELDS）",
-      "reason": "視野のコードに、この名前の型が見つからない（まだ書いていないか、望遠鏡で読めない言語）"
-    },
     {
       "what": "外部 payment-gateway の status の項目と、型 Status（src/ordering/acl/gateway.go:12）の照合（EXTERNAL-ACL-FIELDS）",
       "reason": "型の項目を読めない（項目を持つ形の型でないか、項目を読めない言語。項目を読めるのは Go・Java・TypeScript・Python・Rust）"

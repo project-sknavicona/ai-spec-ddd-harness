@@ -100,6 +100,8 @@ pub struct Spec {
     pub snapshots: BTreeMap<String, Option<String>>,
     /// 外部の写しのうち、ほかの案件の model.yaml のものから読んだ、公開するイベント。キーは写しのパス。
     pub published: BTreeMap<String, Vec<crate::published::Event>>,
+    /// 外部の写しを取り直すワークフローのパス（forge::refresh_workflow）。無ければ None。
+    pub refresh_workflow: Option<String>,
     /// format が無いので形の検査をしなかったファイル（形を決める前に書かれた quality.yaml・operations.yaml）。
     pub unchecked: Vec<String>,
     /// ID を持つ要素の位置。ID が重複するときは最初のもの。

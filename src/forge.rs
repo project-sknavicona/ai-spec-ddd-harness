@@ -106,3 +106,15 @@ mod tests {
         let _ = std::fs::remove_file(&p);
     }
 }
+
+/// 外部の写しを取り直すワークフロー（.github/workflows/ の中で `sdh external list` を呼ぶもの）のパス。無ければ None。
+/// templates/github/sdh-external.yml を写したかを、EXTERNAL-REFRESH が確かめるため。
+pub fn refresh_workflow(root: &std::path::Path) -> Option<String> {
+    let dir = root.join(".github/workflows");
+    let mut names: Vec<String> = std::fs::read_dir(&dir).ok()?.filter_map(|e| e.ok()).map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+    names.sort();
+    names.into_iter().filter(|n| n.ends_with(".yml") || n.ends_with(".yaml")).find_map(|n| {
+        let text = std::fs::read_to_string(dir.join(&n)).ok()?;
+        text.lines().any(|l| !l.trim_start().starts_with('#') && l.contains("sdh external list")).then(|| format!(".github/workflows/{n}"))
+    })
+}
