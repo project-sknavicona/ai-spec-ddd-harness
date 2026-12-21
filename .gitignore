@@ -11,3 +11,6 @@ node_modules/
 /evals/flow/results/**/Cargo.toml
 /evals/flow/results/**/Cargo.lock
 /evals/flow/results/**/pom.xml
+
+# 配る実行ファイル。GitHub リリースに置き、bin/sdh が初めて動くときに取ってくる（scripts/build-dist.sh）
+/libexec/
