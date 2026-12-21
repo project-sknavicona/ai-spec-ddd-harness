@@ -1,0 +1,1 @@
+type Mail { to: String, subject: String }

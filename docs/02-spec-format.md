@@ -17,6 +17,7 @@ spec/
     context-map.yaml            コンテキストとその関係、コンテキスト間の変換
     glossary.yaml               業務の言葉
     quality.yaml                品質の目標（しきい値・測る手段・関わる要素）
+  external/<ctx>/               外部のシステムの約束の写し（相手の仕様書。下の「外部のシステムとの約束」で説明）
   contexts/<ctx>/
     model.yaml                  集約・不変条件・値オブジェクト・イベント・方針
   flows/FLOW-*.yaml             流れ：コンテキストをまたぐ業務の道筋
@@ -140,6 +141,38 @@ relations:
         to:   { rounding: floor,   applied_at: per_total }
         rationale: 精算先の会計システムの規約
 ```
+
+### 外部のシステムとの約束
+
+**外部のシステム**とは、このシステムがつながるのに、ソースを観測できない相手（他社の API、別の案件のシステムなど）です。相手の内部は視野外ですが、相手との約束（どの操作を、どの項目で使うか）は、このシステムの動作を決めます。そこで、相手の仕様書の**写し**をリポジトリに置き、仕様には、前提にしている相手の版と、写しの**指紋**（sha256）を書きます。
+
+```yaml
+contexts:
+  - name: payment-gateway
+    title: 決済代行
+    external:
+      provider: 決済代行 A 社                                # 相手
+      version: "2.3"                                        # 前提にしている相手の版
+      snapshot: spec/external/payment-gateway/openapi.yaml  # 相手の仕様書の写し
+      digest: sha256:9f2c…                                  # 写しの指紋（sha256sum で求める）
+      uses:                                                 # 任意。使っている操作・イベントと、使う項目
+        - name: authorize
+          fields:
+            - { name: order_id, type: string }
+            - { name: amount,   type: integer }
+relations:
+  - id: REL-0003
+    upstream: payment-gateway
+    downstream: ordering
+    pattern: anticorruption-layer   # 相手の言葉を持ち込まないなら anticorruption-layer、そのまま合わせるなら conformist
+```
+
+- `external` を書いたコンテキストは、外部のシステムです。`provider`・`version`・`snapshot`・`digest` は必須です。
+- 写し（`snapshot`）は `spec/external/` の下に置きます。形は相手が決めるので、sdh コマンドは中身を読まず、指紋だけを求めます（OpenAPI・GraphQL のスキーマ・PDF など、何でもよい）。`spec/external/` の下の YAML は、決まった置き場所でない YAML（SPEC-SCHEMA）として扱いません。
+- 写しの指紋が `digest` と違えば、EXTERNAL-SNAPSHOT のエラーになります（03）。写しを取り直して相手の変更に気づいたら、変わった所を確かめ、`version`・`uses`・`digest` を直します。相手の約束の解釈は、人が決めます（01 の P7）。影響する範囲は、この外部を上流にする関係から `sdh impact REL-…` で引けます。
+- sdh コマンドは、写しを取得しません（ネットワークに出ない）。写しを取り直すのは、人か CI です。
+- `uses` の項目は、今は書いて残すだけです。コードとの照合はしません。
+- 外部のシステムの内部の振る舞い（相手がどう端数を処理するか、など）は、今までどおり視野外（`field.yaml` の `out_of_field`）に書きます。
 
 ### glossary.yaml
 
@@ -419,6 +452,7 @@ out_of_field:                  # 視野外：理由と一緒に書く
 - NetCOBOL のように型の無い言語では、仕様の集約・値オブジェクトの名前とコードの名前を照合するために、命名の規則を `code.names` に書きます（例：`{ lang: netcobol, aggregate: Order, program: "ORD*" }`、値オブジェクトなら `value_object:`）。`program` はプログラムの名前（PROGRAM-ID）のパターンで、大文字と小文字は区別しません。書かなければ、名前の照合（MODEL-CODE-NAME）は未観測になります。
 - `out_of_field`（視野外）には、このシステムの動作に関わるのに、sdh コマンドが検査できないものを書きます。sdh コマンドの結果を読む人が「これも検査してある」と思い込まないようにするためです。理由には、なぜ検査できないかと、代わりにどこで確認するかを書きます。書いたものは、出力の「主張しないこと」に必ず載ります。
   - 書くものの例：外部のライブラリやサービスの内部の振る舞い、運用で登録するデータ、sdh コマンドが読めない設定ファイル、ほかの案件との食い違い、コンテキストへの対応が無い共通の部品。
+  - 外部のシステムとの約束（使う操作・項目・版）は、視野外ではなく、context-map.yaml の `external` に書きます（上の「外部のシステムとの約束」）。視野外に残すのは、相手の内部の振る舞いです。
   - 書かないもの：案件としてやらないこと、まだ決まっていないこと、将来の方式の変更。これらは sdh コマンドが検査するかどうかの話ではないので、設計判断（`decisions/ADR-*.md`）に書き、仕様を変えるときに変更要求で入れます。
 
 ## 法則：laws.yaml

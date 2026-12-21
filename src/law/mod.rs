@@ -1,5 +1,6 @@
 //! 法則。法則は観測事実（と仕様）を読んで指摘を返すだけで、観測事実を作らない（03 の「法則」）。
 
+mod external;
 mod flowcalc;
 mod flowlaws;
 mod inner;
@@ -63,6 +64,7 @@ pub const BUILTIN: &[&str] = &[
     "GLOSSARY-CODE-NAME",
     "AC-TEST",
     "CONTRACT-VERSION",
+    "EXTERNAL-SNAPSHOT",
     "STATE-UNDECLARED",
     "STATE-UNREACHABLE",
     "STATE-DEAD-END",
@@ -94,6 +96,7 @@ pub fn builtin_title(id: &str) -> Option<&'static str> {
         "GLOSSARY-CODE-NAME" => "用語集の code_name と、コードの型の名前が一致するか",
         "AC-TEST" => "受入基準ごとに、それを名前に持つテストがあるか",
         "CONTRACT-VERSION" => "公開するイベントの中身が変わったのに、版が上がっていないか",
+        "EXTERNAL-SNAPSHOT" => "外部のシステムの約束の写しが、仕様が前提にしている指紋と一致するか",
         "STATE-UNDECLARED" => "遷移と終端の状態が、宣言した状態だけを指しているか",
         "STATE-UNREACHABLE" => "最初の状態から着けない状態が無いか",
         "STATE-DEAD-END" => "終端でないのに、出る遷移の無い状態が無いか",
@@ -143,6 +146,7 @@ pub fn implemented() -> Vec<Box<dyn Law>> {
         Box::new(speclaws::SpecLiveChange),
         Box::new(speclaws::SpecBlur),
         Box::new(speclaws::ContractVersion),
+        Box::new(external::ExternalSnapshot),
         Box::new(statelaws::StateUndeclared),
         Box::new(statelaws::StateUnreachable),
         Box::new(statelaws::StateDeadEnd),

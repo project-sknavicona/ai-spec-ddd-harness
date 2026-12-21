@@ -6,7 +6,7 @@ use std::path::Path;
 use super::schema::{Schema, Walker};
 use super::types::*;
 use super::{Doc, Pos, Problem, Spec};
-use crate::util::{glob, join, match_glob, walk_files};
+use crate::util::{glob, join, match_glob, sha256_hex, walk_files};
 use crate::yaml::{self, FromNode};
 
 #[derive(Default)]
@@ -58,6 +58,7 @@ pub fn load(root: &Path) -> Result<(Spec, Vec<Problem>), NoSpec> {
     let quality = load_formed::<Quality>(&mut l, root, "spec/strategic/quality.yaml", "quality", &mut unchecked);
     let operations = load_formed::<Operations>(&mut l, root, "spec/operations.yaml", "operations", &mut unchecked);
     check_unknown_files(&mut l, root);
+    let snapshots = snapshots(root, context_map.as_ref());
 
     let s = Spec {
         root: root.to_path_buf(),
@@ -76,12 +77,27 @@ pub fn load(root: &Path) -> Result<(Spec, Vec<Problem>), NoSpec> {
         observations,
         stories,
         decisions,
+        snapshots,
         unchecked,
         id_pos: l.id_pos,
         id_all: l.id_all,
         name_pos: l.name_pos,
     };
     Ok((s, l.problems))
+}
+
+/// 外部のシステムの約束の写しを読み、指紋を求める。
+fn snapshots(root: &Path, cm: Option<&Doc<ContextMap>>) -> BTreeMap<String, Option<String>> {
+    let mut out = BTreeMap::new();
+    let Some(cm) = cm else { return out };
+    for e in cm.value.contexts.iter().filter_map(|c| c.external.as_ref()) {
+        if !super::external_snapshot_path_ok(&e.snapshot) {
+            continue;
+        }
+        let digest = std::fs::read(join(root, &e.snapshot)).ok().map(|b| format!("sha256:{}", sha256_hex(&b)));
+        out.insert(e.snapshot.clone(), digest);
+    }
+    out
 }
 
 fn load_one<T: FromNode + Schema>(l: &mut Loader, root: &Path, rel: &str, kind: &str, required: bool) -> Option<Doc<T>> {
@@ -228,6 +244,8 @@ fn check_unknown_files(l: &mut Loader, root: &Path) {
         .into_iter()
         .map(|f| format!("spec/{f}"))
         .filter(|f| f.ends_with(".yaml") || f.ends_with(".yml"))
+        // 外部のシステムの約束の写し（相手の仕様書。形は相手が決める）
+        .filter(|f| !f.starts_with(super::EXTERNAL_DIR))
         .filter(|f| !KNOWN.iter().any(|k| match_glob(k, f)))
         .collect();
     unknown.sort();

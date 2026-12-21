@@ -158,6 +158,7 @@ law(facts, field) → [ { law_id, degree, facts: [fact_id…], message, question
 | 部品内のずれ | MODEL-CODE-NAME | 仕様の集約・値オブジェクトの名前とコードの型名の一致（同じコンテキストのコードのどこかに、同じ名前の型があるか）。コンテキストのコードに型の宣言が 1 つも無いときは、書く前の骨組みとみなして未観測にする |
 | 部品内のずれ | AC-TEST | 受入基準ごとに、それを名前に持つテストがあるか |
 | 仕様 | CONTRACT-VERSION | 公開するイベントの中身（fields）が変わったのに、版が上がっていないか。版が下がっていないか（基点と比べるときだけ。コードの中のイベントの形とは照合しない） |
+| 仕様 | EXTERNAL-SNAPSHOT | 外部のシステムの約束の写し（`spec/external/`）の指紋が、仕様（context-map.yaml の `external.digest`）と一致するか。写しが無ければエラー。写しの中身は読まない（02 の「外部のシステムとの約束」） |
 | 仕様 | STATE-UNDECLARED | 集約の遷移（操作の `from`・`to`）と終端の状態（`terminal`）が、`states` に宣言した状態だけを指しているか |
 | 仕様 | STATE-UNREACHABLE | 最初の状態（`states` の先頭）から、遷移をたどって着けない状態が無いか |
 | 仕様 | STATE-DEAD-END | 終端でないのに、出る遷移の無い状態が無いか。終端と書いた状態から遷移が出ていないか |
