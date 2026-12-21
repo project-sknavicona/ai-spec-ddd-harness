@@ -1312,6 +1312,8 @@ pub fn cmd_review(args: &[String], io: &mut Io) -> i32 {
 /// Java・Python・TypeScript は JUnit の XML で受け取る。NetCOBOL のテストは Go で書く。
 pub fn cmd_attest(args: &[String], io: &mut Io) -> i32 {
     let mut fs = Flags::new("attest");
+    // 後ろの引数はテストのコマンドなので、その中の -json などをオプションとして読まない。
+    fs.stop_at_first_arg();
     fs.string("root", ".", "リポジトリの根")
         .multi("junit", "テストのコマンドが書く JUnit の XML の場所（リポジトリの根からの相対。* を使える。何度でも書ける）")
         .multi("coverage", "カバレッジのファイル（Go の coverprofile・LCOV・Cobertura・JaCoCo の XML。テストのコマンドの後に読む。何度でも書ける）")
