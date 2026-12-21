@@ -1,0 +1,11 @@
+format: sdh/field@1
+contexts: [ordering]
+laws: [EXTERNAL-*]
+code:
+  include: [src/**]
+  readers:
+    - { lang: go,         by: telescope }
+    - { lang: typescript, by: telescope }
+  contexts:
+    - { match: "src/ordering/acl/**", context: ordering, layer: infrastructure }
+    - { match: "src/ordering/web/**", context: ordering, layer: presentation }

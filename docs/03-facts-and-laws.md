@@ -78,6 +78,7 @@
 | NetCOBOL | プログラム（ファイル。PROGRAM-ID を名前として読む）、登録集（COPY 句で取り込む部品） | 定数で名前を書いた CALL（呼び出す先が視野のプログラムのとき）、COPY | 埋め込み SQL（EXEC SQL）の表の名前と操作（SELECT・INSERT・UPDATE・DELETE）。登録集の中の SQL も、取り込んだプログラムの作用として読む | —（テストは Go で書き、Go の望遠鏡が読む。下の「NetCOBOL の注意」） | プログラムの名前（仕様の名前との対応は、命名の規則を `field.yaml` の `code.names` に書く） |
 | Cedar のスキーマ（`.cedarschema`） | ファイル、エンティティ型（entity。`,` で並べたものと enum を含む）・共通型（type） | —（スキーマには import が無い） | — | — | エンティティ型・共通型の名前 |
 
+- Go・Java・TypeScript・Python・Rust は、型の**項目**（フィールド・プロパティ・レコードの部品）も読みます（`declares_record`：項目を読めた型と項目の数、`declares_field`：項目ごとの名前と送受信の名前）。外部のシステムとの約束の照合（EXTERNAL-ACL-FIELDS）に使います。型の本体に直接書いた項目だけを読み、継承・埋め込みの項目、Java の static、メソッドは読みません。送受信の名前は、Go のタグ `json:"…"`（`"-"` の項目は読まない）・Java の `@JsonProperty`・`@SerializedName`・Rust の `#[serde(rename = "…")]`・Python の `Field(alias=…)` から読みます。
 - Cedar は、スキーマ（人が読む形式の `.cedarschema`）だけを読みます。操作（action）は型ではないので読みません。JSON 形式のスキーマとポリシー（`.cedar`）は読みません。
 - 部品の単位は、言語ごとに違います（Go・Java はパッケージのフォルダー、TypeScript・Python・Rust はファイル、NetCOBOL はプログラムのファイル）。法則は、部品が属するコンテキストと層（`field.yaml` の `code.contexts`）で判定するので、単位の違いは判定に影響しません。
 - 名前に書く受入基準の ID は、`-` の代わりに `_` で区切ります（Go：`TestAC_0012_01_…`、Java：`ac_0012_01_rounds`、Python：`test_ac_0012_01`、Rust：`ac_0012_01_rounds`）。Java・Python・TypeScript・Rust では大文字と小文字を区別しません（メソッド名・関数名は小文字で書くのが普通なため）。
@@ -159,6 +160,7 @@ law(facts, field) → [ { law_id, degree, facts: [fact_id…], message, question
 | 部品内のずれ | AC-TEST | 受入基準ごとに、それを名前に持つテストがあるか |
 | 仕様 | CONTRACT-VERSION | 公開するイベントの中身（fields）が変わったのに、版が上がっていないか。版が下がっていないか（基点と比べるときだけ。コードの中のイベントの形とは照合しない） |
 | 仕様 | EXTERNAL-SNAPSHOT | 外部のシステムの約束の写し（`spec/external/`）の指紋が、仕様（context-map.yaml の `external.digest`）と一致するか。写しが無ければエラー。写しの中身は読まない（02 の「外部のシステムとの約束」） |
+| 部品内のずれ | EXTERNAL-ACL-FIELDS | 外部のシステムの約束の項目（`uses` の `fields`）を、翻訳する層の型（`uses` の `type`）が持っているか。持っていなければエラー、約束に無い項目を型が持っていれば警告。名前は大文字と小文字・`_`・`-` を区別せず、送受信の名前があればそちらで比べる。型が見つからない・項目を読めないときは未観測（02 の「外部のシステムとの約束」） |
 | 仕様 | STATE-UNDECLARED | 集約の遷移（操作の `from`・`to`）と終端の状態（`terminal`）が、`states` に宣言した状態だけを指しているか |
 | 仕様 | STATE-UNREACHABLE | 最初の状態（`states` の先頭）から、遷移をたどって着けない状態が無いか |
 | 仕様 | STATE-DEAD-END | 終端でないのに、出る遷移の無い状態が無いか。終端と書いた状態から遷移が出ていないか |

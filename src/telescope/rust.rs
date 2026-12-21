@@ -34,6 +34,11 @@ use crate::util::{base, join};
 /// Rust の字句解析を行う。コメント（入れ子の /* */ を含む）・文字列（生の文字列 r#"…"#、b"…"・c"…" を含む）・
 /// 文字（'a'・b'a'）とライフタイム（'a）を正しく分ける。`::` は 1 語にする。
 /// String は中身（逃がし文字は逃がした後の 1 文字）、Comment は // や /* の後ろの中身。
+/// 字句解析（型の項目を読む fields から使う）。
+pub(super) fn lex_pub(src: &str) -> Vec<Token> {
+    lex(src)
+}
+
 fn lex(src: &str) -> Vec<Token> {
     let s = src.as_bytes();
     let mut out = vec![];
@@ -740,6 +745,7 @@ pub fn observe(sc: &Scope, rd: &spec::Reader, tool_version: &str) -> (Vec<Fact>,
         digest: String,
         parsed: Parsed,
         cx: CrateCtx,
+        src: String,
     }
     let mut files: Vec<File> = vec![];
     // #[cfg(test)] mod x; で読み込むファイルは、テストのコード
@@ -755,9 +761,9 @@ pub fn observe(sc: &Scope, rd: &spec::Reader, tool_version: &str) -> (Vec<Fact>,
                 test_files.insert(t);
             }
         }
-        files.push(File { f, digest, parsed, cx });
+        files.push(File { f, digest, parsed, cx, src });
     }
-    for File { f, digest, parsed, cx } in &files {
+    for File { f, digest, parsed, cx, src } in &files {
         let test = parsed.file_test || is_test_path(f) || test_files.contains(f);
         match sc.place_of(f) {
             None => {
@@ -778,6 +784,7 @@ pub fn observe(sc: &Scope, rd: &spec::Reader, tool_version: &str) -> (Vec<Fact>,
                     for (t, line) in &parsed.types {
                         let ev = e.ev(f, *line, digest);
                         e.type_decl(f, t, &place, ev);
+                        e.type_fields(f, t, src, *line, f, digest);
                     }
                     relations(&mut e, &exists, f, digest, parsed, cx);
                 }

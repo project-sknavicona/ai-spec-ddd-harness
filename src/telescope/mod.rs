@@ -3,6 +3,7 @@
 pub mod cedar;
 pub mod clex;
 pub mod encoding;
+pub mod fields;
 pub mod golang;
 pub mod java;
 pub mod netcobol;
@@ -96,6 +97,19 @@ pub fn any_match(patterns: &[String], p: &str) -> bool {
 /// ファイルの中身の指紋。
 pub fn digest(b: &[u8]) -> String {
     format!("sha256:{}", sha256_hex(b))
+}
+
+/// 型の項目の観測事実を作る（Go の望遠鏡は Emitter を使わないので、ここに分けて置く）。
+#[allow(clippy::too_many_arguments)]
+pub fn type_field_facts(lang: &str, unit: &str, name: &str, src: &str, line: usize, file: &str, digest: &str, observer: &str) -> Vec<Fact> {
+    let Some(fs) = fields::read(lang, src, name, line) else { return vec![] };
+    let ev = |l: usize| Evidence { origin: fact::ORIGIN_TELESCOPE.into(), source: format!("{file}:{l}"), digest: digest.into(), observer: observer.into() };
+    let subject = format!("{unit}.{name}");
+    let mut out = vec![Fact::new("component", "code", &subject, "declares_record", vmap! {"name" => name, "lang" => lang, "count" => fs.len() as i64}, ev(line))];
+    for f in fs {
+        out.push(Fact::new("component", "code", &subject, "declares_field", vmap! {"type" => name, "name" => f.name, "wire" => f.wire}, ev(f.line)));
+    }
+    out
 }
 
 /// 望遠鏡が読まなかった（読めなかった）範囲。未観測として出す。
@@ -229,6 +243,14 @@ impl<'a> Emitter<'a> {
     pub fn type_decl(&mut self, unit: &str, name: &str, place: &Place, ev: Evidence) {
         let v = vmap! {"name" => name, "context" => place.context, "layer" => place.layer, "lang" => self.lang};
         self.facts.push(Fact::new("component", "code", &format!("{unit}.{name}"), "declares_type", v, ev));
+    }
+
+    /// 型の項目を読んで記録する（項目を読める言語と型の形だけ）。
+    /// 読めた型には declares_record（項目の数）を、項目ごとに declares_field を出す。
+    /// 項目を持たない形の型（列挙・別名など）や、項目を読めない言語の型には、何も出さない（法則が未観測にする）。
+    pub fn type_fields(&mut self, unit: &str, name: &str, src: &str, line: usize, file: &str, digest: &str) {
+        let fs = type_field_facts(&self.lang, unit, name, src, line, file, digest, &self.observer);
+        self.facts.extend(fs);
     }
 
     /// NetCOBOL のプログラムの宣言を記録する（型の無い言語の、名前の照らし合わせに使う）。

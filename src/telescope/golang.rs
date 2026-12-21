@@ -156,6 +156,8 @@ impl Observer<'_> {
                 let v = vmap! {"name" => name.as_str(), "context" => place.context, "layer" => place.layer};
                 let ev = self.ev(rel, *line, &dg);
                 self.facts.push(Fact::new("component", "code", &format!("{d}.{name}"), "declares_type", v, ev));
+                let src = String::from_utf8_lossy(&b);
+                self.facts.extend(super::type_field_facts("go", &d, name, &src, *line, rel, &dg, &self.ver));
             }
             return;
         }

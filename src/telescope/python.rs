@@ -181,6 +181,7 @@ pub fn observe(sc: &Scope, rd: &spec::Reader, tool_version: &str) -> (Vec<Fact>,
             if t.text == "class" && start_of_line && i + 1 < code.len() && code[i + 1].kind == K::Ident {
                 let ev = e.ev(&f, code[i + 1].line, &digest);
                 e.type_decl(&f, &code[i + 1].text, &place, ev);
+                e.type_fields(&f, &code[i + 1].text, &src, code[i + 1].line, &f, &digest);
             } else if t.text == "import" && start_of_line {
                 let mut j = i + 1;
                 while j < code.len() && code[j].kind != K::Newline {

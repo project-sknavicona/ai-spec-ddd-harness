@@ -158,6 +158,7 @@ contexts:
       source: https://pay.example.com/openapi.yaml           # 任意。写しの取得元（CI が取り直すときに使う。sdh は取得しない）
       uses:                                                 # 任意。使っている操作・イベントと、使う項目
         - name: authorize
+          type: AuthorizeRequest    # 任意。翻訳する層で、この操作の項目を受け渡すコードの型の名前
           fields:
             - { name: order_id, type: string }
             - { name: amount,   type: integer }
@@ -172,7 +173,10 @@ relations:
 - 写し（`snapshot`）は `spec/external/` の下に置きます。形は相手が決めるので、sdh コマンドは中身を読まず、指紋だけを求めます（OpenAPI・GraphQL のスキーマ・PDF など、何でもよい）。`spec/external/` の下の YAML は、決まった置き場所でない YAML（SPEC-SCHEMA）として扱いません。
 - 写しの指紋が `digest` と違えば、EXTERNAL-SNAPSHOT のエラーになります（03）。写しを取り直して相手の変更に気づいたら、変わった所を確かめ、`version`・`uses`・`digest` を直します。相手の約束の解釈は、人が決めます（01 の P7）。影響する範囲は、この外部を上流にする関係から `sdh impact REL-…` で引けます。
 - sdh コマンドは、写しを取得しません（ネットワークに出ない）。写しを取り直すのは、人か CI です。取得元を `source` に書いておくと、CI のひな型（`templates/github/sdh-external.yml`）が `sdh external list --format json` を読んで定期的に取り直し、写しが変わっていれば PR を作ります（04 の「外部の写しを取り直す」）。
-- `uses` の項目は、今は書いて残すだけです。コードとの照合はしません。
+- `uses` に `type`（翻訳する層の型の名前）を書くと、EXTERNAL-ACL-FIELDS（03）が、その型の項目と `fields` を照合します。`fields` にある項目を型が持っていなければエラー、`fields` に無い項目を型が持っていれば警告です。
+  - 名前は、大文字と小文字、`_` と `-` を区別せずに比べます（`order_id`・`orderId`・`OrderID` は同じ）。型に送受信の名前（Go のタグ `json:"…"`・Java の `@JsonProperty`・Rust の `#[serde(rename = "…")]`・Python の `Field(alias=…)`）があれば、そちらで比べます。項目の型（`string`・`integer` など）は比べません。
+  - 型の項目を読めるのは、Go・Java・TypeScript・Python・Rust の望遠鏡です。型の本体に直接書いた項目だけを読みます（継承・埋め込みの項目は読まない）。型が見つからない・項目を読めない形の型（列挙・別名など）・読めない言語（NetCOBOL など）は、未観測として出します。
+  - 型の名前は、用語集の `code_name` と同じく、戦略設計で AI が決めて書きます。
 - 外部のシステムの内部の振る舞い（相手がどう端数を処理するか、など）は、今までどおり視野外（`field.yaml` の `out_of_field`）に書きます。
 
 ### glossary.yaml

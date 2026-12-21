@@ -1,0 +1,13 @@
+openapi: 3.0.3
+info: { title: 決済代行 API, version: "2.4" }
+paths:
+  /authorize:
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              properties:
+                order_id: { type: string }
+                amount: { type: integer }
+                currency: { type: string }
