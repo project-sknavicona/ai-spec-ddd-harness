@@ -3228,7 +3228,7 @@ window.sdhPlayer={reset:()=>{clearTimeout(timer);au.pause();i=-1;playing=false;p
 })();
 "#;
 
-const CSS: &str = r#"
+pub(super) const CSS: &str = r#"
 :root{--bg:#fbfaf7;--fg:#1d1d1f;--mut:#5c5c66;--line:#d9d6cf;--card:#fff;--acc:#2f5d8a;--accbg:#e8eff7;--warn:#8a4b00;--warnbg:#fff3df;--ok:#1f6b3a;--okbg:#e6f4ea;--ex:#f1efea;--code:#f1efea;--hl:#ffd54a}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17181b;--fg:#ececef;--mut:#a3a3ad;--line:#34353b;--card:#1f2024;--acc:#8fb8e6;--accbg:#22303f;--warn:#f0b45a;--warnbg:#3a2a12;--ok:#8fd4a5;--okbg:#18301f;--ex:#25262a;--code:#25262a;--hl:#c99a10}}
 :root[data-theme="dark"]{--bg:#17181b;--fg:#ececef;--mut:#a3a3ad;--line:#34353b;--card:#1f2024;--acc:#8fb8e6;--accbg:#22303f;--warn:#f0b45a;--warnbg:#3a2a12;--ok:#8fd4a5;--okbg:#18301f;--ex:#25262a;--code:#25262a;--hl:#c99a10}

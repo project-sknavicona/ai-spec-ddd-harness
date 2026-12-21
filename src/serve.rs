@@ -278,7 +278,7 @@ fn all_pages(st: &State) -> Vec<(String, String)> {
         Ok((s, _)) => s,
         Err(_) => return vec![],
     };
-    let mut out = vec![("/".to_string(), portal::top_page(&s)), ("/st/".to_string(), portal::stories_page(&s)), ("/demo/".to_string(), portal::demo_page(&st.cfg.root)), ("/spec/".to_string(), index(st)), ("/j/".to_string(), sheets_page(st).1), ("/m/".to_string(), show::render_map(&s)), ("/v/".to_string(), show::render_visual(&st.cfg.root))];
+    let mut out = vec![("/".to_string(), portal::top_page(&s)), ("/st/".to_string(), portal::stories_page(&s)), ("/demo/".to_string(), portal::demo_page(&s)), ("/spec/".to_string(), index(st)), ("/j/".to_string(), sheets_page(st).1), ("/m/".to_string(), show::render_map(&s)), ("/v/".to_string(), show::render_visual(&st.cfg.root))];
     for b in signoff::all_bundles(&s) {
         let p = show::url_path(&b);
         if b.contains(':') {
@@ -347,7 +347,11 @@ fn handle(st: &State, mut c: TcpStream) -> std::io::Result<()> {
         };
         (code, "text/html; charset=utf-8", html.into_bytes())
     } else if path == "/demo/" {
-        (200, "text/html; charset=utf-8", portal::demo_page(&st.cfg.root).into_bytes())
+        let html = match loaded() {
+            Ok(s) => portal::demo_page(&s),
+            Err(e) => error_page(&e.to_string()),
+        };
+        (200, "text/html; charset=utf-8", html.into_bytes())
     } else if let Some(rel) = path.strip_prefix("/demo/") {
         // sdh demo が作ったデモ（HTML・音声・画像）を、そのまま返す
         match portal::demo_file(&st.cfg.root, rel) {

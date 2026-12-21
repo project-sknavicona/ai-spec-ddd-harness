@@ -51,6 +51,9 @@ figcaption{color:var(--mute);font-size:14px;margin-top:8px}
 .controls{height:56px;display:flex;align-items:center;gap:8px;padding:0 16px;border-top:1px solid var(--line);background:var(--card)}
 .controls button{font:inherit;font-size:14px;background:transparent;color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer}
 .controls button:hover{border-color:var(--accent)}
+.controls button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.slide .points li,.slide .win{cursor:pointer}
+.slide .points li.hit{border-left-color:var(--accent2);background:var(--bg)}
 .progress{flex:1;height:6px;background:var(--line);border-radius:3px;overflow:hidden}
 .progress div{height:100%;width:0;background:var(--accent);transition:width .4s ease}
 .pos{color:var(--mute);font-size:13px;min-width:54px;text-align:right}
@@ -70,6 +73,7 @@ figcaption{color:var(--mute);font-size:14px;margin-top:8px}
 <button id="play" title="再生・一時停止（Space）">▶ 再生</button>
 <button id="next" title="次へ（→）">▶▶</button>
 <button id="voice" title="読み上げ（VOICEVOX）">🔈 読み上げ：入</button>
+<button id="snd" title="場面が替わるときなどに短い音を鳴らす" aria-pressed="true">♪ 音</button>
 <div class="progress"><div id="bar"></div></div>
 <span class="pos" id="pos">1 / {{COUNT}}</span>
 <span class="credit">音声：{{CREDIT}}</span>
@@ -77,9 +81,19 @@ figcaption{color:var(--mute);font-size:14px;margin-top:8px}
 <script>
 (function(){
   var slides=[].slice.call(document.querySelectorAll('.slide')),i=0,playing=false,timer=null,voice=true,audio=new Audio();
-  var bar=document.getElementById('bar'),pos=document.getElementById('pos'),play=document.getElementById('play'),vbtn=document.getElementById('voice');
+  var bar=document.getElementById('bar'),pos=document.getElementById('pos'),play=document.getElementById('play'),vbtn=document.getElementById('voice'),sbtn=document.getElementById('snd');
+  // 効果音（Web Audio の短い音）。設計書の図と同じ設定（sdh-snd）を覚えて共有する
+  var SND=true,AC=null;try{SND=localStorage.getItem('sdh-snd')!=='0'}catch(e){}
+  function tone(f,d,type,vol,dl){if(!SND)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();var t=AC.currentTime+(dl||0),o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol||0.07,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+0.05)}catch(e){}}
+  var FX={tick:function(){tone(1046,0.07,'sine',0.04)},step:function(k){tone(392*Math.pow(2,(k%8)/5),0.22,'triangle',0.07)},start:function(){tone(523,0.18,'sine',0.06);tone(784,0.22,'sine',0.06,0.1)},end:function(){tone(659,0.3,'sine',0.07);tone(784,0.3,'sine',0.07,0.12);tone(1047,0.5,'sine',0.07,0.24)}};
+  function syncSnd(){sbtn.setAttribute('aria-pressed',SND);sbtn.textContent=SND?'♪ 音：入':'♪ 音：切'}
+  sbtn.onclick=function(){SND=!SND;try{localStorage.setItem('sdh-snd',SND?'1':'0')}catch(e){}syncSnd();FX.tick()};syncSnd();
+  // 要点や画面を押すと、そこを光らせる（クリックで確かめながら見られる）
+  document.addEventListener('click',function(e){var li=e.target.closest&&e.target.closest('.slide.on .points li,.slide.on .win');if(!li)return;li.classList.remove('hit');void li.offsetWidth;li.classList.add('hit');FX.tick()});
+  var last=-1;
   function show(n){
     i=Math.max(0,Math.min(slides.length-1,n));
+    if(i!==last){FX.step(i);last=i}
     slides.forEach(function(s,k){s.classList.toggle('on',k===i);s.classList.toggle('off',k<i)});
     bar.style.width=(slides.length>1?i/(slides.length-1)*100:100)+'%';
     pos.textContent=(i+1)+' / '+slides.length;
@@ -89,7 +103,7 @@ figcaption{color:var(--mute);font-size:14px;margin-top:8px}
   function run(){
     stop();
     var s=slides[i],ms=+s.dataset.ms||5000,src=s.dataset.audio,spoken=!(voice&&src),waited=false;
-    function done(){if(spoken&&waited){if(i<slides.length-1)show(i+1);else toggle(false)}}
+    function done(){if(spoken&&waited){if(i<slides.length-1)show(i+1);else{toggle(false);FX.end()}}}
     timer=setTimeout(function(){waited=true;done()},ms);
     if(!spoken){
       audio.onended=audio.onerror=function(){spoken=true;setTimeout(done,500)};
@@ -100,13 +114,13 @@ figcaption{color:var(--mute);font-size:14px;margin-top:8px}
   function toggle(on){playing=on;play.textContent=on?'❚❚ 一時停止':'▶ 再生';if(on)run();else stop()}
   document.getElementById('prev').onclick=function(){show(i-1)};
   document.getElementById('next').onclick=function(){show(i+1)};
-  play.onclick=function(){if(!playing&&i===slides.length-1)show(0);toggle(!playing)};
+  play.onclick=function(){if(!playing&&i===slides.length-1)show(0);if(!playing)FX.start();else FX.tick();toggle(!playing)};
   vbtn.onclick=function(){voice=!voice;vbtn.textContent=voice?'🔈 読み上げ：入':'🔇 読み上げ：切';if(playing)run()};
   if(!slides.some(function(s){return s.dataset.audio})){vbtn.textContent='🔇 音声なし（字幕だけ）';vbtn.disabled=true}
   document.addEventListener('keydown',function(e){
     if(e.key==='ArrowRight')show(i+1);else if(e.key==='ArrowLeft')show(i-1);else if(e.key===' '){e.preventDefault();play.onclick()}
   });
-  show(0);
+  SND=false;show(0);try{SND=localStorage.getItem('sdh-snd')!=='0'}catch(e){SND=true}
 })();
 </script>
 </body>
