@@ -1,0 +1,37 @@
+format: sdh/context-map@1
+contexts:
+  - name: ordering
+    title: 注文
+  - name: payment-gateway
+    title: 決済代行
+    external:
+      provider: 決済代行 A 社
+      version: "2.4"
+      snapshot: spec/external/payment-gateway/openapi.yaml
+      digest: sha256:eb387b9303ac687af5f3a67f42a2c4c2a8ca9574f15fb7e39c2b08b06b97b493
+      uses:
+        - name: authorize
+          type: AuthorizeRequest
+          fields:
+            - { name: order_id, type: string }
+            - { name: amount,   type: integer }
+            - { name: currency, type: string }
+        - name: approval
+          type: Approval
+          fields:
+            - { name: approval_code, type: string }
+            - { name: amount,        type: integer }
+        - name: refund
+          type: RefundRequest
+          fields:
+            - { name: order_id, type: string }
+        - name: status
+          type: Status
+          fields:
+            - { name: code, type: string }
+relations:
+  - id: REL-0001
+    upstream: payment-gateway
+    downstream: ordering
+    pattern: anticorruption-layer
+    rationale: 決済代行の言葉を、注文の言葉に持ち込まないため

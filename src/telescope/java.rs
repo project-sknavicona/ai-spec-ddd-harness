@@ -15,6 +15,8 @@ struct Parsed {
     pkg: String,
     place: Option<Place>,
     toks: Vec<Token>,
+    /// ソース（型の項目を読むため）
+    src: String,
     imports: Vec<Imp>,
     types: Vec<String>,
     /// extends・implements に完全な名前（a.b.C）で書かれた型
@@ -42,6 +44,7 @@ pub fn observe(sc: &Scope, rd: &spec::Reader, tool_version: &str) -> (Vec<Fact>,
             pkg: String::new(),
             place: sc.place_of(&f),
             toks: clex::lex(&src, clex::Options { text_blocks: true, ..Default::default() }),
+            src: src.clone(),
             imports: vec![],
             types: vec![],
             supers: vec![],
@@ -80,6 +83,7 @@ pub fn observe(sc: &Scope, rd: &spec::Reader, tool_version: &str) -> (Vec<Fact>,
         for t in &p.types {
             let ev = e.ev(&p.file, type_line(p, t), &p.digest);
             e.type_decl(&d, t, place, ev);
+            e.type_fields(&d, t, &p.src, type_line(p, t), &p.file, &p.digest);
         }
         for im in &p.imports {
             let target = if im.wildcard { pkg_dir.get(&im.name) } else { by_fqcn.get(&im.name) };

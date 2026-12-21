@@ -1,0 +1,63 @@
+{
+  "verdict": "fail",
+  "field": {
+    "examined": false,
+    "approved": false,
+    "digest": "sha256:e4fbbd4ea42afdc16c40566bb57b17f537f19914abe4a1ae3955aeb1da9c0a4e",
+    "contexts": [
+      "ordering"
+    ]
+  },
+  "findings": [
+    {
+      "law": "EXTERNAL-ACL-FIELDS",
+      "gap": "inner-gap",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "外部 payment-gateway の authorize の項目 currency を、翻訳する層の型 AuthorizeRequest が持っていません",
+      "question": "型に項目を足しますか。相手の約束から項目が消えたなら、context-map.yaml の uses を直しますか",
+      "facts": [
+        "F-23780d884ba08c5b",
+        "F-521195f63ce35a7b"
+      ],
+      "trace": [
+        "spec/strategic/context-map.yaml:5",
+        "src/ordering/acl/gateway.go:4"
+      ]
+    },
+    {
+      "law": "EXTERNAL-ACL-FIELDS",
+      "gap": "inner-gap",
+      "severity": "warning",
+      "degree": 1,
+      "strength": "verified",
+      "message": "翻訳する層の型 AuthorizeRequest の項目 Memo は、外部 payment-gateway の authorize の約束（uses の fields）にありません",
+      "question": "相手の約束にある項目なら、uses の fields に足しますか。相手に無い値なら、この型から外しますか",
+      "facts": [
+        "F-ec7aa3315d5f59df"
+      ],
+      "trace": [
+        "src/ordering/acl/gateway.go:7",
+        "spec/strategic/context-map.yaml:5"
+      ]
+    }
+  ],
+  "unobserved": [
+    {
+      "what": "外部 payment-gateway の refund の項目と、型 RefundRequest の照合（EXTERNAL-ACL-FIELDS）",
+      "reason": "視野のコードに、この名前の型が見つからない（まだ書いていないか、望遠鏡で読めない言語）"
+    },
+    {
+      "what": "外部 payment-gateway の status の項目と、型 Status（src/ordering/acl/gateway.go:12）の照合（EXTERNAL-ACL-FIELDS）",
+      "reason": "型の項目を読めない（項目を持つ形の型でないか、項目を読めない言語。項目を読めるのは Go・Java・TypeScript・Python・Rust）"
+    }
+  ],
+  "assumptions": [],
+  "non_claims": [
+    "振る舞いが正しいこと",
+    "テストの中身が受入基準と合っていること",
+    "目視に漏れが無いこと",
+    "AI の領域が人の領域と意味の上で食い違っていないこと"
+  ]
+}

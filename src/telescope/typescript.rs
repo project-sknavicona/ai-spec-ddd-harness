@@ -62,6 +62,7 @@ pub fn observe(sc: &Scope, rd: &spec::Reader, tool_version: &str) -> (Vec<Fact>,
                     {
                         let ev = e.ev(&f, code[i + 1].line, &digest);
                         e.type_decl(&f, &code[i + 1].text, &place, ev);
+                        e.type_fields(&f, &code[i + 1].text, &src, code[i + 1].line, &f, &digest);
                     }
                 }
                 "import" | "export" => {

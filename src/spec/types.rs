@@ -183,8 +183,11 @@ spec_struct!(
 
 spec_struct!(
     /// 外部のシステムの、使っている操作・イベント。項目は、相手の仕様書の写しから、使うものだけを書く。
+    /// type は、翻訳する層（腐敗防止層）で、この操作・イベントの項目を受け渡すコードの型の名前。
+    /// 書けば、EXTERNAL-ACL-FIELDS が、その型の項目と fields を照合する。
     ExternalUse("externaluse") {
         name: String = "name" required,
+        r#type: String = "type" optional,
         fields: Vec<EventField> = "fields" optional,
     }
 );
