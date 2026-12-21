@@ -933,9 +933,10 @@ pub fn cmd_status(args: &[String], io: &mut Io) -> i32 {
             old.join("・")
         );
     }
-    // 確かめの回数と重さ。次に確かめる工程について、前の工程をまとめられるか、見直しを提案するかを出す（決めるのは人）
+    // 確かめの回数と重さ。次に確かめる工程について、前の工程をまとめられるか、見直しを提案するかを出す（決めるのは人）。
+    // AI の合議に任されている間は、見直しを人に尋ねず、このまま確かめて進む
     if !next_bundle.is_empty() {
-        status_rounds(io.stdout, &s, &next_bundle);
+        status_rounds(io.stdout, &s, &next_bundle, delegated.is_some());
     }
     if !anytime.is_empty() {
         // 変更要求の承認は、工程の順と別にいつでもできる。中身（affects の要素）が変わると失効するので、仕様が固まってから打つと、やり直しが少ない。
@@ -1047,7 +1048,8 @@ fn status_story(w: &mut dyn Write, s: &Spec) {
 
 /// 次に確かめる工程成果物について、まとめられる前の工程と、見直しの提案を出す。
 /// 次に確かめるのは、いちばん前の有効でない工程。その工程の回数が目安に達していれば、後の工程の確かめにまとめられる。
-fn status_rounds(w: &mut dyn Write, s: &Spec, next: &str) {
+/// AI の合議に任されている（delegated）ときは、目安を超えても人に尋ねず、このまま確かめて進むと出す。
+fn status_rounds(w: &mut dyn Write, s: &Spec, next: &str, delegated: bool) {
     if signoff::order_index(next).is_none() {
         return;
     }
@@ -1066,18 +1068,27 @@ fn status_rounds(w: &mut dyn Write, s: &Spec, next: &str) {
             l.rounds,
             used + 1
         );
-        print_proposal(w, s, target, &fold);
+        print_proposal(w, s, target, &fold, delegated);
         return;
     }
-    print_proposal(w, s, next, &[]);
+    print_proposal(w, s, next, &[], delegated);
 }
 
-fn print_proposal(w: &mut dyn Write, s: &Spec, bundle: &str, fold: &[String]) {
+fn print_proposal(w: &mut dyn Write, s: &Spec, bundle: &str, fold: &[String], delegated: bool) {
     let p = signoff::propose(s, bundle, fold);
     if p.over.is_empty() {
         return;
     }
     let from = signoff::origin(s, VERSION).unwrap_or_else(|| bundle.to_string());
+    if delegated {
+        // 任されている間は、人に見直しを尋ねて止まらない。見直したい人は、委任をやめてから見直す
+        let _ = writeln!(w, "確かめの目安を超えています（{bundle} の確かめ）。AI の合議に任されているので、見直さずにこのまま確かめて進みます：");
+        for o in &p.over {
+            let _ = writeln!(w, "  - {o}");
+        }
+        let _ = writeln!(w, "  人が見直したいときは：sdh delegate --revoke でやめてから sdh restart {from} --reason <理由>");
+        return;
+    }
     let _ = writeln!(w, "見直しの提案（{bundle} の確かめが、目安を超えています。見直すかどうかは人が決めます）：");
     for o in &p.over {
         let _ = writeln!(w, "  - {o}");
