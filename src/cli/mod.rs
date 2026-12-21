@@ -2,6 +2,7 @@
 //! 受容の見直しの期限と比べる今日の日付も、時計を読まず、引数（--today）で受け取る。
 //! 例外は sdh explain の音声だけ（判定に関わらないので、VOICEVOX と話し、要ればコンテナを起動する）。
 
+mod externalcmd;
 mod flags;
 mod migrate;
 mod scaffold;
@@ -70,6 +71,7 @@ pub fn run(args: &[String], io: &mut Io) -> i32 {
         "demo" => democmd::cmd_demo(rest, io),
         "status" => signoffcmd::cmd_status(rest, io),
         "impact" => cmd_impact(rest, io),
+        "external" => externalcmd::cmd_external(rest, io),
         "init" => scaffold::cmd_init(rest, io),
         "new" => scaffold::cmd_new(rest, io),
         "why" => scaffold::cmd_why(rest, io),
@@ -113,6 +115,7 @@ fn usage(w: &mut dyn Write) {
   visual verify   AI の目視の形・出典・指紋を確かめ、古いものを一覧にする
   visual plan     目視が無い・古い部分を、今の指紋と一緒に一覧にする
   impact <CHG または ID>   影響範囲と、見直し始める工程・確認し直す工程成果物を求める（--basis <根拠の参照先> で、法令・契約などの根拠から引く）
+  external list [--format text|json]   外部のシステムの約束の写しと、取得元・指紋の状態（ok・changed・missing）を一覧にする（sdh は取得しない。CI が読んで写しを取り直す）
   status    工程のどこにいるか、審査・承認の状態と回数、次にすること、見直しの提案、どの変更要求の出典にもなっていない観測記録
   explain   サーバーを立て、ブラウザーで、工程成果物の中身と解説（音声付き）を見る。--targets|--check|--kana <工程成果物> は台本を書くため
   examine <工程成果物>   審査する（人の端末だけ。書いた本人でもできる。承認の工程は、一人で通す条件を満たすときだけ。-y で確認を飛ばす）

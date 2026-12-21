@@ -176,6 +176,7 @@ spec_struct!(
         version: String = "version" required,
         snapshot: String = "snapshot" required,
         digest: String = "digest" required,
+        source: String = "source" optional,
         uses: Vec<ExternalUse> = "uses" optional,
     }
 );
