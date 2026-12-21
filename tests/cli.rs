@@ -1693,6 +1693,16 @@ fn rounds_fold_and_restart() {
     assert!(!hook_write("spec/contexts/a/model.yaml").contains("deny"), "まとめられるのに止めました");
     let (_, out) = sdh("", &["status", "--root", r]);
     assert!(out.contains("field の直しは、model の確かめにまとめられます") && out.contains("field を 3 回目として確かめることもできます"), "{out}");
+    assert!(out.contains("見直しの提案（model の確かめ"), "{out}");
+    // AI の合議に任されている間は、見直しを人に尋ねず、このまま確かめて進むと出す
+    assert_eq!(sdh("", &["new", "story", "--root", r, "--as", "司書", "--want", "期限切れを毎朝見たい", "--so-that", "督促を漏れなくするため"]).0, 0);
+    let (code, out) = sdh("", &["delegate", "--root", r, "--story", "STORY-0001", "-y"]);
+    assert_eq!(code, 0, "{out}");
+    let (_, out) = sdh("", &["status", "--root", r]);
+    assert!(out.contains("AI の合議に任されているので、見直さずにこのまま確かめて進みます") && !out.contains("見直しの提案"), "{out}");
+    assert_eq!(sdh("", &["delegate", "--root", r, "--revoke", "-y"]).0, 0);
+    std::fs::remove_file(root.join("spec/delegations.yaml")).unwrap();
+    std::fs::remove_dir_all(root.join("spec/stories")).unwrap();
     git(root, &["config", "user.email", "rev@example.com"]);
     let (code, out) = sdh(&yes_with_reasons(), &["approve", "--root", r, "model"]);
     assert_eq!(code, 0, "{out}");
