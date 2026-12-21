@@ -15,12 +15,12 @@
       "severity": "error",
       "degree": 1,
       "strength": "verified",
-      "message": "外部 shop の OrderCancelled は、相手の公開の契約にありません（公開しているのは ordering.OrderConfirmed）",
+      "message": "外部 shop の OrderCancelled は、相手の公開するイベントにありません（公開しているのは ordering.OrderConfirmed）",
       "question": "相手が公開をやめたか、名前を変えましたか。使う先を直しますか",
       "facts": [],
       "trace": [
         "spec/strategic/context-map.yaml:5",
-        "spec/external/shop/published.json"
+        "spec/external/shop/model.yaml"
       ]
     },
     {
@@ -34,7 +34,7 @@
       "facts": [],
       "trace": [
         "spec/strategic/context-map.yaml:5",
-        "spec/external/shop/published.json"
+        "spec/external/shop/model.yaml"
       ]
     },
     {
@@ -48,7 +48,7 @@
       "facts": [],
       "trace": [
         "spec/strategic/context-map.yaml:5",
-        "spec/external/shop/published.json"
+        "spec/external/shop/model.yaml"
       ]
     },
     {
@@ -57,12 +57,12 @@
       "severity": "error",
       "degree": 1,
       "strength": "verified",
-      "message": "外部 shop の ordering.OrderConfirmed の項目 discount は、相手の公開の契約にありません",
+      "message": "外部 shop の ordering.OrderConfirmed の項目 discount は、相手の公開するイベントにありません",
       "question": "相手が項目を消したか、名前を変えましたか。翻訳する層と uses を直しますか",
       "facts": [],
       "trace": [
         "spec/strategic/context-map.yaml:5",
-        "spec/external/shop/published.json"
+        "spec/external/shop/model.yaml"
       ]
     }
   ],

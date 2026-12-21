@@ -104,6 +104,9 @@ pub(super) fn cmd_external(args: &[String], io: &mut Io) -> i32 {
         let _ = writeln!(io.stdout, "  取得元：{}", if r.source.is_empty() { "（書いていない。写しは人が取り直す）" } else { &r.source });
         if r.status == CHANGED {
             let _ = writeln!(io.stdout, "  仕様の指紋：{}", r.digest);
+        }
+        // 仕様の digest に写す値。ほかの案件の model.yaml の写しは、公開するイベントの部分だけの指紋なので sha256sum とは違う
+        if !r.actual.is_empty() {
             let _ = writeln!(io.stdout, "  写しの指紋：{}", r.actual);
         }
     }
@@ -171,81 +174,8 @@ mod tests {
         assert!(out.contains("取得元：（書いていない。写しは人が取り直す）"), "{out}");
     }
 
-    fn publish(args: &[&str]) -> (i32, String) {
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("conformance/testdata/cases/01-example-valid/input");
-        let mut a: Vec<String> = args.iter().map(|x| x.to_string()).collect();
-        a.extend(["--root".to_string(), root.display().to_string()]);
-        let (mut out, mut err) = (vec![], vec![]);
-        let mut stdin: &[u8] = b"";
-        let code = {
-            let mut io = Io { stdout: &mut out, stderr: &mut err, stdin: &mut stdin, check_human: &|| Ok(()) };
-            cmd_publish(&a, &mut io)
-        };
-        (code, String::from_utf8(out).unwrap())
-    }
-
-    #[test]
-    fn publish_writes_published_events_and_checks_the_file() {
-        let (code, out) = publish(&[]);
-        assert_eq!(code, EXIT_OK);
-        assert!(out.contains("\"format\": \"sdh/published@1\""), "{out}");
-        assert!(out.contains("\"name\": \"OrderConfirmed\""), "{out}");
-        // 25-external-published の写しは、この例から書き出したもの
-        let same = "../../25-external-published/input/spec/external/shop/published.json";
-        assert_eq!(publish(&["--out", same, "--check"]).0, EXIT_OK);
-        let other = "../../23-external/input/spec/external/payment-gateway/openapi.yaml";
-        assert_eq!(publish(&["--out", other, "--check"]).0, super::super::EXIT_FAIL);
-        assert_eq!(publish(&["--check"]).0, EXIT_USAGE);
-    }
-
     #[test]
     fn usage_without_list() {
         assert_eq!(run(&[]).0, EXIT_USAGE);
     }
-}
-
-/// sdh publish：公開するイベントを、ほかの案件が外部の約束の写しとして取り込める形で書き出す。
-/// --check は書き出さず、ファイルが今の仕様と同じかを確かめる（提供する側の CI で、書き出し忘れを止める）。
-pub(super) fn cmd_publish(args: &[String], io: &mut Io) -> i32 {
-    let mut fs = Flags::new("publish");
-    fs.string("root", ".", "リポジトリの根")
-        .string("out", "", "書き出すファイル（リポジトリの根からのパス）。省けば標準出力")
-        .bool("check", "書き出さず、--out のファイルが今の仕様と同じかを確かめる（違えば終了コード 1）");
-    if !fs.parse(args, io.stderr) {
-        return EXIT_USAGE;
-    }
-    let out = fs.str("out");
-    if !fs.args().is_empty() || (fs.flag("check") && out.is_empty()) {
-        let _ = writeln!(io.stderr, "使い方: sdh publish [--out <ファイル>] [--check]（--check には --out が要ります）");
-        return EXIT_USAGE;
-    }
-    let root = root_of(&fs);
-    let s = match spec::load(&root) {
-        Ok((s, _)) => s,
-        Err(e) => return report_err(io.stderr, &e),
-    };
-    let text = crate::published::render(&s);
-    if out.is_empty() {
-        let _ = io.stdout.write_all(text.as_bytes());
-        return EXIT_OK;
-    }
-    let path = crate::util::join(&root, &out);
-    if fs.flag("check") {
-        let cur = std::fs::read(&path).ok();
-        if cur.as_deref() == Some(text.as_bytes()) {
-            let _ = writeln!(io.stdout, "{out} は今の仕様の公開の契約と同じです");
-            return EXIT_OK;
-        }
-        let _ = writeln!(io.stdout, "{out} が今の仕様の公開の契約と違います。sdh publish --out {out} で書き出し直してください");
-        return super::EXIT_FAIL;
-    }
-    if let Some(d) = path.parent() {
-        let _ = std::fs::create_dir_all(d);
-    }
-    if let Err(e) = std::fs::write(&path, text.as_bytes()) {
-        let _ = writeln!(io.stderr, "{out} に書けません：{e}");
-        return EXIT_USAGE;
-    }
-    let _ = writeln!(io.stdout, "{out} に公開の契約を書き出しました（{} 件のイベント）", crate::published::events(&s).len());
-    EXIT_OK
 }

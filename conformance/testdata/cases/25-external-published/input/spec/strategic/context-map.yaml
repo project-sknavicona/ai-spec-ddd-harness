@@ -7,8 +7,8 @@ contexts:
     external:
       provider: 店舗注文システムの案件
       version: "1"
-      snapshot: spec/external/shop/published.json
-      digest: sha256:dd091afca9049c8d5426aed096a08824952c29b1b52d541cde8d657e81d00771
+      snapshot: spec/external/shop/model.yaml
+      digest: sha256:498f0f627ed657db0b1fe2d9c67d922dc0c6ae0daa0fa11fc918aa7c4404b526
       uses:
         - name: ordering.OrderConfirmed
           version: 1

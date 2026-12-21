@@ -100,7 +100,7 @@ pub fn builtin_title(id: &str) -> Option<&'static str> {
         "CONTRACT-VERSION" => "公開するイベントの中身が変わったのに、版が上がっていないか",
         "EXTERNAL-SNAPSHOT" => "外部のシステムの約束の写しが、仕様が前提にしている指紋と一致するか",
         "EXTERNAL-ACL-FIELDS" => "外部のシステムの約束の項目を、翻訳する層の型が持っているか",
-        "EXTERNAL-PUBLISHED" => "外部のシステムの約束（uses）が、相手が sdh で公開した契約と合っているか",
+        "EXTERNAL-PUBLISHED" => "外部のシステムの約束（uses）が、ほかの案件の model.yaml の公開するイベントと合っているか",
         "STATE-UNDECLARED" => "遷移と終端の状態が、宣言した状態だけを指しているか",
         "STATE-UNREACHABLE" => "最初の状態から着けない状態が無いか",
         "STATE-DEAD-END" => "終端でないのに、出る遷移の無い状態が無いか",

@@ -177,7 +177,7 @@ impl Law for ExternalAclFields {
 
 // ---- EXTERNAL-PUBLISHED ----
 
-/// 写しが、相手が sdh で公開した契約（sdh publish の書き出し）のとき、uses を契約と照合する。
+/// 写しが ほかの案件の model.yaml のとき、uses を、その公開するイベント（published: true）と照合する。
 ///   - uses の name が、契約のイベント（`名前` か `コンテキスト.名前`）に無い：エラー
 ///   - uses の fields の項目が、イベントに無い・型が違う：エラー
 ///   - uses の version が、イベントの版と違う：エラー（相手が版を上げた。中身の変化を確かめる）
@@ -214,7 +214,7 @@ impl Law for ExternalPublished {
                     [] => {
                         let names: Vec<String> = evs.iter().map(|ev| ev.qualified()).collect();
                         err(
-                            format!("外部 {} の {} は、相手の公開の契約にありません（公開しているのは {}）", c.name, u.name, if names.is_empty() { "なし".to_string() } else { names.join("・") }),
+                            format!("外部 {} の {} は、相手の公開するイベントにありません（公開しているのは {}）", c.name, u.name, if names.is_empty() { "なし".to_string() } else { names.join("・") }),
                             "相手が公開をやめたか、名前を変えましたか。使う先を直しますか",
                         );
                         continue;
@@ -223,7 +223,7 @@ impl Law for ExternalPublished {
                     many => {
                         let names: Vec<String> = many.iter().map(|ev| ev.qualified()).collect();
                         err(
-                            format!("外部 {} の {} に当たるイベントが、相手の公開の契約に複数あります（{}）", c.name, u.name, names.join("・")),
+                            format!("外部 {} の {} に当たるイベントが、相手の公開するイベントに複数あります（{}）", c.name, u.name, names.join("・")),
                             "どのイベントを使いますか。name を「コンテキスト.名前」の形で書きますか",
                         );
                         continue;
@@ -240,7 +240,7 @@ impl Law for ExternalPublished {
                 for f in &u.fields {
                     match ev.fields.iter().find(|(n, _)| *n == f.name) {
                         None => err(
-                            format!("外部 {} の {} の項目 {} は、相手の公開の契約にありません", c.name, ev.qualified(), f.name),
+                            format!("外部 {} の {} の項目 {} は、相手の公開するイベントにありません", c.name, ev.qualified(), f.name),
                             "相手が項目を消したか、名前を変えましたか。翻訳する層と uses を直しますか",
                         ),
                         Some((_, t)) if *t != f.r#type => err(

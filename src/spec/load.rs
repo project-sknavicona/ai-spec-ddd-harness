@@ -87,7 +87,7 @@ pub fn load(root: &Path) -> Result<(Spec, Vec<Problem>), NoSpec> {
     Ok((s, l.problems))
 }
 
-/// 外部のシステムの約束の写しを読み、指紋を求める。公開の契約の形の写しは、イベントも読む。
+/// 外部のシステムの約束の写しを読み、指紋を求める。写しが ほかの案件の model.yaml なら、公開するイベントも読む。
 #[allow(clippy::type_complexity)]
 fn snapshots(root: &Path, cm: Option<&Doc<ContextMap>>) -> (BTreeMap<String, Option<String>>, BTreeMap<String, Vec<crate::published::Event>>) {
     let mut out = BTreeMap::new();
@@ -98,10 +98,16 @@ fn snapshots(root: &Path, cm: Option<&Doc<ContextMap>>) -> (BTreeMap<String, Opt
             continue;
         }
         let bytes = std::fs::read(join(root, &e.snapshot)).ok();
-        if let Some(evs) = bytes.as_deref().and_then(crate::published::parse) {
-            published.insert(e.snapshot.clone(), evs);
-        }
-        out.insert(e.snapshot.clone(), bytes.map(|b| format!("sha256:{}", sha256_hex(&b))));
+        // 写しが ほかの案件の model.yaml なら、指紋は公開するイベントの部分だけから求める
+        let digest = match bytes.as_deref().and_then(crate::published::parse_model) {
+            Some(evs) => {
+                let d = crate::published::digest(&evs);
+                published.insert(e.snapshot.clone(), evs);
+                Some(d)
+            }
+            None => bytes.map(|b| format!("sha256:{}", sha256_hex(&b))),
+        };
+        out.insert(e.snapshot.clone(), digest);
     }
     (out, published)
 }

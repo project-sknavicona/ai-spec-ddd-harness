@@ -98,7 +98,7 @@ pub struct Spec {
     /// 外部のシステムの約束の写し（context-map.yaml の external.snapshot）の、今の指紋（sha256:<16 進>）。
     /// キーは写しのパス。読めない（無い）写しは None。置き場所の誤ったパスは読まない（SPEC-SCHEMA が指摘する）。
     pub snapshots: BTreeMap<String, Option<String>>,
-    /// 外部の写しのうち、公開の契約の形（sdh publish が書き出したもの）のもの。キーは写しのパス。
+    /// 外部の写しのうち、ほかの案件の model.yaml のものから読んだ、公開するイベント。キーは写しのパス。
     pub published: BTreeMap<String, Vec<crate::published::Event>>,
     /// format が無いので形の検査をしなかったファイル（形を決める前に書かれた quality.yaml・operations.yaml）。
     pub unchecked: Vec<String>,

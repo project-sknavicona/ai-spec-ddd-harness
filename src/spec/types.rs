@@ -185,7 +185,7 @@ spec_struct!(
     /// 外部のシステムの、使っている操作・イベント。項目は、相手の仕様書の写しから、使うものだけを書く。
     /// type は、翻訳する層（腐敗防止層）で、この操作・イベントの項目を受け渡すコードの型の名前。
     /// 書けば、EXTERNAL-ACL-FIELDS が、その型の項目と fields を照合する。
-    /// version は、相手が sdh で公開した契約（sdh publish）の写しのとき、前提にするイベントの版。EXTERNAL-PUBLISHED が照合する。
+    /// version は、写しが ほかの案件の model.yaml のとき、前提にするイベントの版。EXTERNAL-PUBLISHED が照合する。
     ExternalUse("externaluse") {
         name: String = "name" required,
         r#type: String = "type" optional,
