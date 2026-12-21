@@ -3,3 +3,11 @@
 /target/
 __pycache__/
 node_modules/
+
+# 評価の記録（evals/flow/results/）に残る試作アプリの依存の定義。
+# 古い依存の脆弱性が GitHub の Dependabot に報告されるため、記録には入れない。
+/evals/flow/results/**/package.json
+/evals/flow/results/**/package-lock.json
+/evals/flow/results/**/Cargo.toml
+/evals/flow/results/**/Cargo.lock
+/evals/flow/results/**/pom.xml
