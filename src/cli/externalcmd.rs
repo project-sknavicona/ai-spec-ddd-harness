@@ -2,8 +2,6 @@
 //! sdh は写しを取得しない（ネットワークに出ない）。CI がこの一覧の取得元（source）を読んで写しを取り直し、
 //! 差分があれば PR を作る。PR の中で sdh check の EXTERNAL-SNAPSHOT が、相手の変更を指摘する。
 
-use std::io::Write;
-
 use super::flags::Flags;
 use super::{EXIT_OK, EXIT_USAGE, Io, report_err, root_of};
 use crate::gojson::{self, Value};
