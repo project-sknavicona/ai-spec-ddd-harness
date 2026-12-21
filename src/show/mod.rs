@@ -16,12 +16,14 @@ mod html;
 mod interact;
 mod point;
 mod search;
+mod storyfig;
 mod idtips;
 pub use idtips::id_tips;
 pub use search::{Entry as SearchEntry, entries as search_entries, index_js as search_index_js};
 pub use point::system_overview;
 pub use html::{combine_sheets, render_map, sheet_links, why_box};
 pub use interact::fig_jobs;
+pub use storyfig::{DemoCard, DemoScene, DemoScreen, demo_figure, demo_section, story_figure, story_page_shell};
 
 pub use explain::{DIR as EXPLAIN_DIR, Explain, VoiceJob, audio_name, estimate_seconds, load_explain, mascot, parse_explain, script_path, voice_jobs};
 

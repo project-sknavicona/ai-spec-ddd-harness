@@ -34,6 +34,8 @@ fn folder(kind: &str) -> &'static str {
 const DECISIONS: &str = "decisions.html"; // 判断票（全工程で 1 つ）
 const MAP: &str = "map.html"; // 資料の地図
 const VISUAL: &str = "visual.html"; // AI の目視の結果
+const SPEC: &str = "spec.html"; // 設計資料の一覧（今までの「仕様の全体像」）
+const DEMO: &str = "demo.html"; // デモの一覧と再生
 
 /// ファイル名にする工程成果物の名前。
 fn file_name(bundle: &str) -> String {
@@ -43,8 +45,21 @@ fn file_name(bundle: &str) -> String {
 /// サーバーの場所を指すリンクを、ファイルの場所を指す相対のリンクに置き換える。up はページの置き場所から一番上までの `../`。
 /// parts は工程成果物ごとの詳細のページの鍵（詳細のページは `d/<工程成果物>--<鍵>.html`）。
 fn relink(html: &str, bundles: &[String], parts: &BTreeMap<String, Vec<String>>, up: &str) -> String {
+    // 設計資料のページ（今までのページ）は、上に入口へ戻る帯を付け、「仕様の全体像」を設計資料の一覧へ向ける（サーバーと同じ）
+    let html = &if html.contains("<body") { portal::decorate(html) } else { html.to_string() };
     let html = &show::sheet_links(html, bundles);
-    let mut h = html.replace("href=\"/\"", &format!("href=\"{up}index.html\"")).replace("\"/audio/", &format!("\"{up}audio/"));
+    // 入口・ストーリー・設計資料の一覧・デモ
+    let mut h = html
+        .replace("href=\"/spec/\"", &format!("href=\"{up}{SPEC}\""))
+        .replace("href=\"/spec/#", &format!("href=\"{up}{SPEC}#"))
+        .replace("href=\"/st/\"", &format!("href=\"{up}stories/index.html\""))
+        .replace("href=\"/demo/\"", &format!("href=\"{up}{DEMO}\""))
+        .replace("href=\"/demo/#", &format!("href=\"{up}{DEMO}#"))
+        .replace("src=\"/demo/", &format!("src=\"{up}demo/"))
+        .replace("data-src=\"/demo/", &format!("data-src=\"{up}demo/"))
+        .replace("data-src0=\"/demo/", &format!("data-src0=\"{up}demo/"));
+    h = regex::Regex::new(r#"href="/st/([^"/]+)""#).expect("正規表現").replace_all(&h, format!("href=\"{up}stories/$1.html\"").as_str()).into_owned();
+    h = h.replace("href=\"/\"", &format!("href=\"{up}index.html\"")).replace("\"/audio/", &format!("\"{up}audio/"));
     h = h.replace("data-idx=\"/search.js\"", &format!("data-idx=\"{up}search.js\""));
     // AI の目視の結果・資料の地図・判断票（一番上のファイル）
     h = h.replace("href=\"/v/\"", &format!("href=\"{up}{VISUAL}\"")).replace("href=\"/m/\"", &format!("href=\"{up}{MAP}\"")).replace("href=\"/j/\"", &format!("href=\"{up}{DECISIONS}\"")).replace("href=\"/j/#", &format!("href=\"{up}{DECISIONS}#")).replace("href=\"/#", &format!("href=\"{up}index.html#"));
@@ -108,7 +123,10 @@ pub fn export(cfg: Config, out: &Path, log: &mut dyn Write) -> Result<(usize, us
     // 図の読み上げの音声（ページの中の data-a）。台本の音声と同じ VOICEVOX の起動で作るため、先にページから集める
     let mut fig_map: BTreeMap<String, VoiceJob> = BTreeMap::new();
     {
-        let mut htmls = vec![index(&st), show::render_map(&s)];
+        let mut htmls = vec![index(&st), show::render_map(&s), portal::stories_page(&s), portal::demo_page(&s)];
+        for story in &s.stories {
+            htmls.push(portal::story_page(&s, &st.cfg.version, &story.value.id).1);
+        }
         for b in &bundles {
             htmls.push(bundle_page(&st, b).1);
             htmls.push(design_page(&st, b).1);
@@ -179,7 +197,20 @@ pub fn export(cfg: Config, out: &Path, log: &mut dyn Write) -> Result<(usize, us
     // 名前は中身の指紋で重ならないので、前後を見ずに置き換える
     let rename = |h: String| -> String { renamed.iter().fold(h, |h, (w, m)| h.replace(w.as_str(), m)) };
     let mut files: Vec<(String, Vec<u8>)> = vec![];
-    files.push((format!("{TOP}/index.html"), relink(&show::with_notice(&index(&st), note), &bundles, &parts, "").into_bytes()));
+    // 最初のページ（ストーリー・設計資料・デモ）、ストーリー、デモ
+    files.push((format!("{TOP}/index.html"), relink(&show::with_notice(&portal::top_page(&s), note), &bundles, &parts, "").into_bytes()));
+    files.push((format!("{TOP}/{SPEC}"), relink(&show::with_notice(&index(&st), note), &bundles, &parts, "").into_bytes()));
+    files.push((format!("{TOP}/stories/index.html"), relink(&portal::stories_page(&s), &bundles, &parts, "../").into_bytes()));
+    for story in &s.stories {
+        let id = &story.value.id;
+        files.push((format!("{TOP}/stories/{}.html", show::url_path(id)), relink(&portal::story_page(&s, &cfg.version, id).1, &bundles, &parts, "../").into_bytes()));
+    }
+    files.push((format!("{TOP}/{DEMO}"), relink(&portal::demo_page(&s), &bundles, &parts, "").into_bytes()));
+    for rel in portal::demo_files(&cfg.root) {
+        if let Some((_, b)) = portal::demo_file(&cfg.root, &rel) {
+            files.push((format!("{TOP}/demo/{rel}"), b));
+        }
+    }
     // 判断票（全工程で 1 つ）。変更要求の解説は、工程ごとに b/ に置く
     let mut sections: Vec<(String, String)> = vec![];
     for b in &bundles {
@@ -260,9 +291,9 @@ pub fn export(cfg: Config, out: &Path, log: &mut dyn Write) -> Result<(usize, us
             }
         }
     }
-    // 資料の中の ID に、それが何かを短く説明するツールチップを付ける
+    // 資料の中の ID に、それが何かを短く説明するツールチップを付ける（デモの HTML は sdh demo が作ったまま入れる）
     for (p, b) in files.iter_mut() {
-        if p.ends_with(".html")
+        if p.ends_with(".html") && !p.starts_with(&format!("{TOP}/demo/"))
             && let Ok(h) = String::from_utf8(b.clone())
         {
             *b = show::id_tips(&s, &h).into_bytes();
@@ -271,7 +302,7 @@ pub fn export(cfg: Config, out: &Path, log: &mut dyn Write) -> Result<(usize, us
     files.extend(sounds);
     files.push((
         format!("{TOP}/はじめに.txt"),
-        "index.html をブラウザーで開いてください（ダブルクリック）。サーバーや VOICEVOX は要りません。\r\n\r\nファイルとフォルダーの中身：\r\n  index.html      仕様の全体像（最初に開くページ）\r\n  decisions.html  判断票（審査・承認で決めること。全工程で 1 つ。音声の解説付き）\r\n  map.html        資料の地図（どこで何が見られるか）\r\n  design/         設計書（工程ごと）\r\n  fulltext/       全文（工程ごとの全文を、読み切れる大きさに分けたもの）\r\n  source/         原文（仕様のファイルの中身）\r\n  changes/        変更要求の解説\r\n  checks/         要チェック項目\r\n  adr/            設計判断の記録\r\n  visual.html     AI の目視の結果\r\n  audio/          音声（ページが使う。直接開く必要はありません）\r\n".as_bytes().to_vec(),
+        "index.html をブラウザーで開いてください（ダブルクリック）。サーバーや VOICEVOX は要りません。\r\n\r\nファイルとフォルダーの中身：\r\n  index.html      最初に開くページ（ストーリー・設計資料・デモの入口）\r\n  stories/        ストーリーと、それぞれをどう解決したか\r\n  spec.html       設計資料の一覧（仕様の全体像）\r\n  demo.html       デモの一覧と再生（demo/ にデモの HTML と音声）\r\n  decisions.html  判断票（審査・承認で決めること。全工程で 1 つ。音声の解説付き）\r\n  map.html        資料の地図（どこで何が見られるか）\r\n  design/         設計書（工程ごと）\r\n  fulltext/       全文（工程ごとの全文を、読み切れる大きさに分けたもの）\r\n  source/         原文（仕様のファイルの中身）\r\n  changes/        変更要求の解説\r\n  checks/         要チェック項目\r\n  adr/            設計判断の記録\r\n  visual.html     AI の目視の結果\r\n  audio/          音声（ページが使う。直接開く必要はありません）\r\n".as_bytes().to_vec(),
     ));
     if let Some(d) = out.parent().filter(|d| !d.as_os_str().is_empty()) {
         std::fs::create_dir_all(d).map_err(|e| format!("{} を作れません：{e}", d.display()))?;

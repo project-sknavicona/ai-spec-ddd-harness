@@ -209,23 +209,11 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
     // affects の要素から何もたどれないとき（関係もコードも無いコンテキスト、法則など。sdh impact は、その要素を「たどれない部分」に出す）も同じ。
     let mut receipt_unchecked = String::new();
     if st.name == "change" {
-        let id = signoff::parse(&bundle).map(|(_, id)| id).unwrap_or_default();
-        let facts = check::observe(&root, VERSION).map(|x| x.0).unwrap_or_default();
-        match impact::compute(&s, &facts, &r.unobserved, impact::Origin::Id(&id)) {
-            // 影響ありの仕様が 1 つも無いのは、affects のどの要素からも、つながりをたどれなかったとき
-            Err(_) => receipt_unchecked = "affects の要素から影響範囲をたどれないので、テストの受領証は検査していません".into(),
-            Ok(imp) if imp.spec.is_empty() => {
-                receipt_unchecked = "affects の要素から影響範囲をたどれないので、テストの受領証は検査していません".into();
-            }
-            Ok(imp) if imp.acceptance.is_empty() => {
-                receipt_unchecked = "影響範囲に受入基準が無いので、テストの受領証は検査していません（影響範囲は sdh impact で見られます）".into();
-            }
-            Ok(imp) => {
-                let msg = receipt_problem(&root, &imp.acceptance, &format!("変更要求 {id} の影響範囲（sdh impact {id}）に入る受入基準のうち、"));
-                if !msg.is_empty() {
-                    let _ = writeln!(io.stdout, "{msg}");
-                    return EXIT_FAIL;
-                }
+        match change_receipt(&root, &s, &bundle, &r) {
+            Ok(m) => receipt_unchecked = m,
+            Err(msg) => {
+                let _ = writeln!(io.stdout, "{msg}");
+                return EXIT_FAIL;
             }
         }
     }
@@ -495,6 +483,25 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
     EXIT_OK
 }
 
+/// 変更要求の承認の前に、影響範囲に入る受入基準が、受領証ですべて通っていることを確かめる（変更の後の再検証）。
+/// 通っていなければ Err（人に示す文）。受領証を検査しなかったときは、その理由を Ok で返す（検査したなら空）。
+/// 影響範囲に受入基準が無ければ、受領証は求めない（視野・戦略設計だけの変更など）。
+/// affects の要素から何もたどれないとき（関係もコードも無いコンテキスト、法則など。sdh impact は、その要素を「たどれない部分」に出す）も同じ。
+fn change_receipt(root: &Path, s: &Spec, bundle: &str, r: &report::Result) -> Result<String, String> {
+    let id = signoff::parse(bundle).map(|(_, id)| id).unwrap_or_default();
+    let facts = check::observe(root, VERSION).map(|x| x.0).unwrap_or_default();
+    match impact::compute(s, &facts, &r.unobserved, impact::Origin::Id(&id)) {
+        // 影響ありの仕様が 1 つも無いのは、affects のどの要素からも、つながりをたどれなかったとき
+        Err(_) => Ok("affects の要素から影響範囲をたどれないので、テストの受領証は検査していません".into()),
+        Ok(imp) if imp.spec.is_empty() => Ok("affects の要素から影響範囲をたどれないので、テストの受領証は検査していません".into()),
+        Ok(imp) if imp.acceptance.is_empty() => Ok("影響範囲に受入基準が無いので、テストの受領証は検査していません（影響範囲は sdh impact で見られます）".into()),
+        Ok(imp) => {
+            let msg = receipt_problem(root, &imp.acceptance, &format!("変更要求 {id} の影響範囲（sdh impact {id}）に入る受入基準のうち、"));
+            if msg.is_empty() { Ok(String::new()) } else { Err(msg) }
+        }
+    }
+}
+
 fn base_has(r: &Record, path: &str) -> bool {
     r.files.iter().any(|f| f.path == path)
 }
@@ -709,7 +716,13 @@ pub fn cmd_undo(args: &[String], io: &mut Io) -> i32 {
         return EXIT_USAGE;
     }
     let day = |r: &Record| r.at.chars().take(10).collect::<String>();
-    if plan.by != who {
+    // AI の合議で書いた記録は、AI に任せた人（委任の by）が取り消せる
+    let owner = if plan.by == signoff::PANEL_BY {
+        signoff::load_delegations(&root).ok().and_then(|d| d.delegations.iter().rev().find(|d| signoff::not_after(&d.at, &plan.at)).map(|d| d.by.clone())).unwrap_or_default()
+    } else {
+        plan.by.clone()
+    };
+    if !owner.eq_ignore_ascii_case(&who) {
         let _ = writeln!(
             io.stderr,
             "いちばん新しい確かめ（{}・{}）は、あなた（{who}）の記録ではないので取り消せません。取り消せるのは、記録した本人だけです",
@@ -849,6 +862,8 @@ pub fn cmd_status(args: &[String], io: &mut Io) -> i32 {
     // 一人で通した工程成果物（承認の工程で、審査の記録で有効になっているもの）と、一人で通せない理由
     let mut solo_done: Vec<String> = vec![];
     let mut solo_blocked: Vec<String> = vec![];
+    // 審査・承認を AI の合議に任されているか（人が sdh delegate で記録した、1 回の作業の分）
+    let delegated = signoff::active_delegation(&s);
     for b in signoff::all_bundles(&s) {
         let st = signoff::evaluate(&s, &b, VERSION);
         let tier = signoff::tier(&s, &b);
@@ -871,6 +886,9 @@ pub fn cmd_status(args: &[String], io: &mut Io) -> i32 {
         if signoff::order_index(&b).is_some() {
             line += &format!("　確かめた回数：見直しの後 {} 回", signoff::rounds_used(&s, &b));
         }
+        if st.status == signoff::VALID && st.record.as_ref().is_some_and(|r| r.by == signoff::PANEL_BY) {
+            line += "　AI の合議で確かめた";
+        }
         let _ = writeln!(io.stdout, "{line}");
         let approved_change = b.starts_with("change:") && st.status == signoff::VALID;
         if !approved_change && let show::ScriptState::Problems(ps) = show::script_state(&s, &b) {
@@ -880,7 +898,11 @@ pub fn cmd_status(args: &[String], io: &mut Io) -> i32 {
         if st.status == signoff::VALID {
             continue;
         }
-        let item = format!("{b} の{}（sdh {} {b}）", signoff::kind_text(&st.kind), cmd_name(&st.kind));
+        let item = if delegated.is_some() {
+            format!("{b} の AI の合議（AI に任されています。AI が /sdh:sdh-run の中で sdh panel --from <票> {b} で記録する）")
+        } else {
+            format!("{b} の{}（sdh {} {b}）", signoff::kind_text(&st.kind), cmd_name(&st.kind))
+        };
         if signoff::previous_bundle(&b).is_empty() && b.starts_with("change:") {
             anytime.push(item);
             continue;
@@ -897,6 +919,7 @@ pub fn cmd_status(args: &[String], io: &mut Io) -> i32 {
     } else {
         let _ = writeln!(io.stdout, "\n次にすること：{next}");
     }
+    status_story(io.stdout, &s);
     // 前の版の、機能ごとの記録（feature-FEAT-0001.yaml など）は使わない。機能全部をまとめて確かめ直す
     let mut old: Vec<String> = vec![];
     for pat in ["spec/approvals/feature-*.yaml", "spec/approvals/verify-*.yaml", "spec/examinations/feature-*.yaml", "spec/examinations/verify-*.yaml"] {
@@ -976,6 +999,50 @@ pub fn cmd_status(args: &[String], io: &mut Io) -> i32 {
         }
     }
     EXIT_OK
+}
+
+/// ストーリー・審査と承認の任せ方・デモの様子を出す。
+fn status_story(w: &mut dyn Write, s: &Spec) {
+    let ds = signoff::load_delegations(&s.root).unwrap_or_default();
+    match signoff::delegation_state(s) {
+        signoff::DelegationState::Active(i) => {
+            let d = &ds.delegations[i];
+            let until = match signoff::final_bundle(s, d) {
+                Some(b) => b,
+                None => format!("ストーリー {} の変更要求", d.story),
+            };
+            let _ = writeln!(w, "審査・承認の任せ方：AI の合議（賛成派 2・中立 1・反対派 2 の多数決）に任されています（ストーリー {}。{until} を確かめるまでの 1 回。任せた人 {}。やめるときは sdh delegate --revoke）", d.story, d.by);
+        }
+        signoff::DelegationState::Used(i, _) => {
+            let _ = writeln!(w, "審査・承認の任せ方：人が都度行う（前の作業（ストーリー {}）の委任は使い終わりました。次の作業を AI に任せるかは、始めるときに人が決めます）", ds.delegations[i].story);
+        }
+        _ => {
+            let _ = writeln!(w, "審査・承認の任せ方：人が都度行う");
+        }
+    }
+    if !s.stories.is_empty() {
+        let ids: Vec<&str> = s.stories.iter().map(|x| x.value.id.as_str()).collect();
+        let _ = writeln!(w, "ストーリー：{} 件（{}。つながりは sdh story tree で見られる）", ids.len(), ids.join("・"));
+    }
+    // デモ：実装と検証が済んだら全体のデモ、変更要求の承認が済んだら、その変更点のデモ
+    let mut demos: Vec<String> = vec![];
+    if !s.features.is_empty() && signoff::evaluate(s, "verify", VERSION).status == signoff::VALID && !join(&s.root, &super::democmd::full_script()).exists() {
+        demos.push(format!("全体のデモがまだありません（{}）", super::democmd::full_script()));
+    }
+    for c in &s.changes {
+        let b = format!("change:{}", c.value.id);
+        let script = super::democmd::change_script(&c.value.id);
+        if signoff::evaluate(s, &b, VERSION).status == signoff::VALID && !join(&s.root, &script).exists() {
+            demos.push(format!("{} の変更点のデモがまだありません（{script}）", c.value.id));
+        }
+    }
+    demos.extend(super::democmd::demo_problems(s));
+    if !demos.is_empty() {
+        let _ = writeln!(w, "デモ（AI に /sdh:sdh-run で頼むと作る）：");
+        for d in &demos {
+            let _ = writeln!(w, "  {d}");
+        }
+    }
 }
 
 /// 次に確かめる工程成果物について、まとめられる前の工程と、見直しの提案を出す。
@@ -1579,5 +1646,330 @@ pub fn cmd_ci(args: &[String], io: &mut Io) -> i32 {
         return EXIT_FAIL;
     }
     let _ = writeln!(io.stdout, "審査・承認の記録に問題はありません");
+    EXIT_OK
+}
+
+/// sdh delegate：この作業（1 サイクル）の審査・承認を、AI の合議に任せる（人の端末だけ。04 の「AI に任せる」）。
+/// --story でストーリーを指す。--change を付けると変更要求の作業（そのストーリーの変更要求を確かめるまで）、
+/// 付けなければ新しく作る・機能を足す作業（実装と検証を確かめるまで）。--revoke で、任せるのをやめる。
+pub fn cmd_delegate(args: &[String], io: &mut Io) -> i32 {
+    let mut fs = Flags::new("delegate");
+    fs.string("root", ".", "リポジトリの根")
+        .string("story", "", "任せる作業のもとになったストーリーの ID（STORY-…）")
+        .bool("change", "変更要求の作業として任せる（そのストーリーの変更要求を確かめるまで）。付けなければ、実装と検証を確かめるまで")
+        .bool("revoke", "任せるのをやめる（この後の審査・承認は、人が都度行う）");
+    let (yes_args, rest): (Vec<String>, Vec<String>) = args.iter().cloned().partition(|a| is_yes_flag(a));
+    if !fs.parse(&rest, io.stderr) {
+        return EXIT_USAGE;
+    }
+    let yes = !yes_args.is_empty();
+    if let Err(e) = (io.check_human)() {
+        let _ = writeln!(io.stderr, "{e}");
+        return EXIT_USAGE;
+    }
+    let root = root_of(&fs);
+    let s = match spec::load(&root) {
+        Ok((s, _)) => s,
+        Err(e) => return report_err(io.stderr, &e),
+    };
+    let mut ds = match signoff::load_delegations(&root) {
+        Ok(d) => d,
+        Err(e) => {
+            let _ = writeln!(io.stderr, "{e}");
+            return EXIT_USAGE;
+        }
+    };
+    let who = gitx::user_email(&root);
+    if who.is_empty() {
+        let _ = writeln!(io.stderr, "任せた人が分かりません。git config user.email を設定してください");
+        return EXIT_USAGE;
+    }
+    let state = signoff::delegation_state(&s);
+    if fs.flag("revoke") {
+        let signoff::DelegationState::Active(i) = state else {
+            let _ = writeln!(io.stderr, "今、AI に任せている作業はありません");
+            return EXIT_FAIL;
+        };
+        let _ = writeln!(io.stdout, "ストーリー {} の作業を AI に任せるのをやめます。この後の審査・承認は、人が都度行います", ds.delegations[i].story);
+        if !yes {
+            let _ = write!(io.stdout, "やめますか？ [y/N] ");
+            let _ = io.stdout.flush();
+            if !read_answer(io) {
+                let _ = writeln!(io.stdout, "やめませんでした");
+                return EXIT_FAIL;
+            }
+        }
+        ds.delegations[i].revoked_at = now_rfc3339();
+        return match signoff::save_delegations(&root, &ds) {
+            Ok(p) => {
+                let _ = writeln!(io.stdout, "記録しました：{p}（この記録をコミットしてください）");
+                EXIT_OK
+            }
+            Err(e) => {
+                let _ = writeln!(io.stderr, "{e}");
+                EXIT_USAGE
+            }
+        };
+    }
+    let story_id = fs.str("story");
+    if story_id.is_empty() {
+        let _ = writeln!(io.stderr, "使い方: sdh delegate --story <STORY-…> [--change] [-y]　／　sdh delegate --revoke [-y]");
+        return EXIT_USAGE;
+    }
+    let Some(story) = s.stories.iter().find(|x| x.value.id == story_id) else {
+        let _ = writeln!(io.stderr, "ストーリー {story_id} はありません（spec/stories/）");
+        return EXIT_USAGE;
+    };
+    if let signoff::DelegationState::Active(i) = state {
+        let _ = writeln!(io.stderr, "ストーリー {} の作業を、もう AI に任せています。先に終わらせるか、sdh delegate --revoke でやめてください", ds.delegations[i].story);
+        return EXIT_FAIL;
+    }
+    let cycle = if fs.flag("change") { signoff::CYCLE_CHANGE } else { signoff::CYCLE_NEW };
+    let until = if cycle == signoff::CYCLE_CHANGE { format!("ストーリー {story_id} の変更要求（change:<ID>）") } else { "実装と検証（verify）".to_string() };
+    let st = &story.value;
+    let _ = writeln!(io.stdout, "ストーリー {story_id}：{}として、{}。なぜなら、{}", st.who, st.want, st.so_that);
+    let _ = writeln!(
+        io.stdout,
+        "この作業の審査・承認を、AI の合議（賛成派 2・中立 1・反対派 2 の 5 体の多数決）に任せます。任せるのは {until} を確かめるまでの 1 回だけです。次の作業では、もう一度決めます"
+    );
+    if !yes {
+        let _ = write!(io.stdout, "任せますか？ [y/N] ");
+        let _ = io.stdout.flush();
+        if !read_answer(io) {
+            let _ = writeln!(io.stdout, "任せませんでした（審査・承認は、人が都度行います）");
+            return EXIT_FAIL;
+        }
+    }
+    ds.delegations.push(signoff::Delegation { story: story_id, cycle: cycle.into(), by: who, at: now_rfc3339(), revoked_at: String::new() });
+    match signoff::save_delegations(&root, &ds) {
+        Ok(p) => {
+            let _ = writeln!(io.stdout, "記録しました：{p}（この記録をコミットしてください）");
+            EXIT_OK
+        }
+        Err(e) => {
+            let _ = writeln!(io.stderr, "{e}");
+            EXIT_USAGE
+        }
+    }
+}
+
+/// sdh panel --from <票のファイル> <工程成果物>：AI の合議の票を検査し、過半数が賛成なら、審査・承認の記録を書く。
+/// 人が sdh delegate で任せている間だけ使える。AI のセッションから実行してよい（票の形と、記録の前提は sdh が確かめる）。
+pub fn cmd_panel(args: &[String], io: &mut Io) -> i32 {
+    let mut fs = Flags::new("panel");
+    fs.string("root", ".", "リポジトリの根")
+        .string("from", "", "合議の票を書いた YAML のファイル（votes: 5 票、items: 判断票に残す項目の理由）")
+        .string("today", "", TODAY_USAGE);
+    if !fs.parse(args, io.stderr) {
+        return EXIT_USAGE;
+    }
+    let Ok(today) = today_of(&fs, io.stderr) else { return EXIT_USAGE };
+    if fs.args().len() != 1 || fs.str("from").is_empty() {
+        let _ = writeln!(io.stderr, "使い方: sdh panel --from <票のファイル> <工程成果物>（field・strategy・model・feature・verify・change:<ID>）");
+        return EXIT_USAGE;
+    }
+    let bundle = fs.args()[0].clone();
+    let st = match signoff::parse(&bundle) {
+        Ok((st, _)) => st,
+        Err(e) => {
+            let _ = writeln!(io.stderr, "{e}");
+            return EXIT_USAGE;
+        }
+    };
+    let root = root_of(&fs);
+    let s = match spec::load(&root) {
+        Ok((s, _)) => s,
+        Err(e) => return report_err(io.stderr, &e),
+    };
+    let Some(d) = signoff::active_delegation(&s) else {
+        let _ = writeln!(
+            io.stderr,
+            "AI に任されていません（sdh delegate の記録が無いか、使い終わったか、やめられています）。審査・承認は人に頼んでください（sdh status）"
+        );
+        return EXIT_FAIL;
+    };
+    let cur = signoff::evaluate(&s, &bundle, VERSION);
+    if cur.status == signoff::VALID {
+        let _ = writeln!(io.stderr, "工程成果物 {bundle} の{}は有効です。確かめ直すことはありません（sdh status）", signoff::kind_text(&cur.kind));
+        return EXIT_FAIL;
+    }
+    let prev = signoff::previous_bundle(&bundle);
+    if !prev.is_empty() && signoff::evaluate(&s, &prev, VERSION).status != signoff::VALID {
+        let _ = writeln!(io.stderr, "前の工程 {prev} の確かめが有効ではありません。先に {prev} を確かめてください（sdh panel --from <票> {prev}）");
+        return EXIT_FAIL;
+    }
+    let round = signoff::next_panel_round(&root, &bundle);
+    if round > signoff::PANEL_MAX_ROUNDS {
+        let _ = writeln!(
+            io.stdout,
+            "{bundle} は、AI の合議で {} 回続けて通りませんでした。直し続けずに、人に確かめてもらいます（sdh {} {bundle}）。合議の記録：{}",
+            signoff::PANEL_MAX_ROUNDS,
+            cmd_name(st.kind),
+            signoff::panel_path(&bundle)
+        );
+        return EXIT_FAIL;
+    }
+    if !signoff::required_reviewers(st.name).is_empty() {
+        let ps = signoff::review_problems(&s, &bundle);
+        if !ps.is_empty() {
+            let _ = writeln!(io.stdout, "{bundle} を AI の合議にかけるには、AI レビューの記録が要ります");
+            for p in &ps {
+                let _ = writeln!(io.stdout, "  - {p}");
+            }
+            return EXIT_FAIL;
+        }
+    }
+    if st.name == "verify" {
+        let acs: Vec<String> = s.features.iter().flat_map(|f| f.value.acceptance.iter().map(|a| a.id.clone())).collect();
+        let msg = receipt_problem(&root, &acs, "");
+        if !msg.is_empty() {
+            let _ = writeln!(io.stdout, "{msg}");
+            return EXIT_FAIL;
+        }
+    }
+    let r = match check::run_on(&root, VERSION, today.as_deref()) {
+        Ok(r) => r,
+        Err(e) => return report_err(io.stderr, &e),
+    };
+    if st.name == "change"
+        && let Err(msg) = change_receipt(&root, &s, &bundle, &r)
+    {
+        let _ = writeln!(io.stdout, "{msg}");
+        return EXIT_FAIL;
+    }
+    let files = signoff::files(&s, &bundle).unwrap_or_default();
+    let inside: BTreeSet<&str> = files.iter().map(String::as_str).collect();
+    let blocking: Vec<&Finding> = r.findings.iter().filter(|f| (st.name == "verify" || touches(f, &inside)) && f.severity == report::SEVERITY_ERROR).collect();
+    if !blocking.is_empty() {
+        let _ = writeln!(io.stdout, "{bundle} に関わるエラーが {} 件あります。直してから合議にかけてください", blocking.len());
+        for f in &blocking {
+            let _ = writeln!(io.stdout, "  [エラー] {} {} {}", f.law, first(&f.trace), f.message);
+        }
+        return EXIT_FAIL;
+    }
+    let from = fs.str("from");
+    let input: signoff::PanelInput = match std::fs::read_to_string(&from).map_err(|e| e.to_string()).and_then(|x| crate::yaml::from_str(&x).map_err(|e| e.to_string())) {
+        Ok(x) => x,
+        Err(e) => {
+            let _ = writeln!(io.stderr, "{from} を読めません: {e}");
+            return EXIT_USAGE;
+        }
+    };
+    let approvals = match signoff::validate_votes(&input.votes) {
+        Ok(n) => n,
+        Err(e) => {
+            let _ = writeln!(io.stderr, "{from}：{e}");
+            return EXIT_USAGE;
+        }
+    };
+    let passed = signoff::majority(approvals);
+    let at = now_rfc3339();
+    // 判断票に残っている項目（前にそのままでよいと決めたもの以外）は、合議が理由を付けて認める。理由の無い項目があれば記録しない
+    let mut resolutions = vec![];
+    if passed && let Ok(v) = show::build(&s, &bundle) {
+        let past = signoff::load_resolutions(&root, &bundle).unwrap_or_default();
+        let mut missing = vec![];
+        for q in &v.questions {
+            let key = signoff::resolution_key(q.rule, &q.target);
+            if past.of(&key).last().is_some_and(|p| p.how == signoff::HOW_ACCEPTED) {
+                continue;
+            }
+            match input.items.iter().find(|i| i.key == key && !i.reason.trim().is_empty()) {
+                Some(i) => resolutions.push(signoff::Resolution {
+                    key: key.clone(),
+                    rule: q.rule.into(),
+                    title: q.title.clone(),
+                    how: signoff::HOW_ACCEPTED.into(),
+                    note: i.reason.trim().to_string(),
+                    by: signoff::PANEL_BY.into(),
+                    at: at.clone(),
+                    via: "panel".into(),
+                }),
+                None => missing.push(format!("{key}（{}）", q.title)),
+            }
+        }
+        if !missing.is_empty() {
+            let _ = writeln!(io.stdout, "判断票に残っている項目のうち、そのままでよいとする理由が items に無いものがあります（直すか、合議の理由を書く。鍵は sdh resolve {bundle} で見られる）：");
+            for m in &missing {
+                let _ = writeln!(io.stdout, "  - {m}");
+            }
+            return EXIT_FAIL;
+        }
+    }
+    let mut snap = match signoff::snapshot(&s, &bundle) {
+        Ok(x) => x,
+        Err(e) => {
+            let _ = writeln!(io.stderr, "{e}");
+            return EXIT_USAGE;
+        }
+    };
+    snap.sort_by(|a, b| a.path.cmp(&b.path));
+    let panel = signoff::Panel {
+        format: signoff::PANEL_FORMAT.into(),
+        bundle: bundle.clone(),
+        story: d.story.clone(),
+        delegation: d.at.clone(),
+        round,
+        result: if passed { signoff::RESULT_APPROVED } else { signoff::RESULT_REJECTED }.into(),
+        at: at.clone(),
+        tool_version: VERSION.into(),
+        files: snap.clone(),
+        votes: input.votes.clone(),
+    };
+    let mut saved = vec![];
+    match signoff::save_panel(&root, &panel) {
+        Ok(p) => saved.push(p),
+        Err(e) => {
+            let _ = writeln!(io.stderr, "{e}");
+            return EXIT_USAGE;
+        }
+    }
+    if !passed {
+        let _ = writeln!(io.stdout, "{bundle} は、AI の合議で通りませんでした（賛成 {approvals} 票・反対 {} 票。{round} 回目）", input.votes.len() - approvals);
+        for v in input.votes.iter().filter(|v| v.vote == signoff::VOTE_REJECT) {
+            let _ = writeln!(io.stdout, "  [反対] {}（{}）：{}", v.panelist, v.stance, v.reason);
+            for c in &v.concerns {
+                let _ = writeln!(io.stdout, "    - {c}");
+            }
+        }
+        let _ = writeln!(io.stdout, "反対の理由を直してから、もう一度合議にかけてください（{} 回まで）。記録：{}", signoff::PANEL_MAX_ROUNDS, saved.join("・"));
+        return EXIT_FAIL;
+    }
+    let (rround, epoch) = signoff::next_round(&s, &bundle);
+    let rec = Record {
+        format: signoff::FORMAT.into(),
+        kind: st.kind.into(),
+        bundle: bundle.clone(),
+        by: signoff::PANEL_BY.into(),
+        at,
+        tool_version: VERSION.into(),
+        files: snap,
+        round: rround,
+        epoch,
+        via: String::new(),
+    };
+    match signoff::save(&root, &rec) {
+        Ok(p) => saved.push(p),
+        Err(e) => {
+            let _ = writeln!(io.stderr, "{e}");
+            return EXIT_USAGE;
+        }
+    }
+    if !resolutions.is_empty() {
+        match signoff::add_resolutions(&s, &bundle, resolutions) {
+            Ok(p) => saved.push(p),
+            Err(e) => {
+                let _ = writeln!(io.stderr, "{e}");
+                return EXIT_USAGE;
+            }
+        }
+    }
+    let _ = writeln!(
+        io.stdout,
+        "{bundle} は、AI の合議で通りました（賛成 {approvals} 票・反対 {} 票）。{}として記録しました：{}（この記録をコミットしてください）",
+        input.votes.len() - approvals,
+        signoff::kind_text(st.kind),
+        saved.join("・")
+    );
     EXIT_OK
 }

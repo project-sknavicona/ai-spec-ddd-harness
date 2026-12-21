@@ -51,6 +51,7 @@ pub fn load(root: &Path) -> Result<(Spec, Vec<Problem>), NoSpec> {
     let features = load_many::<Feature>(&mut l, root, "spec/features/FEAT-*.yaml", "feature");
     let changes = load_many::<Change>(&mut l, root, "spec/changes/CHG-*.yaml", "change");
     let observations = load_many::<Observation>(&mut l, root, "spec/observations/OBS-*.yaml", "observation");
+    let stories = load_many::<Story>(&mut l, root, "spec/stories/STORY-*.yaml", "story");
     let decisions: Vec<Doc<Decision>> = glob(root, "spec/decisions/ADR-*.md").into_iter().filter_map(|rel| load_decision(&mut l, root, &rel)).collect();
 
     let mut unchecked = vec![];
@@ -73,6 +74,7 @@ pub fn load(root: &Path) -> Result<(Spec, Vec<Problem>), NoSpec> {
         polestars,
         changes,
         observations,
+        stories,
         decisions,
         unchecked,
         id_pos: l.id_pos,
@@ -216,6 +218,9 @@ fn check_unknown_files(l: &mut Loader, root: &Path) {
         "spec/approvals/*.yaml",
         "spec/reviews/*.yaml",
         "spec/resolutions/*.yaml",
+        "spec/stories/STORY-*.yaml",
+        "spec/delegations.yaml",
+        "spec/panels/*.yaml",
     ];
     let mut files = vec![];
     walk_files(&root.join("spec"), &|_| false, &mut files);

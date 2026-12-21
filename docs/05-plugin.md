@@ -4,7 +4,8 @@
 
 - プラグインは、**skill**（AI が従う手順書）・**サブエージェント**（別の文脈で動く AI。目視とレビューを担う）・**フック**（AI の操作の前後に自動で動く検査）の 3 つでできています。判定はすべて `sdh` に任せ、プラグインの中に判定の処理は持ちません。
 - 人が呼ぶ skill は **sdh-run**（作業の依頼はすべてここから）・**sdh-status**（今の位置を見るだけ）・**sdh-setup**（導入のときに 1 回）の 3 つです。工程ごとの手順と解説の台本の手順は、AI だけが使う skill にし、人の一覧には出しません（`user-invocable: false`）。どの手順を使うかは、sdh-run が `sdh status` の結果で決めます。人が工程の順番を覚えなくてよいようにするためです。
-- 工程は 5 つで、すべての工程の終わりに人が確認します（constitution の P-AI-03「人間の承認なしに次の工程へ進まない」）。視野と戦略設計は**審査**（書いた本人でもできる）、それ以降は**承認**（書いた人以外しかできない）です。ただし、それ以降の工程でも、案件が決めた条件を中身が満たす成果物は、書いた本人の審査で進められます（**一人で通す**。01 の P4、04 の「一人で通す」）。
+- 作業の始めに、AI は人からストーリー（誰として・何をしたい・なぜなら）を聞き、ストーリーに沿って工程を進めます。人に問うのは、ストーリーについて人が求めているものをはっきりさせる問いだけで、作りの内部（DDD などの内部構造）は問いません。検証まで済んだら、出来上がったもののデモを作ってお披露目します。
+- 工程は 5 つで、すべての工程の終わりに人が確認します（constitution の P-AI-03「人間の承認なしに次の工程へ進まない」）。ただし、人が作業の始めに `sdh delegate` で任せた作業では、AI の合議（賛成派 2・中立 1・反対派 2 の 5 体の多数決）が人の代わりに確かめます（04 の「AI に任せる」）。視野と戦略設計は**審査**（書いた本人でもできる）、それ以降は**承認**（書いた人以外しかできない）です。ただし、それ以降の工程でも、案件が決めた条件を中身が満たす成果物は、書いた本人の審査で進められます（**一人で通す**。01 の P4、04 の「一人で通す」）。
 - 新しく追加する役は 2 つです：**目視する AI**（コードの意味を観測事実に固定する）と、**流れのレビュアー**（流れと変換を見る）。
 
 ## 工程
@@ -46,9 +47,13 @@
 | sdh-verify | テストを実行して受領証を作り、AI レビュアーを起動し、結果と問いを人に示す | attest, check |
 | sdh-observe | 障害・問い合わせ・計測の結果を、出典と関わる仕様の ID と一緒に観測記録にする。目標（品質の目標・運用の項目）の値を測ったときは、測った値も書く。観測記録を、関わる受入基準の受領証の結果で切り分ける：fail なら sdh-repair（仕様は変えない）、受入基準が無いか pass なのに起きたなら sdh-change。不備の訂正（原因の種類が correction の変更要求）の溜まりも、観測記録にまとめる | new observation, check, status, attest |
 | sdh-change | 観測記録か課題を出典に、原因の種類を付けた変更要求を書き、影響範囲・見直し始める工程・再実行するテストを示す。承認の前に、影響範囲に入る受入基準のテストを実行し直して受領証を作る | new change, impact, attest |
-| sdh-explain | 審査・承認の前に、工程成果物の中身を本文を指しながら音声で解説する台本を書く（全体解説は本文が変わるたびに書き直し、変更の解説は変わったところだけを説明して承認後は書き直さない）。本文は sdh が機械的に作り、台本は AI が書く。人は `sdh explain` のサーバーをブラウザーで見る。音声は VOICEVOX（同梱しない。接続できなければ公式のコンテナを起動し、それもできなければ公式の VOICEVOX ENGINE をこの PC に入れて動かす。使う声は利用規約を確認したものだけ。クレジットを必ず出す）。頼まれたら、全部の工程成果物の全体解説（音声付き）と要チェック項目を 1 つの zip に書き出し（展開して index.html を開けば、サーバーも VOICEVOX も無しで読める）、koya の中なら宅配ボックス（nagaya-box）で利用者の手元へ送る | explain --targets, explain --check, explain --kana, explain --export, impact, status |
+| sdh-explain | 審査・承認の前に、工程成果物の中身を本文を指しながら音声で解説する台本を書く（全体解説は本文が変わるたびに書き直し、変更の解説は変わったところだけを説明して承認後は書き直さない）。本文は sdh が機械的に作り、台本は AI が書く。人は `sdh explain` のサーバーをブラウザーで見る（最初のページは、ストーリー・設計資料・デモの 3 つの入口。解説は設計資料の中）。音声は VOICEVOX（同梱しない。接続できなければ公式のコンテナを起動し、それもできなければ公式の VOICEVOX ENGINE をこの PC に入れて動かす。使う声は利用規約を確認したものだけ。クレジットを必ず出す）。頼まれたら、全部の工程成果物の全体解説（音声付き）と要チェック項目を 1 つの zip に書き出し（展開して index.html を開けば、サーバーも VOICEVOX も無しで読める）、koya の中なら宅配ボックス（nagaya-box）で利用者の手元へ送る | explain --targets, explain --check, explain --kana, explain --export, impact, status |
 
-sdh-run・sdh-status・sdh-setup のほかの skill（sdh-field から sdh-explain まで）は、AI だけが使う手順です。
+| sdh-story | 作業の始めに、人からストーリーを聞いて `spec/stories/` に書き、審査・承認を人が都度行うか、AI の合議に任せるか（人が `sdh delegate` を打つ）を尋ねる。進める中で人に聞いてよいこと（人が求めているものをはっきりさせる問いだけ）の決まりを持つ | new story, story tree, status |
+| sdh-panel | 任されている間、工程成果物を 5 体の合議（panel-advocate 2・panel-neutral 1・panel-skeptic 2）にかけ、票を `sdh panel` で記録する。3 回続けて通らなければ、人に戻す | panel, status, resolve |
+| sdh-demo | 実装と検証（変更要求のときは変更要求）の確かめが済んだら、全体のデモと変更点のデモの台本を書き、`sdh demo` で HTML にする | demo, story tree, impact |
+
+sdh-run・sdh-status・sdh-setup のほかの skill（sdh-field から sdh-demo まで）は、AI だけが使う手順です。
 
 skill の中では、決まった判断を AI にさせません（constitution の P-AI-08「AI が勝手に判断できる余地を減らす」）。たとえば「この変更に変更要求が要るか」は、仕様の status を検査する `sdh check`（`SPEC-LIVE-CHANGE`）が決めます。
 
@@ -63,6 +68,7 @@ skill の中では、決まった判断を AI にさせません（constitution 
 | code-reviewer | 仕様とコードの食い違いを両方の向き（仕様にあってコードに無い、コードにあって仕様に無い）で、テストの中身が受入基準と合っているか、戦術設計の受け持ちとコードの置き場所が合っているかを指摘する（sdh コマンドでは測れない部分）。画面の作り込みは、仕様に無くても指摘しない。verify では、コンテキストごとに 1 つずつ並べて起動する（量が多いと読み落としが増え、結果が揺れるため） | 機能仕様、戦術設計、流れ、差分、テスト（範囲を渡されたら、そのコンテキストの分だけ） | — |
 | ui-reviewer | 利用者が使う画面を、写しからプロの制作者の目で見て、点（1〜10）と直すことを返す。sdh は見た目を判定しないので、作るものの質が sdh を使わないときより下がっていないかをここで見る（01 の P5「作るものの質を下げない」）。sdh-implement の仕上げで、7 以上になるまで繰り返す | 画面の写し、何を作っているか | — |
 | repair-proposer | 違反の一覧を見ずに、仕様の意味から修復案を書く | 仕様、関係するソース | `sdh check` の結果 |
+| panel-advocate（2 体）・panel-neutral（1 体）・panel-skeptic（2 体） | AI の合議。人が任せた作業で、工程成果物がストーリーに応えているかを、賛成派・中立・反対派の見方で確かめ、票（approve か reject）と理由を返す。立場は見る順で、結論の決めつけではない | ストーリーと人に聞いた答え、工程成果物、`sdh check` の結果、AI レビューの記録、受領証 | ほかの合議役の票 |
 
 - visual-observer に仕様を渡さないのは、読み取りが「仕様どおりのはず」という見方に寄るのを避けるためです。目視と仕様を比べるのは sdh コマンドの仕事です。
 - レビュアーは指摘と問いだけを返し、ファイルを直さず、審査も承認もしません。
@@ -78,8 +84,8 @@ skill の中では、決まった判断を AI にさせません（constitution 
 | 時点 | 止めること |
 |---|---|
 | ツールの実行前（ファイルの書き込み） | 前の工程の審査・承認が無いのに、次の工程の成果物を書くこと。`spec/strategic/`・`spec/flows/` は field の審査（ただし `context-map.yaml` は、視野の工程でコンテキストの名前を登録するため、いつでも書ける。中身は strategy の審査で確認する）、`spec/contexts/`・`laws.yaml`・`polestars.yaml` は strategy の審査、`spec/features/` は model の承認、視野のコードは有効な承認のある機能仕様が 1 つ以上、が要る |
-| ツールの実行前（ファイルの書き込み） | `spec/examinations/`・`spec/approvals/`・`spec/reviews/`・`spec/acceptances.yaml`・`.sdh/attest/` を書き換えること（受領証と AI レビューの記録は、AI が `sdh attest`・`sdh review` を実行して作る） |
-| ツールの実行前（コマンド） | `sdh examine`・`sdh approve`・`sdh accept` の実行と、シェルで、上の記録を書き換えることや、工程の順に反して成果物を書くこと（字句に分けて判定する。書き込みの行き先 `>`・`>>` と、`tee`・`sed -i`・`cp`・`mv`・`rm` などの引数を検査する） |
+| ツールの実行前（ファイルの書き込み） | `spec/examinations/`・`spec/approvals/`・`spec/reviews/`・`spec/acceptances.yaml`・`spec/delegations.yaml`・`spec/panels/`・`.sdh/attest/` を書き換えること（受領証と AI レビューの記録は、AI が `sdh attest`・`sdh review` を実行して作る） |
+| ツールの実行前（コマンド） | `sdh examine`・`sdh approve`・`sdh accept`・`sdh restart`・`sdh undo`・`sdh delegate` の実行と、シェルで、上の記録を書き換えることや、工程の順に反して成果物を書くこと（字句に分けて判定する。書き込みの行き先 `>`・`>>` と、`tee`・`sed -i`・`cp`・`mv`・`rm` などの引数を検査する） |
 | ツールの実行後（コマンド） | 語の上から分からない書き込み（`python -c` やスクリプト）で、工程の順に反して書き換わったファイルを、更新の時刻で見つけて、元に戻すよう AI に返す（中身が最後のコミットと同じに戻ったファイルは咎めない） |
 | 作業の終了時 | `sdh check --new-only` で、この作業で新たに生じたエラー（稼働中の仕様を変更要求なしに変えたことを含む）が残っていれば、終わらせずに戻す |
 | AI の目視の書き込み後 | `sdh visual verify` を実行し、形・出典・指紋の誤りを AI に返す |
@@ -120,7 +126,10 @@ skills/
   sdh-verify/SKILL.md
   sdh-observe/SKILL.md
   sdh-change/SKILL.md
-  sdh-explain/SKILL.md        （sdh-field からここまで、AI だけが使う手順）
+  sdh-explain/SKILL.md
+  sdh-story/SKILL.md
+  sdh-panel/SKILL.md
+  sdh-demo/SKILL.md           （sdh-field からここまで、AI だけが使う手順）
 agents/
   visual-observer.md
   spec-reviewer.md
@@ -129,6 +138,9 @@ agents/
   code-reviewer.md
   ui-reviewer.md
   repair-proposer.md
+  panel-advocate.md
+  panel-neutral.md
+  panel-skeptic.md
 hooks/hooks.json            すべて sdh hook を呼ぶ
 bin/                        sdh の実行ファイル（OS ごと）。版はプラグインの版と揃える
 docs/                       この設計文書

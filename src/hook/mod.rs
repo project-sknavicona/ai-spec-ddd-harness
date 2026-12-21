@@ -84,10 +84,20 @@ const CONTRACT_MAX_CHARS: usize = 6000;
 const CONTRACT_SEEN_DIR: &str = ".sdh/log/contract";
 
 /// AI が書き換えてはならない場所（sdh コマンドだけが書く記録）。
-const PROTECTED: &[&str] = &["spec/examinations/", "spec/approvals/", "spec/reviews/", "spec/resolutions/", ACCEPTANCES_PATH, signoff::RESTARTS_PATH, ".sdh/attest/"];
+const PROTECTED: &[&str] = &[
+    "spec/examinations/",
+    "spec/approvals/",
+    "spec/reviews/",
+    "spec/resolutions/",
+    ACCEPTANCES_PATH,
+    signoff::RESTARTS_PATH,
+    signoff::DELEGATIONS_PATH,
+    "spec/panels/",
+    ".sdh/attest/",
+];
 
 /// AI のセッションから実行してはならない sdh のコマンド。
-const HUMAN_ONLY: &[&str] = &["examine", "approve", "accept", "restart", "undo"];
+const HUMAN_ONLY: &[&str] = &["examine", "approve", "accept", "restart", "undo", "delegate"];
 
 /// ツールの実行前の判定。
 pub fn pre_tool_use(root: &Path, input: &Input, tool_version: &str) -> Decision {
@@ -472,6 +482,11 @@ mod tests {
             ("シェルで承認の記録に書く", tool("Bash", &[("command", "echo x >> spec/acceptances.yaml")]), true),
             ("AI レビューの記録を直接書く", tool("Write", &[("file_path", "spec/reviews/model.yaml")]), true),
             ("sdh review は AI が実行してよい", tool("Bash", &[("command", "sdh review --from .sdh/log/review-input.yaml model")]), false),
+            ("AI に任せるのは人だけ", tool("Bash", &[("command", "sdh delegate --story STORY-0001 -y")]), true),
+            ("sdh panel は AI が実行してよい", tool("Bash", &[("command", "sdh panel --from .sdh/log/panel-input.yaml field")]), false),
+            ("委任の記録を直接書く", tool("Write", &[("file_path", "spec/delegations.yaml")]), true),
+            ("合議の記録を直接書く", tool("Edit", &[("file_path", "spec/panels/field.yaml")]), true),
+            ("ストーリーはいつでも書ける", tool("Write", &[("file_path", "spec/stories/STORY-0001.yaml")]), false),
             ("視野の審査が無いのに戦略設計を書く", tool("Write", &[("file_path", "spec/strategic/glossary.yaml")]), true),
             ("視野の審査の前でも context-map にコンテキストの名前を登録できる", tool("Write", &[("file_path", "spec/strategic/context-map.yaml")]), false),
             ("視野は書ける", tool("Write", &[("file_path", "spec/field.yaml")]), false),
