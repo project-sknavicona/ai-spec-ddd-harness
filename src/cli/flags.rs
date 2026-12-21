@@ -1,5 +1,7 @@
 //! Go の flag パッケージと同じ解釈をするオプションの読み手。
-//! -name / --name、-name=値 / -name 値、真偽は -name か -name=false。最初のオプションでない引数か -- で止まる。
+//! -name / --name、-name=値 / -name 値、真偽は -name か -name=false。-- で止まる。
+//! オプションは位置引数の後ろにも書ける（sdh restart field --reason 理由）。
+//! 後ろの引数をそのまま別のコマンドに渡すとき（sdh attest）は stop_at_first_arg で、Go と同じく最初の位置引数で止める。
 
 use std::collections::BTreeMap;
 use std::io::Write;
@@ -25,11 +27,18 @@ pub struct Flags {
     strs: BTreeMap<&'static str, String>,
     multi: BTreeMap<&'static str, Vec<String>>,
     args: Vec<String>,
+    stop_at_arg: bool,
 }
 
 impl Flags {
     pub fn new(name: &str) -> Flags {
-        Flags { name: name.into(), defs: vec![], strs: BTreeMap::new(), multi: BTreeMap::new(), args: vec![] }
+        Flags { name: name.into(), defs: vec![], strs: BTreeMap::new(), multi: BTreeMap::new(), args: vec![], stop_at_arg: false }
+    }
+
+    /// 最初の位置引数でオプションの読み取りを止める（Go の flag と同じ）。後ろの引数を別のコマンドとして渡すときに使う。
+    pub fn stop_at_first_arg(&mut self) -> &mut Self {
+        self.stop_at_arg = true;
+        self
     }
 
     pub fn string(&mut self, name: &'static str, default: &str, usage: &'static str) -> &mut Self {
@@ -60,10 +69,16 @@ impl Flags {
     /// 読む。誤りは stderr に書いて false を返す。
     pub fn parse(&mut self, args: &[String], stderr: &mut dyn Write) -> bool {
         let mut i = 0;
+        let mut positional = vec![];
         while i < args.len() {
             let a = &args[i];
             if a.len() < 2 || !a.starts_with('-') {
-                break;
+                if self.stop_at_arg {
+                    break;
+                }
+                positional.push(a.clone());
+                i += 1;
+                continue;
             }
             let mut body = &a[1..];
             if let Some(b) = body.strip_prefix('-') {
@@ -134,7 +149,8 @@ impl Flags {
                 Kind::Multi => self.multi.entry(dname).or_default().push(value),
             }
         }
-        self.args = args[i..].to_vec();
+        positional.extend_from_slice(&args[i..]);
+        self.args = positional;
         true
     }
 
@@ -205,8 +221,29 @@ mod tests {
         assert!(String::from_utf8_lossy(&err).contains("flag provided but not defined: -x"));
 
         let mut h = Flags::new("impact");
-        h.string("root", ".", "根");
+        h.string("root", ".", "根").stop_at_first_arg();
         assert!(h.parse(&s(&["CHG-0001", "--root", "y"]), &mut vec![]));
         assert_eq!(h.args(), &s(&["CHG-0001", "--root", "y"])[..]);
+    }
+
+    #[test]
+    fn flags_after_positional() {
+        let mut f = Flags::new("restart");
+        f.string("root", ".", "根").string("reason", "", "理由");
+        assert!(f.parse(&s(&["field", "--reason", "WSL の判定をやめる"]), &mut vec![]));
+        assert_eq!(f.str("reason"), "WSL の判定をやめる");
+        assert_eq!(f.args(), &s(&["field"])[..]);
+
+        let mut g = Flags::new("review");
+        g.string("from", "", "結果");
+        assert!(g.parse(&s(&["model", "-from=f.yaml", "--", "-x"]), &mut vec![]));
+        assert_eq!(g.str("from"), "f.yaml");
+        assert_eq!(g.args(), &s(&["model", "-x"])[..]);
+
+        let mut h = Flags::new("restart");
+        h.string("reason", "", "理由");
+        let mut err = vec![];
+        assert!(!h.parse(&s(&["field", "--nope"]), &mut err));
+        assert!(String::from_utf8_lossy(&err).contains("flag provided but not defined: -nope"));
     }
 }

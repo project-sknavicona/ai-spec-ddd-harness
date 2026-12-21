@@ -1730,6 +1730,9 @@ fn rounds_fold_and_restart() {
 
     // 理由の無い見直し・AI のセッションからの見直しは受け付けない
     assert_eq!(sdh("y\n", &["restart", "--root", r, "model"]).0, 2);
+    // 工程を --reason より前に書いても読む（使い方の表示どおりの順）。ここでは確認で n と答えてやめる
+    let (code, out) = sdh("n\n", &["restart", "--root", r, "model", "--reason", "WSL の判定をやめる"]);
+    assert!(code == 1 && out.contains("工程を model から一から見直します") && out.contains("やめました"), "{out}");
     assert_eq!(run_with(&["restart", "--root", r, "--reason", "x"], "y\n", &|| Err("denied".into())).0, 2);
 }
 
