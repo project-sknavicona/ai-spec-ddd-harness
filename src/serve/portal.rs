@@ -21,8 +21,8 @@ const NAV_MARK: &str = "<!--sdh-top-nav-->";
 /// 帯（トップ・ストーリー・設計資料・デモ）。
 pub fn nav(current: &str) -> String {
     let item = |href: &str, label: &str, key: &str| {
-        let cur = if key == current { " aria-current=\"page\" style=\"font-weight:700;text-decoration:underline\"" } else { "" };
-        format!("<a href=\"{href}\"{cur} style=\"color:inherit;margin-right:16px;text-decoration:none\">{label}</a>")
+        let (cur, extra) = if key == current { (" aria-current=\"page\"", "font-weight:700;border-bottom:2px solid currentColor;") } else { ("", "") };
+        format!("<a href=\"{href}\"{cur} style=\"color:inherit;margin-right:18px;text-decoration:none;padding-bottom:2px;{extra}\">{label}</a>")
     };
     format!(
         "{NAV_MARK}<div class=\"sdh-top-nav\" style=\"font:14px/1.4 system-ui,sans-serif;padding:8px 16px;border-bottom:1px solid rgba(128,128,128,.3);display:flex;flex-wrap:wrap;align-items:center\"><b style=\"margin-right:20px\">sdh</b>{}{}{}{}</div>",
