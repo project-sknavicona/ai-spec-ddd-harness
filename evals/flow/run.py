@@ -812,7 +812,8 @@ def summarize(runs):
 
 def build_sdh():
     """道具 sdh（Rust）を作り、入口の bin/sdh の場所を返す。
-    bin/sdh は、手元で作った target/release/sdh があればそれを、無ければ libexec/ の配る実行ファイルを動かす。
+    bin/sdh は、手元で作った target/release/sdh があればそれを、無ければ libexec/ の配る実行ファイルを動かす
+    （libexec/ に無ければ、プラグインの版と同じ GitHub リリースから取ってくる）。
     cargo が無い環境（測定のコンテナ）では、作ってある target/release/sdh か libexec/ のものを使う。"""
     if shutil.which("cargo"):
         sh(["cargo", "build", "--release", "--quiet"], cwd=PLUGIN)

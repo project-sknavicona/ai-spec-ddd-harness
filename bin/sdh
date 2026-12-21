@@ -5,7 +5,10 @@
 # 選ぶ順：
 #   1. 環境変数 SDH_BIN があれば、それを使う
 #   2. このリポジトリを手元でビルドした target/release/sdh があれば、それを使う（開発中・評価のコンテナ）
-#   3. libexec/sdh-<ターゲット> を使う（マーケットプレイスから入れたとき。scripts/build-dist.sh が作る）
+#   3. libexec/sdh-<ターゲット> を使う（マーケットプレイスから入れたとき）
+#      無ければ、プラグインの版（.claude-plugin/plugin.json）と同じ GitHub リリース（タグ v<版>）から取ってきて、
+#      同じリリースの SHA256SUMS と照らしてから libexec/ に置く。実行ファイルはリポジトリにコミットしない
+#      （版を上げるたびに数十 MiB ずつ履歴が太るため）。取ってくる元は SDH_RELEASE_URL で変えられる。
 #
 # 人が端末で sdh を打てるよう、端末用の置き場（~/.local/share/sdh/bin。PATH に足すのは /sdh:sdh-setup）に次を置く。
 # プラグインを更新すると置き場所が変わるので、呼ばれるたびに確かめて書き直す。
@@ -35,16 +38,59 @@ case "$(uname -s)" in
   *) target=; ext= ;;
 esac
 
+# GitHub リリースから実行ファイル（$1）を取ってきて、SHA256SUMS と照らしてから $2 に置く。
+# フックが同時に呼ばれても壊れないよう、一時ファイルに取ってから置き換える
+fetch_sdh() {
+  name=$1 dest=$2
+  version=$(sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' "$here/.claude-plugin/plugin.json" | head -n 1)
+  base="${SDH_RELEASE_URL:-https://github.com/project-sknavicona/ai-spec-ddd-harness/releases/download}/v$version"
+  if command -v curl >/dev/null 2>&1; then
+    get() { curl -fsSL --retry 2 -o "$2" "$1"; }
+  elif command -v wget >/dev/null 2>&1; then
+    get() { wget -q -O "$2" "$1"; }
+  else
+    echo "sdh: 実行ファイルを取ってくるのに curl か wget が要ります。" >&2
+    return 1
+  fi
+  if command -v sha256sum >/dev/null 2>&1; then
+    sum() { sha256sum "$1" | cut -d' ' -f1; }
+  else
+    sum() { shasum -a 256 "$1" | cut -d' ' -f1; }
+  fi
+  mkdir -p "$(dirname "$dest")" || return 1
+  tmp="$dest.download.$$"
+  echo "sdh: 版 $version の実行ファイル（$name）を GitHub リリースから取ってきます（初回だけ）。" >&2
+  if ! get "$base/SHA256SUMS" "$tmp.sums" || ! get "$base/$name" "$tmp"; then
+    rm -f "$tmp" "$tmp.sums"
+    echo "sdh: 取ってこられませんでした（$base/$name）。" >&2
+    echo "sdh: 版を上げた直後なら、リリースができるまで数分待ってから、もう一度試します。" >&2
+    echo "sdh: ネットワークにつながらない環境では、上の URL のファイルを別に取ってきて $dest に置くか、環境変数 SDH_BIN でその場所を指します。" >&2
+    return 1
+  fi
+  want=$(awk -v n="$name" '$2 == n || $2 == "*" n { print $1 }' "$tmp.sums")
+  got=$(sum "$tmp")
+  rm -f "$tmp.sums"
+  if [ -z "$want" ] || [ "$want" != "$got" ]; then
+    rm -f "$tmp"
+    echo "sdh: 取ってきた $name が、リリースの SHA256SUMS と合いません（期待：${want:-無し}、実際：$got）。使わずに止めます。" >&2
+    return 1
+  fi
+  chmod +x "$tmp" && mv -f "$tmp" "$dest"
+}
+
 if [ -n "${SDH_BIN:-}" ]; then
   bin="$SDH_BIN"
 elif [ -x "$here/target/release/sdh$ext" ]; then
   bin="$here/target/release/sdh$ext"
 else
-  bin="$here/libexec/sdh-$target$ext"
-  if [ -z "$arch" ] || [ -z "$target" ] || [ ! -f "$bin" ]; then
-    echo "sdh: この OS・CPU（$(uname -s) $(uname -m)）向けの実行ファイルがありません（探した場所：$bin）。" >&2
+  if [ -z "$arch" ] || [ -z "$target" ]; then
+    echo "sdh: この OS・CPU（$(uname -s) $(uname -m)）向けの実行ファイルはありません。" >&2
     echo "sdh: 対応しているのは Linux・Windows・macOS の、x86_64 と ARM64 です。" >&2
     exit 1
+  fi
+  bin="$here/libexec/sdh-$target$ext"
+  if [ ! -f "$bin" ]; then
+    fetch_sdh "sdh-$target$ext" "$bin" || exit 1
   fi
 fi
 

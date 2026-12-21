@@ -1,23 +1,24 @@
-# 配る実行ファイル（libexec/sdh-<ターゲット>）を、ターゲットごとに並べて作る。
-# ソース（src/・Cargo.toml・Cargo.lock）が libexec/BUILD-INFO の指紋と違えば、作ったものを同じブランチにコミットする。
-# 同じなら、作るだけでコミットしない（スクリプトやこのファイルを変えたときに、作れることを確かめるため）。
-# GITHUB_TOKEN で push したコミットは、ワークフローを起動しないので、繰り返しにはならない。
+# 配る実行ファイル（sdh-<ターゲット>。Linux・Windows・macOS の、x86_64 と ARM64 の 6 つ）を、ターゲットごとに並べて作る。
+# 実行ファイルはリポジトリにコミットせず、GitHub リリース（タグ v<版>）に置く。プラグインの bin/sdh が、初めて動くときに取ってくる。
+#
+# - main 以外のブランチ：作れることを確かめるだけ。あわせて、その版のリリースが既にあり、ソースが違うなら失敗にする（版の上げ忘れ）。
+# - main：その版のリリースが無ければ、作ってリリースを作る。あれば、ソースが同じか確かめるだけ（違えば版の上げ忘れなので失敗）。
 name: build-dist
 
 on:
   push:
-    branches-ignore: [main]
     paths:
       - src/**
       - Cargo.toml
       - Cargo.lock
+      - .claude-plugin/plugin.json
       - scripts/build-dist.sh
       - .github/workflows/build-dist.yml
   workflow_dispatch:
 
 concurrency:
   group: build-dist-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
   RUST_VERSION: 1.100.1
@@ -25,7 +26,46 @@ env:
   CARGO_ZIGBUILD_VERSION: 0.25.0
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      release: ${{ steps.plan.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: plan
+        name: 版をそろえているか、リリースを作るかを決める
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+          plugin=$(sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' .claude-plugin/plugin.json | head -n 1)
+          if [ "$version" != "$plugin" ]; then
+            echo "Cargo.toml の版（$version）と .claude-plugin/plugin.json の版（$plugin）がそろっていません。" >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          source="source: $(git ls-tree HEAD src Cargo.toml Cargo.lock | git hash-object --stdin)"
+          if gh release download "v$version" --pattern BUILD-INFO --output released-info 2>/dev/null; then
+            if ! grep -qxF "$source" released-info; then
+              echo "版 $version のリリースは、今と違うソースから作ったものです。版を上げてください（CLAUDE.md の「版を上げる」）。" >&2
+              cat released-info >&2
+              exit 1
+            fi
+            echo "版 $version のリリースは、今のソースから作ったものです。"
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          elif [ "${GITHUB_REF}" = "refs/heads/main" ]; then
+            echo "版 $version のリリースを作ります。"
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
+    needs: plan
+    if: github.ref != 'refs/heads/main' || needs.plan.outputs.release == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -58,8 +98,9 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  commit:
-    needs: build
+  release:
+    needs: [plan, build]
+    if: github.ref == 'refs/heads/main' && needs.plan.outputs.release == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -70,21 +111,15 @@ jobs:
           path: libexec
           pattern: sdh-*
           merge-multiple: true
-      - name: libexec/ をコミットする（ソースが変わったときだけ）
+      - name: リリース（タグ v<版>）を作る
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.plan.outputs.version }}
         run: |
-          chmod +x libexec/sdh-*
-          ls -l libexec/
-          if scripts/build-dist.sh --check; then
-            echo "libexec/ は今のソースから作ったものなので、コミットしません。"
-            exit 0
-          fi
-          if [ "${GITHUB_REF_TYPE}" != "branch" ] || [ "${GITHUB_REF_NAME}" = "main" ]; then
-            echo "main やタグにはコミットしません。" >&2
-            exit 1
-          fi
           scripts/build-dist.sh --info
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add libexec/
-          git commit -m "配る実行ファイルを作り直す（$(sed -n 's/^version: //p' libexec/BUILD-INFO)）"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+          ls -l libexec/
+          cat libexec/SHA256SUMS
+          gh release create "v$VERSION" libexec/sdh-* libexec/SHA256SUMS libexec/BUILD-INFO \
+            --target "$GITHUB_SHA" \
+            --title "sdh $VERSION" \
+            --notes "プラグインの bin/sdh が、OS と CPU に合う実行ファイルを、ここから取ってきます（SHA256SUMS と照らします）。"
