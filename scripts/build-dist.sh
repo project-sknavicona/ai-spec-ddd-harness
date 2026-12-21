@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # 配る実行ファイル（libexec/sdh-<ターゲット>。Linux・Windows・macOS の、x86_64 と ARM64 の 6 つ）を、1 台の Linux（WSL を含む）からまとめて作る。
-# マーケットプレイスから入れた人は Rust を持たないので、libexec/ をコミットしておく。
-# ふだんは GitHub Actions（.github/workflows/build-dist.yml）が、ターゲットごとに並べて作り、ブランチにコミットする。
+# マーケットプレイスから入れた人は Rust を持たないので、作ったものを GitHub リリース（タグ v<版>）に置き、
+# プラグインの bin/sdh が初めて動くときに取ってくる。libexec/ はコミットしない（.gitignore で外している）。
+# ふだんは GitHub Actions（.github/workflows/build-dist.yml）が、main に入ったときにターゲットごとに並べて作り、リリースを作る。
 # 手元で作るときは、このスクリプトを引数なしで実行する。
 #
 # 要るもの：rustup・cargo、cargo-zigbuild（cargo install --locked cargo-zigbuild）、
@@ -11,12 +12,13 @@
 #   scripts/build-dist.sh           作る
 #   scripts/build-dist.sh --check   libexec/ が今のソースから作ったものかを確かめる（作り直し忘れの検出）
 #   scripts/build-dist.sh --target <ターゲット>   1 つのターゲットだけを作る（Actions の matrix が使う）
-#   scripts/build-dist.sh --info    libexec/BUILD-INFO だけを書く（Actions が 6 つをそろえた後に使う）
+#   scripts/build-dist.sh --info    libexec/BUILD-INFO と libexec/SHA256SUMS だけを書く（Actions が 6 つをそろえた後に使う）
 set -eu
 cd "$(dirname "$0")/.."
 
 targets="x86_64-unknown-linux-musl aarch64-unknown-linux-musl x86_64-pc-windows-gnu aarch64-pc-windows-gnullvm x86_64-apple-darwin aarch64-apple-darwin"
 info=libexec/BUILD-INFO
+sums=libexec/SHA256SUMS
 
 # 実行ファイルに入るソース（src/・Cargo.toml・Cargo.lock）の、コミット済みの内容の指紋
 source_id() {
@@ -40,6 +42,8 @@ write_info() {
     echo "commit: $(git rev-parse HEAD)"
     echo "source: $(source_id)"
   } > "$info"
+  # bin/sdh が、取ってきた実行ファイルをこれと照らす
+  (cd libexec && sha256sum sdh-*) > "$sums"
 }
 
 if [ -n "$(git status --porcelain -- src Cargo.toml Cargo.lock)" ]; then
@@ -49,7 +53,7 @@ fi
 
 if [ "${1:-}" = "--info" ]; then
   write_info
-  cat "$info"
+  cat "$info" "$sums"
   exit 0
 fi
 
@@ -96,4 +100,5 @@ echo
 cat "$info"
 ls -l libexec/
 echo
-echo "できました。libexec/ をコミットしてください（実行の権限ごと入ります）。"
+echo "できました。libexec/ はコミットしません。Actions が使えずにリリースを手で作るときは、次を実行します。"
+echo "  gh release create v\$(sed -n 's/^version: //p' $info) libexec/sdh-* $sums $info --target \$(git rev-parse HEAD)"

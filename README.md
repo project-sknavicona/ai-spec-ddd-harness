@@ -300,6 +300,7 @@ review:
 | `sdh examine`・`sdh approve` が「人の端末からしかできません」と言う | Claude Code の外の端末で打ちます。 |
 | `sdh approve` が「承認は書いた人以外しかできません」と言う | ほかの人に承認を頼みます。条件を満たすなら、本人の審査で進められます（[一人で通す条件](#一人で通す条件任意)）。 |
 | 確かめたのに、また確かめ直しになった | 確かめた後に中身が変わったためです。読み直して、もう一度確かめます。 |
+| 「GitHub リリースから取ってこられませんでした」と出る | 版を上げた直後なら、リリースができるまで数分待ちます。ネットワークにつながらない環境では、案内に出た URL のファイルを別に取ってきて、案内に出た場所に置きます。 |
 | 端末で `sdh` が見つからない | Claude Code で `/sdh:sdh-setup` を打ち、新しい端末を開きます。 |
 | 「flag provided but not defined」と出る | 古い版が動いています。開いている Claude Code をすべて開き直します。 |
 | 解説の音声が出ない | `sdh explain` を打った端末に、「エラー：」で理由が出ています。音声が無くても、字幕で読めます。 |
@@ -315,5 +316,6 @@ review:
 プラグインを使うだけの人は、読まなくてかまいません。
 
 - 配るもの（`src/`・`skills/` など）を変えたら、同じプルリクエストで版を上げます。上げないと、利用者に更新が届きません。上げる場所は `.claude-plugin/plugin.json`・`Cargo.toml`・`Cargo.lock`（`name = "sdh"`）の 3 か所で、そろえます。
-- 版を上げて push すると、GitHub Actions（`.github/workflows/build-dist.yml`）が配る実行ファイル（Linux・Windows・macOS の、それぞれ x86_64 と ARM64）を並べて作り直し、`libexec/` を同じブランチにコミットします。手元で作るときは `scripts/build-dist.sh` を使います。1 台の Linux（WSL を含む）で作れます。要るのは Rust・[cargo-zigbuild](https://github.com/rust-cross/cargo-zigbuild)（`cargo install --locked cargo-zigbuild`）・zig（`pip install ziglang` など）です。`scripts/build-dist.sh --check` で、`libexec/` が今のソースから作ったものかを確かめられます。
+- 配る実行ファイル（Linux・Windows・macOS の、それぞれ x86_64 と ARM64）は、リポジトリにコミットせず、GitHub リリース（タグ `v<版>`）に置きます。版を上げたプルリクエストが main に入ると、GitHub Actions（`.github/workflows/build-dist.yml`）が並べて作り、リリースを作ります。プラグインの `bin/sdh` は、初めて動くときに、プラグインの版と同じリリースから OS と CPU に合うものを取ってきて、`SHA256SUMS` と照らしてから使います。ブランチに push したときは、作れることと、版を上げ忘れていないこと（同じ版のリリースが別のソースから作られていないこと）を確かめます。
+- 手元で作るときは `scripts/build-dist.sh` を使います。1 台の Linux（WSL を含む）で作れます。要るのは Rust・[cargo-zigbuild](https://github.com/rust-cross/cargo-zigbuild)（`cargo install --locked cargo-zigbuild`）・zig（`pip install ziglang` など）です。
 - 手元で試すときは、`cargo build --release` の後、`claude --plugin-dir <このリポジトリのパス>` で Claude Code を起動します。手元でビルドした `sdh` が優先して使われます。
