@@ -179,6 +179,33 @@ relations:
   - 型の名前は、用語集の `code_name` と同じく、戦略設計で AI が決めて書きます。
 - 外部のシステムの内部の振る舞い（相手がどう端数を処理するか、など）は、今までどおり視野外（`field.yaml` の `out_of_field`）に書きます。
 
+#### ほかの案件のシステムとつなぐ
+
+相手も sdh で作っている案件なら、相手の公開の契約を、そのまま写しにできます。複数の案件をまたぐ大きなシステムで、案件どうしの約束を両側から検査するための仕組みです。
+
+1. **提供する側**は、公開するイベント（`model.yaml` の `published: true`）を `sdh publish --out contracts/published.json` で書き出し、リポジトリに置きます（形は `sdh/published@1`。04 の「公開の契約を書き出す」）。中身を変えたのに版を上げていなければ、提供する側の CONTRACT-VERSION が止めます。CI で `sdh publish --out contracts/published.json --check` を実行すると、書き出し忘れも止められます。
+2. **利用する側**は、そのファイルを写しにし（`snapshot: spec/external/<コンテキスト>/published.json`、`source:` に相手のリポジトリのファイルの URL）、`uses` に使うイベントを書きます。
+
+```yaml
+  - name: shop
+    title: 店舗注文システム（別の案件）
+    external:
+      provider: 店舗注文システムの案件
+      version: "1"
+      snapshot: spec/external/shop/published.json
+      digest: sha256:…
+      source: https://raw.githubusercontent.com/<組織>/<リポジトリ>/main/contracts/published.json
+      uses:
+        - name: ordering.OrderConfirmed   # イベントの名前か、コンテキスト.名前
+          version: 1                      # 前提にするイベントの版
+          fields:
+            - { name: order_id, type: string }
+            - { name: amount,   type: Money }
+```
+
+- 写しが公開の契約の形なら、EXTERNAL-PUBLISHED（03）が `uses` を契約と照合します。使うイベントが契約に無い・名前が複数のイベントに当たる・`version` がイベントの版と違う・項目が無い・項目の型が違う、はエラーです。型は文字として比べます（両側とも sdh の仕様に書いた型の名前なので）。
+- これで、提供する側が版を上げると、利用する側の CI（写しの取り直し。04 の「外部の写しを取り直す」）の PR で、どのイベントの何が変わったかが出ます。
+
 ### glossary.yaml
 
 業務の言葉を、コンテキストごとに書きます。同じ言葉がコンテキストによって違う意味になるときは、両方を書いて違いを明示します。

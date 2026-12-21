@@ -1,0 +1,21 @@
+{
+  "format": "sdh/published@1",
+  "system": "",
+  "events": [
+    {
+      "context": "ordering",
+      "name": "OrderConfirmed",
+      "version": 1,
+      "fields": [
+        {
+          "name": "order_id",
+          "type": "string"
+        },
+        {
+          "name": "amount",
+          "type": "Money"
+        }
+      ]
+    }
+  ]
+}

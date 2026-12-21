@@ -58,7 +58,7 @@ pub fn load(root: &Path) -> Result<(Spec, Vec<Problem>), NoSpec> {
     let quality = load_formed::<Quality>(&mut l, root, "spec/strategic/quality.yaml", "quality", &mut unchecked);
     let operations = load_formed::<Operations>(&mut l, root, "spec/operations.yaml", "operations", &mut unchecked);
     check_unknown_files(&mut l, root);
-    let snapshots = snapshots(root, context_map.as_ref());
+    let (snapshots, published) = snapshots(root, context_map.as_ref());
 
     let s = Spec {
         root: root.to_path_buf(),
@@ -78,6 +78,7 @@ pub fn load(root: &Path) -> Result<(Spec, Vec<Problem>), NoSpec> {
         stories,
         decisions,
         snapshots,
+        published,
         unchecked,
         id_pos: l.id_pos,
         id_all: l.id_all,
@@ -86,18 +87,23 @@ pub fn load(root: &Path) -> Result<(Spec, Vec<Problem>), NoSpec> {
     Ok((s, l.problems))
 }
 
-/// 外部のシステムの約束の写しを読み、指紋を求める。
-fn snapshots(root: &Path, cm: Option<&Doc<ContextMap>>) -> BTreeMap<String, Option<String>> {
+/// 外部のシステムの約束の写しを読み、指紋を求める。公開の契約の形の写しは、イベントも読む。
+#[allow(clippy::type_complexity)]
+fn snapshots(root: &Path, cm: Option<&Doc<ContextMap>>) -> (BTreeMap<String, Option<String>>, BTreeMap<String, Vec<crate::published::Event>>) {
     let mut out = BTreeMap::new();
-    let Some(cm) = cm else { return out };
+    let mut published = BTreeMap::new();
+    let Some(cm) = cm else { return (out, published) };
     for e in cm.value.contexts.iter().filter_map(|c| c.external.as_ref()) {
         if !super::external_snapshot_path_ok(&e.snapshot) {
             continue;
         }
-        let digest = std::fs::read(join(root, &e.snapshot)).ok().map(|b| format!("sha256:{}", sha256_hex(&b)));
-        out.insert(e.snapshot.clone(), digest);
+        let bytes = std::fs::read(join(root, &e.snapshot)).ok();
+        if let Some(evs) = bytes.as_deref().and_then(crate::published::parse) {
+            published.insert(e.snapshot.clone(), evs);
+        }
+        out.insert(e.snapshot.clone(), bytes.map(|b| format!("sha256:{}", sha256_hex(&b))));
     }
-    out
+    (out, published)
 }
 
 fn load_one<T: FromNode + Schema>(l: &mut Loader, root: &Path, rel: &str, kind: &str, required: bool) -> Option<Doc<T>> {

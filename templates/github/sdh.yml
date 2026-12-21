@@ -50,3 +50,8 @@ jobs:
 
       - name: テストの受領証の照合（一部を再実行）
         run: sdh recheck --n 10
+
+      # ほかの案件にイベントを公開しているなら、書き出した公開の契約が今の仕様と合っているかを確かめる（04 の「公開の契約を書き出す」）。
+      # 公開していなければ消す。
+      # - name: 公開の契約（sdh publish）
+      #   run: sdh publish --out contracts/published.json --check

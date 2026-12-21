@@ -11,6 +11,7 @@ pub mod gojson;
 pub mod hook;
 pub mod impact;
 pub mod law;
+pub mod published;
 pub mod report;
 pub mod sarif;
 pub mod show;

@@ -72,6 +72,7 @@ pub fn run(args: &[String], io: &mut Io) -> i32 {
         "status" => signoffcmd::cmd_status(rest, io),
         "impact" => cmd_impact(rest, io),
         "external" => externalcmd::cmd_external(rest, io),
+        "publish" => externalcmd::cmd_publish(rest, io),
         "init" => scaffold::cmd_init(rest, io),
         "new" => scaffold::cmd_new(rest, io),
         "why" => scaffold::cmd_why(rest, io),
@@ -116,6 +117,7 @@ fn usage(w: &mut dyn Write) {
   visual plan     目視が無い・古い部分を、今の指紋と一緒に一覧にする
   impact <CHG または ID>   影響範囲と、見直し始める工程・確認し直す工程成果物を求める（--basis <根拠の参照先> で、法令・契約などの根拠から引く）
   external list [--format text|json]   外部のシステムの約束の写しと、取得元・指紋の状態（ok・changed・missing）を一覧にする（sdh は取得しない。CI が読んで写しを取り直す）
+  publish [--out <ファイル>] [--check]   公開するイベント（published: true）を、ほかの案件が外部の約束の写しとして取り込める形（sdh/published@1）で書き出す。--check は、書き出したファイルが今の仕様と合っているかだけを確かめる
   status    工程のどこにいるか、審査・承認の状態と回数、次にすること、見直しの提案、どの変更要求の出典にもなっていない観測記録
   explain   サーバーを立て、ブラウザーで、工程成果物の中身と解説（音声付き）を見る。--targets|--check|--kana <工程成果物> は台本を書くため
   examine <工程成果物>   審査する（人の端末だけ。書いた本人でもできる。承認の工程は、一人で通す条件を満たすときだけ。-y で確認を飛ばす）

@@ -1,0 +1,77 @@
+{
+  "verdict": "fail",
+  "field": {
+    "examined": false,
+    "approved": false,
+    "digest": "sha256:00d6490f6a4b5defb2da3db8b2cb932390b7b89c9fcb7089d77cef468254da89",
+    "contexts": [
+      "accounting"
+    ]
+  },
+  "findings": [
+    {
+      "law": "EXTERNAL-PUBLISHED",
+      "gap": "spec",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "外部 shop の OrderCancelled は、相手の公開の契約にありません（公開しているのは ordering.OrderConfirmed）",
+      "question": "相手が公開をやめたか、名前を変えましたか。使う先を直しますか",
+      "facts": [],
+      "trace": [
+        "spec/strategic/context-map.yaml:5",
+        "spec/external/shop/published.json"
+      ]
+    },
+    {
+      "law": "EXTERNAL-PUBLISHED",
+      "gap": "spec",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "外部 shop の ordering.OrderConfirmed の版が、前提の 2 から 1 に変わっています",
+      "question": "相手の変更の中身を確かめましたか。使う項目に影響が無ければ、uses の version を上げますか",
+      "facts": [],
+      "trace": [
+        "spec/strategic/context-map.yaml:5",
+        "spec/external/shop/published.json"
+      ]
+    },
+    {
+      "law": "EXTERNAL-PUBLISHED",
+      "gap": "spec",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "外部 shop の ordering.OrderConfirmed の項目 amount の型が、前提の integer ではなく Money です",
+      "question": "相手が型を変えましたか。翻訳する層と uses を直しますか",
+      "facts": [],
+      "trace": [
+        "spec/strategic/context-map.yaml:5",
+        "spec/external/shop/published.json"
+      ]
+    },
+    {
+      "law": "EXTERNAL-PUBLISHED",
+      "gap": "spec",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "外部 shop の ordering.OrderConfirmed の項目 discount は、相手の公開の契約にありません",
+      "question": "相手が項目を消したか、名前を変えましたか。翻訳する層と uses を直しますか",
+      "facts": [],
+      "trace": [
+        "spec/strategic/context-map.yaml:5",
+        "spec/external/shop/published.json"
+      ]
+    }
+  ],
+  "unobserved": [],
+  "assumptions": [],
+  "non_claims": [
+    "振る舞いが正しいこと",
+    "テストの中身が受入基準と合っていること",
+    "目視に漏れが無いこと",
+    "AI の領域が人の領域と意味の上で食い違っていないこと"
+  ]
+}

@@ -161,6 +161,7 @@ law(facts, field) → [ { law_id, degree, facts: [fact_id…], message, question
 | 仕様 | CONTRACT-VERSION | 公開するイベントの中身（fields）が変わったのに、版が上がっていないか。版が下がっていないか（基点と比べるときだけ。コードの中のイベントの形とは照合しない） |
 | 仕様 | EXTERNAL-SNAPSHOT | 外部のシステムの約束の写し（`spec/external/`）の指紋が、仕様（context-map.yaml の `external.digest`）と一致するか。写しが無ければエラー。写しの中身は読まない（02 の「外部のシステムとの約束」） |
 | 部品内のずれ | EXTERNAL-ACL-FIELDS | 外部のシステムの約束の項目（`uses` の `fields`）を、翻訳する層の型（`uses` の `type`）が持っているか。持っていなければエラー、約束に無い項目を型が持っていれば警告。名前は大文字と小文字・`_`・`-` を区別せず、送受信の名前があればそちらで比べる。型が見つからない・項目を読めないときは未観測（02 の「外部のシステムとの約束」） |
+| 仕様 | EXTERNAL-PUBLISHED | 外部のシステムの写しが、相手が sdh で公開した契約（`sdh publish` の書き出し。形は `sdh/published@1`）のとき、`uses` が契約と合っているか。使うイベントが無い・複数に当たる・`version` が違う・項目が無い・項目の型が違うとエラー（02 の「ほかの案件のシステムとつなぐ」） |
 | 仕様 | STATE-UNDECLARED | 集約の遷移（操作の `from`・`to`）と終端の状態（`terminal`）が、`states` に宣言した状態だけを指しているか |
 | 仕様 | STATE-UNREACHABLE | 最初の状態（`states` の先頭）から、遷移をたどって着けない状態が無いか |
 | 仕様 | STATE-DEAD-END | 終端でないのに、出る遷移の無い状態が無いか。終端と書いた状態から遷移が出ていないか |

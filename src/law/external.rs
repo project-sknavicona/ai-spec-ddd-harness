@@ -174,3 +174,84 @@ impl Law for ExternalAclFields {
         res
     }
 }
+
+// ---- EXTERNAL-PUBLISHED ----
+
+/// 写しが、相手が sdh で公開した契約（sdh publish の書き出し）のとき、uses を契約と照合する。
+///   - uses の name が、契約のイベント（`名前` か `コンテキスト.名前`）に無い：エラー
+///   - uses の fields の項目が、イベントに無い・型が違う：エラー
+///   - uses の version が、イベントの版と違う：エラー（相手が版を上げた。中身の変化を確かめる）
+pub(super) struct ExternalPublished;
+
+impl Law for ExternalPublished {
+    fn id(&self) -> &str {
+        "EXTERNAL-PUBLISHED"
+    }
+
+    fn check(&self, input: &Input) -> Result {
+        let mut res = Result::default();
+        let Some(cm) = &input.spec.context_map else { return res };
+        for c in &cm.value.contexts {
+            let Some(e) = &c.external else { continue };
+            let Some(evs) = input.spec.published.get(&e.snapshot) else { continue };
+            let pos = input.spec.name_pos.get(&format!("context:{}", c.name)).cloned().unwrap_or(Pos { file: cm.path.clone(), line: 0 }).to_string();
+            let mut err = |message: String, question: &str| {
+                res.findings.push(Finding {
+                    law: "EXTERNAL-PUBLISHED".into(),
+                    gap: report::GAP_SPEC.into(),
+                    severity: report::SEVERITY_ERROR.into(),
+                    degree: 1.0,
+                    strength: report::STRENGTH_VERIFIED.into(),
+                    message,
+                    question: question.into(),
+                    trace: vec![pos.clone(), e.snapshot.clone()],
+                    ..Default::default()
+                });
+            };
+            for u in &e.uses {
+                let found: Vec<&crate::published::Event> = evs.iter().filter(|ev| ev.name == u.name || ev.qualified() == u.name).collect();
+                let ev = match found.as_slice() {
+                    [] => {
+                        let names: Vec<String> = evs.iter().map(|ev| ev.qualified()).collect();
+                        err(
+                            format!("外部 {} の {} は、相手の公開の契約にありません（公開しているのは {}）", c.name, u.name, if names.is_empty() { "なし".to_string() } else { names.join("・") }),
+                            "相手が公開をやめたか、名前を変えましたか。使う先を直しますか",
+                        );
+                        continue;
+                    }
+                    [one] => *one,
+                    many => {
+                        let names: Vec<String> = many.iter().map(|ev| ev.qualified()).collect();
+                        err(
+                            format!("外部 {} の {} に当たるイベントが、相手の公開の契約に複数あります（{}）", c.name, u.name, names.join("・")),
+                            "どのイベントを使いますか。name を「コンテキスト.名前」の形で書きますか",
+                        );
+                        continue;
+                    }
+                };
+                if let Some(v) = u.version
+                    && v != ev.version
+                {
+                    err(
+                        format!("外部 {} の {} の版が、前提の {} から {} に変わっています", c.name, ev.qualified(), v, ev.version),
+                        "相手の変更の中身を確かめましたか。使う項目に影響が無ければ、uses の version を上げますか",
+                    );
+                }
+                for f in &u.fields {
+                    match ev.fields.iter().find(|(n, _)| *n == f.name) {
+                        None => err(
+                            format!("外部 {} の {} の項目 {} は、相手の公開の契約にありません", c.name, ev.qualified(), f.name),
+                            "相手が項目を消したか、名前を変えましたか。翻訳する層と uses を直しますか",
+                        ),
+                        Some((_, t)) if *t != f.r#type => err(
+                            format!("外部 {} の {} の項目 {} の型が、前提の {} ではなく {} です", c.name, ev.qualified(), f.name, f.r#type, t),
+                            "相手が型を変えましたか。翻訳する層と uses を直しますか",
+                        ),
+                        Some(_) => {}
+                    }
+                }
+            }
+        }
+        res
+    }
+}
