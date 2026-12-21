@@ -164,7 +164,29 @@ spec_struct!(Context("context") {
     status: String = "status" optional,
     role: String = "role" optional,
     layers: Vec<String> = "layers" optional,
+    external: Option<External> = "external" optional,
 });
+
+spec_struct!(
+    /// 外部のシステム（視野の外にあり、ソースを観測できない相手）との約束。
+    /// 相手の仕様書の写し（snapshot）をリポジトリに置き、仕様が前提にする版と写しの指紋（digest）を固定する。
+    /// 写しが変わったのに仕様が追従していなければ、EXTERNAL-SNAPSHOT が指摘する。
+    External("external") {
+        provider: String = "provider" required,
+        version: String = "version" required,
+        snapshot: String = "snapshot" required,
+        digest: String = "digest" required,
+        uses: Vec<ExternalUse> = "uses" optional,
+    }
+);
+
+spec_struct!(
+    /// 外部のシステムの、使っている操作・イベント。項目は、相手の仕様書の写しから、使うものだけを書く。
+    ExternalUse("externaluse") {
+        name: String = "name" required,
+        fields: Vec<EventField> = "fields" optional,
+    }
+);
 
 spec_struct!(Relation("relation") {
     id: String = "id" required,

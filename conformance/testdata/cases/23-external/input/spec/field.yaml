@@ -1,0 +1,6 @@
+format: sdh/field@1
+contexts: [ordering]
+laws: [SPEC-*, EXTERNAL-*]
+out_of_field:
+  - item: 決済代行・メール配信の内部の振る舞い
+    reason: ソースが無い。約束は spec/external/ の写しと EXTERNAL-SNAPSHOT で確かめる

@@ -1,0 +1,46 @@
+format: sdh/context-map@1
+contexts:
+  - name: ordering
+    title: 注文
+  - name: payment-gateway
+    title: 決済代行
+    external:
+      provider: 決済代行 A 社
+      version: "2.3"
+      snapshot: spec/external/payment-gateway/openapi.yaml
+      digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+      uses:
+        - name: authorize
+          fields:
+            - { name: order_id, type: string }
+            - { name: amount,   type: integer }
+  - name: mailer
+    title: メール配信
+    external:
+      provider: メール配信 B 社
+      version: "1"
+      snapshot: spec/external/mailer/schema.graphql
+      digest: sha256:ca1ad55bf1a67faf77e8315c7a36226e776453ed61b3b460d63427b17e00eef5
+      uses:
+        - name: Mail
+        - name: Mail
+  - name: points
+    title: ポイント
+    external:
+      provider: ポイント C 社
+      version: "5"
+      snapshot: spec/external/points/api.yaml
+      digest: sha256:eb387b9303ac687af5f3a67f42a2c4c2a8ca9574f15fb7e39c2b08b06b97b493
+  - name: legacy
+    title: 旧基幹
+    external:
+      provider: 社内の旧基幹
+      version: "1"
+      snapshot: ../outside/api.yaml
+      digest: SHA256:abc
+relations:
+  - id: REL-0001
+    upstream: payment-gateway
+    downstream: ordering
+    pattern: anticorruption-layer
+    rationale: 決済代行の言葉を、注文の言葉に持ち込まないため

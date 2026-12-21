@@ -57,6 +57,15 @@ pub const LAW_OBJECT_ONLY_KEYS: &[&str] = &["target"];
 // ID は <種類>-<番号>、下位の ID は <種類>-<親の番号>-<番号>。どちらも後ろに、何のための要素かを表すキーワードを付けてよい（FEAT-0009-DOOD）
 static RE_ID: LazyLock<Regex> = LazyLock::new(|| Regex::new(&format!(r"^([A-Z][A-Z0-9]*)-([0-9]{{4,}})(?:-({}))?$", super::ID_KEYWORD)).unwrap());
 static RE_SUB_ID: LazyLock<Regex> = LazyLock::new(|| Regex::new(&format!(r"^([A-Z][A-Z0-9]*)-([0-9]{{4,}})-([0-9]{{2,}})(?:-({}))?$", super::ID_KEYWORD)).unwrap());
+static RE_DIGEST: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^sha256:[0-9a-f]{64}$").unwrap());
+
+/// 外部のシステムの約束の写しを置く場所。
+pub const EXTERNAL_DIR: &str = "spec/external/";
+
+/// 外部の写しのパスが、spec/external/ の下を指しているか（.. や絶対パスを含まない）。
+pub fn external_snapshot_path_ok(p: &str) -> bool {
+    p.starts_with(EXTERNAL_DIR) && p.len() > EXTERNAL_DIR.len() && !p.contains('\\') && p.split('/').all(|seg| !seg.is_empty() && seg != "." && seg != "..")
+}
 
 /// 語彙・ID・参照を確かめる。tool_version は sdh コマンドの版。
 pub fn validate(s: &Spec, tool_version: &str) -> Vec<Problem> {
@@ -243,8 +252,31 @@ impl Validator<'_> {
             out.insert(c.name.clone(), c.clone());
             self.enumv(&p, "status", &c.status, STATUSES);
             self.enumv(&p, "role", &c.role, ROLES);
+            if let Some(e) = &c.external {
+                self.external(&p, &c.name, e);
+            }
         }
         out
+    }
+
+    /// 外部のシステムの約束の、写しの置き場所と指紋の形を見る。写しの中身と指紋が合うかは、EXTERNAL-SNAPSHOT が見る。
+    fn external(&mut self, p: &Pos, name: &str, e: &External) {
+        if !e.snapshot.is_empty() && !external_snapshot_path_ok(&e.snapshot) {
+            self.add(
+                "SPEC-SCHEMA",
+                p,
+                format!("外部 {} の写し {} は、spec/external/ の下に置きます（.. や絶対パスは使えません）", q(name), q(&e.snapshot)),
+            );
+        }
+        if !e.digest.is_empty() && !RE_DIGEST.is_match(&e.digest) {
+            self.add("SPEC-SCHEMA", p, format!("外部 {} の digest {} は、sha256:<16 進 64 桁> の形で書きます", q(name), q(&e.digest)));
+        }
+        let mut seen = BTreeSet::new();
+        for u in &e.uses {
+            if !u.name.is_empty() && !seen.insert(u.name.as_str()) {
+                self.add("SPEC-ID", p, format!("外部 {} の uses に、{} が重複しています", q(name), q(&u.name)));
+            }
+        }
     }
 
     /// 根拠（basis）の種類が、閉じた語彙にあるかを見る。種類と参照先が書いてあるかは、形の検査が見る。

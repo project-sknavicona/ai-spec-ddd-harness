@@ -1,0 +1,93 @@
+{
+  "verdict": "fail",
+  "field": {
+    "examined": false,
+    "approved": false,
+    "digest": "sha256:a4e6ba1734f69693a6fd75328364a71420680c22ead65f7ac4dba9e65fe8c560",
+    "contexts": [
+      "ordering"
+    ]
+  },
+  "findings": [
+    {
+      "law": "EXTERNAL-SNAPSHOT",
+      "gap": "spec",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "外部 payment-gateway（決済代行 A 社）の写し spec/external/payment-gateway/openapi.yaml が、仕様が前提にしているものと違います（仕様：版 2.3・sha256:0000000000000000000000000000000000000000000000000000000000000000、写し：sha256:eb387b9303ac687af5f3a67f42a2c4c2a8ca9574f15fb7e39c2b08b06b97b493）",
+      "question": "相手の約束の何が変わりましたか。変わった所を確かめ、context-map.yaml の version・uses・digest を直しますか。影響する範囲は sdh impact REL-0001 で分かります",
+      "facts": [],
+      "trace": [
+        "spec/strategic/context-map.yaml:5",
+        "spec/external/payment-gateway/openapi.yaml"
+      ]
+    },
+    {
+      "law": "EXTERNAL-SNAPSHOT",
+      "gap": "spec",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "外部 points（ポイント C 社）の写し spec/external/points/api.yaml がありません",
+      "question": "相手の仕様書を取得して、この場所に置きますか。置き場所を変えたなら、snapshot を直しますか",
+      "facts": [],
+      "trace": [
+        "spec/strategic/context-map.yaml:27"
+      ]
+    },
+    {
+      "law": "SPEC-ID",
+      "gap": "spec",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "外部 \"mailer\" の uses に、\"Mail\" が重複しています",
+      "question": "参照先の名前か ID を変えましたか。重複しているなら、どちらが正しい要素ですか",
+      "facts": [],
+      "trace": [
+        "spec/strategic/context-map.yaml:17"
+      ]
+    },
+    {
+      "law": "SPEC-SCHEMA",
+      "gap": "spec",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "外部 \"legacy\" の digest \"SHA256:abc\" は、sha256:<16 進 64 桁> の形で書きます",
+      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式の版を上げる提案をしますか",
+      "facts": [],
+      "trace": [
+        "spec/strategic/context-map.yaml:34"
+      ]
+    },
+    {
+      "law": "SPEC-SCHEMA",
+      "gap": "spec",
+      "severity": "error",
+      "degree": 1,
+      "strength": "verified",
+      "message": "外部 \"legacy\" の写し \"../outside/api.yaml\" は、spec/external/ の下に置きます（.. や絶対パスは使えません）",
+      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式の版を上げる提案をしますか",
+      "facts": [],
+      "trace": [
+        "spec/strategic/context-map.yaml:34"
+      ]
+    }
+  ],
+  "unobserved": [
+    {
+      "what": "稼働中の仕様の変更（SPEC-LIVE-CHANGE）",
+      "reason": "比べる基点が無い（sdh check --base <基点> で確かめる）"
+    }
+  ],
+  "assumptions": [],
+  "non_claims": [
+    "振る舞いが正しいこと",
+    "テストの中身が受入基準と合っていること",
+    "目視に漏れが無いこと",
+    "AI の領域が人の領域と意味の上で食い違っていないこと",
+    "視野外：決済代行・メール配信の内部の振る舞い（ソースが無い。約束は spec/external/ の写しと EXTERNAL-SNAPSHOT で確かめる）"
+  ]
+}
