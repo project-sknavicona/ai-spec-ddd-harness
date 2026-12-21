@@ -374,6 +374,10 @@ pub fn bash_written(root: &Path, tool_version: &str) -> Vec<String> {
             if rel.starts_with(".sdh/attest/") || rel.starts_with("spec/reviews/") || rel.starts_with("spec/resolutions/") {
                 continue;
             }
+            // sdh panel も AI が実行してよい。合議の記録と、合議が通ったときの審査・承認の記録は、委任と票から確かめ直せるものだけ咎めない
+            if written_by_panel(&s, &rel) {
+                continue;
+            }
             bad.push(d.deny);
             continue;
         }
@@ -383,6 +387,36 @@ pub fn bash_written(root: &Path, tool_version: &str) -> Vec<String> {
         }
     }
     bad
+}
+
+/// sdh panel が書いた記録として、筋が通っているか。
+///   - 合議の記録（spec/panels/）：形と置き場所が合い、根拠にした委任が spec/delegations.yaml にあり、ストーリーが同じで、
+///     委任の後・やめられる前の日時であること（通らなかった合議の記録も sdh panel が書く）
+///   - 審査・承認の記録（spec/examinations/・spec/approvals/）：確かめた人が ai-panel で、置き場所が合い、
+///     合議の記録と委任から確かめ直して問題が無いこと（CI の sdh ci signoffs と同じ確かめ。git の履歴は見ない）
+///
+/// 人の記録（sdh examine・sdh approve が書くもの）は、確かめた人が ai-panel ではないので、ここでは通さない。
+fn written_by_panel(s: &crate::spec::Spec, rel: &str) -> bool {
+    let Ok(b) = std::fs::read(join(&s.root, rel)) else { return false };
+    let text = String::from_utf8_lossy(&b);
+    if rel.starts_with(&format!("{}/", signoff::PANELS_DIR)) {
+        let Ok(p) = crate::yaml::from_str::<signoff::Panel>(&text) else { return false };
+        if p.format != signoff::PANEL_FORMAT || signoff::panel_path(&p.bundle) != rel {
+            return false;
+        }
+        let Ok(ds) = signoff::load_delegations(&s.root) else { return false };
+        return ds.delegations.iter().any(|d| {
+            d.at == p.delegation && d.story == p.story && signoff::not_after(&d.at, &p.at) && (d.revoked_at.is_empty() || !signoff::not_after(&d.revoked_at, &p.at))
+        });
+    }
+    if !(rel.starts_with("spec/examinations/") || rel.starts_with("spec/approvals/")) {
+        return false;
+    }
+    let Ok(rec) = crate::yaml::from_str::<signoff::Record>(&text) else { return false };
+    rec.by == signoff::PANEL_BY
+        && rec.via.is_empty()
+        && signoff::record_path(&rec.kind, &rec.bundle) == rel
+        && signoff::panel_record_problems(s, &rec, None).is_empty()
 }
 
 /// ファイルの中身が、最後のコミットの中身と同じか。
@@ -559,6 +593,86 @@ mod tests {
         std::fs::write(root.join("src/a.go"), "package a\n").unwrap(); // 同じ中身で書き直す
         let d = post_tool_use(&root, &tool("Bash", &[]), "0.1.0");
         assert_eq!(d.deny, "", "元に戻したのに咎めました");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// sdh panel（AI が実行してよい）が Bash の中で書いた合議の記録と、合議が通ったときの審査の記録は、実行の後に咎めない。
+    /// 人の記録（確かめた人が ai-panel ではないもの）や、委任・票から確かめ直せない記録は、これまでどおり咎める。
+    #[test]
+    fn bash_written_by_panel() {
+        let root = setup("panel");
+        let delegated = "2026-12-21T10:00:00+09:00";
+        let delegations = signoff::Delegations {
+            format: signoff::DELEGATIONS_FORMAT.into(),
+            delegations: vec![signoff::Delegation { story: "STORY-0001".into(), cycle: signoff::CYCLE_NEW.into(), by: "h@x".into(), at: delegated.into(), revoked_at: String::new() }],
+        };
+        signoff::save_delegations(&root, &delegations).unwrap();
+        let (s, _) = crate::spec::load(&root).unwrap();
+        let files = signoff::snapshot(&s, "field").unwrap();
+        let vote = |name: &str, stance: &str| signoff::Vote { panelist: name.into(), stance: stance.into(), vote: signoff::VOTE_APPROVE.into(), reason: "よい".into(), concerns: vec![] };
+        let panel = signoff::Panel {
+            format: signoff::PANEL_FORMAT.into(),
+            bundle: "field".into(),
+            story: "STORY-0001".into(),
+            delegation: delegated.into(),
+            round: 1,
+            result: signoff::RESULT_APPROVED.into(),
+            at: "2026-12-21T11:00:00+09:00".into(),
+            tool_version: "0.1.0".into(),
+            files: files.clone(),
+            votes: vec![
+                vote("advocate-1", signoff::STANCE_ADVOCATE),
+                vote("advocate-2", signoff::STANCE_ADVOCATE),
+                vote("neutral-1", signoff::STANCE_NEUTRAL),
+                vote("skeptic-1", signoff::STANCE_SKEPTIC),
+                vote("skeptic-2", signoff::STANCE_SKEPTIC),
+            ],
+        };
+        let rec = signoff::Record {
+            format: signoff::FORMAT.into(),
+            kind: signoff::KIND_EXAMINATION.into(),
+            bundle: "field".into(),
+            by: signoff::PANEL_BY.into(),
+            at: panel.at.clone(),
+            tool_version: "0.1.0".into(),
+            files,
+            round: 1,
+            epoch: 0,
+            via: String::new(),
+        };
+        let run = |panel: &signoff::Panel, rec: &signoff::Record| {
+            pre_tool_use(&root, &tool("Bash", &[("command", "sdh panel --from .sdh/log/panel-input.yaml field")]), "0.1.0");
+            std::thread::sleep(Duration::from_millis(20));
+            signoff::save_panel(&root, panel).unwrap();
+            signoff::save(&root, rec).unwrap();
+            post_tool_use(&root, &tool("Bash", &[]), "0.1.0").deny
+        };
+
+        assert_eq!(run(&panel, &rec), "", "sdh panel が書いた合議・審査の記録を咎めました");
+
+        let human = signoff::Record { by: "h@x".into(), ..rec.clone() };
+        let d = run(&panel, &human);
+        assert!(d.contains("spec/examinations/field.yaml") && !d.contains("spec/panels/"), "人の審査の記録を Bash で書いたのに咎めませんでした：{d:?}");
+
+        let rejected = signoff::Panel { result: signoff::RESULT_REJECTED.into(), ..panel.clone() };
+        let d = run(&rejected, &rec);
+        assert!(d.contains("spec/examinations/field.yaml") && !d.contains("spec/panels/"), "通らなかった合議で審査の記録を書いたのに咎めませんでした：{d:?}");
+
+        let no_delegation = signoff::Panel { delegation: "2026-12-20T10:00:00+09:00".into(), ..panel.clone() };
+        let d = run(&no_delegation, &rec);
+        assert!(d.contains("spec/panels/field.yaml") && d.contains("spec/examinations/field.yaml"), "委任の無い合議の記録を咎めませんでした：{d:?}");
+
+        let revoked = signoff::Delegations {
+            delegations: vec![signoff::Delegation { revoked_at: "2026-12-21T10:30:00+09:00".into(), ..delegations.delegations[0].clone() }],
+            ..delegations.clone()
+        };
+        signoff::save_delegations(&root, &revoked).unwrap();
+        // 委任の記録は、実行の前に書き換わったもの（人が sdh delegate --revoke で書いた）として、印の前の時刻にする
+        let f = std::fs::File::options().write(true).open(root.join(signoff::DELEGATIONS_PATH)).unwrap();
+        f.set_modified(SystemTime::now() - Duration::from_secs(60)).unwrap();
+        drop(f);
+        let d = run(&panel, &rec);
+        assert!(d.contains("spec/panels/field.yaml") && d.contains("spec/examinations/field.yaml"), "やめられた委任の後の合議の記録を咎めませんでした：{d:?}");
         let _ = std::fs::remove_dir_all(&root);
     }
 
