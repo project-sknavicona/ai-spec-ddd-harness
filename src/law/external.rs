@@ -106,9 +106,17 @@ impl Law for ExternalAclFields {
                 }
                 let types: Vec<&Fact> = input.facts.iter().filter(|f| f.predicate == "declares_type" && f.str_value("name") == u.r#type).collect();
                 if types.is_empty() {
-                    res.unobserved.push(Unobserved {
-                        what: format!("外部 {} の {} の項目と、型 {} の照合（EXTERNAL-ACL-FIELDS）", c.name, u.name, u.r#type),
-                        reason: "視野のコードに、この名前の型が見つからない（まだ書いていないか、望遠鏡で読めない言語）".into(),
+                    // 未観測にすると、型の名前を変えたときに照合が黙って止まるので、警告にする
+                    res.findings.push(Finding {
+                        law: "EXTERNAL-ACL-FIELDS".into(),
+                        gap: report::GAP_INNER.into(),
+                        severity: report::SEVERITY_WARNING.into(),
+                        degree: 1.0,
+                        strength: report::STRENGTH_VERIFIED.into(),
+                        message: format!("外部 {} の {} の項目を受け渡す型 {} が、視野のコードに見つかりません。項目を照合していません", c.name, u.name, u.r#type),
+                        question: "型をまだ書いていませんか。型の名前を変えたなら、uses の type を直しますか。望遠鏡で読めない言語なら、受け容れますか（sdh accept）".into(),
+                        trace: vec![pos.clone()],
+                        ..Default::default()
                     });
                     continue;
                 }
@@ -251,6 +259,59 @@ impl Law for ExternalPublished {
                     }
                 }
             }
+        }
+        res
+    }
+}
+
+// ---- EXTERNAL-REFRESH ----
+
+/// 外部の写しを取り直す手立てがあるかを見る。無ければ、相手の変更に気づけないまま進むので警告にする。
+///   - 取得元（source）が無い外部
+///   - 取得元はあるのに、取り直すワークフロー（templates/github/sdh-external.yml を写したもの）が無い
+/// 人が手で取り直すと決めたなら、理由を付けて受け容れる（sdh accept）。
+pub(super) struct ExternalRefresh;
+
+impl Law for ExternalRefresh {
+    fn id(&self) -> &str {
+        "EXTERNAL-REFRESH"
+    }
+
+    fn check(&self, input: &Input) -> Result {
+        let mut res = Result::default();
+        let Some(cm) = &input.spec.context_map else { return res };
+        let mut sourced = vec![];
+        for c in &cm.value.contexts {
+            let Some(e) = &c.external else { continue };
+            let pos = input.spec.name_pos.get(&format!("context:{}", c.name)).cloned().unwrap_or(Pos { file: cm.path.clone(), line: 0 }).to_string();
+            if e.source.is_empty() {
+                res.findings.push(Finding {
+                    law: "EXTERNAL-REFRESH".into(),
+                    gap: report::GAP_SPEC.into(),
+                    severity: report::SEVERITY_WARNING.into(),
+                    degree: 1.0,
+                    strength: report::STRENGTH_VERIFIED.into(),
+                    message: format!("外部 {} に、写しの取得元（source）がありません。写しが自動で取り直されず、相手の変更に気づけません", c.name),
+                    question: "相手の仕様書の取得元（URL）を source に書きますか。人が手で取り直すと決めたなら、その理由で受け容れますか（sdh accept）".into(),
+                    trace: vec![pos.clone()],
+                    ..Default::default()
+                });
+            } else {
+                sourced.push(pos);
+            }
+        }
+        if !sourced.is_empty() && input.spec.refresh_workflow.is_none() {
+            res.findings.push(Finding {
+                law: "EXTERNAL-REFRESH".into(),
+                gap: report::GAP_SPEC.into(),
+                severity: report::SEVERITY_WARNING.into(),
+                degree: sourced.len() as f64,
+                strength: report::STRENGTH_VERIFIED.into(),
+                message: "外部の写しを取り直すワークフローがありません（.github/workflows/ の中に、sdh external list を呼ぶものが無い）。写しが取り直されず、相手の変更に気づけません".into(),
+                question: "templates/github/sdh-external.yml を .github/workflows/ に写しますか。ほかの CI で取り直すなら、その理由で受け容れますか（sdh accept）".into(),
+                trace: vec![sourced[0].clone()],
+                ..Default::default()
+            });
         }
         res
     }

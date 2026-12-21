@@ -79,6 +79,7 @@ pub fn load(root: &Path) -> Result<(Spec, Vec<Problem>), NoSpec> {
         decisions,
         snapshots,
         published,
+        refresh_workflow: crate::forge::refresh_workflow(root),
         unchecked,
         id_pos: l.id_pos,
         id_all: l.id_all,

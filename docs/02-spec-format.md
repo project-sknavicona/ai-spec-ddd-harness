@@ -169,13 +169,15 @@ relations:
     pattern: anticorruption-layer   # 相手の言葉を持ち込まないなら anticorruption-layer、そのまま合わせるなら conformist
 ```
 
-- `external` を書いたコンテキストは、外部のシステムです。`provider`・`version`・`snapshot`・`digest` は必須です。
+- `external` を書いたコンテキストは、外部のシステムです。`provider`・`version`・`snapshot`・`digest` と、1 つ以上の `uses` は必須です。`uses` ごとに `name`・`type`・`fields`（1 つ以上）が必須で、写しが ほかの案件の `model.yaml` なら `version` も必須です（次の「ほかの案件のシステムとつなぐ」）。書き漏れると照合が黙って飛ばされるので、SPEC-SCHEMA のエラーにします。
+- 外部のシステムの法則（EXTERNAL-*）は、`field.yaml` の `laws` に関係なく必ず走ります。`external` を書いたこと自体が検査の求めであり、`laws` に足し忘れて検査が止まるのを防ぐためです。
 - 写し（`snapshot`）は `spec/external/` の下に置きます。形は相手が決めるので、sdh コマンドは中身を読まず、指紋だけを求めます（OpenAPI・GraphQL のスキーマ・PDF など、何でもよい）。`spec/external/` の下の YAML は、決まった置き場所でない YAML（SPEC-SCHEMA）として扱いません。
 - 写しの指紋が `digest` と違えば、EXTERNAL-SNAPSHOT のエラーになります（03）。写しを取り直して相手の変更に気づいたら、変わった所を確かめ、`version`・`uses`・`digest` を直します。相手の約束の解釈は、人が決めます（01 の P7）。影響する範囲は、この外部を上流にする関係から `sdh impact REL-…` で引けます。
 - sdh コマンドは、写しを取得しません（ネットワークに出ない）。写しを取り直すのは、人か CI です。取得元を `source` に書いておくと、CI のひな型（`templates/github/sdh-external.yml`）が `sdh external list --format json` を読んで定期的に取り直し、写しが変わっていれば PR を作ります（04 の「外部の写しを取り直す」）。
-- `uses` に `type`（翻訳する層の型の名前）を書くと、EXTERNAL-ACL-FIELDS（03）が、その型の項目と `fields` を照合します。`fields` にある項目を型が持っていなければエラー、`fields` に無い項目を型が持っていれば警告です。
+  - 取り直す手立てが無いと相手の変更に気づけないので、EXTERNAL-REFRESH（03）が警告します。`source` の無い外部と、`source` はあるのに `.github/workflows/` に `sdh external list` を呼ぶワークフローが無いときです。人が手で取り直す・ほかの CI で取り直すと決めたなら、その理由で受け容れます（`sdh accept`）。
+- EXTERNAL-ACL-FIELDS（03）が、`uses` の `type`（翻訳する層の型の名前）の項目と `fields` を照合します。`fields` にある項目を型が持っていなければエラー、`fields` に無い項目を型が持っていれば警告です。
   - 名前は、大文字と小文字、`_` と `-` を区別せずに比べます（`order_id`・`orderId`・`OrderID` は同じ）。型に送受信の名前（Go のタグ `json:"…"`・Java の `@JsonProperty`・Rust の `#[serde(rename = "…")]`・Python の `Field(alias=…)`）があれば、そちらで比べます。項目の型（`string`・`integer` など）は比べません。
-  - 型の項目を読めるのは、Go・Java・TypeScript・Python・Rust の望遠鏡です。型の本体に直接書いた項目だけを読みます（継承・埋め込みの項目は読まない）。型が見つからない・項目を読めない形の型（列挙・別名など）・読めない言語（NetCOBOL など）は、未観測として出します。
+  - 型の項目を読めるのは、Go・Java・TypeScript・Python・Rust の望遠鏡です。型の本体に直接書いた項目だけを読みます（継承・埋め込みの項目は読まない）。型が視野のコードに見つからないときは警告です（型の名前を変えたのに `type` を直し忘れると、照合が黙って止まるため。まだ書いていない・読めない言語なら、受け容れる）。項目を読めない形の型（列挙・別名など）・項目を読めない言語（NetCOBOL など）の型は、未観測として出します。
   - 型の名前は、用語集の `code_name` と同じく、戦略設計で AI が決めて書きます。
 - 外部のシステムの内部の振る舞い（相手がどう端数を処理するか、など）は、今までどおり視野外（`field.yaml` の `out_of_field`）に書きます。
 
