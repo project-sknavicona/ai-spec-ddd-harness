@@ -35,6 +35,7 @@ pub(super) const CSS: &str = r#"
 .dfig-sc{display:flex;flex-wrap:wrap;gap:6px}
 .dfig-sc a{border:1.5px solid var(--line);border-radius:8px;background:var(--card);padding:4px 9px;font-size:13px;color:inherit;text-decoration:none}
 .dfig-sc a b{color:#b8643f;margin-right:4px}
+h2 .sub{font-size:14px;font-weight:400;color:var(--mut);margin-left:10px}
 .dsc{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
 .dsc-ws{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
 .dsc-w{position:relative;border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:8px}
