@@ -1,6 +1,0 @@
-format: sdh/context-map@1
-contexts:
-  - name: reading
-    title: 記事を見つけて読む
-    layers: [presentation]
-    # 層が 1 つなのは、バックエンドが無く、小さなサイトなので、層を分ける利益が無いため。

@@ -1,1 +1,0 @@
-{"at":"2026-11-22T12:44:00Z","event":"Stop","reason":"この作業で新たに生じたエラーが残っています（sdh check --new-only）：FLOW-THROUGH spec/flows/FLOW-0001.yaml:2 FLOW-0001 の通しの約束 E2E-0001（ずれ 0 以内）が破れます。ordering が 200、settlement が 201 です","tool":""}

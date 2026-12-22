@@ -1,7 +1,0 @@
-[
-  {"id": "shokupan", "name": "角食パン", "price": 280},
-  {"id": "croissant", "name": "クロワッサン", "price": 230},
-  {"id": "anpan", "name": "こしあんぱん", "price": 195},
-  {"id": "melonpan", "name": "メロンパン", "price": 350},
-  {"id": "stollen", "name": "シュトーレン", "price": 1500, "from": "12-01", "to": "12-25"}
-]

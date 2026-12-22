@@ -1,9 +1,0 @@
-format: sdh/signoff@1
-kind: examination
-bundle: field
-by: dev@example.com
-at: "2026-11-27T09:28:50Z"
-tool_version: 0.1.0
-files:
-    - path: spec/field.yaml
-      blob: 7013ff5503efa22e190c3e1d954bf77194079295
