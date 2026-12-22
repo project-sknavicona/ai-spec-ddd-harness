@@ -112,6 +112,7 @@ struct DemoEntry {
     html: String,
     summary: String,
     scenes: Vec<crate::show::DemoScene>,
+    chapters: Vec<crate::show::DemoChapter>,
     title: String,
     kind: String,
     edition: String,
@@ -238,17 +239,17 @@ fn demo_tree(s: &Spec, ds: &[DemoEntry], rows: &[TreeRow]) -> String {
 fn demos(root: &Path) -> Vec<DemoEntry> {
     let mut out = vec![];
     for rel in glob(root, "demo/*.yaml") {
-        let Ok(src) = std::fs::read_to_string(join(root, &rel)) else { continue };
-        let Ok(d) = crate::yaml::from_str::<crate::cli::democmd::Demo>(&src) else { continue };
+        let Ok(crate::cli::democmd::Loaded { demo: d, .. }) = crate::cli::democmd::load_demo(root, &rel) else { continue };
         let html = format!("{}.html", crate::util::base(&rel).trim_end_matches(".yaml"));
         let built = join(root, &format!("demo/{html}")).exists();
         let scr = |x: &Option<crate::cli::democmd::Screen>| x.as_ref().map(|x| crate::show::DemoScreen { kind: x.kind.clone(), body: x.body.clone(), src: x.src.clone(), caption: x.caption.clone() });
         let scenes = d
             .scenes
             .iter()
-            .map(|x| crate::show::DemoScene { title: x.title.clone(), narration: x.narration.clone(), points: x.points.clone(), screen: scr(&x.screen), before: scr(&x.before) })
+            .map(|x| crate::show::DemoScene { title: x.title.clone(), story: x.story.clone(), narration: x.narration.clone(), points: x.points.clone(), screen: scr(&x.screen), before: scr(&x.before) })
             .collect();
-        out.push(DemoEntry { html, summary: d.summary, scenes, title: d.title, kind: d.kind, edition: d.edition, change: d.change, story: d.story, built });
+        let chapters = d.chapters.iter().map(|c| crate::show::DemoChapter { story: c.story.clone(), title: c.title.clone(), narration: c.narration.clone() }).collect();
+        out.push(DemoEntry { html, summary: d.summary, scenes, chapters, title: d.title, kind: d.kind, edition: d.edition, change: d.change, story: d.story, built });
     }
     out
 }
@@ -446,6 +447,7 @@ pub fn demo_page(s: &Spec) -> String {
             story: d.story.clone(),
             summary: d.summary.clone(),
             scenes: d.scenes.clone(),
+            chapters: d.chapters.clone(),
         })
         .collect();
     body += "<h2>デモの木</h2><p class=\"mute\">製品のデモの下に、ストーリーごとのデモ（最新）が並び、その下に初期版と、そのストーリーに影響した変更要求の変更点のデモが並びます。1 つの変更要求が複数のストーリーに影響したときは、それぞれの下に同じデモが出ます。</p>";
@@ -453,10 +455,14 @@ pub fn demo_page(s: &Spec) -> String {
     body += "<h2>デモの一覧</h2>";
     body += &crate::show::demo_figure(s, &cards);
     for (i, c) in cards.iter().enumerate() {
+        // 製品のデモの章から、ストーリーのデモ（最新）へ移れるよう、印を置く
+        if ds[i].kind == crate::cli::democmd::KIND_STORY && !ds[i].is_initial() {
+            body += &format!("<span id=\"demo-story-{}\"></span>", esc(&ds[i].story));
+        }
         body += &crate::show::demo_section(s, i, c);
     }
     // 通しで再生する（読み上げ付きのスライド）。主役は上の説明なので、畳んでおく
-    body += "<h2 id=\"play\">通しで再生する</h2><details class=\"box\"><summary>読み上げ付きのスライドで、デモを最初から最後まで流す（VOICEVOX:冥鳴ひまり）</summary><div class=\"demo\" style=\"margin-top:10px\"><ul>";
+    body += "<h2 id=\"play\">通しで再生する</h2><details class=\"box\"><summary>読み上げ付きのスライドで、デモを最初から最後まで流す（VOICEVOX:四国めたん）</summary><div class=\"demo\" style=\"margin-top:10px\"><ul>";
     for (i, d) in ds.iter().enumerate() {
         let kind = esc(&d.label());
         let note = if d.built { String::new() } else { "<br><span class=\"bad\">HTML がまだありません（sdh demo で作る）</span>".to_string() };
@@ -542,7 +548,7 @@ mod tests {
         w("spec/strategic/context-map.yaml", "format: sdh/context-map@1\nname: 貸出\ncontexts:\n  - { name: a, title: 貸出 }\n");
         w("spec/stories/STORY-0001.yaml", "format: sdh/story@1\nid: STORY-0001\ntitle: 期限切れ\nas: 司書\nwant: 期限切れを見たい\nso_that: 督促のため\nquestions:\n  - { stage: feature, q: 休館日は, a: 入れない }\n");
         w("spec/features/FEAT-0001.yaml", "format: sdh/feature@1\nid: FEAT-0001\ntitle: 一覧\nstories: [STORY-0001]\nrequirements:\n  - { id: REQ-0001-01, ears: 出す, rationale: r, touches: { context: a } }\nacceptance:\n  - { id: AC-0001-01, requirement: REQ-0001-01, given: g, when: w, then: t }\n");
-        w("demo/product.yaml", "format: sdh/demo@1\nkind: product\ntitle: お披露目\nscenes:\n  - { title: a, story: STORY-0001, narration: b }\n");
+        w("demo/product.yaml", "format: sdh/demo@1\nkind: product\ntitle: お披露目\nchapters:\n  - { story: STORY-0001, title: 督促を漏らさない, narration: 帳票をめくって探していた }\nscenes:\n  - { title: a, story: STORY-0001, narration: b }\n");
         w("demo/story-STORY-0001.yaml", "format: sdh/demo@1\nkind: story\nstory: STORY-0001\ntitle: 期限切れの一覧\nscenes:\n  - { title: a, narration: b }\n");
         w("demo/story-STORY-0001-initial.yaml", "format: sdh/demo@1\nkind: story\nedition: initial\nstory: STORY-0001\ntitle: 最初の一覧\nscenes:\n  - { title: a, narration: b }\n");
         let s = crate::spec::load(root).unwrap().0;
@@ -562,6 +568,8 @@ mod tests {
         let tree = &demo[demo.find("dtree").unwrap()..];
         let (p, l, i) = (tree.find("#demo-0\">お披露目").unwrap(), tree.find("#demo-1\">期限切れの一覧").unwrap(), tree.find("#demo-2\">最初の一覧").unwrap());
         assert!(p < l && l < i, "{tree}");
+        // 製品のデモの章：見出しと困りごと、ストーリーのデモへのリンク（印がある）
+        assert!(demo.contains("第 1 章") && demo.contains("督促を漏らさない") && demo.contains("href=\"#demo-story-STORY-0001\"") && demo.contains("id=\"demo-story-STORY-0001\""), "{demo}");
         assert!(demo.contains("id=\"demo-0\"") && demo.contains("場面 1") && demo.contains("ifig"), "場面ごとの動く図がありません：{demo}");
     }
 

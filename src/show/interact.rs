@@ -136,7 +136,7 @@ pub(super) fn say_data(s: &crate::spec::Spec, say: &str) -> String {
     if say.chars().count() < 2 {
         return String::new();
     }
-    let a = format!("/{}", super::explain::audio_name(FIG_SPEAKER, super::explain::DEFAULT_SPEED, &say));
+    let a = format!("/{}", super::explain::audio_name(FIG_SPEAKER, super::explain::DEFAULT_SPEED, "", &say));
     format!(" data-say=\"{}\" data-a=\"{a}\"", esc(&say))
 }
 
@@ -156,7 +156,7 @@ pub(super) fn say_json(s: &crate::spec::Spec, say: &str) -> String {
     if say.chars().count() < 2 {
         return "{}".into();
     }
-    let a = format!("/{}", super::explain::audio_name(FIG_SPEAKER, super::explain::DEFAULT_SPEED, &say));
+    let a = format!("/{}", super::explain::audio_name(FIG_SPEAKER, super::explain::DEFAULT_SPEED, "", &say));
     format!("{{\"a\":{},\"s\":{}}}", js(&a), js(&say))
 }
 
@@ -170,7 +170,7 @@ pub fn fig_jobs(html: &str) -> Vec<super::explain::VoiceJob> {
     let mut out = vec![];
     let mut add = |audio: String, say: String| {
         if seen.insert(audio.clone()) {
-            out.push(super::explain::VoiceJob { audio, speaker: FIG_SPEAKER.into(), speed: super::explain::DEFAULT_SPEED, text: say.clone(), say });
+            out.push(super::explain::VoiceJob { audio, speaker: FIG_SPEAKER.into(), speed: super::explain::DEFAULT_SPEED, text: say.clone(), say, mood: String::new() });
         }
     };
     for c in ATTR.captures_iter(html).chain(ESC.captures_iter(html)) {

@@ -60,6 +60,8 @@ pub struct Step {
     pub text: String,
     /// 読み上げる文（say があればそれ、無ければ text）
     pub say: String,
+    /// 気分（読み上げの感情。voice::MOODS。空は normal）
+    pub mood: String,
     /// 音声の名前（`audio/<16 桁>.wav`。話者が無ければ空）。台本には書かず、sdh コマンドが決める
     pub audio: String,
 }
@@ -78,9 +80,11 @@ pub fn script_path(root: &Path, bundle: &str) -> PathBuf {
     join(root, &format!("{DIR}/{}.yaml", bundle.replace(':', "-")))
 }
 
-/// 音声の名前。話者・速さ・読み上げる文が同じなら同じ名前になる（作った音声を使い回す）。
-pub fn audio_name(speaker: &str, speed: f64, say: &str) -> String {
-    format!("audio/{}.wav", &sha256_hex(format!("{speaker}\n{speed}\n{say}").as_bytes())[..16])
+/// 音声の名前。話者・速さ・気分・読み上げる文が同じなら同じ名前になる（作った音声を使い回す）。
+/// 抑揚の決め方の版（voice::TONE_VERSION）も入れるので、決め方を変えると作り直す。
+pub fn audio_name(speaker: &str, speed: f64, mood: &str, say: &str) -> String {
+    let mood = if mood.is_empty() { "normal" } else { mood };
+    format!("audio/{}.wav", &sha256_hex(format!("{speaker}\n{speed}\n{}\n{mood}\n{say}", crate::voice::TONE_VERSION).as_bytes())[..16])
 }
 
 fn s(n: &Node, key: &str) -> String {
@@ -158,13 +162,16 @@ pub fn parse_explain(text: &str, bundle: &str, fingerprint: &str, targets: &BTre
                 let text = s(n, "text");
                 let say = s(n, "say");
                 let say = if say.is_empty() { text.clone() } else { say };
-                let mut st = Step { target: s(n, "target"), who: s(n, "who"), text, say, audio: String::new() };
+                let mut st = Step { target: s(n, "target"), who: s(n, "who"), text, say, mood: s(n, "mood"), audio: String::new() };
+                if !crate::voice::valid_mood(&st.mood) {
+                    errs.push(format!("{at}：mood は {} のどれかです（省くと normal）", crate::voice::MOODS.iter().map(|(m, _)| *m).collect::<Vec<_>>().join("・")));
+                }
                 if !targets.contains(&st.target) {
                     errs.push(format!("{at}：target {} は本文にありません（sdh explain --targets で確かめる）", st.target));
                 }
                 match voices.get(&st.who) {
                     None => errs.push(format!("{at}：who {} が voices にありません", st.who)),
-                    Some(v) if !v.speaker.is_empty() => st.audio = audio_name(&v.speaker, v.speed, &st.say),
+                    Some(v) if !v.speaker.is_empty() => st.audio = audio_name(&v.speaker, v.speed, &st.mood, &st.say),
                     Some(_) => {}
                 }
                 let len = st.text.chars().count();
@@ -270,6 +277,8 @@ pub struct VoiceJob {
     pub text: String,
     /// 読み上げる文
     pub say: String,
+    /// 気分（voice::MOODS。空は normal）
+    pub mood: String,
 }
 
 /// 音声を作る一覧（同じ音声は 1 つにまとめる）。音声の無い手順は出さない。
@@ -281,7 +290,7 @@ pub fn voice_jobs(e: &Explain) -> Vec<VoiceJob> {
             continue;
         }
         let v = &e.voices[&st.who];
-        out.push(VoiceJob { audio: st.audio.clone(), speaker: v.speaker.clone(), speed: v.speed, text: st.text.clone(), say: st.say.clone() });
+        out.push(VoiceJob { audio: st.audio.clone(), speaker: v.speaker.clone(), speed: v.speed, text: st.text.clone(), say: st.say.clone(), mood: st.mood.clone() });
     }
     out
 }

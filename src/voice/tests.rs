@@ -49,7 +49,7 @@ fn fake_voicevox() -> Url {
 }
 
 fn job(audio: &str, speaker: &str, say: &str) -> VoiceJob {
-    VoiceJob { audio: audio.into(), speaker: speaker.into(), speed: 1.25, text: "字幕".into(), say: say.into() }
+    VoiceJob { audio: audio.into(), speaker: speaker.into(), speed: 1.25, text: "字幕".into(), say: say.into(), mood: String::new() }
 }
 
 #[test]
@@ -179,4 +179,25 @@ fn finds_kana_written_in_subtitles() {
     assert_eq!(w.len(), 2, "{w:?}");
     assert!(w[0].starts_with("steps の 1 番目") && w[0].contains("「.koya」"));
     assert!(w[1].starts_with("steps の 3 番目") && w[1].contains("「rm」"));
+}
+
+// 気分：四国めたん・ずんだもんは、気分でスタイルを替える（どのスタイルの番号からでも）。知らない声はそのまま。
+#[test]
+fn mood_picks_style() {
+    assert_eq!(styled_speaker("2", "bright"), "0");
+    assert_eq!(styled_speaker("0", "strong"), "6");
+    assert_eq!(styled_speaker("2", ""), "2");
+    assert_eq!(styled_speaker("3", "worried"), "76");
+    assert_eq!(styled_speaker("14", "bright"), "14");
+    assert!(valid_mood("") && valid_mood("gentle") && !valid_mood("angry"));
+}
+
+// 気分の抑揚：ふつうでも抑揚を既定より強くし、速さには気分の倍率を掛ける。
+#[test]
+fn mood_sets_intonation() {
+    let q = r#"{"speedScale":1.0,"pitchScale":0.0,"intonationScale":1.0,"outputSamplingRate":24000}"#;
+    let n = apply_tone(q, "", 1.1);
+    assert!(n.contains(r#""intonationScale":1.3"#) && n.contains(r#""speedScale":1.1"#), "{n}");
+    let w = apply_tone(q, "worried", 1.0);
+    assert!(w.contains(r#""pitchScale":-0.04"#) && w.contains(r#""speedScale":0.94"#), "{w}");
 }

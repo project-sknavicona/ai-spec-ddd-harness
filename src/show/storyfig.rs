@@ -48,7 +48,7 @@ h2 .sub{font-size:14px;font-weight:400;color:var(--mut);margin-left:10px}
 .dsc-p{margin:0;padding-left:0;list-style:none;display:flex;flex-direction:column;gap:6px}
 .dsc-p li{border:1.5px solid var(--line);border-left:5px solid #b8643f;border-radius:8px;background:var(--card);padding:6px 10px}
 .dsc-p li b{color:#b8643f;margin-right:6px}
-.dsc-story{border-left:4px solid #2f8f6f;padding-left:10px;color:var(--fg)}
+.dsc-story{border-left:4px solid #2f8f6f;padding-left:10px;color:var(--fg)}.dsc-chap{margin:28px 0 8px;padding:12px 16px;border-left:6px solid #b8643f;background:var(--card);border-radius:8px}.dsc-chap small{color:#b8643f;font-weight:700}.dsc-chap h3{margin:2px 0 6px}.dsc-chap p{margin:4px 0}.dsc-more{font-size:13px;color:var(--mut)}
 "#;
 
 /// 設計書と同じ外枠（色・字・動く図の部品）のページ。extra_css はページの側の飾り。
@@ -246,10 +246,21 @@ pub struct DemoScreen {
     pub caption: String,
 }
 
+/// 製品のデモの章 1 つ。
+#[derive(Debug, Clone, Default)]
+pub struct DemoChapter {
+    pub story: String,
+    pub title: String,
+    /// 誰が、何に困っていたか
+    pub narration: String,
+}
+
 /// デモの場面 1 つ。
 #[derive(Debug, Clone, Default)]
 pub struct DemoScene {
     pub title: String,
+    /// この場面が説明するストーリー（製品のデモでは章）
+    pub story: String,
     pub narration: String,
     pub points: Vec<String>,
     pub screen: Option<DemoScreen>,
@@ -268,6 +279,8 @@ pub struct DemoCard {
     pub story: String,
     pub summary: String,
     pub scenes: Vec<DemoScene>,
+    /// 製品のデモの章
+    pub chapters: Vec<DemoChapter>,
 }
 
 fn demo_kind(d: &DemoCard) -> String {
@@ -372,7 +385,23 @@ pub fn demo_section(s: &Spec, i: usize, d: &DemoCard) -> String {
     if !d.summary.is_empty() {
         out += &format!("<p>{}</p>", esc(&d.summary));
     }
+    let mut prev = "";
+    let mut chapter_no = 0;
     for (j, sc) in d.scenes.iter().enumerate() {
+        if !sc.story.is_empty() && sc.story != prev
+            && let Some(c) = d.chapters.iter().find(|c| c.story == sc.story)
+        {
+            chapter_no += 1;
+            let name = s.stories.iter().find(|x| x.value.id == c.story).map(|x| story_name(&x.value)).unwrap_or_else(|| c.story.clone());
+            out += &format!(
+                "<div class=\"dsc-chap\"><small>第 {chapter_no} 章</small><h3>{}</h3><p>{}</p><p class=\"dsc-more\">ストーリー：{}　<a href=\"#demo-story-{}\">このストーリーのデモを詳しく見る →</a></p></div>",
+                esc(&c.title),
+                super::interact::line(s, &esc(&c.narration), &c.narration),
+                esc(&name),
+                esc(&c.story)
+            );
+        }
+        prev = sc.story.as_str();
         out += &format!("<h3 id=\"demo-{i}-{j}\">場面 {}　{}</h3>", j + 1, esc(&sc.title));
         let mut tpls = vec![];
         let mut screens = String::new();

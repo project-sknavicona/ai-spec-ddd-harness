@@ -626,7 +626,7 @@ fn explain_is_checked_and_played() {
     let e = load_explain(&p, "field", &fp, &ids).unwrap();
     assert_eq!(e.steps.len(), 2);
     // 音声の名前は、話者・速さ・読み上げる文から決まる。話者の無い人は字幕だけ
-    assert_eq!(e.steps[0].audio, audio_name("3", 1.1, "見る範囲です。</script>"));
+    assert_eq!(e.steps[0].audio, audio_name("3", 1.1, "", "見る範囲です。</script>"));
     assert!(e.steps[1].audio.is_empty());
     assert!(matches!(script_state(&s, "field"), ScriptState::Ok(_)));
     assert!(matches!(script_state(&s, "strategy"), ScriptState::None));

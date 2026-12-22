@@ -21,7 +21,16 @@ h1{font-size:clamp(28px,5vw,52px);margin:.2em 0;line-height:1.25}
 .story{font-size:clamp(16px,2.2vw,22px);line-height:1.8;border-left:4px solid var(--accent2);padding:.2em 0 .2em 1em;margin:.4em 0}
 .summary{color:var(--mute);font-size:clamp(15px,1.8vw,19px);line-height:1.8}
 .on .story,.on .summary,.on h1{animation:rise .8s ease both}
-.on .story{animation-delay:.3s}.on .summary{animation-delay:.6s}
+.on .story{animation-delay:.6s}.on .summary{animation-delay:.3s}
+.title-slide .summary{color:var(--fg);font-size:clamp(17px,2.4vw,24px)}
+.title-slide .story{font-size:clamp(14px,1.7vw,17px);color:var(--mute)}
+.ask{display:block;font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--accent2);margin-bottom:2px}
+.chapter-slide{justify-content:center;align-items:flex-start;max-width:900px;margin:0 auto}
+.chapter-slide .kind{color:var(--accent2)}
+.problem{font-size:clamp(18px,2.6vw,26px);line-height:1.7;border-left:4px solid var(--accent2);padding:.2em 0 .2em 1em;margin:.4em 0}
+.more{color:var(--mute);font-size:14px}.more a{color:var(--accent)}
+.on .problem{animation:rise .8s ease both .3s}.on .more{animation:rise .8s ease both .7s}
+.chap{font-size:13px;font-weight:700;color:var(--accent2);border:1px solid var(--accent2);border-radius:12px;padding:1px 10px;flex:none}
 header{display:flex;align-items:center;gap:12px}
 .no{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;flex:none}
 h2{margin:0;font-size:clamp(20px,3vw,30px)}

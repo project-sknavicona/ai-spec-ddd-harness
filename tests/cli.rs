@@ -1983,7 +1983,7 @@ fn demo_build_and_check() {
     // 音声が無ければ、--check（音声も確かめる）は止める
     let (code, out) = sdh("", &["demo", "--root", r, "--check"]);
     assert!(code != 0 && out.contains("音声"), "{out}");
-    assert!(html.contains("VOICEVOX:冥鳴ひまり"), "既定の声のクレジットがありません");
+    assert!(html.contains("VOICEVOX:四国めたん"), "既定の声のクレジットがありません");
     w(root, "demo/full.yaml", &script.replace("毎朝の一覧", "朝の一覧"));
     let (code, out) = sdh("", &["demo", "--root", r, "--check", "--no-voice"]);
     assert!(code != 0 && out.contains("古い"), "{out}");
