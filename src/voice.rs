@@ -220,6 +220,77 @@ pub fn set_speed(query: &str, speed: f64) -> String {
     re.replace(query, format!("\"speedScale\":{speed}").as_str()).into_owned()
 }
 
+// ---- 気分（読み上げの感情と抑揚） ----
+
+/// 気分の印と、その使いどころ（台本の mood に書く。省くと normal）。
+pub const MOODS: &[(&str, &str)] = &[
+    ("normal", "ふつうに説明する"),
+    ("bright", "明るく・うれしく（できたこと、良くなったこと、表紙）"),
+    ("strong", "言い切る・強調する（いちばん伝えたいこと、驚き）"),
+    ("gentle", "やさしく・落ち着いて（補足、まとめ、断り）"),
+    ("serious", "真剣に（注意、大事な条件）"),
+    ("worried", "困った・心配そうに（困りごと、失敗、まだ出来ていないこと）"),
+];
+
+/// 気分ごとの抑揚（intonationScale）・高さ（pitchScale）・速さの倍率。
+/// ふつう（normal）でも抑揚を VOICEVOX の既定（1.0）より強くし、単調に聞こえないようにする。
+fn tone_params(mood: &str) -> (f64, f64, f64) {
+    match mood {
+        "bright" => (1.45, 0.03, 1.03),
+        "strong" => (1.5, 0.01, 1.0),
+        "gentle" => (1.2, -0.01, 0.97),
+        "serious" => (1.1, -0.02, 0.96),
+        "worried" => (1.15, -0.04, 0.94),
+        _ => (1.3, 0.0, 1.0),
+    }
+}
+
+/// 抑揚の決め方の版（音声の名前に入れる。決め方を変えたら上げて、作り直させる）。
+pub const TONE_VERSION: &str = "tone1";
+
+/// 気分の印が正しいか（空は normal と同じ）。
+pub fn valid_mood(mood: &str) -> bool {
+    mood.is_empty() || MOODS.iter().any(|(m, _)| *m == mood)
+}
+
+/// 声の人ごとの、気分に合うスタイル（VOICEVOX の話者の番号）。
+/// （ふつう・明るく・強調・やさしく・真剣・困った）の順。その人のどのスタイルの番号からでも引ける。
+const STYLES: &[(&[&str], [&str; 6])] = &[
+    // 四国めたん：ノーマル 2・あまあま 0・ツンツン 6・セクシー 4・ささやき 36・ヒソヒソ 37
+    (&["2", "0", "6", "4", "36", "37"], ["2", "0", "6", "4", "2", "2"]),
+    // ずんだもん：ノーマル 3・あまあま 1・ツンツン 7・セクシー 5・ささやき 22・ヒソヒソ 38・ヘロヘロ 75・なみだめ 76
+    (&["3", "1", "7", "5", "22", "38", "75", "76"], ["3", "1", "7", "5", "3", "76"]),
+];
+
+/// 気分に合わせて、話者の番号（スタイル）を選ぶ。スタイルを知らない声は、そのまま。
+pub fn styled_speaker(speaker: &str, mood: &str) -> String {
+    let i = match mood {
+        "bright" => 1,
+        "strong" => 2,
+        "gentle" => 3,
+        "serious" => 4,
+        "worried" => 5,
+        _ => 0,
+    };
+    STYLES.iter().find(|(ids, _)| ids.contains(&speaker)).map(|(_, st)| st[i].to_string()).unwrap_or_else(|| speaker.to_string())
+}
+
+/// 読み上げの設定に、気分の抑揚・高さ・速さを入れる（speed は台本の速さ。気分の倍率を掛ける）。
+pub fn apply_tone(query: &str, mood: &str, speed: f64) -> String {
+    let (into, pitch, mul) = tone_params(mood);
+    let set = |q: &str, key: &str, v: f64| regex::Regex::new(&format!(r#""{key}"\s*:\s*[-+0-9.eE]+"#)).expect("正規表現").replace(q, format!("\"{key}\":{v}").as_str()).into_owned();
+    let q = set(query, "speedScale", (speed * mul * 1000.0).round() / 1000.0);
+    let q = set(&q, "intonationScale", into);
+    set(&q, "pitchScale", pitch)
+}
+
+/// 気分付きで 1 つの文を読み上げ、WAV を返す（話者のスタイル選び・抑揚・標本化の周波数まで）。
+pub fn speak(u: &Url, speaker: &str, mood: &str, speed: f64, text: &str) -> Result<Vec<u8>, String> {
+    let sp = styled_speaker(speaker, mood);
+    let q = audio_query(u, &sp, text).map_err(|e| format!("読みを作れません：{text}（{e}）"))?;
+    synthesis(u, &sp, &set_sampling_rate(&apply_tone(&q, mood, speed), SAMPLING_RATE)).map_err(|e| format!("音声を作れません：{text}（{e}）"))
+}
+
 /// 読み上げの設定から、読み（カナ）を取り出す。
 pub fn kana(query: &str) -> String {
     let re = regex::Regex::new(r#""kana"\s*:\s*"((?:[^"\\]|\\.)*)""#).expect("正規表現");
@@ -448,8 +519,7 @@ pub fn make_one(u: &Url, j: &VoiceJob, dir: &Path) -> Result<(), String> {
     if j.speaker.is_empty() {
         return Err(format!("話者の番号（voices の speaker）がありません：{}", j.audio));
     }
-    let q = audio_query(u, &j.speaker, &j.say).map_err(|e| format!("読みを作れません：{}（{e}）", j.audio))?;
-    let wav = synthesis(u, &j.speaker, &set_sampling_rate(&set_speed(&q, j.speed), SAMPLING_RATE)).map_err(|e| format!("音声を作れません：{}（{e}）", j.audio))?;
+    let wav = speak(u, &j.speaker, &j.mood, j.speed, &j.say).map_err(|e| format!("{e}（{}）", j.audio))?;
     let path = dir.join(&j.audio);
     let tmp = path.with_extension(format!("part{}", std::process::id()));
     let written = path.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|_| std::fs::write(&tmp, &wav)).and_then(|_| std::fs::rename(&tmp, &path));

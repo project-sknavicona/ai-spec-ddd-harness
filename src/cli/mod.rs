@@ -122,7 +122,7 @@ fn usage(w: &mut dyn Write) {
   approve <工程成果物>   承認する（人の端末だけ。書いた人以外。-y で確認を飛ばす）
   delegate --story <STORY-…> [--change] [-y]   この作業（1 サイクル）の審査・承認を、AI の合議に任せる（人の端末だけ。--revoke でやめる）
   panel --from <票のファイル> <工程成果物>   AI の合議（賛成派 2・中立 1・反対派 2）の票を検査し、過半数が賛成なら審査・承認を記録する（任されている間だけ）
-  demo [--check] [--no-voice] [<デモの台本>...]   デモの台本（demo/*.yaml）から、HTML と CSS だけのデモ（demo/*.html）と、VOICEVOX の読み上げの音声（demo/audio/。既定の声は冥鳴ひまり）を作る。ストーリーのデモを初めて書き直したときは、前の版（HEAD）を初期版（demo/story-<STORY>-initial.yaml）として残す。--check は、台本の形・HTML が台本と合っているか・音声がそろっているかだけを確かめる
+  demo [--check] [--no-voice] [<デモの台本>...]   デモの台本（demo/*.yaml）から、HTML と CSS だけのデモ（demo/*.html）と、VOICEVOX の読み上げの音声（demo/audio/。既定の声は四国めたん。場面ごとの気分で声と抑揚を変える）を作る。ストーリーのデモを初めて書き直したときは、前の版（HEAD）を初期版（demo/story-<STORY>-initial.yaml）として残す。--check は、台本の形・HTML が台本と合っているか・音声がそろっているかだけを確かめる
   review [--from <結果のファイル>] <工程成果物>   AI レビュアーの結果を、中身の指紋と一緒に記録する（一人で通すときの証拠）
   resolve [--note <直したこと>] <工程成果物> [<番号|鍵>]   判断票の項目を直して対処したことを残す（項目を省くと、項目と前の対処の一覧）
   accept --law <法則> --at <位置> --reason <理由> [--until <日付>]   警告を受け容れる（人の端末だけ。--until は見直しの期限）
