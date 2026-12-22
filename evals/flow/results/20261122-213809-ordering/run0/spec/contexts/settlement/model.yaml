@@ -1,5 +1,0 @@
-format: sdh/model@1
-context: settlement
-value_objects:
-  - name: Money
-    convention: { unit: JPY, scale: 0, rounding: floor, applied_at: per_total }

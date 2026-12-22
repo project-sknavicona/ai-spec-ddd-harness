@@ -4,13 +4,9 @@
 __pycache__/
 node_modules/
 
-# 評価の記録（evals/flow/results/）に残る試作アプリの依存の定義。
-# 古い依存の脆弱性が GitHub の Dependabot に報告されるため、記録には入れない。
-/evals/flow/results/**/package.json
-/evals/flow/results/**/package-lock.json
-/evals/flow/results/**/Cargo.toml
-/evals/flow/results/**/Cargo.lock
-/evals/flow/results/**/pom.xml
+# 性能測定（evals/）は、evals.zip にまとめてコミットする（展開の仕方は docs/05-plugin.md）。
+# このリポジトリはプラグインとしてそのまま配られ、ファイルが多いとプラグインの入れ替えに時間がかかるため。
+/evals/
 
 # 配る実行ファイル。GitHub リリースに置き、bin/sdh が初めて動くときに取ってくる（scripts/build-dist.sh）
 /libexec/

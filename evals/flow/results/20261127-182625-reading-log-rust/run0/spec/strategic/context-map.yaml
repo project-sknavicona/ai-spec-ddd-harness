@@ -1,5 +1,0 @@
-format: sdh/context-map@1
-contexts:
-  - name: reading-log
-    title: 読書記録
-    layers: [domain, presentation]   # backend は 1 層（domain）、frontend は presentation。構成が決まったら戦術設計で分ける

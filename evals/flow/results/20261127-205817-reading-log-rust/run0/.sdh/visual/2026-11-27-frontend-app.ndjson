@@ -1,1 +1,0 @@
-{"kind":"relation","axis":"dependency","subject":"frontend/src/App.vue","predicate":"depends_on","content":{"value":{"target":"frontend/src/api.ts"},"evidence":{"origin":"visual","source":"frontend/src/App.vue:2","digest":"sha256:7280f3ad9bd9e46946683b937aa5b7e0b333fa07c57617da44f9c163a4ece49c"}}}

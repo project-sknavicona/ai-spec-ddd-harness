@@ -1,8 +1,0 @@
-format: sdh/context-map@1
-contexts:
-  - name: main
-    title: 読書記録
-    layers: [domain, application, infrastructure, presentation]
-# コンテキストは 1 つだけなので、関係（relations）・変換は無い。
-# 流れ（FLOW-*）も作らない。年ごとの集計は、同じコンテキストの中で、買った記録と読んだ記録から毎回計算して出す。
-# 値がコンテキストをまたいで進む道筋が無く、年・金額の数え方は用語集（年ごとの集計）と機能仕様の受入基準で決める。
