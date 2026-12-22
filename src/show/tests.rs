@@ -346,13 +346,13 @@ fn model_rules_and_common_rationale() {
     assert!(sheet.contains("この承認で決めること（3 件）") && sheet.contains("id=\"q-3\""), "{sheet}");
     assert!(sheet.contains("href=\"/d/model/main#inv-INV-0004\""), "{sheet}");
     // 共通の理由の内訳（種類ごとの数と、補足のある数）
-    // 共通の理由の内訳は、決まっていることなので設計書に出す（判断票には出さない）
+    // 共通の理由の内訳は、決まっていることなので概要に出す（判断票には出さない）
     let design = super::render_design(&s, &v).replace('\u{a0}', " ");
     assert!(design.contains("同じ理由「旧版と同じ（ADR-0001）」で決めています。内訳は 不変条件 3 件（そのうち 1 件は、共通の理由に、その要素だけの補足を足しています）"), "{design}");
     assert!(!design.contains("決めること 1") && design.contains("data-k=\"ctx:a\""), "{design}");
     // 判断票の先頭に、前の工程の状態と、記録のしかた
     assert!(sheet.contains("先に、前の工程を順に済ませます") && sheet.contains("<code>sdh examine field</code>") && sheet.contains("<code>sdh examine strategy</code>") && sheet.contains("<code>sdh approve model</code>"), "{sheet}");
-    // 判断票には、決めることだけを書く（言葉の一覧・全文の一覧は載せず、設計書への入口だけを置く）
+    // 判断票には、決めることだけを書く（言葉の一覧・全文の一覧は載せず、概要への入口だけを置く）
     assert!(!sheet.contains("id=\"terms\"") && sheet.contains("href=\"/s/model\"") && !sheet.contains("href=\"/d/model/prev\""), "{sheet}");
     let t: Vec<String> = targets(&s, &v).into_iter().map(|x| x.0).collect();
     assert_eq!(&t[..3], &["page-top", "sheet-point", "sheet-decide"]);
@@ -492,7 +492,7 @@ fn script_checks_numbers_and_verify_claims() {
     let ex = |text: &str, target: &str| parse_explain(&script(text, target), "verify", &fingerprint(&v), &ids).unwrap();
     let html = page(&s, &v);
     let texts = diff::element_texts(&html, &ids);
-    // 要約の表は設計書に移したので、判断票の要点を指す（1 桁の数は問わない）
+    // 要約の表は概要に移したので、判断票の要点を指す（1 桁の数は問わない）
     assert!(explain::number_problems(&ex("決めることは 1 件です。", "sheet-point"), &texts).is_empty());
     let p = explain::number_problems(&ex("指摘は 23 件でした。", "sheet-point"), &texts);
     assert!(p.len() == 1 && p[0].contains("「23」"), "{p:?}");

@@ -49,19 +49,22 @@ fn insert_after_body(html: &str, add: &str) -> String {
     format!("{}{add}{}", &html[..at], &html[at..])
 }
 
-/// 入口のページの飾り。色と字は設計書の外枠（show::story_page_shell）のものを使う。
+/// 入口のページの飾り。色と字は設計資料の外枠（show::story_page_shell）のものを使う。
 const CSS: &str = ":root{--s:#2f8f6f;--d:#b8643f;--h:#2f5d8a;--bad:#a33a2f}@media (prefers-color-scheme:dark){:root{--s:#7cc8ae;--d:#e9a37f;--h:#8fb8e6;--bad:#ec8a80}}\
 .lead{color:var(--mut);margin:0 0 16px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:12px 0}\
 a.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;color:inherit;text-decoration:none;border-top:6px solid var(--c,var(--s));transition:transform .15s,box-shadow .15s}\
 a.card:hover{box-shadow:0 6px 20px rgba(0,0,0,.08);transform:translateY(-2px)}.card h2{margin:0 0 6px;border:0;padding:0}.card p{margin:0;color:var(--mut)}.card .n{font-size:32px;font-weight:700;color:var(--c,var(--s))}\
 .box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:10px 0}.story{border-left:5px solid var(--s);font-size:17px}\
 .ok{color:var(--ok);font-weight:600}.bad{color:var(--bad);font-weight:600}.mute{color:var(--mut)}pre{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;overflow:auto;font-size:13px;line-height:1.5}\
-.dtree ul{margin:6px 0 4px;padding-left:22px;border-left:2px solid var(--line)}.dtree li{margin:8px 0;list-style:none}.dt-root{font-size:17px;margin-bottom:4px}\
+.dtree ul{margin:6px 0 4px;padding-left:22px;border-left:2px solid var(--line)}.dtree li{margin:8px 0;list-style:none}.dt-root{margin-bottom:4px}\
+.dt-item{display:flex;flex-direction:column;gap:2px;width:100%;text-align:left;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer}\
+.dt-item:hover{border-left-color:var(--d)}.dt-item[aria-pressed=true]{border-color:var(--d);border-left-color:var(--d);box-shadow:0 2px 10px rgba(0,0,0,.08)}.dt-root>.dt-item{font-size:17px}\
+.dt-t b{margin-right:8px}.dt-s{color:var(--mut);font-size:14px}.dt-m{color:var(--mut);font-size:12px}.dt-none{padding:8px 12px}\
+.dt-chaps{margin:6px 0 0 12px;font-size:13px;color:var(--mut)}.dt-chap{display:inline-block;margin:2px 6px 2px 0;padding:1px 10px;border:1px solid var(--line);border-radius:12px;color:inherit;text-decoration:none}.dt-chap:hover{border-color:var(--d)}\
+.dplay{margin-top:20px}.dplay h2{margin-bottom:2px}.dplay iframe{width:100%;height:min(80vh,760px);border:1px solid var(--line);border-radius:10px;background:#fff}\
 .tag{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:10px;padding:0 8px;margin-right:6px;color:var(--mut)}\
-.demo{display:grid;grid-template-columns:260px 1fr;gap:16px}.demo ul{list-style:none;margin:0;padding:0}.demo li button{width:100%;text-align:left;font:inherit;background:var(--card);color:inherit;border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:8px;cursor:pointer}\
-.demo li button[aria-pressed=true]{border-color:var(--d);box-shadow:inset 4px 0 0 var(--d)}.demo iframe{width:100%;height:72vh;border:1px solid var(--line);border-radius:10px;background:#fff}\
 details>summary{cursor:pointer}details table{margin-top:10px}\
-@media (max-width:760px){.demo{grid-template-columns:1fr}.demo iframe{height:60vh}}";
+@media (max-width:760px){.dplay iframe{height:60vh}}";
 
 fn page(title: &str, current: &str, body: &str) -> String {
     insert_after_body(&crate::show::story_page_shell(title, CSS, body), &nav(current))
@@ -106,19 +109,23 @@ fn result_label(results: &std::collections::BTreeMap<String, String>, ac: &str) 
     }
 }
 
-/// デモの台本 1 つ（一覧に出す分）。
+/// デモの台本 1 つ（木に出す分）。
 struct DemoEntry {
     /// demo/ からの HTML の場所（例：product.html）
     html: String,
     summary: String,
-    scenes: Vec<crate::show::DemoScene>,
-    chapters: Vec<crate::show::DemoChapter>,
+    /// 製品のデモの章（ストーリーと章の題）
+    chapters: Vec<(String, String)>,
     title: String,
     kind: String,
     edition: String,
     change: String,
     story: String,
     built: bool,
+    /// スライドの枚数（表紙・章の始めを含む）
+    slides: usize,
+    /// 通しで流したときの、およその長さ（秒）
+    seconds: i64,
 }
 
 impl DemoEntry {
@@ -194,46 +201,73 @@ fn ordered_demos(s: &Spec) -> (Vec<DemoEntry>, Vec<TreeRow>) {
     (out, rows)
 }
 
-/// デモの木（製品 → ストーリー → 初期版・変更点）。押すと、そのデモの説明へ移る。
+/// デモの選び先の名前（URL の # に使う。HTML の名前から .html を除いたもの）。
+fn demo_key(d: &DemoEntry) -> String {
+    d.html.trim_end_matches(".html").to_string()
+}
+
+/// デモの木（製品 → ストーリー → 最初の版・変更点）。項目を押すと、木の下でそのデモを再生する。
 fn demo_tree(s: &Spec, ds: &[DemoEntry], rows: &[TreeRow]) -> String {
-    let link = |i: usize, label: &str| format!("<a href=\"#demo-{i}\">{}</a>　<span class=\"tag\">{}</span>", esc(&ds[i].title), esc(label));
-    let mut stories = String::new();
+    let item = |i: usize, label: &str, extra: &str| {
+        let d = &ds[i];
+        let min = (d.seconds + 30) / 60;
+        let len = if min >= 1 { format!("約 {min} 分") } else { format!("約 {} 秒", d.seconds) };
+        let note = if d.built { String::new() } else { "<span class=\"bad\">HTML がまだありません（sdh demo で作る）</span>".to_string() };
+        format!(
+            "<button type=\"button\" class=\"dt-item\" data-key=\"{}\" data-src=\"/demo/{}\" aria-pressed=\"false\"><span class=\"dt-t\"><b>{}</b><span class=\"tag\">{}</span>{extra}</span><span class=\"dt-s\">{}</span><span class=\"dt-m\">スライド {} 枚・{len}</span>{note}</button>",
+            esc(&demo_key(d)),
+            esc(&d.html),
+            esc(&d.title),
+            esc(label),
+            esc(&d.summary),
+            d.slides
+        )
+    };
+    let story_key = |id: &str| rows.iter().find_map(|r| match r {
+        TreeRow::Story { id: x, latest: Some(i), .. } if x == id => Some(demo_key(&ds[*i])),
+        _ => None,
+    });
     let mut top = String::new();
+    let mut stories = String::new();
     let mut loose = String::new();
     for r in rows {
         match r {
-            TreeRow::Product(i) => top += &format!("<div class=\"dt-root\">{}</div>", link(*i, &ds[*i].label())),
+            TreeRow::Product(i) => {
+                // 製品のデモの章：押すと、その章のストーリーのデモへ移る
+                let chaps: String = ds[*i]
+                    .chapters
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(n, (st, title))| story_key(st).map(|k| format!("<a class=\"dt-chap\" href=\"#{}\" data-go=\"{}\">第 {} 章　{}</a>", esc(&k), esc(&k), n + 1, esc(title))))
+                    .collect();
+                top += &format!("<div class=\"dt-root\">{}{}</div>", item(*i, &ds[*i].label(), ""), if chaps.is_empty() { String::new() } else { format!("<div class=\"dt-chaps\">章から、ストーリーのデモへ：{chaps}</div>") });
+            }
             TreeRow::Story { id, latest, initial, changes } => {
                 let name = s.stories.iter().find(|x| &x.value.id == id).map(|x| story_title(&x.value)).unwrap_or_default();
                 let head = match latest {
-                    Some(i) => link(*i, "ストーリーのデモ（最新）"),
-                    None => "<span class=\"mute\">ストーリーのデモはまだありません</span>".to_string(),
+                    Some(i) => item(*i, "ストーリーのデモ", ""),
+                    None => format!("<div class=\"dt-none\"><b>{}</b>　<span class=\"mute\">ストーリーのデモはまだありません</span></div>", esc(&name)),
                 };
                 let mut kids = String::new();
                 if let Some(i) = initial {
-                    kids += &format!("<li>{}</li>", link(*i, "初期版"));
+                    kids += &format!("<li>{}</li>", item(*i, "最初の版", ""));
                 }
                 for (i, origin) in changes {
-                    kids += &format!("<li>{}{}</li>", link(*i, &ds[*i].label()), if *origin { "<span class=\"tag\">もとのストーリー</span>" } else { "" });
+                    kids += &format!("<li>{}</li>", item(*i, &ds[*i].label(), if *origin { "<span class=\"tag\">もとのストーリー</span>" } else { "" }));
                 }
-                stories += &format!(
-                    "<li><b>{}</b> {}<br>{head}{}</li>",
-                    esc(id),
-                    esc(&name),
-                    if kids.is_empty() { String::new() } else { format!("<ul>{kids}</ul>") }
-                );
+                stories += &format!("<li>{head}{}</li>", if kids.is_empty() { String::new() } else { format!("<ul>{kids}</ul>") });
             }
-            TreeRow::Loose(i) => loose += &format!("<li>{}</li>", link(*i, &ds[*i].label())),
+            TreeRow::Loose(i) => loose += &format!("<li>{}</li>", item(*i, &ds[*i].label(), "")),
         }
     }
     if top.is_empty() {
         top = "<div class=\"dt-root mute\">製品のデモはまだありません</div>".into();
     }
-    let mut out = format!("<div class=\"box dtree\">{top}<ul>{stories}</ul></div>");
+    let mut out = format!("<nav class=\"dtree\" aria-label=\"デモの木\">{top}<ul>{stories}</ul>");
     if !loose.is_empty() {
-        out += &format!("<div class=\"box dtree\"><b>ストーリーにつながらないデモ</b><ul>{loose}</ul></div>");
+        out += &format!("<p class=\"mute\">ストーリーにつながらないデモ</p><ul>{loose}</ul>");
     }
-    out
+    out + "</nav>"
 }
 
 fn demos(root: &Path) -> Vec<DemoEntry> {
@@ -242,14 +276,9 @@ fn demos(root: &Path) -> Vec<DemoEntry> {
         let Ok(crate::cli::democmd::Loaded { demo: d, .. }) = crate::cli::democmd::load_demo(root, &rel) else { continue };
         let html = format!("{}.html", crate::util::base(&rel).trim_end_matches(".yaml"));
         let built = join(root, &format!("demo/{html}")).exists();
-        let scr = |x: &Option<crate::cli::democmd::Screen>| x.as_ref().map(|x| crate::show::DemoScreen { kind: x.kind.clone(), body: x.body.clone(), src: x.src.clone(), caption: x.caption.clone() });
-        let scenes = d
-            .scenes
-            .iter()
-            .map(|x| crate::show::DemoScene { title: x.title.clone(), story: x.story.clone(), narration: x.narration.clone(), points: x.points.clone(), screen: scr(&x.screen), before: scr(&x.before) })
-            .collect();
-        let chapters = d.chapters.iter().map(|c| crate::show::DemoChapter { story: c.story.clone(), title: c.title.clone(), narration: c.narration.clone() }).collect();
-        out.push(DemoEntry { html, summary: d.summary, scenes, chapters, title: d.title, kind: d.kind, edition: d.edition, change: d.change, story: d.story, built });
+        let chapters = d.chapters.iter().map(|c| (c.story.clone(), c.title.clone())).collect();
+        let (slides, seconds) = (d.pages().len(), d.seconds());
+        out.push(DemoEntry { html, summary: d.summary, chapters, title: d.title, kind: d.kind, edition: d.edition, change: d.change, story: d.story, built, slides, seconds });
     }
     out
 }
@@ -415,8 +444,8 @@ pub fn story_page(s: &Spec, version: &str, id: &str) -> (u16, String) {
         body += "<h2>デモ</h2><div class=\"box\">";
         for i in listed {
             let d = &all[i];
-            let label = if d.is_story(&v.id) && !d.is_initial() { "ストーリーのデモ（最新）".to_string() } else { d.label() };
-            body += &format!("<a href=\"/demo/#demo-{i}\">{}</a>（{}）<br>", esc(&d.title), esc(&label));
+            let label = if d.is_story(&v.id) && !d.is_initial() { "ストーリーのデモ".to_string() } else if d.is_initial() { "最初の版".to_string() } else { d.label() };
+            body += &format!("<a href=\"/demo/#{}\">{}</a>（{}）<br>", esc(&demo_key(d)), esc(&d.title), esc(&label));
         }
         body += "</div>";
     }
@@ -427,61 +456,30 @@ pub fn story_page(s: &Spec, version: &str, id: &str) -> (u16, String) {
     (200, page(&story_title(v), "story", &body))
 }
 
-/// デモ：設計書と同じ読み物の形。デモの図（一覧と場面）、デモごとの節（場面ごとの動く図。触れると説明、押すと読み上げ）、
-/// 最後に、通しで再生するプレイヤー（sdh demo が作ったスライド。畳んでおく）。
+/// デモ：上にデモの木、下に選んだデモ 1 本のスライド（sdh demo が作った HTML。読み上げ付き）。
+/// 木の項目を押すと、下のスライドが替わる。選んだデモは URL の # に入れる（共有すると同じデモが開く）。
+/// スライドの中の「このストーリーのデモを詳しく見る」は、木の選択もそのストーリーへ移す（postMessage）。
 pub fn demo_page(s: &Spec) -> String {
     let (ds, rows) = ordered_demos(s);
-    let mut body = String::from("<h1>デモ</h1><p class=\"lead\">出来上がったものを、場面ごとに説明します。画面や要点にマウスを載せると説明が出て、押すと読み上げます。「▶ 順に見せる」で、場面の中を順に説明します。</p>");
+    let mut body = String::from("<h1>デモ</h1><p class=\"lead\">出来上がったものを、スライドと読み上げで紹介します。まず製品のデモで全体を見て、気になったストーリーを木から選ぶと、詳しいデモが下で再生されます。</p>");
     if ds.is_empty() {
         body += "<div class=\"box mute\">デモはまだありません（検証まで済むと、AI が demo/ に作ります）</div>";
         return page("デモ", "demo", &body);
     }
-    let cards: Vec<crate::show::DemoCard> = ds
-        .iter()
-        .map(|d| crate::show::DemoCard {
-            html: d.html.clone(),
-            title: d.title.clone(),
-            kind: d.kind.clone(),
-            edition: d.edition.clone(),
-            change: d.change.clone(),
-            story: d.story.clone(),
-            summary: d.summary.clone(),
-            scenes: d.scenes.clone(),
-            chapters: d.chapters.clone(),
-        })
-        .collect();
-    body += "<h2>デモの木</h2><p class=\"mute\">製品のデモの下に、ストーリーごとのデモ（最新）が並び、その下に初期版と、そのストーリーに影響した変更要求の変更点のデモが並びます。1 つの変更要求が複数のストーリーに影響したときは、それぞれの下に同じデモが出ます。</p>";
     body += &demo_tree(s, &ds, &rows);
-    body += "<h2>デモの一覧</h2>";
-    body += &crate::show::demo_figure(s, &cards);
-    for (i, c) in cards.iter().enumerate() {
-        // 製品のデモの章から、ストーリーのデモ（最新）へ移れるよう、印を置く
-        if ds[i].kind == crate::cli::democmd::KIND_STORY && !ds[i].is_initial() {
-            body += &format!("<span id=\"demo-story-{}\"></span>", esc(&ds[i].story));
-        }
-        body += &crate::show::demo_section(s, i, c);
-    }
-    // 通しで再生する（読み上げ付きのスライド）。主役は上の説明なので、畳んでおく
-    body += "<h2 id=\"play\">通しで再生する</h2><details class=\"box\"><summary>読み上げ付きのスライドで、デモを最初から最後まで流す（VOICEVOX:四国めたん）</summary><div class=\"demo\" style=\"margin-top:10px\"><ul>";
-    for (i, d) in ds.iter().enumerate() {
-        let kind = esc(&d.label());
-        let note = if d.built { String::new() } else { "<br><span class=\"bad\">HTML がまだありません（sdh demo で作る）</span>".to_string() };
-        body += &format!(
-            "<li><button type=\"button\" data-src=\"/demo/{}\" aria-pressed=\"{}\"><b>{}</b><br><span class=\"mute\">{kind}</span>{note}</button></li>",
-            esc(&d.html),
-            i == 0,
-            esc(&d.title)
-        );
-    }
     body += &format!(
-        "</ul><iframe id=\"player\" title=\"デモ\" data-src0=\"/demo/{}\" allow=\"autoplay\"></iframe></div></details>\
-<script>(function(){{var f=document.getElementById('player'),bs=[].slice.call(document.querySelectorAll('.demo button')),det=f.closest('details');\
-function pick(b){{bs.forEach(function(x){{x.setAttribute('aria-pressed',x===b)}});f.src=b.dataset.src}}\
-bs.forEach(function(b){{b.onclick=function(){{pick(b)}}}});\
-det.addEventListener('toggle',function(){{if(det.open&&!f.getAttribute('src'))f.src=f.dataset.src0}});\
-document.querySelectorAll('[data-demo]').forEach(function(d){{d.addEventListener('click',function(){{var t=document.querySelector(d.getAttribute('data-demo'));if(t)t.scrollIntoView({{behavior:'smooth',block:'start'}})}})}});}})();</script>",
+        "<section class=\"dplay\" aria-live=\"polite\"><h2 id=\"dp-title\"></h2><p id=\"dp-sum\" class=\"mute\"></p><iframe id=\"player\" title=\"デモ\" allow=\"autoplay\" data-src0=\"/demo/{}\"></iframe><p class=\"mute\">▶ で再生、← → で前後のスライド、Space で一時停止。読み上げは VOICEVOX:四国めたん。</p></section>",
         esc(&ds[0].html)
     );
+    body += r#"<script>(function(){var f=document.getElementById('player'),bs=[].slice.call(document.querySelectorAll('.dt-item')),t=document.getElementById('dp-title'),sm=document.getElementById('dp-sum');
+function pick(key,scroll){var b=bs.filter(function(x){return x.dataset.key===key})[0]||bs[0];if(!b)return;bs.forEach(function(x){x.setAttribute('aria-pressed',x===b)});
+if(f.getAttribute('src')!==b.dataset.src)f.setAttribute('src',b.dataset.src);t.textContent=b.querySelector('b').textContent;sm.textContent=b.querySelector('.dt-s').textContent;
+if(location.hash.slice(1)!==b.dataset.key)history.replaceState(null,'','#'+b.dataset.key);if(scroll)f.scrollIntoView({behavior:'smooth',block:'start'})}
+bs.forEach(function(b){b.onclick=function(){pick(b.dataset.key,true)}});
+[].forEach.call(document.querySelectorAll('[data-go]'),function(a){a.onclick=function(e){e.preventDefault();pick(a.dataset.go,true)}});
+window.addEventListener('message',function(e){var d=e.data;if(d&&d.sdhDemo){pick(String(d.sdhDemo).replace(/\.html$/,''),false)}});
+window.addEventListener('hashchange',function(){pick(location.hash.slice(1),false)});
+pick(decodeURIComponent(location.hash.slice(1)),false);})();</script>"#;
     page("デモ", "demo", &body)
 }
 
@@ -558,19 +556,21 @@ mod tests {
         assert!(list.contains("href=\"/st/STORY-0001\"") && list.contains("期限切れを見たい") && list.contains("機能 1"), "{list}");
         let (code, one) = story_page(&s, "0.6.0", "STORY-0001");
         assert_eq!(code, 200);
-        for want in ["<b>司書</b>として", "休館日は", "FEAT-0001 一覧", "AC-0001-01", "貸出（a）", "/demo/#demo-1\">期限切れの一覧", "/demo/#demo-2\">最初の一覧", "つながり"] {
+        for want in ["<b>司書</b>として", "休館日は", "FEAT-0001 一覧", "AC-0001-01", "貸出（a）", "/demo/#story-STORY-0001\">期限切れの一覧", "/demo/#story-STORY-0001-initial\">最初の一覧", "つながり"] {
             assert!(one.contains(want), "{want} がありません：{one}");
         }
         assert_eq!(story_page(&s, "0.6.0", "STORY-9999").0, 404);
         let demo = demo_page(&s);
         assert!(demo.contains("data-src=\"/demo/product.html\"") && demo.contains("HTML がまだありません"), "{demo}");
-        // 木：製品 → ストーリー（最新）→ 初期版
-        let tree = &demo[demo.find("dtree").unwrap()..];
-        let (p, l, i) = (tree.find("#demo-0\">お披露目").unwrap(), tree.find("#demo-1\">期限切れの一覧").unwrap(), tree.find("#demo-2\">最初の一覧").unwrap());
+        // 木：製品 → ストーリー → 最初の版。木の下に、選んだデモ 1 本を流す枠が 1 つだけある（スライドごとの一覧は出さない）
+        let tree = &demo[demo.find("class=\"dtree\"").unwrap()..];
+        let (p, l, i) = (tree.find("data-key=\"product\"").unwrap(), tree.find("data-key=\"story-STORY-0001\"").unwrap(), tree.find("data-key=\"story-STORY-0001-initial\"").unwrap());
         assert!(p < l && l < i, "{tree}");
-        // 製品のデモの章：見出しと困りごと、ストーリーのデモへのリンク（印がある）
-        assert!(demo.contains("第 1 章") && demo.contains("督促を漏らさない") && demo.contains("href=\"#demo-story-STORY-0001\"") && demo.contains("id=\"demo-story-STORY-0001\""), "{demo}");
-        assert!(demo.contains("id=\"demo-0\"") && demo.contains("場面 1") && demo.contains("ifig"), "場面ごとの動く図がありません：{demo}");
+        assert!(demo.find("class=\"dtree\"").unwrap() < demo.find("id=\"player\"").unwrap(), "木が上、再生が下");
+        assert_eq!(demo.matches("<iframe").count(), 1, "{demo}");
+        assert!(!demo.contains("場面"), "スライドを「場面」と呼ばない：{demo}");
+        // 製品のデモの章から、ストーリーのデモを選べる。枚数と長さも出る
+        assert!(demo.contains("第 1 章　督促を漏らさない") && demo.contains("data-go=\"story-STORY-0001\"") && demo.contains("スライド 3 枚"), "{demo}");
     }
 
     #[test]

@@ -22,4 +22,5 @@ pub mod util;
 pub mod serve;
 pub mod visual;
 pub mod voice;
+pub mod wording;
 pub mod yaml;

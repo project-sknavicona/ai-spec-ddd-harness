@@ -2,12 +2,12 @@
 //!
 //! 台本は AI が書き、HTML は sdh が台本から機械的に作る。動画のファイル（mp4 など）は作らない。
 //! git で管理できるよう、1 つの HTML に収め、画面の写しは HTML の断片・端末の出力・画像（demo/ の下）のどれかで書く。
-//! 読み上げの音声は、VOICEVOX で場面ごとに作り、MP3 にして demo/audio/<台本の名前>/ に置く。音声はコミットしない
+//! 読み上げの音声は、VOICEVOX でスライドごとに作り、MP3 にして demo/audio/<台本の名前>/ に置く。音声はコミットしない
 //! （demo/.gitignore で外す。履歴が太るため）。台本と HTML はコミットする。音声の無い手元では、sdh demo で作り直す。
-//! 声の既定は四国めたん（クレジット「VOICEVOX:四国めたん」を、ページに常に出す）。音声が無い場面は、字幕だけで進む。
-//! 場面ごとに気分（mood）を書くと、声のスタイル（あまあま・ツンツンなど）と抑揚・高さ・速さを変えて読む（voice::MOODS）。
-//! 製品のデモは、章（chapters）でストーリーごとに区切り、章の始めに、そのストーリーの困りごとを話す場面を自動で挟む。
-//! 製品のデモの場面は、ストーリーのデモの場面を from で指して使える（写さないので、片方だけ直して食い違うことがない）。
+//! 声の既定は四国めたん（クレジット「VOICEVOX:四国めたん」を、ページに常に出す）。音声が無いスライドは、字幕だけで進む。
+//! スライドごとに気分（mood）を書くと、声のスタイル（あまあま・ツンツンなど）と抑揚・高さ・速さを変えて読む（voice::MOODS）。
+//! 製品のデモは、章（chapters）でストーリーごとに区切り、章の始めに、そのストーリーの困りごとを話すスライドを自動で挟む。
+//! 製品のデモのスライドは、ストーリーのデモのスライドを from で指して使える（写さないので、片方だけ直して食い違うことがない）。
 //!
 //! 台本は 3 種類で、製品 → ストーリー → 変更点の木になる：
 //!   - product：製品のデモ。今の製品の全体を、ストーリーを章にして説明する（demo/product.yaml。作業のたびに書き直す）。
@@ -58,7 +58,7 @@ pub struct DemoVoice {
 }
 crate::yaml_struct!(DemoVoice { speaker: String = "speaker", credit: String = "credit", speed: f64 = "speed" });
 
-/// 製品のデモの章 1 つ（ストーリー 1 つ）。章の始めに、この内容の場面を自動で挟む。
+/// 製品のデモの章 1 つ（ストーリー 1 つ）。章の始めに、この内容のスライドを自動で挟む。
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Chapter {
     /// 章のストーリー
@@ -73,19 +73,19 @@ pub struct Chapter {
 }
 crate::yaml_struct!(Chapter { story: String = "story", title: String = "title", narration: String = "narration", say: String = "say", mood: String = "mood" });
 
-/// ストーリーのデモの場面を指す（製品のデモで使う）。
+/// ストーリーのデモのスライドを指す（製品のデモで使う）。
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct SceneRef {
     pub story: String,
-    /// 場面の番号（1 から）
+    /// スライドの番号（1 から）
     pub scene: i64,
 }
 crate::yaml_struct!(SceneRef { story: String = "story", scene: i64 = "scene" });
 
-/// 章の始めの場面に付ける気分の既定。
+/// 章の始めのスライドに付ける気分の既定。
 pub const CHAPTER_MOOD: &str = "worried";
 
-/// ページ 1 枚（表紙・章の始め・場面）。
+/// ページ 1 枚（表紙・章の始め・スライド）。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Page {
     Cover,
@@ -118,17 +118,17 @@ pub struct Demo {
     pub scenes: Vec<Scene>,
 }
 
-/// 場面 1 つ。
+/// スライド 1 つ。
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Scene {
     pub title: String,
-    /// この場面が説明するストーリー（製品のデモでは章になる。変更点のデモでは、どのストーリーの話か。任意）
+    /// このスライドが説明するストーリー（製品のデモでは章になる。変更点のデモでは、どのストーリーの話か。任意）
     pub story: String,
     /// 字幕（読み上げる文）
     pub narration: String,
     /// 読み（字幕と読みが違うときだけ。英字・記号の読みなど）
     pub say: String,
-    /// 場面の長さ（秒）。省くと、字幕の長さから決める
+    /// スライドの長さ（秒）。省くと、字幕の長さから決める
     pub seconds: i64,
     /// 箇条で出す要点（任意）
     pub points: Vec<String>,
@@ -137,7 +137,7 @@ pub struct Scene {
     pub screen: Option<Screen>,
     /// 気分（読み上げの感情。voice::MOODS。省くと normal）
     pub mood: String,
-    /// 製品のデモで、ストーリーのデモの場面をそのまま使うとき（ほかの欄は書かない）
+    /// 製品のデモで、ストーリーのデモのスライドをそのまま使うとき（ほかの欄は書かない）
     pub from: Option<SceneRef>,
 }
 
@@ -207,7 +207,7 @@ impl Demo {
         v
     }
 
-    /// ページの順。製品のデモでは、ストーリーが替わる場面の前に、その章の始めを挟む。
+    /// ページの順。製品のデモでは、ストーリーが替わるスライドの前に、その章の始めを挟む。
     pub fn pages(&self) -> Vec<Page> {
         let mut out = vec![Page::Cover];
         let mut prev = "";
@@ -221,6 +221,20 @@ impl Demo {
             out.push(Page::Scene(i));
         }
         out
+    }
+
+    /// 通しで流したときの、およその長さ（秒）。
+    pub fn seconds(&self) -> i64 {
+        let ms: i64 = self
+            .pages()
+            .into_iter()
+            .map(|p| match p {
+                Page::Cover => 5000,
+                Page::Chapter(c) => chapter_ms(&self.chapters[c]),
+                Page::Scene(i) => duration_ms(&self.scenes[i]),
+            })
+            .sum();
+        (ms + 999) / 1000
     }
 
     /// ページの順に、読み上げる文と気分。
@@ -385,7 +399,7 @@ pub fn validate(s: &Spec, rel: &str, d: &Demo) -> Vec<String> {
                 out.push(format!("{at}：mood は {} のどれかです", moods()));
             }
             if !d.scenes.iter().any(|x| x.story == c.story) {
-                out.push(format!("{at}：ストーリー {} の場面がありません（場面の story に書く）", c.story));
+                out.push(format!("{at}：ストーリー {} のスライドがありません（スライドの story に書く）", c.story));
             }
         }
         let mut prev = "";
@@ -395,10 +409,10 @@ pub fn validate(s: &Spec, rel: &str, d: &Demo) -> Vec<String> {
                 continue;
             }
             if seen.contains(&sc.story.as_str()) {
-                out.push(format!("場面 {}：ストーリー {} の場面は、章ごとにまとめて並べます（離れた所にもあります）", i + 1, sc.story));
+                out.push(format!("スライド {}：ストーリー {} のスライドは、章ごとにまとめて並べます（離れた所にもあります）", i + 1, sc.story));
             }
             if !d.chapters.iter().any(|c| c.story == sc.story) {
-                out.push(format!("場面 {}：ストーリー {} の章（chapters）がありません（章の題と、誰が何に困っていたかを書く）", i + 1, sc.story));
+                out.push(format!("スライド {}：ストーリー {} の章（chapters）がありません（章の題と、誰が何に困っていたかを書く）", i + 1, sc.story));
             }
             seen.push(sc.story.as_str());
             prev = sc.story.as_str();
@@ -446,7 +460,7 @@ pub fn validate(s: &Spec, rel: &str, d: &Demo) -> Vec<String> {
         out.push("title（デモの題）が要ります".into());
     }
     if d.scenes.is_empty() {
-        out.push("scenes（場面）が 1 つも無い".into());
+        out.push("scenes（スライド）が 1 つも無い".into());
     }
     let v = d.voice();
     if v.speaker.is_empty() || !v.speaker.chars().all(|c| c.is_ascii_digit()) {
@@ -457,7 +471,7 @@ pub fn validate(s: &Spec, rel: &str, d: &Demo) -> Vec<String> {
     }
     let dir = Path::new(rel).parent().map(|p| p.to_string_lossy().to_string()).unwrap_or_default();
     for (i, sc) in d.scenes.iter().enumerate() {
-        let at = format!("場面 {}", i + 1);
+        let at = format!("スライド {}", i + 1);
         if sc.title.trim().is_empty() {
             out.push(format!("{at}：title が要ります"));
         }
@@ -498,7 +512,7 @@ pub fn validate(s: &Spec, rel: &str, d: &Demo) -> Vec<String> {
     out
 }
 
-/// 読み込んだ台本。from で指した場面は、指した先の中身に置き換えてある。
+/// 読み込んだ台本。from で指したスライドは、指した先の中身に置き換えてある。
 pub struct Loaded {
     pub demo: Demo,
     /// 台本そのものの中身
@@ -507,7 +521,7 @@ pub struct Loaded {
     pub digest: String,
 }
 
-/// 台本を読み、from で指した場面を、ストーリーのデモ（最新）の場面に置き換える。
+/// 台本を読み、from で指したスライドを、ストーリーのデモ（最新）のスライドに置き換える。
 pub fn load_demo(root: &Path, rel: &str) -> Result<Loaded, String> {
     let raw = std::fs::read(join(root, rel)).map_err(|e| format!("{rel} を読めません: {e}"))?;
     let mut demo: Demo = crate::yaml::from_str(&String::from_utf8_lossy(&raw)).map_err(|e| format!("{rel} を読めません: {e}"))?;
@@ -515,14 +529,14 @@ pub fn load_demo(root: &Path, rel: &str) -> Result<Loaded, String> {
     let mut errs = vec![];
     for (i, sc) in demo.scenes.iter_mut().enumerate() {
         let Some(r) = sc.from.clone() else { continue };
-        let at = format!("場面 {}", i + 1);
+        let at = format!("スライド {}", i + 1);
         if !demo.kind.is_empty() && demo.kind != KIND_PRODUCT && demo.kind != KIND_FULL {
             errs.push(format!("{at}：from は製品のデモにだけ書きます"));
             continue;
         }
         let filled = !sc.title.is_empty() || !sc.narration.is_empty() || !sc.say.is_empty() || !sc.points.is_empty() || sc.screen.is_some() || sc.before.is_some() || sc.seconds != 0;
         if filled {
-            errs.push(format!("{at}：from と一緒に、title・narration・screen などは書きません（指した場面をそのまま使う。気分だけは mood で変えられる）"));
+            errs.push(format!("{at}：from と一緒に、title・narration・screen などは書きません（指したスライドをそのまま使う。気分だけは mood で変えられる）"));
             continue;
         }
         let src = story_script(&r.story);
@@ -545,7 +559,7 @@ pub fn load_demo(root: &Path, rel: &str) -> Result<Loaded, String> {
             }
         };
         let Some(t) = usize::try_from(r.scene).ok().filter(|n| *n >= 1).and_then(|n| other.scenes.get(n - 1)) else {
-            errs.push(format!("{at}：{src} に場面 {} はありません（場面は 1〜{}）", r.scene, other.scenes.len()));
+            errs.push(format!("{at}：{src} にスライド {} はありません（スライドは 1〜{}）", r.scene, other.scenes.len()));
             continue;
         };
         let mood = if sc.mood.is_empty() { t.mood.clone() } else { sc.mood.clone() };
@@ -595,7 +609,7 @@ pub fn demo_problems(s: &Spec) -> Vec<String> {
                     let covered: Vec<&str> = d.scenes.iter().map(|x| x.story.as_str()).chain(std::iter::once(d.story.as_str())).collect();
                     let lack: Vec<String> = stories_with_features(s).into_iter().filter(|id| !covered.contains(&id.as_str())).collect();
                     if !lack.is_empty() {
-                        out.push(format!("{rel}：製品のデモに、ストーリー {} の場面がありません（場面の story にストーリーを書き、章にする）", lack.join("・")));
+                        out.push(format!("{rel}：製品のデモに、ストーリー {} のスライドがありません（スライドの story にストーリーを書き、章にする）", lack.join("・")));
                     }
                 }
                 if d.is_initial() && head_bytes(&s.root, &rel).is_some_and(|h| h != b) {
@@ -623,7 +637,7 @@ pub fn cmd_demo(args: &[String], io: &mut Io) -> i32 {
     let url_default = std::env::var("VOICEVOX_URL").ok().filter(|v| !v.is_empty()).unwrap_or_default();
     fs.string("root", ".", "リポジトリの根")
         .bool("check", "台本の形と、HTML が台本と合っているか、音声がそろっているかだけを確かめる（何も書かない）")
-        .bool("no-voice", "音声を作らない（音声の無い場面は字幕だけで進む。--check では音声を確かめない）")
+        .bool("no-voice", "音声を作らない（音声の無いスライドは字幕だけで進む。--check では音声を確かめない）")
         .string("url", &url_default, "VOICEVOX ENGINE の URL（環境変数 VOICEVOX_URL でも指定できる）。既定は sdh explain と同じに探し、無ければ起動する")
         .string("runtime", "", "VOICEVOX を起動するコンテナの実行環境（docker・podman・nerdctl）")
         .int("wait", 180, "VOICEVOX の起動を待つ秒数");
@@ -683,6 +697,18 @@ pub fn cmd_demo(args: &[String], io: &mut Io) -> i32 {
                 }
             }
         }
+        // 無理に和語にした言い方（警告。HTML は作る。初期版は書き直さないので見ない）
+        if !d.is_initial()
+            && let Ok(dict) = crate::wording::load(&root)
+        {
+            let ls = crate::wording::lines(rel, &crate::wording::scan(&dict, &String::from_utf8_lossy(&b)));
+            for l in ls.iter().take(20) {
+                let _ = writeln!(io.stdout, "[言い換え] {l}");
+            }
+            if ls.len() > 20 {
+                let _ = writeln!(io.stdout, "[言い換え] ほか {} か所（sdh wording {rel} で全部見る）", ls.len() - 20);
+            }
+        }
         let html = html_path(rel);
         if fs.flag("check") {
             let missing = if no_voice { vec![] } else { missing_audio(&root, rel, &d) };
@@ -739,7 +765,7 @@ pub fn cmd_demo(args: &[String], io: &mut Io) -> i32 {
                         let _ = writeln!(io.stdout, "音声を作りました：{made} 件（{dir}。声：{}）", v.credit);
                     }
                     Err(e) => {
-                        let _ = writeln!(io.stdout, "[エラー] 音声を作れません：{e}（音声の無い場面は字幕だけで進みます）");
+                        let _ = writeln!(io.stdout, "[エラー] 音声を作れません：{e}（音声の無いスライドは字幕だけで進みます）");
                         failed = true;
                     }
                 }
@@ -859,7 +885,7 @@ fn esc(s: &str) -> String {
     s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
 }
 
-/// 場面の長さ（ミリ秒）。書いていなければ、字幕の文字数から決める（1 文字 0.16 秒、最短 4 秒）。
+/// スライドの長さ（ミリ秒）。書いていなければ、字幕の文字数から決める（1 文字 0.16 秒、最短 4 秒）。
 fn duration_ms(sc: &Scene) -> i64 {
     if sc.seconds > 0 {
         return sc.seconds * 1000;
@@ -893,7 +919,7 @@ fn screen_html(scr: &Screen, label: &str) -> String {
     format!("<figure class=\"screen\">{tag}{inner}{cap}</figure>")
 }
 
-/// 章の始めの場面の長さ（ミリ秒）。
+/// 章の始めのスライドの長さ（ミリ秒）。
 fn chapter_ms(c: &Chapter) -> i64 {
     ((c.title.chars().count() + c.narration.chars().count()) as i64 * 160).max(4000) + 800
 }
@@ -1063,7 +1089,7 @@ mod tests {
         assert!(validate(&s, "demo/product.yaml", &d).iter().any(|p| p.contains("STORY-9999")));
     }
 
-    // 製品のデモは、機能につながるすべてのストーリーに場面で触れる（触れていないストーリーを status に出す）。
+    // 製品のデモは、機能につながるすべてのストーリーにスライドで触れる（触れていないストーリーを status に出す）。
     #[test]
     fn product_demo_covers_every_story() {
         let (_td, s) = spec_with(&[(
@@ -1071,8 +1097,8 @@ mod tests {
             "format: sdh/demo@1\nkind: product\ntitle: 製品\nchapters:\n  - { story: STORY-0001, title: 章, narration: 困っていた }\nscenes:\n  - { title: a, story: STORY-0001, narration: b }\n",
         )]);
         let ps = demo_problems(&s);
-        assert!(ps.iter().any(|p| p.contains("STORY-0002 の場面がありません")), "{ps:?}");
-        assert!(!ps.iter().any(|p| p.contains("STORY-0001 の場面")), "{ps:?}");
+        assert!(ps.iter().any(|p| p.contains("STORY-0002 のスライドがありません")), "{ps:?}");
+        assert!(!ps.iter().any(|p| p.contains("STORY-0001 のスライド")), "{ps:?}");
     }
 
     // 変更要求が影響するストーリー：もとのストーリーを先に、affects からたどった機能のストーリーも入る。
@@ -1123,7 +1149,7 @@ mod tests {
         assert_eq!(snapshot_initial(root, "demo/story-STORY-0001.yaml", "STORY-0001", b"x").unwrap(), None);
     }
 
-    // 製品のデモ：ストーリーが替わる場面の前に章の始めを挟み、章の困りごとは worried で読む。章が無いストーリーはエラー。
+    // 製品のデモ：ストーリーが替わるスライドの前に章の始めを挟み、章の困りごとは worried で読む。章が無いストーリーはエラー。
     #[test]
     fn product_chapters() {
         let (_td, s) = spec_with(&[]);
@@ -1147,7 +1173,7 @@ mod tests {
         assert_eq!(l[3].1, "bright");
         let h = render(&d, "x", None, &vec![None; l.len()], &Default::default());
         assert!(h.contains("第 2 章") && h.contains("href=\"story-STORY-0001.html\"") && h.contains(&format!("1 / {}", l.len())), "{h}");
-        // 離れた所に同じストーリーの場面があればエラー
+        // 離れた所に同じストーリーのスライドがあればエラー
         d.scenes.push(Scene { title: "d".into(), story: "STORY-0001".into(), narration: "n4".into(), ..Default::default() });
         assert!(validate(&s, "demo/product.yaml", &d).iter().any(|e| e.contains("まとめて並べます")));
         d.scenes.pop();
@@ -1155,7 +1181,7 @@ mod tests {
         assert!(validate(&s, "demo/product.yaml", &d).iter().any(|e| e.contains("mood")));
     }
 
-    // 製品のデモの場面は、ストーリーのデモの場面を from で指して使える。指した先が変われば、HTML は古くなる。
+    // 製品のデモのスライドは、ストーリーのデモのスライドを from で指して使える。指した先が変われば、HTML は古くなる。
     #[test]
     fn product_scene_from_story_demo() {
         let story = "format: sdh/demo@1\nkind: story\nstory: STORY-0001\ntitle: t\nscenes:\n  - { title: 一, narration: 最初, mood: worried }\n  - { title: 二, narration: 次, points: [p] }\n";
@@ -1168,7 +1194,7 @@ mod tests {
         std::fs::write(td.path().join("demo/story-STORY-0001.yaml"), story.replace("narration: 次", "narration: 次の")).unwrap();
         assert_ne!(load_demo(td.path(), "demo/product.yaml").unwrap().digest, l.digest, "指した先が変われば指紋も変わる");
         std::fs::write(td.path().join("demo/product.yaml"), product.replace("scene: 2", "scene: 3")).unwrap();
-        assert!(load_demo(td.path(), "demo/product.yaml").err().unwrap().contains("場面 3 はありません"));
+        assert!(load_demo(td.path(), "demo/product.yaml").err().unwrap().contains("スライド 3 はありません"));
         std::fs::write(td.path().join("demo/product.yaml"), product.replace("mood: bright", "narration: x")).unwrap();
         assert!(load_demo(td.path(), "demo/product.yaml").err().unwrap().contains("from と一緒に"));
     }

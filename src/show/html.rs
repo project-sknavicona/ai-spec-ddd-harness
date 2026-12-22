@@ -699,7 +699,7 @@ pub fn render(s: &Spec, v: &View, ex: Option<&Explain>) -> Rendered {
     w.p(&super::point::point(s, v, how, &kind, &blocked));
     w.p(POINT_END_MARK);
 
-    // 決まっていること（全体像・図・要約）は設計書に分けた。判断票は、決めないといけないことだけを書く。
+    // 決まっていること（全体像・図・要約）は概要に分けた。判断票は、決めないといけないことだけを書く。
     // 変更要求は、変更の中身そのものが決める対象なので、本文を判断票に載せる
     if kind == "change" {
         w.h2("sheet-summary", "変更要求の中身");
@@ -721,7 +721,7 @@ pub fn render(s: &Spec, v: &View, ex: Option<&Explain>) -> Rendered {
             let before = past_resolutions(&past, q);
             let a = w.id(&format!("q-{}", i + 1), &format!("決めること {}：{}", i + 1, q.title.chars().take(40).collect::<String>()));
             // 判断票の中の場所（要約・検証の結果）は、このページの中へ。ほかは詳細のページへ
-            // 検証の結果は判断票の中へ。全体像・要約にある場所は設計書へ。ほかは設計書の全文（詳細）へ
+            // 検証の結果は判断票の中へ。全体像・要約にある場所は概要へ。ほかは全文（詳細）へ
             let on_sheet = q.target.starts_with("verify-");
             let in_design = ["sheet-", "sum-", "common-", "map-"].iter().any(|p| q.target.starts_with(p));
             let href = if on_sheet {
@@ -731,7 +731,7 @@ pub fn render(s: &Spec, v: &View, ex: Option<&Explain>) -> Rendered {
             } else {
                 detail_href(&v.bundle, &part_of(s, v, &q.target), &q.target)
             };
-            let go = if on_sheet { "このページの検証の結果で見る" } else if in_design { "設計書で見る" } else { "設計書の全文で見る" };
+            let go = if on_sheet { "このページの検証の結果で見る" } else if in_design { "概要で見る" } else { "全文で見る" };
             let c = super::point::cat(q);
             let cc = match c {
                 super::point::Cat::Watch => "watch",
@@ -750,10 +750,10 @@ pub fn render(s: &Spec, v: &View, ex: Option<&Explain>) -> Rendered {
         verify_section(&mut w, s, v, vi);
     }
 
-    // 5. 設計書への入口（決まっていることは設計書に書く。判断票には載せない）
+    // 5. 概要への入口（決まっていることは概要に書く。判断票には載せない）
     let detail_total: usize = detail_parts(s, v).iter().map(|(k, _)| text_len(&render_detail(s, v, k).html)).sum();
     if kind != "change" {
-        w.p(&format!("<p class=\"design-go\"><a href=\"/s/{}\">この工程の設計書（決まっていること）を開く</a></p>", pct(&v.bundle)));
+        w.p(&format!("<p class=\"design-go\"><a href=\"/s/{}\">この工程の概要（決まっていること）を開く</a></p>", pct(&v.bundle)));
     }
 
     let mut body = w.o.clone();
@@ -862,14 +862,14 @@ fn glue_numbers(html: &str) -> String {
     out
 }
 
-/// 設計書（決まっていること）のページ。全体像の図・主な言葉の例え・要約と、全文への入口。
-/// 決めないといけないこと（判断票）は載せない（設計書と課題の一覧を 1 つの資料に混ぜない）。
+/// 概要（決まっていること）のページ。全体像の図・主な言葉の例え・要約と、全文への入口。
+/// 決めないといけないこと（判断票）は載せない（設計資料と課題の一覧を 1 つの資料に混ぜない）。
 pub fn render_design(s: &Spec, v: &View) -> String {
     let _blocks = BlocksGuard::set(&v.files);
     let kind = kind_of(&v.bundle).to_string();
     let common = super::common_rationale(super::bundle_rationales(s, &v.files).iter().map(String::as_str));
     let mut w = W { common: common.clone(), ..Default::default() };
-    // 何のためのシステムかを、どの設計書でも最初に置く（設計の判断の拠りどころ）
+    // 何のためのシステムかを、どの概要でも最初に置く（設計の判断の拠りどころ）
     w.p(&why_box(s, false));
     w.h2("design-point", "全体の形（図）");
     w.p(&super::point::design_head(s, v, &kind));
@@ -888,7 +888,7 @@ pub fn render_design(s: &Spec, v: &View) -> String {
     body = mark_terms(&body, &adr_titles(s), &term_notes(s));
     body = link_ids(&body, &w.targets);
     body = glue_numbers(&body);
-    // 設計書では、要約の表は中身そのものなので開いておく
+    // 概要では、要約の表は中身そのものなので開いておく
     body = body.replace("<details class=\"tbl\">", "<details class=\"tbl\" open>").replace("<details class=\"map\">", "<details class=\"map\" open>");
     let toc: String = w.toc.iter().map(|(id, l)| format!("<li><a href=\"#{}\">{}</a></li>", esc(id), esc(l))).collect();
     let b = esc(&bundle_name(&v.bundle));
@@ -896,9 +896,9 @@ pub fn render_design(s: &Spec, v: &View) -> String {
     let gnav = gnav(&v.bundle, Here::Design);
     format!(
         "<!doctype html><html lang=\"ja\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\
-<title>{no}設計書</title><style>{CSS}{FIG_CSS}</style></head><body><div class=\"layout\"><nav class=\"toc\"><div class=\"tt\">目次</div><ol>{toc}</ol></nav><main>\
+<title>{no}概要</title><style>{CSS}{FIG_CSS}</style></head><body><div class=\"layout\"><nav class=\"toc\"><div class=\"tt\">目次</div><ol>{toc}</ol></nav><main>\
 {gnav}\
-<h1 id=\"page-top\">{b}<span class=\"sub\">設計書（{}）</span></h1><p class=\"lead2\">この工程成果物で<b>決まっていること</b>です。審査・承認で<b>決めないといけないこと</b>は、別の資料（判断票）にあります。</p>{terms}{body}\
+<h1 id=\"page-top\">{b}<span class=\"sub\">概要（{}）</span></h1><p class=\"lead2\">この工程成果物で<b>決まっていること</b>です。審査・承認で<b>決めないといけないこと</b>は、別の資料（判断票）にあります。</p>{terms}{body}\
 <footer>sdh が YAML から機械的に作成</footer></main></div><script>{OPEN_JS}{FIG_JS}</script></body></html>\n",
         purpose(&v.bundle)
     )
@@ -1059,7 +1059,7 @@ fn visual_what(axis: &str, pred: &str) -> String {
 /// 言葉の注の 1 つの意味の長さの上限（字）。
 const NOTE_MAX: usize = 60;
 
-/// 判断票から設計書の場所を指すときの、ページの中の行き先。設計書に表を置かない要素は、図の中の要素（#k=キー）を指す。
+/// 判断票から概要の場所を指すときの、ページの中の行き先。概要に表を置かない要素は、図の中の要素（#k=キー）を指す。
 fn design_anchor(t: &str) -> String {
     if let Some(r) = t.strip_prefix("sum-REL-") {
         return format!("k=rel:REL-{r}");
@@ -1082,7 +1082,7 @@ fn design_anchor(t: &str) -> String {
 }
 
 /// 要約。工程成果物の中身を、件数と、個別に決めたものの数で 1 表にまとめる。
-/// design（設計書）では、図と同じ中身を繰り返す表（関係・流れ・コンテキスト・機能ごとの件数、機能とコンテキストの地図）は出さない。
+/// design（概要）では、図と同じ中身を繰り返す表（関係・流れ・コンテキスト・機能ごとの件数、機能とコンテキストの地図）は出さない。
 /// その中身は、図にマウスを載せると図の横に出る（図と表を行き来させない）。
 fn summary(w: &mut W, s: &Spec, v: &View, kind: &str, common: Option<&str>, design: bool) {
     // 共通の理由と違う理由で決めた要素の数（判断票の「決めること」で、1 件ずつ問うもの）
@@ -1438,7 +1438,7 @@ fn render_detail_uncached(s: &Spec, v: &View, part: &str) -> Rendered {
     let mut head = String::new();
     if let Some(c) = &common {
         head.push_str(&format!(
-            "<div class=\"note\" id=\"common-rationale\"><b>共通の理由</b>：多くの要素に共通の理由「{}」は、表では<span class=\"cmn\">共通の理由</span>と略します。そのあとに「補足：」として続く文が、その要素だけの理由です。数と内訳は、設計書の要約にあります。</div>",
+            "<div class=\"note\" id=\"common-rationale\"><b>共通の理由</b>：多くの要素に共通の理由「{}」は、表では<span class=\"cmn\">共通の理由</span>と略します。そのあとに「補足：」として続く文が、その要素だけの理由です。数と内訳は、概要の要約にあります。</div>",
             esc(c)
         ));
         w.targets.insert(0, ("common-rationale".to_string(), "共通の理由".to_string()));
@@ -1464,7 +1464,7 @@ fn render_detail_uncached(s: &Spec, v: &View, part: &str) -> Rendered {
         "<!doctype html><html lang=\"ja\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\
 <title>{}詳細：{}</title><style>{CSS}{FIG_CSS}</style></head><body><div class=\"layout\"><nav class=\"toc\"><div class=\"tt\">目次</div><ol>{toc}</ol></nav><main>\
 {gnav}<div class=\"nav dnav\">{nav}</div>\
-<h1>{}<span class=\"sub\">設計書の全文：{}</span></h1>{}{head}{body}\
+<h1>{}<span class=\"sub\">全文：{}</span></h1>{}{head}{body}\
 <footer>sdh が YAML から機械的に作成。表示の指紋 {}</footer></main></div><script>{OPEN_JS}{FIG_JS}</script></body></html>\n",
         esc(&no),
         esc(&label),
@@ -3457,7 +3457,7 @@ pub fn index_page(rows: &[IndexRow], info: &IndexInfo) -> String {
     }
     let mut body = format!(
         "{}<h1>仕様の全体像</h1>{facts}{sys}<p class=\"lead2\">仕様は、いくつかの部分に分けて、部分ごとに人が中身を確かめて記録します（審査・承認。下の説明を参照）。この部分を「工程成果物」と呼びます。</p>{INDEX_FLOW}\
-{INDEX_LEGEND}<p class=\"lead2\">資料は 2 つに分かれています。<b>判断票</b>は、審査・承認で人が決めることだけを、全工程で 1 つにまとめた資料です（<a href=\"/j/\">判断票を開く</a>）。<b>設計書</b>は、工程ごとに、決まっていることを書いた資料です。どの資料で何が見られるかは、<a href=\"/m/\">資料の地図</a>にまとめています。</p>\
+{INDEX_LEGEND}<p class=\"lead2\">資料は 2 つに分かれています。<b>判断票</b>は、審査・承認で人が決めることだけを、全工程で 1 つにまとめた資料です（<a href=\"/j/\">判断票を開く</a>）。<b>設計資料</b>（概要・全文・原文）は、工程ごとに、決まっていることを書いた資料です。どの資料で何が見られるかは、<a href=\"/m/\">資料の地図</a>にまとめています。</p>\
 <div class=\"scroll\"><table class=\"idx\"><thead><tr><th>工程成果物</th><th>中身</th><th>審査・承認</th><th>次にすること</th><th>判断票（その工程の部分）</th></tr></thead><tbody>",
         gnav("", Here::Index)
     );
@@ -3488,7 +3488,7 @@ pub fn index_page(rows: &[IndexRow], info: &IndexInfo) -> String {
         }
         let size = if size.is_empty() { String::new() } else { format!("<div class=\"dim\">{}</div>", size.join("・")) };
         let changed = if r.changed > 0 { format!("<div class=\"dim\">前回から変わった要素 {} 件</div>", r.changed) } else { String::new() };
-        let design = if r.bundle.starts_with("change:") { String::new() } else { format!("<div class=\"dim\"><a href=\"/s/{}\">設計書（決まっていること）</a></div>", pct(&r.bundle)) };
+        let design = if r.bundle.starts_with("change:") { String::new() } else { format!("<div class=\"dim\"><a href=\"/s/{}\">概要（決まっていること）</a></div>", pct(&r.bundle)) };
         body.push_str(&format!(
             "<tr><td>{}</td><td>{}</td><td>{}{changed}</td><td>{}</td><td{cls}><a href=\"/b/{}\">{label}</a>{size}{design}</td></tr>",
             esc(&bundle_name(&r.bundle)),
@@ -3559,8 +3559,8 @@ pub(super) fn gnav(bundle: &str, here: Here) -> String {
         Here::Index => "",
         Here::Map => "資料の地図",
         Here::Sheet => if change { "変更の解説" } else { "判断票（決めること）" },
-        Here::Design => "設計書（決まっていること）",
-        Here::Detail(_) => "設計書の全文",
+        Here::Design => "概要（決まっていること）",
+        Here::Detail(_) => "全文",
         Here::Raw => "原文",
         Here::Checks => "要チェック項目",
         Here::Other(l) => l,
@@ -3577,7 +3577,7 @@ pub(super) fn gnav(bundle: &str, here: Here) -> String {
     if let Here::Detail(l) = here {
         crumb.push_str(&format!(" › {}", esc(l)));
     }
-    // 工程の切り替え：今と同じ種類の資料へ（判断票なら判断票へ、ほかは設計書へ）
+    // 工程の切り替え：今と同じ種類の資料へ（判断票なら判断票へ、ほかは概要へ）
     let to = |b: &str| match here {
         Here::Sheet | Here::Checks => format!("/b/{b}"),
         Here::Raw => format!("/r/{b}"),
@@ -3591,12 +3591,12 @@ pub(super) fn gnav(bundle: &str, here: Here) -> String {
     let mut kinds = String::new();
     if !bundle.is_empty() {
         let b = pct(bundle);
-        // 判断票は設計書とは別の資料なので、ここ（設計書の種類の切り替え）には並べない
+        // 判断票は設計資料とは別の資料なので、ここ（設計資料の種類の切り替え）には並べない
         let mut ks: Vec<(String, &str, &str, bool)> = vec![];
         if change {
             ks.push((format!("/b/{b}"), "変更の解説", "変える中身と決めること", matches!(here, Here::Sheet | Here::Checks)));
         } else {
-            ks.push((format!("/s/{b}"), "設計書", "決まっていること・図", matches!(here, Here::Design)));
+            ks.push((format!("/s/{b}"), "概要", "決まっていること・図", matches!(here, Here::Design)));
             ks.push((format!("/d/{b}/"), "全文", "細部まで全部", matches!(here, Here::Detail(_))));
         }
         ks.push((format!("/r/{b}"), "原文", "YAML のまま", matches!(here, Here::Raw)));
@@ -3618,12 +3618,12 @@ pub fn render_map(s: &Spec) -> String {
     let mut body = gnav("", Here::Map);
     body.push_str("<h1>資料の地図<span class=\"sub\">どこに行けば、何が見られるか</span></h1>");
     // 1. 資料の種類と、読む順
-    body.push_str("<h2 id=\"map-kinds\">資料の種類と、読む順</h2><p class=\"lead2\">設計書は、左から順に、広い所から細かい所へ進みます。審査・承認で決めることは、別の資料の判断票にまとめています。</p>");
+    body.push_str("<h2 id=\"map-kinds\">資料の種類と、読む順</h2><p class=\"lead2\">設計資料は、左から順に、広い所から細かい所へ進みます。審査・承認で決めることは、別の資料の判断票にまとめています。</p>");
     body.push_str("<div class=\"mkinds\">");
     let kinds = [
         ("仕様の全体像", "最初のページ", "このシステムの目的と背景、全体の図（システム関連図・ユースケース図）、工程の一覧と、それぞれの審査・承認の状態。", "/"),
-        ("設計書", "工程ごと・中身を知りたいとき", "その工程で<b>決まっていること</b>。動く図（マウスを載せると説明が出る）と要約。決めることは書きません。", ""),
-        ("設計書の全文", "細部を確かめるとき", "要求・不変条件・関係などを 1 件ずつ、全部。設計書の「全文」から開きます。", ""),
+        ("概要", "工程ごと・中身を知りたいとき", "その工程で<b>決まっていること</b>。動く図（マウスを載せると説明が出る）と要約。決めることは書きません。", ""),
+        ("全文", "細部を確かめるとき", "要求・不変条件・関係などを 1 件ずつ、全部。概要の「全文」から開きます。", ""),
         ("原文", "書かれたとおりに見たいとき", "仕様の YAML のファイルそのもの。", ""),
     ];
     for (i, (name, when, what, href)) in kinds.iter().enumerate() {
@@ -3634,7 +3634,7 @@ pub fn render_map(s: &Spec) -> String {
         }
     }
     body.push_str("</div>");
-    body.push_str("<div class=\"mkinds\"><div class=\"mkind jdoc\"><div class=\"mkn\"><b>別</b> 判断票（設計書とは別の資料）</div><div class=\"mkw\">審査や承認のとき</div><p>審査・承認で人が<b>決めないといけないこと</b>だけを、全工程で 1 つにまとめたもの。工程ごとに、音声の解説が付きます。決めることごとに、関わる設計書の場所へのリンクがあります。</p><a href=\"/j/\">開く</a></div></div>");
+    body.push_str("<div class=\"mkinds\"><div class=\"mkind jdoc\"><div class=\"mkn\"><b>別</b> 判断票（設計資料とは別の資料）</div><div class=\"mkw\">審査や承認のとき</div><p>審査・承認で人が<b>決めないといけないこと</b>だけを、全工程で 1 つにまとめたもの。工程ごとに、音声の解説が付きます。決めることごとに、関わる概要の場所へのリンクがあります。</p><a href=\"/j/\">開く</a></div></div>");
     // 2. やりたいことから探す
     let mut tasks: Vec<(String, String)> = vec![("このシステムが<b>何のために</b>あり、<b>なぜ作ったか</b>を知りたい".into(), "/#system".into())];
     if s.context_map.is_some() {
@@ -3660,7 +3660,7 @@ pub fn render_map(s: &Spec) -> String {
         .collect();
     body.push_str(&format!("<h2 id=\"map-tasks\">やりたいことから探す</h2><ul class=\"mtasks\">{li}</ul>"));
     // 3. 工程ごとの行き先
-    body.push_str("<h2 id=\"map-stages\">工程ごとの行き先</h2><p class=\"lead2\">行が工程、列が資料の種類です。全文は、ページが分かれている所を全部並べています。</p><div class=\"scroll\"><table class=\"mstages\"><thead><tr><th>工程</th><th>判断票（その工程の部分）</th><th>設計書（決まっていること・図）</th><th>設計書の全文</th><th>原文</th></tr></thead><tbody>");
+    body.push_str("<h2 id=\"map-stages\">工程ごとの行き先</h2><p class=\"lead2\">行が工程、列が資料の種類です。全文は、ページが分かれている所を全部並べています。</p><div class=\"scroll\"><table class=\"mstages\"><thead><tr><th>工程</th><th>判断票（その工程の部分）</th><th>概要（決まっていること・図）</th><th>全文</th><th>原文</th></tr></thead><tbody>");
     for b in &bundles {
         let Ok(v) = super::build(s, b) else { continue };
         let p = pct(b);
@@ -3672,7 +3672,7 @@ pub fn render_map(s: &Spec) -> String {
             esc(&bundle_name(b)),
             esc(purpose(b)),
             if change { "変更の解説" } else { "判断票" },
-            if change { "<span class=\"dim\">―</span>".to_string() } else { format!("<a href=\"/s/{p}\">設計書</a>") },
+            if change { "<span class=\"dim\">―</span>".to_string() } else { format!("<a href=\"/s/{p}\">概要</a>") },
             v.files.len()
         ));
     }
@@ -3682,7 +3682,7 @@ pub fn render_map(s: &Spec) -> String {
 }
 
 /// 判断票（全工程を 1 つにまとめたもの）。工程ごとの判断票のページ（sections：工程と、そのページの HTML）から、本文と解説の台本を取り出して並べる。
-/// 判断票は、審査・承認で人が決めることだけの資料で、設計書（決まっていること）とは別の資料として扱う。
+/// 判断票は、審査・承認で人が決めることだけの資料で、設計資料（決まっていること）とは別の資料として扱う。
 /// 工程ごとの台本の場所（id）は、工程の名前を頭に付けて分ける（field--q-1 など）。
 pub fn combine_sheets(s: &Spec, sections: &[(String, String)]) -> String {
     use std::sync::LazyLock;
@@ -3711,7 +3711,7 @@ pub fn combine_sheets(s: &Spec, sections: &[(String, String)]) -> String {
             });
             let when = when.filter(|w| !w.is_empty()).map(|w| format!("（{}）", esc(&w))).unwrap_or_default();
             body.push_str(&format!(
-                "<section class=\"jsec done\" id=\"{}\"><div class=\"jsec-h\"><span class=\"jst {}\">{kind} 有効</span></div><h2>{}</h2><p class=\"jdone\">この工程は{kind}が済んでいます{when}。決めたこと（{qn} 件）は、この判断票から外しました。{kind}の記録は <code>{}</code>、項目ごとの対処の記録は <code>{}</code> にあります。決まっている中身は<a href=\"/s/{}\">設計書</a>にあります。仕様が変わって{kind}が失効すると、ここにまた出ます（前と同じ項目には、前の対処を添えます）。</p></section>",
+                "<section class=\"jsec done\" id=\"{}\"><div class=\"jsec-h\"><span class=\"jst {}\">{kind} 有効</span></div><h2>{}</h2><p class=\"jdone\">この工程は{kind}が済んでいます{when}。決めたこと（{qn} 件）は、この判断票から外しました。{kind}の記録は <code>{}</code>、項目ごとの対処の記録は <code>{}</code> にあります。決まっている中身は<a href=\"/s/{}\">概要</a>にあります。仕様が変わって{kind}が失効すると、ここにまた出ます（前と同じ項目には、前の対処を添えます）。</p></section>",
                 esc(b),
                 st.status,
                 esc(&bundle_name(b)),
@@ -3754,7 +3754,7 @@ pub fn combine_sheets(s: &Spec, sections: &[(String, String)]) -> String {
     let total: usize = sections.iter().map(|(b, _)| super::build(s, b).map(|v| v.questions.len()).unwrap_or(0)).sum::<usize>() - done_n;
     let done = if done_n > 0 { format!("。審査・承認が済んだ工程の {done_n} 件は外しています") } else { String::new() };
     let head = format!(
-        "{}<h1 id=\"top\">判断票<span class=\"sub\">審査・承認で、人が決めること（全工程）</span></h1><p class=\"lead2\">工程ごとに、sdh コマンドの規則が見つけた「人が決めること」だけを並べています（全部で {total} 件{done}）。決まっていること（設計の中身）は、別の資料の設計書にあります。工程は前から順に記録します。</p><div class=\"stages\">{}</div>",
+        "{}<h1 id=\"top\">判断票<span class=\"sub\">審査・承認で、人が決めること（全工程）</span></h1><p class=\"lead2\">工程ごとに、sdh コマンドの規則が見つけた「人が決めること」だけを並べています（全部で {total} 件{done}）。決まっていること（設計の中身）は、別の資料の設計資料にあります。工程は前から順に記録します。</p><div class=\"stages\">{}</div>",
         gnav("", Here::Sheet),
         overview
     );

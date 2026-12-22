@@ -638,7 +638,7 @@ fn detail_page(st: &State, bundle: &str, part: &str) -> (u16, String) {
     }
 }
 
-/// 設計書（決まっていること）のページ。
+/// 概要（決まっていること）のページ。
 fn design_page(st: &State, bundle: &str) -> (u16, String) {
     let s = match spec::load(&st.cfg.root) {
         Ok((s, _)) => s,

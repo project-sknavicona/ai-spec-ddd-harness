@@ -7,6 +7,7 @@ mod flags;
 mod migrate;
 mod scaffold;
 pub mod democmd;
+pub mod wordingcmd;
 mod signoffcmd;
 pub mod storycmd;
 
@@ -69,6 +70,7 @@ pub fn run(args: &[String], io: &mut Io) -> i32 {
         "panel" => signoffcmd::cmd_panel(rest, io),
         "story" => storycmd::cmd_story(rest, io),
         "demo" => democmd::cmd_demo(rest, io),
+        "wording" => wordingcmd::cmd_wording(rest, io),
         "status" => signoffcmd::cmd_status(rest, io),
         "impact" => cmd_impact(rest, io),
         "external" => externalcmd::cmd_external(rest, io),
@@ -122,7 +124,8 @@ fn usage(w: &mut dyn Write) {
   approve <工程成果物>   承認する（人の端末だけ。書いた人以外。-y で確認を飛ばす）
   delegate --story <STORY-…> [--change] [-y]   この作業（1 サイクル）の審査・承認を、AI の合議に任せる（人の端末だけ。--revoke でやめる）
   panel --from <票のファイル> <工程成果物>   AI の合議（賛成派 2・中立 1・反対派 2）の票を検査し、過半数が賛成なら審査・承認を記録する（任されている間だけ）
-  demo [--check] [--no-voice] [<デモの台本>...]   デモの台本（demo/*.yaml）から、HTML と CSS だけのデモ（demo/*.html）と、VOICEVOX の読み上げの音声（demo/audio/。既定の声は四国めたん。場面ごとの気分で声と抑揚を変える）を作る。ストーリーのデモを初めて書き直したときは、前の版（HEAD）を初期版（demo/story-<STORY>-initial.yaml）として残す。--check は、台本の形・HTML が台本と合っているか・音声がそろっているかだけを確かめる
+  demo [--check] [--no-voice] [<デモの台本>...]   デモの台本（demo/*.yaml）から、HTML と CSS だけのデモ（demo/*.html）と、VOICEVOX の読み上げの音声（demo/audio/。既定の声は四国めたん。スライドごとの気分で声と抑揚を変える）を作る。ストーリーのデモを初めて書き直したときは、前の版（HEAD）を初期版（demo/story-<STORY>-initial.yaml）として残す。--check は、台本の形・HTML が台本と合っているか・音声がそろっているかだけを確かめる
+  wording [--list] [<ファイル>...]   無理に和語にした言い方（「写す」「版」など、技術用語として一般的な表記があるもの）を、言い換えの辞書で探す（既定はストーリー・仕様・デモと解説の台本）。--list は辞書の一覧。案件の語は .sdh/wording.yaml
   review [--from <結果のファイル>] <工程成果物>   AI レビュアーの結果を、中身の指紋と一緒に記録する（一人で通すときの証拠）
   resolve [--note <直したこと>] <工程成果物> [<番号|鍵>]   判断票の項目を直して対処したことを残す（項目を省くと、項目と前の対処の一覧）
   accept --law <法則> --at <位置> --reason <理由> [--until <日付>]   警告を受け容れる（人の端末だけ。--until は見直しの期限）
@@ -367,6 +370,14 @@ fn cmd_explain(args: &[String], io: &mut Io) -> i32 {
     };
     if fs.flag("check") {
         let _ = writeln!(io.stdout, "台本の形と指紋は合っています：{}（{} セリフ）", path.display(), e.steps.len());
+        // 無理に和語にした言い方（警告。判定は変えない）
+        if let Ok(d) = crate::wording::load(&root) {
+            for (n, st) in e.steps.iter().enumerate() {
+                for h in crate::wording::scan(&d, &st.text) {
+                    let _ = writeln!(io.stdout, "[言い換え] セリフ {}：「{}」→ {}{}", n + 1, h.found, h.r#use, if h.note.is_empty() { String::new() } else { format!("（{}）", h.note) });
+                }
+            }
+        }
         return EXIT_OK;
     }
     // --kana

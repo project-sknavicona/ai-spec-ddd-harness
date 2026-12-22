@@ -93,7 +93,7 @@ pub(super) fn point(s: &Spec, v: &View, how: &str, kind: &str, blocked: &[String
         o.push_str(&format!("<p class=\"bluf-block\">【待ち】今はまだ記録できません。先に {} が有効になる必要があります。判断票は今から読めます。</p>", blocked.join("、")));
     }
     o.push_str("</div>");
-    // 判断票には、決めることだけを書く（コンテキスト・機能などの設計の中身は、設計書に書く）。工程の状態は、判断票の先頭にまとめて出す
+    // 判断票には、決めることだけを書く（コンテキスト・機能などの設計の中身は、概要に書く）。工程の状態は、判断票の先頭にまとめて出す
     let _ = (s, kind);
     // 4. 決めることの早見表
     if !qs.is_empty() {
@@ -114,7 +114,7 @@ pub(super) fn point(s: &Spec, v: &View, how: &str, kind: &str, blocked: &[String
     o
 }
 
-/// 設計書の先頭：主役の図（決めることの印は付けない）と、主な言葉の例え。
+/// 概要の先頭：主役の図（決めることの印は付けない）と、主な言葉の例え。
 pub(super) fn design_head(s: &Spec, v: &View, kind: &str) -> String {
     let fig = match kind {
         // 視野：このシステムと、外のもの（視野外）の境目を、システム関連図で先に見せる
@@ -145,7 +145,7 @@ fn field_fig(s: &Spec, qs: &[Question]) -> String {
     let Some(d) = &s.field else { return String::new() };
     let f = &d.value;
     let code = f.code.clone().unwrap_or_default();
-    // 判断票では、検査するフォルダーの全体図は出さない（設計書で見る）。決めることに関わる例外と視野外だけを出す
+    // 判断票では、検査するフォルダーの全体図は出さない（概要で見る）。決めることに関わる例外と視野外だけを出す
     let mut html = if qs.is_empty() { figure(&super::html::scope_svg(f, &code), "緑の枠の中が、sdh コマンドが検査するフォルダーです。枠の中の箱が、コンテキストと、その中の層です。枠の外は検査しません（視野外）。") } else { String::new() };
     // 置き場所の対応のうち、多数の形（先頭のフォルダーがいちばん多いもの）と違う「例外」を、矢印で見せる
     let mut heads: BTreeMap<&str, usize> = BTreeMap::new();
@@ -464,7 +464,7 @@ fn flow_strips(s: &Spec, qs: &[Question]) -> String {
     let on_sheet = !qs.is_empty();
     for d in &s.flows {
         let f = &d.value;
-        // 判断票では、決めることに関わる流れだけを出す（全部の流れは設計書で見る）
+        // 判断票では、決めることに関わる流れだけを出す（全部の流れは概要で見る）
         if on_sheet && !s5_ids.contains(&f.id) {
             continue;
         }
@@ -492,7 +492,7 @@ fn flow_strips(s: &Spec, qs: &[Question]) -> String {
     if rows.is_empty() {
         return String::new();
     }
-    let head = if on_sheet { "決めることに関わる流れ（全部の流れは設計書で見る）".to_string() } else { format!("流れ {} 本：値が、どのコンテキストを順に通るか", s.flows.len()) };
+    let head = if on_sheet { "決めることに関わる流れ（全部の流れは概要で見る）".to_string() } else { format!("流れ {} 本：値が、どのコンテキストを順に通るか", s.flows.len()) };
     format!("<div class=\"flows\"><div class=\"glance-h\">{head}</div><ul>{rows}</ul></div>")
 }
 
@@ -544,7 +544,7 @@ fn model_fig(s: &Spec, v: &View, qs: &[Question]) -> String {
     if cards.is_empty() {
         return String::new();
     }
-    let cap = if qs.is_empty() { "コンテキストごとの、集約（一緒に扱うまとまり）と、決まりの数。棒の長さは数の多さです。" } else { "違う理由で決めた要素があるコンテキストだけを出しています（全部のコンテキストは設計書で見る）。" };
+    let cap = if qs.is_empty() { "コンテキストごとの、集約（一緒に扱うまとまり）と、決まりの数。棒の長さは数の多さです。" } else { "違う理由で決めた要素があるコンテキストだけを出しています（全部のコンテキストは概要で見る）。" };
     figure(&format!("<div class=\"mcards\">{cards}</div>"), cap)
 }
 
@@ -581,7 +581,7 @@ fn feature_fig(s: &Spec, v: &View, qs: &[Question]) -> String {
     let mut rows = String::new();
     for d in &feats {
         let f = &d.value;
-        // 判断票では、決めることに関わる機能の行だけを出す（全部の機能は設計書で見る）
+        // 判断票では、決めることに関わる機能の行だけを出す（全部の機能は概要で見る）
         if with_q && !hits.contains_key(&f.id) {
             continue;
         }
@@ -610,7 +610,7 @@ fn feature_fig(s: &Spec, v: &View, qs: &[Question]) -> String {
         rows.push_str(&format!("<tr><th class=\"hf\" data-k=\"feat:{}\"><a href=\"{}\">{}</a> <span class=\"dim\">{}</span></th>{cells}{mcol}</tr>", esc(&f.id), super::html::detail_href(&v.bundle, &f.id, ""), esc(&f.id), esc(&super::head_of(&f.title, 22))));
     }
     let stage = format!("<div class=\"scroll\"><table class=\"heat\"><thead><tr><th></th>{head}{}</tr></thead><tbody>{rows}</tbody></table></div>", if with_q { "<th class=\"hq\">決めること</th>" } else { "" });
-    let cap = if with_q { "決めることに関わる機能だけを出しています（全部の機能は設計書で見る）。列がコンテキストで、色が濃いほど、そのコンテキストに関わる要求が多い。右端の番号は、その機能に関わる決めること（⚠ は気になる所）。" } else { "行が機能、列がコンテキスト。色が濃いほど、そのコンテキストに関わる要求が多い（数は要求の数）。機能の ID から、その機能の全文を開けます。" };
+    let cap = if with_q { "決めることに関わる機能だけを出しています（全部の機能は概要で見る）。列がコンテキストで、色が濃いほど、そのコンテキストに関わる要求が多い。右端の番号は、その機能に関わる決めること（⚠ は気になる所）。" } else { "行が機能、列がコンテキスト。色が濃いほど、そのコンテキストに関わる要求が多い（数は要求の数）。機能の ID から、その機能の全文を開けます。" };
     super::interact::render(super::interact::Fig {
         layers: vec![],
         bar: String::new(),
