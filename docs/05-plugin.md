@@ -51,7 +51,7 @@
 
 | sdh-story | 作業の始めに、人からストーリーを聞いて `spec/stories/` に書き、審査・承認を人が都度行うか、AI の合議に任せるか（人が `sdh delegate` を打つ）を尋ねる。進める中で人に聞いてよいこと（人が求めているものをはっきりさせる問いだけ）の決まりを持つ | new story, story tree, status |
 | sdh-panel | 任されている間、工程成果物を 5 体の合議（panel-advocate 2・panel-neutral 1・panel-skeptic 2）にかけ、票を `sdh panel` で記録する。3 回続けて通らなければ、人に戻す | panel, status, resolve |
-| sdh-demo | 実装と検証（変更要求のときは変更要求）の確かめが済んだら、全体のデモと変更点のデモの台本を書き、`sdh demo` で HTML にする | demo, story tree, impact |
+| sdh-demo | 実装と検証（変更要求のときは変更要求）の確かめが済んだら、製品のデモ・ストーリーのデモ・変更点のデモの台本を書き、`sdh demo` で HTML にする | demo, story tree, impact |
 
 sdh-run・sdh-status・sdh-setup のほかの skill（sdh-field から sdh-demo まで）は、AI だけが使う手順です。
 

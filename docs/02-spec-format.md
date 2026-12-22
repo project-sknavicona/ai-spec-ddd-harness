@@ -41,10 +41,12 @@ spec/
 .sdh/
   visual/*.ndjson               AI の目視を固定したもの（03 で説明）
 demo/
-  full.yaml・full.html          全体のデモの台本と、sdh demo が作る HTML（04 の「デモ」）
+  product.yaml・product.html    製品のデモの台本と、sdh demo が作る HTML（04 の「デモ」。旧名の full.yaml も読む）
+  story-<STORY>.yaml・.html     ストーリーのデモの台本と HTML（最新）
+  story-<STORY>-initial.yaml・.html  ストーリーのデモの初期版（sdh demo が残す。書き直さない）
   change-<CHG>.yaml・.html      変更点のデモの台本と HTML
   audio/<台本の名前>/*.mp3      読み上げの音声（sdh demo が VOICEVOX で作る。既定の声は冥鳴ひまり）
-  assets/                       デモで見せる画像（要る場面だけ）
+  assets/                       デモで見せる画像（要る場面だけ。初期版の画像は assets/initial/<STORY>/）
 ```
 
 ## 人の領域と AI の領域

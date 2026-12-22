@@ -6,9 +6,14 @@
 //! （demo/.gitignore で外す。履歴が太るため）。台本と HTML はコミットする。音声の無い手元では、sdh demo で作り直す。
 //! 声の既定は冥鳴ひまり（クレジット「VOICEVOX:冥鳴ひまり」を、ページに常に出す）。音声が無い場面は、字幕だけで進む。
 //!
-//! 台本は 2 種類：
-//!   - full：出来上がったもの全体を説明する（demo/full.yaml。作業のたびに書き直す）
-//!   - change：変更要求で変わったところだけを説明する（demo/change-<CHG>.yaml。承認した後は書き直さない）
+//! 台本は 3 種類で、製品 → ストーリー → 変更点の木になる：
+//!   - product：製品のデモ。今の製品の全体を、ストーリーを章にして説明する（demo/product.yaml。作業のたびに書き直す）。
+//!     旧名の full（demo/full.yaml）も、製品のデモとして読む。
+//!   - story：ストーリーのデモ。頼んだものが出来たかを説明する（demo/story-<STORY>.yaml。作業のたびに今の製品に合わせて書き直す）。
+//!     初めて書き直すとき、sdh demo が前の版（HEAD のもの）を初期版（demo/story-<STORY>-initial.yaml。edition: initial）として残す。
+//!     初期版は書き直さない。2 回目以降の版は残さない（過去の版は git の履歴で見る）。
+//!   - change：変更要求で変わったところだけを説明する（demo/change-<CHG>.yaml。承認した後は書き直さない）。
+//!     木では、変更要求が影響するすべてのストーリーの下に並ぶ（change_stories）。
 
 use std::path::Path;
 
@@ -19,8 +24,15 @@ use crate::util::{glob, join, sha256_hex};
 
 pub const DEMO_FORMAT: &str = "sdh/demo@1";
 pub const DEMO_DIR: &str = "demo";
+/// 製品のデモの旧名（demo/full.yaml）。製品のデモとして読む
 pub const KIND_FULL: &str = "full";
+pub const KIND_PRODUCT: &str = "product";
+pub const KIND_STORY: &str = "story";
 pub const KIND_CHANGE: &str = "change";
+/// ストーリーのデモの初期版の印（edition: initial）
+pub const EDITION_INITIAL: &str = "initial";
+/// 初期版が使う画像の置き場（demo/ からの相対。この下に <STORY>/ を作る）
+pub const INITIAL_ASSETS: &str = "assets/initial";
 pub const AUDIO_DIR: &str = "audio";
 
 /// デモで使ってよい声（音声の利用規約を確かめたもの。NOTICE.md）。クレジットで指す。
@@ -45,12 +57,14 @@ crate::yaml_struct!(DemoVoice { speaker: String = "speaker", credit: String = "c
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Demo {
     pub format: String,
-    /// full / change
+    /// product（製品）/ story（ストーリー）/ change（変更点）。旧名の full は product と同じ
     pub kind: String,
     /// 変更要求の ID（change のとき）
     pub change: String,
-    /// もとになったストーリー（任意）
+    /// ストーリー（story のときは必須。change では、もとになったストーリー。任意）
     pub story: String,
+    /// story のときだけ：initial なら初期版（sdh demo が残す写し。書き直さない）
+    pub edition: String,
     pub title: String,
     /// 最初の画面に出す 1〜2 文（何を作ったか）
     pub summary: String,
@@ -62,6 +76,8 @@ pub struct Demo {
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Scene {
     pub title: String,
+    /// この場面が説明するストーリー（製品のデモでは章になる。変更点のデモでは、どのストーリーの話か。任意）
+    pub story: String,
     /// 字幕（読み上げる文）
     pub narration: String,
     /// 読み（字幕と読みが違うときだけ。英字・記号の読みなど）
@@ -88,6 +104,7 @@ pub struct Screen {
 crate::yaml_struct!(Screen { kind: String = "kind", body: String = "body", src: String = "src", caption: String = "caption" });
 crate::yaml_struct!(Scene {
     title: String = "title",
+    story: String = "story",
     narration: String = "narration",
     say: String = "say",
     seconds: i64 = "seconds",
@@ -100,6 +117,7 @@ crate::yaml_struct!(Demo {
     kind: String = "kind",
     change: String = "change",
     story: String = "story",
+    edition: String = "edition",
     title: String = "title",
     summary: String = "summary",
     voice: Option<DemoVoice> = "voice",
@@ -107,6 +125,21 @@ crate::yaml_struct!(Demo {
 });
 
 impl Demo {
+    /// 製品のデモか（旧名の full を含む）。
+    pub fn is_product(&self) -> bool {
+        self.kind == KIND_PRODUCT || self.kind == KIND_FULL
+    }
+
+    /// ストーリーのデモの初期版か。
+    pub fn is_initial(&self) -> bool {
+        self.kind == KIND_STORY && self.edition == EDITION_INITIAL
+    }
+
+    /// 見出しに出す種類。
+    pub fn kind_label(&self) -> String {
+        kind_label(&self.kind, &self.edition, &self.change)
+    }
+
     /// 使う声（書いていなければ冥鳴ひまり）。
     pub fn voice(&self) -> DemoVoice {
         let mut v = self.voice.clone().unwrap_or_default();
@@ -173,8 +206,71 @@ pub fn change_script(id: &str) -> String {
     format!("{DEMO_DIR}/change-{id}.yaml")
 }
 
+/// 製品のデモの旧名の台本の置き場所。
 pub fn full_script() -> String {
     format!("{DEMO_DIR}/{KIND_FULL}.yaml")
+}
+
+/// 製品のデモの台本の置き場所。
+pub fn product_script() -> String {
+    format!("{DEMO_DIR}/{KIND_PRODUCT}.yaml")
+}
+
+/// ストーリーのデモの台本の置き場所。
+pub fn story_script(id: &str) -> String {
+    format!("{DEMO_DIR}/story-{id}.yaml")
+}
+
+/// ストーリーのデモの初期版の台本の置き場所。
+pub fn initial_script(id: &str) -> String {
+    format!("{DEMO_DIR}/story-{id}-initial.yaml")
+}
+
+/// 今ある製品のデモの台本（product が無ければ旧名の full）。
+pub fn existing_product_script(root: &Path) -> Option<String> {
+    [product_script(), full_script()].into_iter().find(|p| join(root, p).exists())
+}
+
+/// 見出しに出す種類（台本の kind・edition・change から）。
+pub fn kind_label(kind: &str, edition: &str, change: &str) -> String {
+    match kind {
+        KIND_CHANGE => format!("変更点のデモ（{change}）"),
+        KIND_STORY if edition == EDITION_INITIAL => "ストーリーのデモ（初期版）".to_string(),
+        KIND_STORY => "ストーリーのデモ".to_string(),
+        _ => "製品のデモ".to_string(),
+    }
+}
+
+/// 変更要求が影響するストーリー（もとになったストーリーを先に、あとはストーリーの順）。
+/// 変更要求の affects から影響範囲（spec の要素）をたどり、そこに入る機能・要求・受入基準の機能が応えるストーリーを集める。
+pub fn change_stories(s: &Spec, id: &str) -> Vec<String> {
+    let Some(c) = s.changes.iter().find(|c| c.value.id == id) else { return vec![] };
+    let mut hit: std::collections::BTreeSet<String> = c.value.affects.iter().cloned().collect();
+    if let Ok(im) = crate::impact::compute(s, &[], &[], crate::impact::Origin::Id(id)) {
+        hit.extend(im.spec);
+    }
+    let mut touched: std::collections::BTreeSet<&str> = Default::default();
+    for f in &s.features {
+        let f = &f.value;
+        if hit.contains(&f.id) || f.requirements.iter().any(|r| hit.contains(&r.id)) || f.acceptance.iter().any(|a| hit.contains(&a.id)) {
+            touched.extend(f.stories.iter().map(String::as_str));
+        }
+    }
+    let mut out = vec![];
+    if !c.value.story.is_empty() {
+        out.push(c.value.story.clone());
+    }
+    for st in &s.stories {
+        if touched.contains(st.value.id.as_str()) && !out.contains(&st.value.id) {
+            out.push(st.value.id.clone());
+        }
+    }
+    out
+}
+
+/// 機能につながっているストーリー（製品のデモが章として触れるべきもの）。
+fn stories_with_features(s: &Spec) -> Vec<String> {
+    s.stories.iter().map(|x| x.value.id.clone()).filter(|id| s.features.iter().any(|f| f.value.stories.contains(id))).collect()
 }
 
 /// 台本の形を確かめる。問題の一覧を返す（無ければ空）。
@@ -183,10 +279,29 @@ pub fn validate(s: &Spec, rel: &str, d: &Demo) -> Vec<String> {
     if d.format != DEMO_FORMAT {
         out.push(format!("format は {DEMO_FORMAT} です"));
     }
+    let known_story = |id: &str| s.stories.iter().any(|x| x.value.id == id);
+    if !d.edition.is_empty() && !(d.kind == KIND_STORY && d.edition == EDITION_INITIAL) {
+        out.push(format!("edition は、ストーリーのデモ（kind: story）の初期版にだけ {EDITION_INITIAL} と書きます"));
+    }
     match d.kind.as_str() {
+        KIND_PRODUCT => {
+            if rel != product_script() {
+                out.push(format!("製品のデモ（kind: product）の台本は {} に置きます", product_script()));
+            }
+        }
         KIND_FULL => {
             if rel != full_script() {
-                out.push(format!("全体のデモ（kind: full）の台本は {} に置きます", full_script()));
+                out.push(format!("製品のデモの旧名（kind: full）の台本は {} に置きます（新しく書くなら kind: product で {}）", full_script(), product_script()));
+            }
+        }
+        KIND_STORY => {
+            if d.story.is_empty() {
+                out.push("ストーリーのデモ（kind: story）には story（ストーリーの ID）が要ります".into());
+            } else {
+                let want = if d.is_initial() { initial_script(&d.story) } else { story_script(&d.story) };
+                if rel != want {
+                    out.push(format!("{}の台本は {want} に置きます", d.kind_label()));
+                }
             }
         }
         KIND_CHANGE => {
@@ -201,9 +316,9 @@ pub fn validate(s: &Spec, rel: &str, d: &Demo) -> Vec<String> {
                 }
             }
         }
-        _ => out.push("kind は full（全体）か change（変更点だけ）です".into()),
+        _ => out.push("kind は product（製品）・story（ストーリー）・change（変更点だけ）のどれかです".into()),
     }
-    if !d.story.is_empty() && !s.stories.iter().any(|x| x.value.id == d.story) {
+    if !d.story.is_empty() && !known_story(&d.story) {
         out.push(format!("ストーリー {} はありません", d.story));
     }
     if d.title.trim().is_empty() {
@@ -224,6 +339,9 @@ pub fn validate(s: &Spec, rel: &str, d: &Demo) -> Vec<String> {
         let at = format!("場面 {}", i + 1);
         if sc.title.trim().is_empty() {
             out.push(format!("{at}：title が要ります"));
+        }
+        if !sc.story.is_empty() && !known_story(&sc.story) {
+            out.push(format!("{at}：ストーリー {} はありません", sc.story));
         }
         if sc.narration.trim().is_empty() {
             out.push(format!("{at}：narration（字幕）が要ります"));
@@ -287,6 +405,19 @@ pub fn demo_problems(s: &Spec) -> Vec<String> {
                     out.push(format!("{rel}：{}", ps.join("／")));
                     continue;
                 }
+                if d.kind == KIND_FULL {
+                    out.push(format!("{rel}：製品のデモの旧名です。kind: product にして {} へ移します（ストーリーごとのデモは {}）", product_script(), story_script("<STORY>")));
+                }
+                if d.is_product() {
+                    let covered: Vec<&str> = d.scenes.iter().map(|x| x.story.as_str()).chain(std::iter::once(d.story.as_str())).collect();
+                    let lack: Vec<String> = stories_with_features(s).into_iter().filter(|id| !covered.contains(&id.as_str())).collect();
+                    if !lack.is_empty() {
+                        out.push(format!("{rel}：製品のデモに、ストーリー {} の場面がありません（場面の story にストーリーを書き、章にする）", lack.join("・")));
+                    }
+                }
+                if d.is_initial() && head_bytes(&s.root, &rel).is_some_and(|h| h != b) {
+                    out.push(format!("{rel}：初期版は書き直しません（git checkout HEAD -- {rel} で戻す）"));
+                }
                 let html = html_path(&rel);
                 match std::fs::read_to_string(join(&s.root, &html)) {
                     Err(_) => out.push(format!("{html} がありません（sdh demo {rel} で作る）")),
@@ -326,14 +457,17 @@ pub fn cmd_demo(args: &[String], io: &mut Io) -> i32 {
         targets = glob(&root, &format!("{DEMO_DIR}/*.yaml"));
     }
     if targets.is_empty() {
-        let _ = writeln!(io.stdout, "デモの台本はまだありません（{} か {}）", full_script(), change_script("<CHG>"));
+        let _ = writeln!(io.stdout, "デモの台本はまだありません（{}・{}・{}）", product_script(), story_script("<STORY>"), change_script("<CHG>"));
         return EXIT_OK;
     }
     let mut failed = false;
     let no_voice = fs.flag("no-voice");
     // VOICEVOX は、作る音声があるときに 1 回だけ探す（起動したら、最後に止める）
     let mut vv: Option<Result<crate::voice::Ready, String>> = None;
-    for rel in &targets {
+    let mut i = 0;
+    while i < targets.len() {
+        let rel = &targets[i].clone();
+        i += 1;
         let (d, b) = match load_demo(&root, rel) {
             Ok(x) => x,
             Err(e) => {
@@ -349,6 +483,22 @@ pub fn cmd_demo(args: &[String], io: &mut Io) -> i32 {
             }
             failed = true;
             continue;
+        }
+        // ストーリーのデモを初めて書き直したとき：前の版（HEAD のもの）を初期版として残し、続けて初期版の HTML も作る
+        if !fs.flag("check") && d.kind == KIND_STORY && !d.is_initial() {
+            match snapshot_initial(&root, rel, &d.story, &b) {
+                Ok(Some(init)) => {
+                    let _ = writeln!(io.stdout, "初期版を残しました：{init}（{rel} の前の版。以後は書き直しません。台本と一緒にコミットしてください）");
+                    if !targets.contains(&init) {
+                        targets.push(init);
+                    }
+                }
+                Ok(None) => {}
+                Err(e) => {
+                    let _ = writeln!(io.stdout, "[エラー] 初期版を残せません：{e}");
+                    failed = true;
+                }
+            }
         }
         let html = html_path(rel);
         if fs.flag("check") {
@@ -437,6 +587,77 @@ pub fn cmd_demo(args: &[String], io: &mut Io) -> i32 {
     if failed { EXIT_FAIL } else { EXIT_OK }
 }
 
+/// HEAD にあるファイルの中身（無ければ・git が無ければ None）。
+fn head_bytes(root: &Path, rel: &str) -> Option<Vec<u8>> {
+    let out = std::process::Command::new("git").arg("-C").arg(root).args(["show", &format!("HEAD:{rel}")]).output().ok()?;
+    out.status.success().then_some(out.stdout)
+}
+
+/// ストーリーのデモの初期版を残す。初期版がまだ無く、HEAD の台本が今の台本と違うとき（初めて書き直したとき）だけ、
+/// HEAD の台本を初期版にする。初期版が使う画像は、HEAD のもの（無ければ手元のもの）を demo/assets/initial/<STORY>/ へ写し、
+/// 台本の src をそちらへ向ける（最新版が同じ名前の画像を上書きしても、初期版の見た目が変わらないように）。
+/// 残したら、初期版の台本の場所を返す。
+fn snapshot_initial(root: &Path, rel: &str, story: &str, now: &[u8]) -> Result<Option<String>, String> {
+    let init = initial_script(story);
+    if join(root, &init).exists() {
+        return Ok(None);
+    }
+    let Some(old) = head_bytes(root, rel) else { return Ok(None) };
+    if old == now {
+        return Ok(None);
+    }
+    let text = String::from_utf8(old).map_err(|_| format!("HEAD の {rel} が UTF-8 ではありません"))?;
+    let d: Demo = crate::yaml::from_str(&text).map_err(|e| format!("HEAD の {rel} を読めません: {e}"))?;
+    if d.kind != KIND_STORY || d.story != story {
+        return Ok(None);
+    }
+    let dir = Path::new(rel).parent().map(|p| p.to_string_lossy().to_string()).unwrap_or_default();
+    let mut srcs: Vec<String> = d.scenes.iter().flat_map(|sc| [&sc.screen, &sc.before]).flatten().filter(|x| x.kind == "image").map(|x| x.src.clone()).collect();
+    srcs.sort();
+    srcs.dedup();
+    let mut out = text.clone();
+    for src in &srcs {
+        let to = format!("{INITIAL_ASSETS}/{story}/{}", src.strip_prefix("assets/").unwrap_or(src));
+        let from = format!("{dir}/{src}");
+        let bytes = head_bytes(root, &from).or_else(|| std::fs::read(join(root, &from)).ok()).ok_or_else(|| format!("初期版の画像 {from} が HEAD にも手元にもありません"))?;
+        let p = join(root, &format!("{dir}/{to}"));
+        p.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|_| std::fs::write(&p, bytes)).map_err(|e| format!("{} に書けません: {e}", p.display()))?;
+        out = replace_src(&out, src, &to);
+    }
+    let out = format!("# sdh demo が残したストーリーのデモの初期版（{rel} の最初の版）。書き直しません\nedition: {EDITION_INITIAL}\n{out}");
+    std::fs::write(join(root, &init), out).map_err(|e| format!("{init} を書けません: {e}"))?;
+    Ok(Some(init))
+}
+
+/// 台本の文字列の中の「src: <from>」（引用符付きも）を、<to> に置き換える。ほかの所は触らない。
+fn replace_src(text: &str, from: &str, to: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(i) = rest.find("src:") {
+        let (head, tail) = rest.split_at(i + 4);
+        out.push_str(head);
+        let ws = tail.len() - tail.trim_start_matches([' ', '\t']).len();
+        out.push_str(&tail[..ws]);
+        let mut t = &tail[ws..];
+        let q = t.chars().next().filter(|c| *c == '"' || *c == '\'');
+        if let Some(c) = q {
+            out.push(c);
+            t = &t[1..];
+        }
+        let end_ok = |r: &str| match q {
+            Some(c) => r.starts_with(c),
+            None => r.is_empty() || r.starts_with([',', '}', ' ', '\n', '\r', '\t', ']']),
+        };
+        if t.starts_with(from) && end_ok(&t[from.len()..]) {
+            out.push_str(to);
+            t = &t[from.len()..];
+        }
+        rest = t;
+    }
+    out.push_str(rest);
+    out
+}
+
 /// 1 つの文の音声を VOICEVOX で作り、MP3 にして置く（作りかけを残さない）。
 fn make_audio(u: &crate::voice::Url, v: &DemoVoice, text: &str, path: &Path) -> Result<(), String> {
     use crate::voice::{SAMPLING_RATE, audio_query, set_sampling_rate, set_speed, synthesis};
@@ -492,7 +713,7 @@ fn screen_html(scr: &Screen, label: &str) -> String {
 
 fn render(d: &Demo, digest: &str, story: Option<&spec::Story>, audios: &[Option<String>]) -> String {
     let audio_attr = |i: usize| audios.get(i).cloned().flatten().map(|a| format!(" data-audio=\"{}\"", esc(&a))).unwrap_or_default();
-    let kind_label = if d.kind == KIND_CHANGE { format!("変更点のデモ（{}）", d.change) } else { "全体のデモ".to_string() };
+    let kind_label = d.kind_label();
     let story_html = story
         .map(|st| {
             format!(
@@ -550,7 +771,7 @@ mod tests {
         let d = Demo { title: "t".into(), kind: KIND_FULL.into(), scenes: vec![Scene { title: "s".into(), narration: "n".into(), ..Default::default() }], ..Default::default() };
         let h = render(&d, "abc123", None, &[None, Some("audio/full/x.mp3".into())]);
         assert_eq!(embedded_digest(&h).as_deref(), Some("abc123"));
-        assert!(h.contains("全体のデモ"));
+        assert!(h.contains("製品のデモ"), "旧名の full も製品のデモとして見せる");
         assert!(h.contains("data-audio=\"audio/full/x.mp3\"") && h.contains("VOICEVOX:冥鳴ひまり"), "{h}");
     }
 
@@ -578,6 +799,115 @@ mod tests {
         std::fs::write(d.join(".gitignore"), "audio/\nmine/\n").unwrap();
         ignore_audio(&d);
         assert_eq!(std::fs::read_to_string(d.join(".gitignore")).unwrap(), "audio/\nmine/\n");
+    }
+
+    fn spec_with(files: &[(&str, &str)]) -> (crate::check::TempDir, Spec) {
+        let td = crate::check::TempDir::new("sdh-demo-").unwrap();
+        let mut all = vec![
+            ("spec/harness.yaml", "format: sdh/harness@1\n"),
+            ("spec/field.yaml", "format: sdh/field@1\ncontexts: [a]\nlaws: [SPEC-*]\n"),
+            ("spec/strategic/context-map.yaml", "format: sdh/context-map@1\nname: 貸出\ncontexts:\n  - { name: a, title: 貸出 }\n"),
+            ("spec/stories/STORY-0001.yaml", "format: sdh/story@1\nid: STORY-0001\nas: 司書\nwant: 期限切れを見たい\nso_that: 督促のため\n"),
+            ("spec/stories/STORY-0002.yaml", "format: sdh/story@1\nid: STORY-0002\nas: 利用者\nwant: 予約したい\nso_that: 確実に借りるため\n"),
+            ("spec/features/FEAT-0001.yaml", "format: sdh/feature@1\nid: FEAT-0001\ntitle: 一覧\nstories: [STORY-0001]\nrequirements:\n  - { id: REQ-0001-01, ears: 出す, rationale: r, touches: { context: a } }\nacceptance:\n  - { id: AC-0001-01, requirement: REQ-0001-01, given: g, when: w, then: t }\n"),
+            ("spec/features/FEAT-0002.yaml", "format: sdh/feature@1\nid: FEAT-0002\ntitle: 予約\nstories: [STORY-0002]\nrequirements:\n  - { id: REQ-0002-01, ears: 予約する, rationale: r, touches: { context: a } }\nacceptance:\n  - { id: AC-0002-01, requirement: REQ-0002-01, given: g, when: w, then: t }\n"),
+        ];
+        all.extend_from_slice(files);
+        for (p, c) in all {
+            let p = td.path().join(p);
+            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+            std::fs::write(p, c).unwrap();
+        }
+        let s = crate::spec::load(td.path()).unwrap().0;
+        (td, s)
+    }
+
+    fn demo(kind: &str, story: &str, edition: &str) -> Demo {
+        Demo {
+            format: DEMO_FORMAT.into(),
+            kind: kind.into(),
+            story: story.into(),
+            edition: edition.into(),
+            title: "t".into(),
+            scenes: vec![Scene { title: "s".into(), narration: "n".into(), ..Default::default() }],
+            ..Default::default()
+        }
+    }
+
+    // 台本の置き場所は種類で決まる：製品は demo/product.yaml、ストーリーは demo/story-<STORY>.yaml、初期版は -initial。
+    #[test]
+    fn script_places_by_kind() {
+        let (_td, s) = spec_with(&[]);
+        assert!(validate(&s, "demo/product.yaml", &demo(KIND_PRODUCT, "", "")).is_empty());
+        assert!(validate(&s, "demo/full.yaml", &demo(KIND_FULL, "", "")).is_empty(), "旧名の full も読む");
+        assert!(validate(&s, "demo/story-STORY-0001.yaml", &demo(KIND_STORY, "STORY-0001", "")).is_empty());
+        assert!(validate(&s, "demo/story-STORY-0001-initial.yaml", &demo(KIND_STORY, "STORY-0001", EDITION_INITIAL)).is_empty());
+        assert!(!validate(&s, "demo/story-STORY-0001.yaml", &demo(KIND_STORY, "STORY-0001", EDITION_INITIAL)).is_empty(), "初期版は -initial に置く");
+        assert!(!validate(&s, "demo/story-x.yaml", &demo(KIND_STORY, "", "")).is_empty(), "story が要る");
+        assert!(!validate(&s, "demo/product.yaml", &demo(KIND_PRODUCT, "", EDITION_INITIAL)).is_empty(), "edition はストーリーのデモだけ");
+        let mut d = demo(KIND_PRODUCT, "", "");
+        d.scenes[0].story = "STORY-9999".into();
+        assert!(validate(&s, "demo/product.yaml", &d).iter().any(|p| p.contains("STORY-9999")));
+    }
+
+    // 製品のデモは、機能につながるすべてのストーリーに場面で触れる（触れていないストーリーを status に出す）。
+    #[test]
+    fn product_demo_covers_every_story() {
+        let (_td, s) = spec_with(&[(
+            "demo/product.yaml",
+            "format: sdh/demo@1\nkind: product\ntitle: 製品\nscenes:\n  - { title: a, story: STORY-0001, narration: b }\n",
+        )]);
+        let ps = demo_problems(&s);
+        assert!(ps.iter().any(|p| p.contains("STORY-0002 の場面がありません")), "{ps:?}");
+        assert!(!ps.iter().any(|p| p.contains("STORY-0001 の場面")), "{ps:?}");
+    }
+
+    // 変更要求が影響するストーリー：もとのストーリーを先に、affects からたどった機能のストーリーも入る。
+    #[test]
+    fn change_reaches_every_affected_story() {
+        let (_td, s) = spec_with(&[(
+            "spec/changes/CHG-0001.yaml",
+            "format: sdh/change@1\nid: CHG-0001\ntitle: t\nstory: STORY-0002\nsources: [OBS-0001]\nkind: modify\naffects: [REQ-0001-01, FEAT-0002]\nrationale: r\n",
+        )]);
+        assert_eq!(change_stories(&s, "CHG-0001"), vec!["STORY-0002".to_string(), "STORY-0001".to_string()]);
+        assert!(change_stories(&s, "CHG-9999").is_empty());
+    }
+
+    #[test]
+    fn replace_src_only_touches_src() {
+        let t = "a: assets/top.png\nscreen: { kind: image, src: assets/top.png, caption: x }\nbefore:\n  src: \"assets/top.png\"\n  src: assets/top.png.bak\n";
+        let r = replace_src(t, "assets/top.png", "assets/initial/S/top.png");
+        assert_eq!(r, "a: assets/top.png\nscreen: { kind: image, src: assets/initial/S/top.png, caption: x }\nbefore:\n  src: \"assets/initial/S/top.png\"\n  src: assets/top.png.bak\n");
+    }
+
+    // ストーリーのデモを初めて書き直すと、HEAD の版を初期版として残す（画像も写す）。2 回目以降は残さない。
+    #[test]
+    fn initial_edition_is_kept_once() {
+        let td = crate::check::TempDir::new("sdh-demo-init-").unwrap();
+        let root = td.path();
+        let git = |args: &[&str]| assert!(std::process::Command::new("git").arg("-C").arg(root).args(args).output().unwrap().status.success(), "git {args:?}");
+        git(&["init", "-q"]);
+        git(&["config", "user.email", "t@example.invalid"]);
+        git(&["config", "user.name", "t"]);
+        std::fs::create_dir_all(root.join("demo/assets")).unwrap();
+        let v1 = "format: sdh/demo@1\nkind: story\nstory: STORY-0001\ntitle: 一\nscenes:\n  - { title: a, narration: b, screen: { kind: image, src: assets/top.png } }\n";
+        std::fs::write(root.join("demo/story-STORY-0001.yaml"), v1).unwrap();
+        std::fs::write(root.join("demo/assets/top.png"), b"old").unwrap();
+        git(&["add", "-A"]);
+        git(&["commit", "-qm", "v1"]);
+        // 書き直す前（HEAD と同じ）は残さない
+        assert_eq!(snapshot_initial(root, "demo/story-STORY-0001.yaml", "STORY-0001", v1.as_bytes()).unwrap(), None);
+        let v2 = v1.replace("title: 一", "title: 二");
+        std::fs::write(root.join("demo/assets/top.png"), b"new").unwrap();
+        let got = snapshot_initial(root, "demo/story-STORY-0001.yaml", "STORY-0001", v2.as_bytes()).unwrap();
+        assert_eq!(got.as_deref(), Some("demo/story-STORY-0001-initial.yaml"));
+        let init = std::fs::read_to_string(root.join("demo/story-STORY-0001-initial.yaml")).unwrap();
+        let d: Demo = crate::yaml::from_str(&init).unwrap();
+        assert!(d.is_initial() && d.title == "一", "{init}");
+        assert_eq!(d.scenes[0].screen.as_ref().unwrap().src, "assets/initial/STORY-0001/top.png");
+        assert_eq!(std::fs::read(root.join("demo/assets/initial/STORY-0001/top.png")).unwrap(), b"old", "画像は HEAD の版を写す");
+        // 初期版がもうあれば、残さない（2 回目以降の版は git の履歴で見る）
+        assert_eq!(snapshot_initial(root, "demo/story-STORY-0001.yaml", "STORY-0001", b"x").unwrap(), None);
     }
 
     #[test]
