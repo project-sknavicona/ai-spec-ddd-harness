@@ -262,6 +262,8 @@ pub struct DemoCard {
     pub html: String,
     pub title: String,
     pub kind: String,
+    /// ストーリーのデモの初期版なら initial
+    pub edition: String,
     pub change: String,
     pub story: String,
     pub summary: String,
@@ -269,7 +271,7 @@ pub struct DemoCard {
 }
 
 fn demo_kind(d: &DemoCard) -> String {
-    if d.kind == "change" { format!("変更点のデモ（{}）", d.change) } else { "全体のデモ".to_string() }
+    crate::cli::democmd::kind_label(&d.kind, &d.edition, &d.change)
 }
 
 /// デモの図：デモの一覧 → 場面。デモの箱を押すと、そのデモの説明（節）へ移る。
@@ -316,7 +318,7 @@ pub fn demo_figure(s: &Spec, ds: &[DemoCard]) -> String {
     right += "</div>";
     render(Fig {
         layers: vec![
-            ("デモ".into(), span(s, &format!("左が<b>デモ {} 本</b>です。全体のデモと、変更要求ごとの変更点のデモがあります。", ds.len()), &format!("左が、デモ{}本です。全体のデモと、変更要求ごとの、変更点のデモがあります。", ds.len()))),
+            ("デモ".into(), span(s, &format!("左が<b>デモ {} 本</b>です。製品のデモ、ストーリーごとのデモ、変更要求ごとの変更点のデモがあります。", ds.len()), &format!("左が、デモ{}本です。製品のデモ、ストーリーごとのデモ、変更要求ごとの、変更点のデモがあります。", ds.len()))),
             ("場面".into(), span(s, "右が、デモごとの<b>場面</b>です。場面にマウスを載せると、その場面で説明することが出ます。押すと、その場面へ移ります。", "右が、デモごとの場面です。場面にマウスを載せると、その場面で説明することが出ます。")),
         ],
         bar: String::new(),

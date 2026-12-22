@@ -1025,10 +1025,19 @@ fn status_story(w: &mut dyn Write, s: &Spec) {
         let ids: Vec<&str> = s.stories.iter().map(|x| x.value.id.as_str()).collect();
         let _ = writeln!(w, "ストーリー：{} 件（{}。つながりは sdh story tree で見られる）", ids.len(), ids.join("・"));
     }
-    // デモ：実装と検証が済んだら全体のデモ、変更要求の承認が済んだら、その変更点のデモ
+    // デモ：実装と検証が済んだら製品のデモと、機能につながるストーリーごとのデモ。変更要求の承認が済んだら、その変更点のデモ
     let mut demos: Vec<String> = vec![];
-    if !s.features.is_empty() && signoff::evaluate(s, "verify", VERSION).status == signoff::VALID && !join(&s.root, &super::democmd::full_script()).exists() {
-        demos.push(format!("全体のデモがまだありません（{}）", super::democmd::full_script()));
+    if !s.features.is_empty() && signoff::evaluate(s, "verify", VERSION).status == signoff::VALID {
+        if super::democmd::existing_product_script(&s.root).is_none() {
+            demos.push(format!("製品のデモがまだありません（{}）", super::democmd::product_script()));
+        }
+        for st in &s.stories {
+            let id = &st.value.id;
+            let script = super::democmd::story_script(id);
+            if s.features.iter().any(|f| f.value.stories.contains(id)) && !join(&s.root, &script).exists() {
+                demos.push(format!("{id} のストーリーのデモがまだありません（{script}）"));
+            }
+        }
     }
     for c in &s.changes {
         let b = format!("change:{}", c.value.id);
