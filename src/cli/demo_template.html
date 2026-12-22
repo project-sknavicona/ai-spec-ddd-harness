@@ -99,11 +99,14 @@ figcaption{color:var(--mute);font-size:14px;margin-top:8px}
     pos.textContent=(i+1)+' / '+slides.length;
     if(playing)run();
   }
-  function stop(){clearTimeout(timer);timer=null;audio.onended=audio.onerror=null;audio.pause()}
+  // gen: 再生の世代。読み上げの後の待ち（setTimeout）や play() の失敗は stop() で止まらないので、
+  // 古い世代の done() が後から呼ばれても進まないようにする（2 ページ一気に進むのを防ぐ）
+  var gen=0;
+  function stop(){gen++;clearTimeout(timer);timer=null;audio.onended=audio.onerror=null;audio.pause()}
   function run(){
     stop();
-    var s=slides[i],ms=+s.dataset.ms||5000,src=s.dataset.audio,spoken=!(voice&&src),waited=false;
-    function done(){if(spoken&&waited){if(i<slides.length-1)show(i+1);else{toggle(false);FX.end()}}}
+    var my=gen,s=slides[i],ms=+s.dataset.ms||5000,src=s.dataset.audio,spoken=!(voice&&src),waited=false,fired=false;
+    function done(){if(my!==gen||fired||!(spoken&&waited))return;fired=true;if(i<slides.length-1)show(i+1);else{toggle(false);FX.end()}}
     timer=setTimeout(function(){waited=true;done()},ms);
     if(!spoken){
       audio.onended=audio.onerror=function(){spoken=true;setTimeout(done,500)};
