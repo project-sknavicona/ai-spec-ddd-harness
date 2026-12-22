@@ -1,6 +1,6 @@
 ---
 name: sdh-demo
-description: sdh-run が使う手順。検証まで済んだら、出来上がったものをお披露目するデモを作る。デモは、出来上がったもの全体を説明するもの（demo/full）と、変更要求のときは変更点だけを説明するもの（demo/change-<CHG>）。台本を YAML で書き、sdh demo で HTML と CSS だけの軽いデモと、VOICEVOX（冥鳴ひまり）の読み上げの音声を作る（どちらも git で管理する）。
+description: sdh-run が使う手順。検証まで済んだら、出来上がったものをお披露目するデモを作る。デモは、出来上がったもの全体を説明するもの（demo/full）と、変更要求のときは変更点だけを説明するもの（demo/change-<CHG>）。台本を YAML で書き、sdh demo で HTML と CSS だけの軽いデモと、VOICEVOX（冥鳴ひまり）の読み上げの音声を作る（台本と HTML は git で管理し、音声は git から外す）。
 user-invocable: false
 ---
 
@@ -61,7 +61,7 @@ user-invocable: false
    - 最後の場面で、ストーリーの「なぜなら」（困りごと）がどう解けたかを言います。出来ていないことがあれば、ここで言います。
 4. `sdh demo demo/<台本>.yaml` で HTML（`demo/<台本>.html`）と、読み上げの音声（`demo/audio/<台本の名前>/*.mp3`）を作ります。VOICEVOX は `sdh explain` と同じように探し、無ければ起動します（使い終えたら止める）。変わっていない文の音声は作り直さず、台本から消えた文の音声は消します。エラーが出たら直します。`sdh demo --check` で、台本と HTML が合っていて、音声がそろっていることを確かめます。
    - VOICEVOX をどうしても動かせないときだけ、`--no-voice` で字幕だけのデモにし、そのことを人に伝えます。
-5. 台本・HTML・`demo/audio/`・`demo/assets/` をコミットします。
+5. 台本・HTML・`demo/assets/` をコミットします。音声（`demo/audio/`）はコミットしません。`sdh demo` が `demo/.gitignore` を置いて外します（履歴が太るため。音声の無い手元では `sdh demo` で作り直せる）。前の版で音声をコミットしていた（`git ls-files demo/audio` に出る）なら、`git rm -r --cached demo/audio` で git から外し、`demo/.gitignore` と一緒にコミットします。
 6. 人に伝えます：端末で `sdh explain` を打ち、最初のページの「デモ」を選ぶと、場面ごとの説明（画面と要点の動く図。押すと読み上げ）が見られること。`demo/<台本>.html` をブラウザーで開くと、通しで再生されること（▶ で再生、← → で前後、Space で一時停止。読み上げは VOICEVOX:冥鳴ひまり。音声の無い場面は字幕だけで進む）。zip で持ち出したいと言われたら、`demo/` をそのまま渡します（1 つの HTML で動きます）。koya の中なら宅配ボックス（nagaya-box）で送れます。
 
 ## しないこと

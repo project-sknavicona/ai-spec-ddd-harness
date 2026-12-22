@@ -2,7 +2,8 @@
 //!
 //! 台本は AI が書き、HTML は sdh が台本から機械的に作る。動画のファイル（mp4 など）は作らない。
 //! git で管理できるよう、1 つの HTML に収め、画面の写しは HTML の断片・端末の出力・画像（demo/ の下）のどれかで書く。
-//! 読み上げの音声は、VOICEVOX で場面ごとに作り、MP3 にして demo/audio/<台本の名前>/ に置く（台本と一緒にコミットする）。
+//! 読み上げの音声は、VOICEVOX で場面ごとに作り、MP3 にして demo/audio/<台本の名前>/ に置く。音声はコミットしない
+//! （demo/.gitignore で外す。履歴が太るため）。台本と HTML はコミットする。音声の無い手元では、sdh demo で作り直す。
 //! 声の既定は冥鳴ひまり（クレジット「VOICEVOX:冥鳴ひまり」を、ページに常に出す）。音声が無い場面は、字幕だけで進む。
 //!
 //! 台本は 2 種類：
@@ -126,6 +127,15 @@ impl Demo {
             out.push(if sc.say.trim().is_empty() { sc.narration.clone() } else { sc.say.clone() });
         }
         out
+    }
+}
+
+/// demo/ に、音声（audio/）を git から外す .gitignore を置く（すでにあれば触らない）。
+fn ignore_audio(dir: &Path) {
+    let p = dir.join(".gitignore");
+    if !p.exists() {
+        let _ = std::fs::create_dir_all(dir);
+        let _ = std::fs::write(p, "# sdh が置く。台本（*.yaml）と HTML はコミットし、手元で作る音声は外す\naudio/\n");
     }
 }
 
@@ -364,6 +374,7 @@ pub fn cmd_demo(args: &[String], io: &mut Io) -> i32 {
         }
         // 音声：まだ無いものを VOICEVOX で作り、MP3 にする。台本から消えた文の音声は消す
         if !no_voice {
+            ignore_audio(&join(&root, DEMO_DIR));
             let dir = audio_dir(rel);
             let want: std::collections::BTreeSet<String> = audio_refs(rel, &d).into_iter().map(|r| format!("{DEMO_DIR}/{r}")).collect();
             let missing = missing_audio(&root, rel, &d);
@@ -416,7 +427,7 @@ pub fn cmd_demo(args: &[String], io: &mut Io) -> i32 {
             let _ = writeln!(io.stderr, "{html} を書けません: {e}");
             return EXIT_USAGE;
         }
-        let _ = writeln!(io.stdout, "作りました：{html}（台本 {rel} と一緒にコミットしてください。ブラウザーで開けば再生されます）");
+        let _ = writeln!(io.stdout, "作りました：{html}（台本 {rel} と一緒にコミットしてください。音声（{DEMO_DIR}/{AUDIO_DIR}/）はコミットしません。ブラウザーで開けば再生されます）");
     }
     if let Some(Ok(r)) = &vv
         && let Some(rt) = &r.started
@@ -554,6 +565,19 @@ mod tests {
         assert_ne!(audio_name(&v, "よみ"), audio_name(&v, "字幕"));
         let refs = audio_refs("demo/full.yaml", &d);
         assert!(refs[1].starts_with("audio/full/") && refs[1].ends_with(".mp3"), "{refs:?}");
+    }
+
+    // 音声は git から外す：demo/.gitignore を置き、案件が書き換えたものは上書きしない。
+    #[test]
+    fn audio_is_ignored_by_git() {
+        let dir = crate::check::TempDir::new("sdh-demo-").unwrap();
+        let d = dir.path().join(DEMO_DIR);
+        ignore_audio(&d);
+        let g = std::fs::read_to_string(d.join(".gitignore")).unwrap();
+        assert!(g.lines().any(|l| l == "audio/"), "{g}");
+        std::fs::write(d.join(".gitignore"), "audio/\nmine/\n").unwrap();
+        ignore_audio(&d);
+        assert_eq!(std::fs::read_to_string(d.join(".gitignore")).unwrap(), "audio/\nmine/\n");
     }
 
     #[test]
