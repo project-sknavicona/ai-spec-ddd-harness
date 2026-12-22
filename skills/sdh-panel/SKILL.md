@@ -27,7 +27,7 @@ user-invocable: false
    - ストーリー（`spec/stories/STORY-*.yaml`。`questions` の答えも）と `sdh story tree <STORY-…>` の出力
    - 工程成果物のファイル（`sdh explain --targets <工程成果物>` か、docs/04 の表の中身）。前回の確かめからの差分があれば、それも
    - `sdh check` の結果（エラー・警告・未観測・仮定）と、判断票の項目（`sdh resolve <工程成果物>`）
-   - AI レビューの記録（`spec/reviews/<工程成果物>.yaml`。直さずに残した指摘と理由）
+   - AI レビューの記録（`spec/reviews/<工程成果物>.yaml`。直さずに残した指摘と理由）。4 回で収束せずに合議の判断に回した指摘があれば、それと分かるように示します
    - verify と change では、受領証の結果（`sdh attest` の出力）。verify では、画面のある製品なら画面の写しも
    - 前の合議で通らなかったときは、前の反対の理由と、それをどう直したか
 3. 5 体を起動し、それぞれから、票（approve か reject）・理由（1〜3 文。ストーリーのどこに照らしたかを含める）・気になったことを受け取ります。
