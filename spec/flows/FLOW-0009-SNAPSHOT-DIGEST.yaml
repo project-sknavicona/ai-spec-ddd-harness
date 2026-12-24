@@ -1,0 +1,13 @@
+format: sdh/flow@1
+id: FLOW-0009-SNAPSHOT-DIGEST
+title: 外部の仕様書のコピーのハッシュ値
+carries: SnapshotDigest
+steps:
+  - context: specification
+  - context: verdict
+    via: REL-0011-SPEC-VERDICT
+end_to_end:
+  - id: E2E-0009-SNAPSHOT-DIGEST
+    statement: "仕様に書いたハッシュ値と、コピーから求めた値が違えば、必ず EXTERNAL-SNAPSHOT のエラーになる。sdh external list が changed と出すコピーと、エラーになるコピーは一致する"
+    tolerance: 0
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。値が合わないのにエラーにならないと、外部の仕様の変更に気づかないまま、前の仕様で作ったコードが残る"

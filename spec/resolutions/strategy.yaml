@@ -1,0 +1,91 @@
+format: sdh/resolutions@1
+bundle: strategy
+entries:
+    - key: S4:sec-e2e-FLOW-0001-CONTENT-DIGEST
+      rule: S4
+      title: 流れ FLOW-0001-CONTENT-DIGEST（確認したファイルのハッシュ値）の通しの約束 1 件は、この内容でよいですか。
+      how: accepted
+      note: そのままでよい。autocrlf が true か input のときだけ CRLF を LF に直し、NUL を含むファイルを除き、受容は工程成果物の分だけで求める点が、0.9.19 のコードと一致する。
+      by: ai-panel
+      at: "2026-12-24T15:54:36Z"
+      via: panel
+    - key: S4:sec-e2e-FLOW-0002-ACCEPTANCE-RESULT
+      rule: S4
+      title: 流れ FLOW-0002-ACCEPTANCE-RESULT（受入基準の ID とテストの結果）の通しの約束 1 件は、この内容でよいですか。
+      how: accepted
+      note: そのままでよい。番号で指して仕様の ID に直し、合否が見つからなければ通さないので、壊れたことに気づける（言語ごとのテスト名の読み方はコードで照合していない）。
+      by: ai-panel
+      at: "2026-12-24T15:54:36Z"
+      via: panel
+    - key: S4:sec-e2e-FLOW-0003-RESOLUTION-KEY
+      rule: S4
+      title: 流れ FLOW-0003-RESOLUTION-KEY（要判断事項の鍵）の通しの約束 1 件は、この内容でよいですか。
+      how: accepted
+      note: そのままでよい。鍵を規則と場所だけで作るので今の対処の記録を使え、並び順で鍵が変わる限界も正直に書いてある。
+      by: ai-panel
+      at: "2026-12-24T15:54:36Z"
+      via: panel
+    - key: S4:sec-e2e-FLOW-0004-FACT-ID
+      rule: S4
+      title: 流れ FLOW-0004-FACT-ID（観測事実の ID）の通しの約束 1 件は、この内容でよいですか。
+      how: accepted
+      note: そのままでよい。ID の材料（出どころ・種類・観点・主語・述語・値）が 0.9.19 の compute_id と一致し、出典の行は含まれない。
+      by: ai-panel
+      at: "2026-12-24T15:54:36Z"
+      via: panel
+    - key: S4:sec-e2e-FLOW-0005-WAIVER-KEY
+      rule: S4
+      title: 流れ FLOW-0005-WAIVER-KEY（警告の受容の鍵）の通しの約束 1 件は、この内容でよいですか。
+      how: accepted
+      note: そのままでよい。法則・位置・メッセージの組は 0.9.19 の鍵と一致し、受け容れていない警告が受容済みになるのを防ぐ。期限の扱いは機能仕様で補う。
+      by: ai-panel
+      at: "2026-12-24T15:54:36Z"
+      via: panel
+    - key: S4:sec-e2e-FLOW-0006-CODE-DIGEST
+      rule: S4
+      title: 流れ FLOW-0006-CODE-DIGEST（レビューしたコード全体のハッシュ値）の通しの約束 1 件は、この内容でよいですか。
+      how: accepted
+      note: そのままでよい。レビュー後の 1 ファイルの変更でも分かる約束で、「変更すると別の所が壊れる」に直接応える（求め方の細部はコードで照合していない）。
+      by: ai-panel
+      at: "2026-12-24T15:54:36Z"
+      via: panel
+    - key: S4:sec-e2e-FLOW-0007-BUNDLE-NAME
+      rule: S4
+      title: 流れ FLOW-0007-BUNDLE-NAME（工程成果物の名前）の通しの約束 1 件は、この内容でよいですか。
+      how: accepted
+      note: そのままでよい。feature:<ID>・verify:<ID> の読み替えと、ハッシュ値には元の名前を使うことが、0.9.19 の current_bundle と acceptance_blob に一致する。
+      by: ai-panel
+      at: "2026-12-24T15:54:36Z"
+      via: panel
+    - key: S4:sec-e2e-FLOW-0008-CHANGE-ACCEPTANCE
+      rule: S4
+      title: 流れ FLOW-0008-CHANGE-ACCEPTANCE（変更要求の影響を受ける受入基準）の通しの約束 1 件は、この内容でよいですか。
+      how: accepted
+      note: そのままでよい。sdh impact と同じ計算を使い、たどれないか受入基準が無いときは調べずに通してそれを表示する点が、0.9.19 の change_receipt と一致する。
+      by: ai-panel
+      at: "2026-12-24T15:54:36Z"
+      via: panel
+    - key: S4:sec-e2e-FLOW-0009-SNAPSHOT-DIGEST
+      rule: S4
+      title: 流れ FLOW-0009-SNAPSHOT-DIGEST（外部の仕様書のコピーのハッシュ値）の通しの約束 1 件は、この内容でよいですか。
+      how: accepted
+      note: そのままでよい。digest とコピーがそろう通常の場合は 0.9.19 と一致する。digest が空の場合の例外は、機能仕様で条件を明記すれば足りる。
+      by: ai-panel
+      at: "2026-12-24T15:54:36Z"
+      via: panel
+    - key: S6:term-失効
+      rule: S6
+      title: 1 語は、コンテキストによって意味が違います。この区別でよいですか。
+      how: accepted
+      note: そのままでよい。審査・承認が無効になることと、AI の目視が古くなることは、対象も影響も違い、コンテキストごとに定義が分かれている。
+      by: ai-panel
+      at: "2026-12-24T15:54:36Z"
+      via: panel
+    - key: S7:sheet-summary
+      rule: S7
+      title: 業務を 9 つのコンテキストに分け、コンテキストどうしの関係を 28 件にしています。このコンテキストの分け方と関係の向きは、業務の実態どおりですか。
+      how: accepted
+      note: そのままでよい。変わる理由ごとに分けた 9 つで、28 件の関係はすべて ADR-0001 の一方向の順に従い、影響を下流へたどれる。
+      by: ai-panel
+      at: "2026-12-24T15:54:36Z"
+      via: panel

@@ -1,0 +1,13 @@
+format: sdh/flow@1
+id: FLOW-0004-FACT-ID
+title: 観測事実の ID
+carries: FactId
+steps:
+  - context: observation
+  - context: verdict
+    via: REL-0016-OBSERVE-VERDICT
+end_to_end:
+  - id: E2E-0004-FACT-ID
+    statement: "出どころ・種類・観点・主語・述語・値が同じ観測事実には、0.9.19 と同じ ID が付く。出典の行が動いても ID は変わらず、判定の結果が根拠として挙げる ID は、観測が付けた ID と一致する"
+    tolerance: 0
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。ID が変わると、指摘の根拠をたどれず、適合テストの期待値も使えない"

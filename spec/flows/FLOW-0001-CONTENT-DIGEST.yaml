@@ -1,0 +1,13 @@
+format: sdh/flow@1
+id: FLOW-0001-CONTENT-DIGEST
+title: 確認したファイルのハッシュ値
+carries: ContentDigest
+steps:
+  - context: specification
+  - context: confirmation
+    via: REL-0012-SPEC-CONFIRM
+end_to_end:
+  - id: E2E-0001-CONTENT-DIGEST
+    statement: "審査・承認の記録に残すハッシュ値と、有効かを調べるときに求めるハッシュ値は、ファイルが同じなら一致し、変われば違う。0.9.19 が書いた記録のハッシュ値とも一致する。改行の CRLF と LF の違いは、git の core.autocrlf が true か input のときだけ、同じとみなす（NUL を含むファイルは除く）。警告の受容の記録は、その工程成果物の分だけを取り出して求める"
+    tolerance: 0
+    rationale: "ストーリー STORY-0001 から：人は「今の案件の記録をそのまま使えるようにする」と答えた。求め方が変わると、今の審査・承認がすべて失効するか、変更したファイルが確認されないまま通る。ハッシュ値を求める関数は foundation に 1 つだけ置き、観測と工程の制御も同じ関数を使う。0.9.19 では、差分の量を数えるときは改行をそのまま比較し、詳細の derives_from と最後のコミットとの比較は、改行を直した値と直さない値のどちらかが合えば同じとみなす。sdh undo が履歴の記録と比較するときと、デモの初期版を残すかを決めるときは、git の設定に関係なく改行だけの違いを同じとみなす。これらの違いも、同じ結果になるように残す"

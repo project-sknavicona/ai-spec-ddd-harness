@@ -1,0 +1,15 @@
+format: sdh/flow@1
+id: FLOW-0008-CHANGE-ACCEPTANCE
+title: 変更要求の影響を受ける受入基準
+carries: AcceptanceId
+steps:
+  - context: specification
+  - context: verdict
+    via: REL-0011-SPEC-VERDICT
+  - context: confirmation
+    via: REL-0023-VERDICT-CONFIRM
+end_to_end:
+  - id: E2E-0008-CHANGE-ACCEPTANCE
+    statement: "変更要求の承認で合否を調べる受入基準は、sdh impact が出す影響範囲の受入基準と、過不足なく一致する。ID は仕様に書いたもの（キーワードを含む）を使う。影響範囲をたどれないか、受入基準が 1 つも無いときは、受領証を調べずに通し、調べていないことを表示する"
+    tolerance: 0
+    rationale: "ストーリー STORY-0001 から：影響を受ける受入基準が 1 つでも抜けると、変更で別の所が壊れたまま承認される"

@@ -1,0 +1,103 @@
+format: sdh/panel@1
+bundle: strategy
+story: STORY-0001
+delegation: "2026-12-24T15:40:24Z"
+round: 1
+result: approved
+at: "2026-12-24T15:54:36Z"
+tool_version: 0.9.19
+files:
+    - path: spec/flows/FLOW-0001-CONTENT-DIGEST.yaml
+      blob: 9d303643cccfe352ac2c009d92671a626067692f
+    - path: spec/flows/FLOW-0002-ACCEPTANCE-RESULT.yaml
+      blob: 0401f0a459d5331b6eedc466f1d18f2425a409b9
+    - path: spec/flows/FLOW-0003-RESOLUTION-KEY.yaml
+      blob: 04b0d1eb27c2e8bf8d0df0454f1c68f4e9723422
+    - path: spec/flows/FLOW-0004-FACT-ID.yaml
+      blob: 20b593c0ca94b0cadffed240eb433628eb09c7a0
+    - path: spec/flows/FLOW-0005-WAIVER-KEY.yaml
+      blob: 8c15fda323e72ff63a50e8a781c7ea6ef7a4b1ff
+    - path: spec/flows/FLOW-0006-CODE-DIGEST.yaml
+      blob: 100c2298c7265b4a75ecdaa85488aacc51dabc3e
+    - path: spec/flows/FLOW-0007-BUNDLE-NAME.yaml
+      blob: 65f29dd1e18cc1bf64287eb86461a39b8183b3b2
+    - path: spec/flows/FLOW-0008-CHANGE-ACCEPTANCE.yaml
+      blob: 84ae45960feae365c908477164548de8a6e5d3fb
+    - path: spec/flows/FLOW-0009-SNAPSHOT-DIGEST.yaml
+      blob: e9c32d5b453404f1fe61823df7b896615d709b4c
+    - path: spec/strategic/context-map.yaml
+      blob: a88c8fde97ec6bc739c8b618cf062737dbdf4bdf
+    - path: spec/strategic/glossary.yaml
+      blob: 43d69c2f0af51b0fcdb56d2c7b0ddfe6d321f62b
+votes:
+    - panelist: advocate-1
+      stance: advocate
+      vote: approve
+      reason: |
+          STORY-0001 の「変更すると別の所が壊れる」に対し、9 コンテキストの依存を一方向に決め（ADR-0001-ONE-WAY）、28 件の関係はすべてその順に沿っていて循環が無い。 「今の案件の spec/・記録・コマンド名・CI の設定をそのまま使えるようにする」という答えには、公開契約の一覧と、9 本の流れの通しの約束が応えている。人の答えとの食い違いは見つからなかった。 sdh check は条件付きの合格で、未観測 73 件は、規約とコードがまだ無いことか、比較する基点が無いことが理由なので、戦術設計へ進めてよい。
+      concerns:
+          - FLOW-0009 の 2 文目は、今の実装と厳密には合わない（止める理由にはしない）。src/law/external.rs は、コピーが無いときも EXTERNAL-SNAPSHOT のエラーを出すが、src/cli/externalcmd.rs はそれを changed ではなく missing と出す。また digest が空だと、一覧は changed になりうるが、エラーを出すのは EXTERNAL-SNAPSHOT ではなく SPEC-SCHEMA。文字どおりに実装すると互換が崩れるので、機能仕様までに「コピーが読めて、仕様に正しい形のハッシュ値があるとき」と条件を付け、missing・invalid の扱いも受入基準に書く。
+          - FLOW-0009、WaiverKey、SnapshotDigest は AI レビューを受けていない。WaiverKey は accept.rs の鍵（法則・位置・メッセージ）と、SnapshotDigest は load.rs・published.rs の求め方と合っていた。違いは上の 1 件だけ。戦術設計の AI レビューで、この 3 つも見てもらう。
+          - FLOW-0005 は受容の期限（until）に触れていない。期限を過ぎた受容の扱い（期限の日までは受容済み）を、機能仕様の受入基準に入れる。
+          - 依存の向きの一部は、境界の検査だけでは守れない。lib.rs で再公開しないこと、entry を使わないこと、検査範囲の漏れが無いことを確かめるテスト（ADR-0001）を、実装の早い段階で作る。
+          - foundation は 8 コンテキストすべての上流。業務の規則を置かない決まりはあるが、機械では検査されないので、コードレビューの観点に入れる。
+          - FLOW の照合はすべて未観測。戦術設計で、流れに出る値の規約（convention）を両側のコンテキストに書き、未観測が消えたことを確かめる。
+          - 確かめた範囲：仕様の全ファイルと材料を読み、今の src/ は流れに関わる所を検索と抜粋で見た。sdh check とテストは実行しておらず、結果は材料の記載による。公開契約の全項目を src/ と突き合わせてはいない。
+    - panelist: advocate-2
+      stance: advocate
+      vote: approve
+      reason: |
+          STORY-0001 の「変更すると別の所が壊れるから」に対し、9 コンテキストの 28 件の関係がすべて ADR-0001-ONE-WAY の順に沿った一方向で、循環が無い。変更の影響を下流へたどれる形になっている。
+          「今の案件の spec/・記録・コマンド名・CI の設定をそのまま使えるようにする」という答えには、公開契約と 9 件の流れの約束が応えている。src/cli/mod.rs の振り分けにあるコマンドは、すべて公開契約に載っていた。
+          エラー・警告は無く、残る未観測は、戦術設計とコードがまだ無いことと、基点が無いことで説明がつくので、model へ進めてよい。
+      concerns:
+          - FLOW-0009・WaiverKey・SnapshotDigest は AI レビューを受けていない。src/ と照合した範囲では、0.9.19 の動きと合っていた（src/law/external.rs、src/cli/externalcmd.rs、src/spec/load.rs、src/signoff/accept.rs）。
+          - FLOW-0005 の約束には受容の期限（until）が書かれていない。0.9.19 では、鍵が一致しても期限を過ぎれば受容済みにならない（src/check/mod.rs の mark_accepted）。約束は「同じときだけ」と必要条件で書かれているので矛盾はしないが、model か機能仕様で期限の扱いを明記すること。
+          - FLOW-0009 の約束は、コピーが無いとき（missing。EXTERNAL-SNAPSHOT のエラー）と、保存場所が誤りのとき（invalid。SPEC-SCHEMA が指摘）に触れていない。機能仕様の受入基準で補うこと。
+          - 流れの照合 23 件と経路の照合 10 件は、値オブジェクトの規約（convention）が無いので未観測のまま。model で規約を書き、未観測が減ったことを確かめること。
+          - foundation は 8 コンテキストすべての上流なので、変更の影響が広い。ADR-0001 の「業務の規則を置かない」を実装でも守ること。lib.rs の再公開の禁止、entry の逆向きの利用の禁止、検査範囲の漏れの 3 つのテストは、実装の早い段階で作ること。
+          - 確かめ方の限界：sdh check は自分で実行しておらず、材料の出力による。src/ との照合は、流れに関わる主な箇所と、コマンドの一覧だけ。FLOW-0002 の言語ごとの大文字・小文字の扱いと、FLOW-0001 の根拠にある改行の例外の細部は、コードで確かめていない。
+    - panelist: neutral-1
+      stance: neutral
+      vote: approve
+      reason: STORY-0001 の「変更すると別の所が壊れる」に対し、9 コンテキストの依存を一方向に決めている。28 件の関係を数えて ADR-0001 の順と照らしたところ、循環も逆向きも無い。 「0.9.19 と同じに動かす・記録をそのまま使う」という人の答えは、9 件の通しの約束と公開契約に落ちている。src/ の該当部分と照らした範囲で、進行を止める食い違いは無かった。 次の戦術設計が迷わず始められるので、進めてよい。
+      concerns:
+          - 良い点：前の合議で出た宿題（foundation に業務の規則を置かない、lib.rs で再公開しない、entry をどのコンテキストからも使わない）が、ADR-0001 に決まりとテストの対象として入っている。
+          - 良い点：公開契約に、src/cli/mod.rs が振り分けるコマンドがすべて載っている（引数と出力の項目までは全部は照合していない）。
+          - 軽い欠け（FLOW-0009、レビュー未実施の分）：「changed と出すコピーと、エラーになるコピーは一致する」は、端の場合に 0.9.19 と文字どおりには合わない。digest が空だと external list は changed を出すが、EXTERNAL-SNAPSHOT は出さず SPEC-SCHEMA に任せる（src/law/external.rs 25〜27 行、src/cli/externalcmd.rs 34〜42 行）。コピーが無いときは、EXTERNAL-SNAPSHOT のエラーだが一覧は missing になる。0.9.19 の動きを正とし、機能仕様の受入基準で「digest が書いてあり、コピーがあるとき」と条件を付けること。
+          - FLOW-0005 は受容の期限（until）に触れていない。0.9.19 は、鍵が同じでも期限を過ぎると受容済みにしない。約束は「同じときだけ」なので矛盾しないが、機能仕様で期限の扱いを受入基準にすること。
+          - specification は、仕様の書式に加えて、記録・受領証・デモの保存先、法則の ID の一覧、工程成果物の一覧も持ち、6 つのコンテキストの上流になる。ここが膨らむと困りごとが再発するので、戦術設計では「書式と一覧だけ」を守り、判断の規則を置かないこと。
+          - confirmation の application 層は、値を集めて判定を呼ぶ唯一の場所で、gate と showcase もここを通る。処理が集中しやすいので、戦術設計で入力の型と責務を小さく決めること。
+          - 未観測 73 件は進めてよい。大半は新しいコードと戦術設計の規約がまだ無いため、2 件は比較する基点が無いため。FLOW と ROUTE の分は戦術設計で、用語とコードの名前の分は実装で消えることを確かめること。
+          - 2 回目の反映後の AI レビューは無い。FLOW-0009・WaiverKey・SnapshotDigest を今のコードと照らし、上の軽い欠けのほかに問題は見つからなかった。
+          - 確認の限界：sdh check は自分では実行しておらず、材料の出力による。0.9.19 との照合は、主な関数を読んだだけである。
+    - panelist: skeptic-1
+      stance: skeptic
+      vote: approve
+      reason: STORY-0001 の「変更すると別の所が壊れる」に対し、28 件の関係はすべて ADR-0001 の一方向の順に沿い、循環も両方向の関係も無い。 「0.9.19 と同じに動かす」という答えも、公開契約と 9 件の流れに落ちている。主な約束を今の src/ と照らし、大きな食い違いは無かった。 FLOW-0009 の文に不正確な点が 1 つあるが、設計の形は変わらず、機能仕様までに直せるので止めない。
+      concerns:
+          - 【機能仕様までに直してほしい】E2E-0009 の後半「sdh external list が changed と出すコピーと、エラーになるコピーは一致する」は、0.9.19 の動きと合わない場合がある。 (1) コピーが無いとき、一覧は missing だが、EXTERNAL-SNAPSHOT もエラーになる（src/law/external.rs の 60 行目以降）。 (2) 仕様の digest が空でコピーがあるとき、一覧は changed だが、EXTERNAL-SNAPSHOT は出ない（25 行目で飛ばし、コメントでは SPEC-SCHEMA が指摘するとある。src/cli/externalcmd.rs の 36〜41 行目）。 文字どおりに作ると、互換が崩れるか、受入基準が誤る。 直し方の例：「digest が書いてあり、コピーを読めるときは、changed とハッシュ値の違いによるエラーが一致する。コピーが無いときは missing と出て、これもエラーになる」。
+          - ADR-0001 は「値を集めて判定を呼ぶ処理は confirmation の application 層に 1 つだけ置く」とするが、sdh check・sdh impact などの画面側（引数の解釈と表示）を、verdict と confirmation のどちらの presentation に置くかは書かれていない。 verdict に置くと confirmation への逆向きの依存になりやすく、entry に置くと境界の検査を受けない所に処理がたまる。戦術設計で決めること。
+          - 判定が受け取る入力の型（確認の状態・変わったファイル・確認の方法・受容・残した AI レビューの指摘）は、まだ名前だけ。循環を断つ要なので、戦術設計で最初に決めること。
+          - specification に、法則の ID の一覧・工程の一覧・記録の保存先が集まり、多くのコンテキストの上流になる。置くのは宣言だけにし、判断の処理を増やさないこと。
+          - FLOW-0009・WaiverKey・SnapshotDigest は AI レビューを受けていない。今回読んで見つけた問題は、上の E2E-0009 の文だけ。戦術設計の AI レビューの対象に含めること。
+          - 未観測 73 件の大半は、規約（convention）とコードがまだ無いためで、この工程では自然。流れの照合と経路の未観測は、戦術設計で規約を書いた後に減ったことを確かめること。
+          - 確かめ方の限界：コマンドは実行していない。sdh check の結果は材料の出力による。src/ と照らしたのは、ハッシュ値・観測事実の ID・受容の鍵・工程成果物の名前・変更要求の受領証・外部のコピーの部分で、テストの名前の読み方（FLOW-0002）と要判断事項の鍵を作る所（FLOW-0003）は照らしていない。
+    - panelist: skeptic-2
+      stance: skeptic
+      vote: approve
+      reason: |
+          STORY-0001 の困りごと「変更すると別の所が壊れる」に対し、28 件の関係はどれも ADR-0001-ONE-WAY の並び順（procedure は foundation だけに依存）に沿っていて、循環が無い。 「同じに動かす。今の記録をそのまま使う」という人の答えは、9 件の流れの約束と公開契約に落ちている。 レビューを受けていない FLOW-0009・SnapshotDigest・WaiverKey も 0.9.19 の src/ と照らし、書き方の不足は 1 件あったが、止めるほどの食い違いは無かった。
+      concerns:
+          - FLOW-0009 の 2 文目（external list が changed と出すコピーと、エラーになるコピーは一致する）は、例外が書かれていない。 (1) コピーのファイルが無いと、EXTERNAL-SNAPSHOT のエラーは出るが、external list は missing と出す（src/law/external.rs 60〜70 行、src/cli/externalcmd.rs 37〜41 行）。 (2) digest が空でコピーがあると、external list は changed と出すが、EXTERNAL-SNAPSHOT は飛ばす（external.rs 25 行。コメントでは SPEC-SCHEMA が指摘する扱い）。 1 文目の「値が違えばエラー」は、digest が書かれ、置き場所が正しければ 0.9.19 どおり。EXTERNAL-SNAPSHOT は検査範囲の laws に関係なく必ず動く（src/check/mod.rs の ALWAYS_ON）。 文字どおりに受入基準にすると 0.9.19 と違う動きになる。機能仕様までに「digest が書かれ、コピーが spec/external/ の下にあって読めるとき」と条件を足し、missing・invalid・digest なしは別の受入基準にする。 適合テストの例 23-external に changed・ok・missing・invalid があるので、期待値で気づける。そのため反対の理由にはしない。
+
+          - FLOW-0005 は、受容の期限（until）と、エラーは受容できないことに触れていない。「同じときだけ」は必要条件なので誤りではないが、0.9.19 では鍵が同じでも期限切れなら警告に戻り、重なった受容は期限の遅いほうを使う（src/check/mod.rs の mark_accepted）。機能仕様の受入基準に入れる。
+
+          - REL-0024（判定→工程の制御）の理由は、新たに生じたエラーと設計判断だけを挙げている。0.9.19 の sdh status は、不備の訂正の集計（src/impact.rs の corrections）も出す。関係の向きは足りているので、戦術設計で受け渡しに含める。
+
+          - 判定は確認の状態などを、審査・承認から入力として受け取る。0.9.19 では src/check/mod.rs と src/impact.rs が signoff を直接呼んでいるので、戦術設計で入力の型を先に決めないと循環が戻りやすい。影響範囲の計算は、確認の方法のほかに、工程成果物に入るファイルと前の工程も使う。
+
+          - 確かめ方の限界：ファイルを読んだだけで、sdh check もテストも実行していない。0.9.19 と照らしたのは FLOW-0009・0005・0008・0006・0004・0007 と、FLOW-0001 のうちハッシュ値の求め方・autocrlf・受容の取り出し。FLOW-0001 の例外（undo・デモの初期版・derives_from・NUL を含むファイル）、FLOW-0002 の言語ごとの読み方、FLOW-0003 の鍵の作り方は、src/ で確かめていない。
+
+          - 未観測 73 件は進めてよい。新しいコードと規約がまだ無いことと、比較する基点が無いことによる。流れの照合が未観測の間は約束を機械で検査できないので、戦術設計で各値の規約を書いた後に減ったかを確かめる。
+
