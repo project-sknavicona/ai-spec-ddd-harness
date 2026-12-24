@@ -1,0 +1,157 @@
+format: sdh/panel@1
+bundle: feature
+story: STORY-0001
+delegation: "2026-12-24T15:40:24Z"
+round: 1
+result: approved
+at: "2026-12-24T16:56:42Z"
+tool_version: 0.9.19
+files:
+    - path: spec/contexts/attestation/model.yaml
+      blob: 966e57cbe8b85ccbc47a0d348833c6a4c7589859
+    - path: spec/contexts/confirmation/model.yaml
+      blob: 8b8d0ba6f464b53fb070aec39b5729fa218ceb57
+    - path: spec/contexts/foundation/model.yaml
+      blob: 96ce44f1f59bd4068c80509d4f3bd0c3473fab8f
+    - path: spec/contexts/gate/model.yaml
+      blob: d585400f7530b63591da8ce31df05559b1ab718d
+    - path: spec/contexts/observation/model.yaml
+      blob: 88c3e0c2c6575691b86c047c4a593189a511a506
+    - path: spec/contexts/procedure/model.yaml
+      blob: 935e3132e2555a1c23cbe936e1cfadbc8d806374
+    - path: spec/contexts/showcase/model.yaml
+      blob: 0a509386279654bd95bb2b824ac1b15cbf9cfa4b
+    - path: spec/contexts/specification/model.yaml
+      blob: 4ad504c42157fb8e9934814ace7fc89ab6b08ae5
+    - path: spec/contexts/verdict/model.yaml
+      blob: 13cee312feeab966909c1d4b408f4da9bd049eca
+    - path: spec/decisions/ADR-0001-ONE-WAY.md
+      blob: 91e96958022678c1efdb925f865caa59bcbdfa0e
+    - path: spec/decisions/ADR-0003-JUDGE-INPUT.md
+      blob: 804e1e1c13073f2aef202516f72714effba271ad
+    - path: spec/features/FEAT-0001-SPECFORM.yaml
+      blob: f7bbf5c774e27e225aeb004a4f28d8fb25579aa0
+    - path: spec/features/FEAT-0002-TEMPLATE.yaml
+      blob: 33879d6ec4c09a24584ef3daf9f779fb3cb1dc17
+    - path: spec/features/FEAT-0003-OBSERVE.yaml
+      blob: 74617f58ae798f4f6cada845c732d7a1e3f57b8d
+    - path: spec/features/FEAT-0004-VISUAL.yaml
+      blob: 1408020d1fb17ffb27c05a23ea5ccf4f628d45a3
+    - path: spec/features/FEAT-0005-JUDGE.yaml
+      blob: b64dbd27d6974f9925782a46a3abcac3e66cf749
+    - path: spec/features/FEAT-0006-LAW.yaml
+      blob: 4cc385ea5d35f9cabd94bc0de68bed83ed65fc8a
+    - path: spec/features/FEAT-0007-FLOW.yaml
+      blob: 46688bd2a0e2ea99a8abe179dbcb495f483d2ff6
+    - path: spec/features/FEAT-0008-IMPACT.yaml
+      blob: e0087e3e8a7e8ae22afbe1af8dc5f03b4b720831
+    - path: spec/features/FEAT-0009-EXTERNAL.yaml
+      blob: 1ae33ee6a5628e976a25cadcb981176851c72691
+    - path: spec/features/FEAT-0010-RECEIPT.yaml
+      blob: 1d5c2111622cb286b13bf07a5e81f21a59e0b13f
+    - path: spec/features/FEAT-0011-RECHECK.yaml
+      blob: aa7a41f468cc41e9d8d44dda1e2ea34853c4ade4
+    - path: spec/features/FEAT-0012-SIGNOFF.yaml
+      blob: 6b0642e3ee6af39f03887c025c15784412d1b4ae
+    - path: spec/features/FEAT-0013-PANEL.yaml
+      blob: fbb709b54bf991faaae2998747b40d74adcced1e
+    - path: spec/features/FEAT-0014-REWORK.yaml
+      blob: 84ae89c6dc7ec9f15fc43ba61094cdd5fe3b6e1a
+    - path: spec/features/FEAT-0015-DECISION.yaml
+      blob: d09bc90c10911943d9ef15c6e7a4a733ed935ba2
+    - path: spec/features/FEAT-0016-CIRECORD.yaml
+      blob: db62fd5cb389a1aa00d0bdfbee74e8b1efa2a1da
+    - path: spec/features/FEAT-0017-GATE.yaml
+      blob: 9ba12ee03ed9874fdc2cc6fb4f9b1b524bdf8405
+    - path: spec/features/FEAT-0018-CONTRACT.yaml
+      blob: d0c9cdfbefff66abbea7c44e81275bffad34e5fd
+    - path: spec/features/FEAT-0019-EXPLAIN.yaml
+      blob: 0ac0e41dfb5a4260df7a3831d71bba9ae992a874
+    - path: spec/features/FEAT-0020-DEMO.yaml
+      blob: 1ff70c66d0ca1747cdbb6d56fd20ab85166bd52d
+    - path: spec/features/FEAT-0021-WORDING.yaml
+      blob: c91d402f2c07dd8e313c8d773fcf7984505f153a
+    - path: spec/features/FEAT-0022-PROCEDURE.yaml
+      blob: af215fd658dcba1feff4d4257029a7aeca164d95
+    - path: spec/features/FEAT-0023-DISTRIBUTE.yaml
+      blob: cede4ca4ec7f74f5be527c8e598da0ce108a2132
+    - path: spec/features/FEAT-0024-COMPAT.yaml
+      blob: ab755d3acf457a849baa7f90b452a8932d8cf469
+    - path: spec/flows/FLOW-0001-CONTENT-DIGEST.yaml
+      blob: 9d303643cccfe352ac2c009d92671a626067692f
+    - path: spec/flows/FLOW-0002-ACCEPTANCE-RESULT.yaml
+      blob: 6420486bd2c9a7d52f2097feaea650df4c34a798
+    - path: spec/flows/FLOW-0003-RESOLUTION-KEY.yaml
+      blob: 14d1c1bfb0aa277e9c6af85a7acf5be7959d663a
+    - path: spec/flows/FLOW-0004-FACT-ID.yaml
+      blob: 20b593c0ca94b0cadffed240eb433628eb09c7a0
+    - path: spec/flows/FLOW-0005-WAIVER-KEY.yaml
+      blob: 4c18a82e753e4c5374e00b3ff8dc2ab47f2f5d05
+    - path: spec/flows/FLOW-0006-CODE-DIGEST.yaml
+      blob: 100c2298c7265b4a75ecdaa85488aacc51dabc3e
+    - path: spec/flows/FLOW-0007-BUNDLE-NAME.yaml
+      blob: 65f29dd1e18cc1bf64287eb86461a39b8183b3b2
+    - path: spec/flows/FLOW-0008-CHANGE-ACCEPTANCE.yaml
+      blob: 83efb94fc31f0077347b88de74b62d947e91882b
+    - path: spec/flows/FLOW-0009-SNAPSHOT-DIGEST.yaml
+      blob: 23f143a627d349752eab12e221fcf5ee80406155
+    - path: spec/flows/FLOW-0010-TEST-LINK.yaml
+      blob: 8fe1fbaf0b3ffe83a900d593fd92caafebda5e42
+    - path: spec/flows/FLOW-0011-DETAIL-DIGEST.yaml
+      blob: 0124130c6d754cad66623964a9a205e149f0b1e4
+votes:
+    - panelist: advocate-1
+      stance: advocate
+      vote: approve
+      reason: 「今と同じに動かす」は FEAT-0024 の出力・記録の比較と適合テスト 25 例で、「変更すると別の所が壊れる」は一方向の依存の検査（REQ-0024-11）で、合否を判定できる受入基準になっている。 6 種類の環境・外部の部品の範囲・配り方・手順と文書 40 件の書き直しも、人の答えごとに要求がある。 エラーは 0 件、AI レビュー 4 回目の直すべき指摘も 0 件で、実装へ進める。
+      concerns:
+          - わざと変えた 5 件は、人の答え「今と同じに動かす」と食い違う仮の案で、返事がまだ無い。この合議の賛成は、人の了承の代わりにならない。返事が来るまで、AC-0010-39・40・50、AC-0011-08・14、AC-0013-36、AC-0020-45 の実装を確定させず、「今と同じ」と返れば受入基準を戻して確認し直す
+          - AC-0010-39・50 は、今の案件の CI の合否を変えうる（0.9.19 で pass の組み合わせが fail になる）。5 件の中で影響がいちばん大きいので、問い合わせでそのことを伝える
+          - AC-0023-32（CI のひな型のタグ）は AI の判断で変えたもので、材料では人への問い合わせの 5 件に入っていない。要求の理由と詳細には明記してあるが、人にも一緒に伝える
+          - 変えた 5 件のうち、要求の理由や詳細にも違いを書いたのは、見た範囲では AC-0020-45 だけで、ほかは受入基準の括弧の中にしか無い。FEAT-0024 の詳細は、動きを変えるなら変更要求を書き、置き換えの表に加えると決めている。人の返事が来たら、変える点と人の答えを 1 か所にまとめて残す
+          - go の TestA の失敗が、同じパッケージの JUnit の成功で隠れる動き（AC-0010-49 の括弧）は、今と同じに残してある。人の答えと合うので止める理由にはしないが、返事しだいで受入基準を直す
+          - 未観測 47 件は、コードがまだ無いこと、流れに端数処理が書かれていないこと、比較する基点が無いことなどによる。コードによるものは、実装の後の sdh check で解消したかを確かめる
+          - 画面（FEAT-0019・0020）はブラウザーで確かめていない。実装と検証の工程で、画面の写しを 0.9.19 と比べる
+    - panelist: advocate-2
+      stance: advocate
+      vote: approve
+      reason: ストーリーの「ゼロから作り直す」は、コマンド・記録・画面・配布・手順と文書まで 24 機能の要求になっている。困りごとの「変更すると別の所が壊れる」には、依存の向きの検査（REQ-0024-11）、適合テスト（REQ-0024-06）、0.9.19 の出力との比較（REQ-0024-07）が応えている。人の答え「同じに動かす」と違う所は受入基準に 0.9.19 との差が書かれ、数も少なく、人の返事しだいで戻せるので、次の工程へ進めてよい。
+      concerns:
+          - わざと変えた 5 件（AC-0010-39・50、AC-0011-08・14、AC-0010-40、AC-0013-36、AC-0020-45）は、人の答え「今の sdh と同じに動かす」と文面では食い違う。この賛成は、5 件を人が認めたことにはならない。返事が来るまで確定扱いにせず、実装は後に回すか、すぐ戻せる形にする。「今と同じ」と返れば受入基準を戻し、feature を確認し直す
+          - 5 件が人の返事待ちであることは、spec/features と spec/detail を探した範囲では見つからない。実装する人が確定した決定と読むおそれがあるので、詳細に「返事待ち」と書いておくのがよい
+          - spec/detail/FEAT-0024-COMPAT.md は、0.9.19 の動きを変えるときは変更要求を書き、置き換えの表に理由と一緒に加えると決めている。5 件と AC-0023-32 は、どちらにも無い。変えると決まったら、この決まりに合わせるか、決まりの対象を書き直す
+          - attest・recheck・demo の作成・explain は、0.9.19 の出力との比較（AC-0024-21）の対象外で、各機能の受入基準だけが頼りになる。画面はブラウザーで確認していないので、実装と検証で画面の写しを 0.9.19 と比較する
+          - go の TestA が失敗しても、同じパッケージの JUnit の TestA が成功なら合格になる動き（AC-0010-49）は、失敗を見逃す。0.9.19 と同じなので反対の理由にはしないが、人の返事を必ず反映する
+          - 未観測 47 件は、コードがまだ無いこと、金額の端数処理が流れに当てはまらないこと、基点を指定していないことによる。今の工程では進めてよいが、コードの名前の照合は、実装の後に未観測が消えたことを確かめる
+    - panelist: neutral-1
+      stance: neutral
+      vote: approve
+      reason: ストーリーの「ゼロから作り直したい」と、答えの「今の案件をそのまま使える」に対して、24 機能の要求と、0.9.19 の出力・記録と比べる受入基準がそろっている。困りごとの「変更すると別の所が壊れる」も、依存の向きを毎回調べる受入基準で防ぐ形になっている。 0.9.19 と変える 5 件は人の返事がまだ無いが、範囲が狭く元に戻せるので、返事が来るまでその 5 件を実装しないことを条件に、次へ進めてよい。
+      concerns:
+          - 人の答え「今の sdh と同じに動かす」と違う 5 件（AC-0010-39・50、AC-0011-08・14、AC-0010-40、AC-0013-36、AC-0020-45）は、この合議の賛成を人の了承の代わりにしない。返事が来るまで実装を始めず、「今と同じ」と返れば受入基準を 0.9.19 の動きに戻して確認し直す。
+          - 形式をまたぐ同名テストで失敗を優先する変更（AC-0010-39・50）は、今の案件で合格していた sdh attest が終了コード 1 に変わる場合があり、5 件の中で案件の CI への影響がいちばん大きい。人への問い合わせに、この影響も書く。
+          - 5 件に関わる要求の理由は「今の sdh と同じに動かす」のままで、仮の決定だと仕様から分からない。返事が来て直すと決まったら、REQ-0023-09-VERSION と同じように、変えた点と決めた人を理由か詳細に書く。詳細 FEAT-0024-COMPAT は、0.9.19 の動きを変えるときは変更要求を書くと決めているので、それに合わせるかも決める。
+          - attest・recheck・explain と、demo の HTML の作成は、0.9.19 の出力との一括の比較に入らず、機能ごとの受入基準だけで確認する。ブラウザーでの画面の確認もまだなので、実装と検証の工程で 0.9.19 の画面と見比べる。
+          - go の TestA が失敗しても同名の JUnit が成功なら受入基準が成功になる動き（AC-0010-49 の括弧）は、0.9.19 と同じなので今はこのままでよい。人の返事で直すと決まれば、受入基準を加える。
+    - panelist: skeptic-1
+      stance: skeptic
+      vote: reject
+      reason: ストーリーの問い「今の sdh と同じに動く必要がありますか」に、人は「同じに動かす」と答えている。それに反する 5 件の動きが、人の返事を待たずに確定の受入基準として書かれ、理由の欄は「人は同じに動かすと答えた」のままで、人が決めていない変更だと成果物から分からない。ほかの範囲は、読んだ限りストーリーに応えていて、この点が直れば賛成できる。
+      concerns:
+          - 【直すこと 1】AC-0010-39・AC-0010-40・AC-0010-50・AC-0011-08・AC-0011-14・AC-0013-36・AC-0020-45 は、0.9.19 と違う動きを求めている。次のどちらかにする。(a) 人の返事を受けて、問いと答えを spec/stories/STORY-0001.yaml の questions に残す。(b) 返事が来るまで受入基準を 0.9.19 と同じ動きに戻し、直す案は別の変更要求の候補にする。今のまま承認すると、次の工程がこの動きでテストとコードを作り、AI の合議が人の答えを上書きした形になる。
+          - 【直すこと 2】変える案を採るなら、関わる要求（REQ-0010-07・REQ-0010-10・REQ-0011-04・REQ-0013-03・REQ-0020-02）の rationale に、0.9.19 から変えることと、誰が決めたかを書く。今の rationale は、変更の根拠として逆の答えを引いている。REQ-0023-09 はひな型のタグについて『AI が決めた』と書けているので、同じ形にすればよい。
+          - 【直すこと 3】spec/detail/FEAT-0024-COMPAT.md の『0.9.19 の動きを変えると決めたときは、変更要求を書き、その違いを置き換えの表に加える』という自分の決まりに、5 件とひな型のタグが従っていない。変更要求は無く、表にも載っていない。違いの一覧を 1 か所に置くか、決まりのほうを、書き直しの中で決めた違いの扱いに合わせて直す。
+          - （反対の理由ではない）AC-0010-49 の括弧にある、go の fail が受入基準の結果に入らない場合は、0.9.19 と同じなので人の答えには合う。ただし括弧の中の説明だけで、then の 4 通りには入っていない。人の返事が来たら、独立した受入基準にする。
+          - （反対の理由ではない）AC-0023-32 のタグの変更は AI の判断と明記されていて、0.9.19 のひな型が指す v0.1.0 は存在しないので、このままでよい。人への報告には、ほかの 5 件と一緒に載せる。
+          - （反対の理由ではない）未観測 47 件は、端数処理の無い ID やハッシュ値の流れ、まだ無いコードとの名前の照合、比較する基点が無いことによるもので、この工程を止めるものではない。名前の照合は、実装と検証で消えたことを確かめる。
+          - （反対の理由ではない）demo と explain の HTML、attest、recheck は、0.9.19 の出力との一括の比較に入っておらず、機能ごとの受入基準だけで守られる。ブラウザーでの確認もしていないので、実装と検証で画面の写しを 0.9.19 と見比べる。
+    - panelist: skeptic-2
+      stance: skeptic
+      vote: approve
+      reason: 人の答え「今の sdh と同じに動かす」に対し、受領証・再実行・審査と承認・合議・CI の記録の検査・フックの受入基準を今のコードと照合し、明記された変更点のほかに食い違いは見つからなかった。 困りごと「変更すると別の所が壊れる」には、0.9.19 の出力との比較（FEAT-0024）と依存の向きの検査（AC-0024-30〜33）が応えている。 わざと変えた 5 件は人の答えと違うが、受入基準に 0.9.19 の動きも書いてあって戻せるので、実装の前に答えを反映することを条件に進めてよい。
+      concerns:
+          - わざと変えた 5 件（AC-0010-39・50、AC-0011-08・14、AC-0010-40、AC-0013-36、AC-0020-45）は、人の答え「同じに動かす」と違い、返事もまだ無い。返事が来るまで、この 5 件のテストとコードは書かない。返事は STORY-0001 の questions に残し、「今と同じ」なら受入基準を戻して feature を確認し直す
+          - 返事待ちであることが、仕様のファイルから分からない。受入基準には 0.9.19 との違いだけが書いてあり、実装する担当が確定した決定と読む恐れがある。実装を始めるときの指示に、保留の 5 件を ID で書く
+          - REQ-0024-07 は「決めた置き換えを除いて同じ」を求め、詳細 FEAT-0024-COMPAT は、動きを変えるときは変更要求を書いて置き換えの表に加えると決めている。わざと変えた 5 件とひな型のタグ（AC-0023-32）は、変更要求にも表にも無い。比較するコマンドの表には attest・recheck・delegate の実行と demo の作成が入らないので、テストは矛盾しない。人の返事の後に、変えた点の一覧を詳細に加える
+          - go の TestA が失敗しても、同じパッケージの JUnit の TestA が成功なら合格になる動き（AC-0010-49 の括弧）は残る。落ちたテストを合格に見せないという REQ-0010-07 の理由に反する。0.9.19 と同じなので止めないが、人の返事を必ず反映する
+          - ブラウザーでの画面の確認をしていない。FEAT-0019・FEAT-0020 の表示は、実装と検証の工程で画面の写しを 0.9.19 と見比べる
