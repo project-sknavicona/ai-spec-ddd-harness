@@ -864,6 +864,16 @@ fn contract_dependencies_are_written_by_the_user_side() {
     assert!(html.contains("依存する機能") && html.contains("FEAT-0001（会計）"), "{html}");
     let (_d, s) = load(", contexts: [zzz]", ", contracts: [無い API]");
     assert!(errs(&s).contains("無い API") && errs(&s).contains("zzz"), "{}", errs(&s));
+    // 廃止した機能だけが依存を書いていても、依存を書いたことにしない
+    let (d, _) = load(", contexts: [a]", ", contracts: [決済の API]");
+    let p = d.path().join("spec/features/FEAT-0001.yaml");
+    std::fs::write(&p, std::fs::read_to_string(&p).unwrap().replace("title: 会計", "title: 会計\nstatus: deprecated")).unwrap();
+    assert!(asked(&spec::load(d.path()).unwrap().0, "feature", "R10"));
+    // 同じ名前の契約が 2 つあると、どちらに依存しているかが決まらないので、誤りにする
+    let map = d.path().join("spec/strategic/context-map.yaml");
+    std::fs::write(&map, "format: sdh/context-map@1\ncontexts:\n  - { name: a }\npublic_contracts:\n  - { name: 決済の API, kind: k, items: [{ name: n, description: d, data: x, change_risk: r }] }\n").unwrap();
+    let s = spec::load(d.path()).unwrap().0;
+    assert!(errs(&s).contains("重複しています"), "{}", errs(&s));
 }
 
 // 今のコミットの受領証が無くても、実装と検証の表には「実際の結果」を出す（いちばん新しい受領証の結果と、その断り書き）。

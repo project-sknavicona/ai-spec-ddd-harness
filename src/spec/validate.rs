@@ -559,6 +559,19 @@ impl Validator<'_> {
                 self.need_context(ctx, c, &p);
             }
         }
+        // 依存は名前で指すので、同じ名前の契約が 2 つあると、どちらに依存しているかが決まらない
+        let mut seen = BTreeSet::new();
+        let mut dups = BTreeSet::new();
+        for (name, _) in self.s.contracts() {
+            if !name.is_empty() && !seen.insert(name) {
+                dups.insert(name);
+            }
+        }
+        for name in dups {
+            let kind = if self.s.name_pos.contains_key(&format!("externalcontract:{name}")) { "externalcontract" } else { "publiccontract" };
+            let p = self.name_pos(kind, name, "spec/strategic/context-map.yaml");
+            self.add("SPEC-ID", &p, format!("公開契約 {} が重複しています（external_contracts・external・public_contracts を通して、違う名前にします）", q(name)));
+        }
     }
 
     /// ID か名前（集約・値オブジェクト・イベント・コマンド・コンテキスト）で要素があるかを見る。

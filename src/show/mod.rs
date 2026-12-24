@@ -1360,14 +1360,14 @@ fn rules_feature(s: &Spec) -> Vec<Question> {
         });
     }
     // R10：どの要求も依存を書いていない、外部の公開契約（契約が変わったときに、影響を受ける機能をたどれない）
-    let depended: BTreeSet<&str> = reqs.iter().filter_map(|(_, r)| r.touches.as_ref()).flat_map(|t| t.contracts.iter().map(String::as_str)).collect();
+    let depended: BTreeSet<&str> = reqs.iter().filter(|(f, _)| f.status != "deprecated").filter_map(|(_, r)| r.touches.as_ref()).flat_map(|t| t.contracts.iter().map(String::as_str)).collect();
     let undepended: Vec<(String, String)> = s
         .used_contracts()
         .into_iter()
         .filter(|(n, _)| !depended.contains(n))
         .map(|(n, cs)| (n.to_string(), format!("使うコンテキスト：{}", if cs.is_empty() { "（書かれていない）".to_string() } else { cs.iter().map(|c| ctx_label(s, c)).collect::<Vec<_>>().join("・") })))
         .collect();
-    if !undepended.is_empty() {
+    if !undepended.is_empty() && !reqs.is_empty() {
         qs.push(Question {
             rule: "R10",
             kind: P7_UNOBSERVED,

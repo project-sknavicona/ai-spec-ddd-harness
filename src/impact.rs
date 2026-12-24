@@ -122,10 +122,13 @@ pub fn rework(s: &Spec, elements: &[String]) -> Rework {
     let mut res = Rework::default();
     let mut touched: BTreeSet<String> = BTreeSet::new();
     for el in elements {
-        let file = element_file(s, el);
-        let st = step_of_file(&file);
-        if st.is_some() {
-            touched.insert(file);
+        // 公開契約とほかの要素が同じ名前なら、両方のファイルを見て、前のほうの工程から見直す
+        let mut st: Option<&'static Step> = None;
+        for file in [element_file(s, el), signoff::contract_file(s, el)] {
+            if let Some(x) = step_of_file(&file) {
+                touched.insert(file);
+                st = st.into_iter().chain([x]).min_by_key(|x| x.number);
+            }
         }
         res.elements.push((el.clone(), st));
     }
@@ -517,14 +520,13 @@ pub fn compute(s: &Spec, facts: &[Fact], unobserved: &[Unobserved], origin: Orig
     // つながりに載っていない起点（法則・イベントなど、たどる規則を持たない要素）
     let mut loose: Vec<String> = vec![];
     for st in &starts {
-        // 外部のシステムは、公開契約とコンテキストの名前が同じなので、両方から始める
+        // 公開契約の名前は、集約やコンテキスト（外部のシステム）の名前と同じことがあるので、契約とほかの要素の両方から始める
         let con = format!("con:{st}");
-        if g.has(&con) {
+        let is_con = g.has(&con);
+        if is_con {
             nodes.push(con);
-            if g.has(&ctx_n(st)) {
-                nodes.push(ctx_n(st));
-            }
-        } else if g.has(st) {
+        }
+        if g.has(st) {
             nodes.push(st.clone());
         } else if g.has(&format!("mon:{st}")) {
             nodes.push(format!("mon:{st}"));
@@ -534,7 +536,7 @@ pub fn compute(s: &Spec, facts: &[Fact], unobserved: &[Unobserved], origin: Orig
             nodes.push(ctx_n(st));
         } else if st.contains('.') && g.has(&format!("el:{st}")) {
             nodes.push(format!("el:{st}"));
-        } else {
+        } else if !is_con {
             loose.push(st.clone());
         }
     }
@@ -706,6 +708,15 @@ mod tests {
         assert_eq!(c.spec, vec!["AC-0002-01", "FEAT-0002", "REQ-0002", "コンテキスト b", "公開契約 決済の API"]);
         assert_eq!((c.code, c.tests), (vec!["src/b（コード解析）".to_string()], vec!["src/b/b_test.go".to_string()]));
         assert_eq!(c.rework.step.map(|x| x.number), Some(STEPS[0].number));
+        // 公開契約と集約が同じ名前なら、どちらの影響も落とさない
+        let p = root.join("spec/field.yaml");
+        std::fs::write(&p, std::fs::read_to_string(&p).unwrap().replace("決済の API", "Order")).unwrap();
+        let (s2, _) = crate::spec::load(&root).unwrap();
+        let o = compute(&s2, &facts, &un, Origin::Id("Order")).unwrap();
+        for x in ["FEAT-0001", "a.Order", "コンテキスト a", "コンテキスト b", "公開契約 Order"] {
+            assert!(o.spec.iter().any(|y| y == x), "{x}: {:?}", o.spec);
+        }
+        assert_eq!(o.rework.step.map(|x| x.number), Some(STEPS[0].number));
         assert_eq!(r.spec, vec!["AC-0001-01", "FEAT-0001", "REQ-0001", "a.Order", "コンテキスト a"]);
         assert_eq!(r.code, vec!["src/a（コード解析）"]);
         assert_eq!(r.tests, vec!["src/a/order_test.go"]);

@@ -447,7 +447,7 @@ acceptance:
 
 要求が公開契約に依存するなら、その名前を `touches` の `contracts` に書きます。依存するとは、その契約が使えないか変わると、要求を満たせなくなることです。契約が変わったときに、どの機能が影響を受けるかを調べるために書きます。
 
-- 書ける名前は、使っている外部の契約（`field.yaml` の `external_contracts` の `name`、`context-map.yaml` の `external` を書いたコンテキストの名前）と、このシステムが公開しているもの（`public_contracts` の `name`）です。無い名前は SPEC-ID のエラーです。
+- 書ける名前は、使っている外部の契約（`field.yaml` の `external_contracts` の `name`、`context-map.yaml` の `external` を書いたコンテキストの名前）と、このシステムが公開しているもの（`public_contracts` の `name`）です。無い名前は SPEC-ID のエラーです。名前で指すので、これらを通して同じ名前の契約が 2 つあるときも SPEC-ID のエラーです。
 - コンテキストの依存は、`external_contracts` の `contexts` に書きます（`external` の相手は、関係の下流が使うコンテキストです）。
 - 使っている外部の契約のうち、どの要求の `contracts` にも無いものは、機能仕様の承認で問います（R10）。
 - `sdh impact <契約の名前>` で、依存する機能仕様・受入基準・テストと、使うコンテキストのコードを引けます。
