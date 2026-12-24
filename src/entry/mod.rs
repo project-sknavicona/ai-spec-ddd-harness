@@ -11,9 +11,11 @@ use crate::attestation::presentation::{attest, recheck};
 use crate::confirmation::application::one_collector::OneCollector;
 use crate::confirmation::infrastructure::human_terminal::check_human;
 use crate::confirmation::presentation::console::Console;
+use crate::attestation::application::old_links::OldLinks;
 use crate::confirmation::presentation::{accept, check, ci, delegate, impact, panel, resolve, restart, review, sign, undo, why};
 use crate::gate::presentation::{contract, hook, status};
 use crate::observation::presentation::{observe, visual};
+use crate::showcase::application::viewed_project::ExplainInputs;
 use crate::showcase::infrastructure::voice_environment;
 use crate::showcase::presentation::{demo, explain_command, wording};
 use crate::specification::presentation::{external, init, migrate, new, story};
@@ -69,7 +71,11 @@ pub fn run(args: &[String], console: &mut Console) -> i32 {
         "resolve" => resolve::resolve(args, collector, console),
         "ci" => ci::ci(args, console),
         "demo" => demo::demo(args, &voice_environment::current(), out, err),
-        "explain" => explain_command::explain(args, &voice_environment::current(), &|| Box::new(JudgedInputs::new(collector.clone())), out, err),
+        "explain" => {
+            let links = OldLinks::default();
+            let inputs = || Box::new(JudgedInputs::new(collector.clone(), links.clone())) as Box<dyn ExplainInputs>;
+            explain_command::explain(args, &voice_environment::current(), &inputs, out, err)
+        }
         "wording" => wording::wording(args, out, err),
         "contract" => contract::contract(args, out, err),
         "hook" => hook::hook(args, collector, &mut console.stdin, out, err),

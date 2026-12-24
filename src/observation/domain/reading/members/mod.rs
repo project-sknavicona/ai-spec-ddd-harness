@@ -99,7 +99,7 @@ fn declarations(code: &[Token], open: usize, separates: impl Fn(Option<&Token>, 
     let mut depth = 0i32;
     let mut i = open + 1;
     while let Some(t) = code.get(i) {
-        match (t.kind == TokenKind::Symbol).then_some(t.text.as_str()).unwrap_or("") {
+        match if t.kind == TokenKind::Symbol { t.text.as_str() } else { "" } {
             "}" if depth == 0 => break,
             "{" if depth == 0 => {
                 current.push(Token::new(TokenKind::Symbol, BLOCK, t.line));

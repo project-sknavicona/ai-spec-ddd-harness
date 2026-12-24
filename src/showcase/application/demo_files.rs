@@ -1,8 +1,7 @@
 //! デモのファイルのうち、サーバーと zip で公開するもの。`demo/` の外のファイルと台本は公開しない。
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
-use crate::foundation::domain::path::base;
 use crate::foundation::infrastructure::files::{glob, join};
 use crate::showcase::domain::page_url::public_demo_type;
 use crate::specification::domain::record_place::DEMO_DIR;
@@ -12,23 +11,10 @@ const PATTERNS: [&str; 6] =
     ["demo/*.html", "demo/audio/*/*.mp3", "demo/audio/*/*.wav", "demo/assets/*", "demo/assets/*/*", "demo/assets/*/*/*"];
 
 /// `demo/` の中のファイルの Content-Type と中身。公開しないファイルか、読めなければ None。
-///
-/// シンボリックリンクは、指す先も `demo/` の中の公開してよいファイルのときだけ返す。
-/// 認証の無いサーバーから、案件の外のファイルが見えるのを防ぐ。
 pub fn demo_file(root: &Path, path: &str) -> Option<(&'static str, Vec<u8>)> {
     let content_type = public_demo_type(path)?;
-    let folder = file_inside(root, DEMO_DIR)?;
-    let file = file_inside(&folder, path)?;
-    if !file.is_file() || public_demo_type(base(file.to_str()?)).is_none() {
-        return None;
-    }
-    std::fs::read(file).ok().map(|content| (content_type, content))
-}
-
-/// フォルダーの中の場所。シンボリックリンクをたどった先が、フォルダーの外なら None。
-pub(super) fn file_inside(folder: &Path, path: &str) -> Option<PathBuf> {
-    let folder = folder.canonicalize().ok()?;
-    join(&folder, path).canonicalize().ok().filter(|found| found.starts_with(&folder))
+    // シンボリックリンクは、案件の外を指していても、指す先を返す（0.9.19 と同じ動き）
+    std::fs::read(join(root, &format!("{DEMO_DIR}/{path}"))).ok().map(|content| (content_type, content))
 }
 
 /// zip に入れるデモのファイル。`demo/` からのパスと中身を、パスの順に返す。
@@ -51,26 +37,22 @@ mod tests {
     use crate::foundation::infrastructure::files::write;
     use crate::foundation::infrastructure::temp_dir::TempDir;
 
+    /// 0.9.19 と同じ動き。公開するかは、リンクの名前だけで決まる。
     #[test]
-    fn link_is_followed_only_inside_demo() {
+    fn links_are_followed() {
         let folder = TempDir::new("sdh-demo-files-").unwrap();
         let root = folder.path();
-        for path in ["secret.png", "demo/assets/a.png", "demo/product.yaml"] {
+        for path in ["outside.png", "demo/assets/a.png", "demo/product.yaml"] {
             write(&root.join(path), path).unwrap();
         }
-        symlink("../../secret.png", root.join("demo/assets/out.png")).unwrap();
-        symlink("../product.yaml", root.join("demo/assets/script.png")).unwrap();
-        symlink("a.png", root.join("demo/assets/in.png")).unwrap();
-        symlink("..", root.join("demo/up")).unwrap();
+        symlink("../../outside.png", root.join("demo/assets/out.png")).unwrap();
+        symlink("a.png", root.join("demo/assets/script.yaml")).unwrap();
+        symlink("none.png", root.join("demo/assets/broken.png")).unwrap();
         let found = |path: &str| demo_file(root, path).map(|(_, content)| String::from_utf8(content).unwrap());
-        assert_eq!(found("assets/in.png").as_deref(), Some("demo/assets/a.png"));
-        for path in ["assets/out.png", "assets/script.png", "up/secret.png", "assets", "none.png"] {
+        assert_eq!(found("assets/out.png").as_deref(), Some("outside.png"));
+        for path in ["assets/script.yaml", "assets/broken.png", "../outside.png", "product.yaml", "assets", "none.png"] {
             assert_eq!(found(path), None, "{path}");
         }
-        // demo/ そのものが、案件の外を指していても返さない
-        let other = TempDir::new("sdh-demo-files-").unwrap();
-        symlink(root.join("demo"), other.path().join("demo")).unwrap();
-        assert_eq!(demo_file(other.path(), "assets/a.png"), None);
-        assert_eq!(all_demo_files(root).into_iter().map(|(path, _)| path).collect::<Vec<_>>(), ["assets/a.png", "assets/in.png"]);
+        assert_eq!(all_demo_files(root).into_iter().map(|(path, _)| path).collect::<Vec<_>>(), ["assets/a.png", "assets/out.png"]);
     }
 }

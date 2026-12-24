@@ -74,7 +74,7 @@ fn with_commas(amount: Amount) -> String {
     let end = text.find('.').unwrap_or(text.len());
     let mut out = String::new();
     for (i, c) in text[..end].chars().enumerate() {
-        if i > 0 && (end - i) % 3 == 0 {
+        if i > 0 && (end - i).is_multiple_of(3) {
             out.push(',');
         }
         out.push(c);

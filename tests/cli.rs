@@ -1688,7 +1688,7 @@ fn rounds_fold_and_restart() {
         git(root, &["commit", "-q", "-m", m]);
     };
     let field = |n: u32| {
-        let laws = if n % 2 == 0 { "[builtin/*]" } else { "[\"builtin/*\"]" };
+        let laws = if n.is_multiple_of(2) { "[builtin/*]" } else { "[\"builtin/*\"]" };
         w(root, "spec/field.yaml", &format!("format: sdh/field@1\ncontexts: [a]\nlaws: {laws}\n# {n}\n"));
     };
     let read = |p: &str| std::fs::read_to_string(root.join(p)).unwrap_or_default();

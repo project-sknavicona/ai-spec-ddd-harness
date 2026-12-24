@@ -11,7 +11,7 @@ use crate::observation::domain::acceptance_id::{AcceptanceId, ids_in_texts};
 /// 名前が `.test.ts`・`.spec.ts` などで終わるか、`__tests__` フォルダーの中のファイル。
 pub fn is_test_file(path: &str) -> bool {
     let named = |x: &&str| base(path).ends_with(&format!(".test{x}")) || base(path).ends_with(&format!(".spec{x}"));
-    EXTENSIONS.iter().any(|x| named(&x)) || format!("/{path}").contains("/__tests__/")
+    EXTENSIONS.iter().any(named) || format!("/{path}").contains("/__tests__/")
 }
 
 /// 開いている describe。

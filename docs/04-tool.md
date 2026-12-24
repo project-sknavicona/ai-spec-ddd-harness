@@ -1013,7 +1013,7 @@ $ sdh impact --basis 消費税法
 | 2 | specification | 仕様 | 仕様の形式・読み込み・ひな型・ストーリーの木 | 4 つすべて |
 | 3 | observation | 観測 | 仕様とコードの観測事実、AI の目視の検査 | 4 つすべて |
 | 4 | attestation | 受領証 | テストの結果の記録と再実行 | 4 つすべて |
-| 5 | verdict | 判定 | 法則・反例の計算・報告・影響範囲・基点の取り出し | 4 つすべて |
+| 5 | verdict | 判定 | 法則・反例の計算・報告・影響範囲・基点との比較 | domain・application・presentation |
 | 6 | confirmation | 審査・承認 | 審査・承認・合議・見直し・要判断事項・CI での記録の検査。値を集めて判定を呼ぶ処理 | 4 つすべて |
 | 7 | showcase | 資料とデモ | `sdh explain`・`sdh demo`・`sdh wording` | 4 つすべて |
 | 8 | gate | 工程の制御 | フックの判定、ファイルごとの約束、`sdh status` | 4 つすべて |

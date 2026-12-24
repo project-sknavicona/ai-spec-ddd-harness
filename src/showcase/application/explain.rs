@@ -4,10 +4,10 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
+use crate::attestation::application::old_links::OldLinks;
 use crate::attestation::application::receipts::{acceptance_ids, latest_receipt};
 use crate::attestation::domain::current_receipt::CurrentReceipt;
 use crate::attestation::domain::receipt::Receipt;
-use crate::attestation::domain::test_link::links_from_facts;
 use crate::foundation::infrastructure::files::{glob, join};
 use crate::foundation::infrastructure::git;
 use crate::observation::domain::fact::Fact;
@@ -39,6 +39,11 @@ pub trait Confirmations {
 
     /// 今の案件の観測事実。受入基準との結び付きを残していない、古い受領証にだけ使う。
     fn facts(&self, loaded: &LoadedSpec) -> Vec<Fact>;
+
+    /// 古い受領証に、受入基準とテストの結び付きを補う。結び付きがあれば何もしない。
+    fn fill_links(&self, loaded: &LoadedSpec, receipt: &mut Receipt) {
+        OldLinks::default().fill(&loaded.root, receipt, &acceptance_ids(&loaded.spec), || self.facts(loaded));
+    }
 }
 
 /// 集めた材料と、資料を作れない工程成果物。
@@ -141,13 +146,10 @@ fn verified(loaded: &LoadedSpec, current: &CurrentReceipt, confirmations: &dyn C
     verified
 }
 
-/// 古い受領証に、受入基準とテストの結び付きを補う。コードを読むのは重いので、要るときだけ読む。
+/// 受入基準とテストの結び付きを補った受領証。
 fn linked(loaded: &LoadedSpec, receipt: &Receipt, confirmations: &dyn Confirmations) -> Receipt {
     let mut receipt = receipt.clone();
-    if receipt.links.is_empty() {
-        let acceptance = acceptance_ids(&loaded.spec);
-        receipt.fill_links(&acceptance, &links_from_facts(&confirmations.facts(loaded), &acceptance));
-    }
+    confirmations.fill_links(loaded, &mut receipt);
     receipt
 }
 

@@ -12,7 +12,7 @@ use super::voicevox::{Behavior, FakeVoicevox};
 use crate::support::confirming::Confirming;
 use crate::support::{Workspace, run_sdh};
 
-const ZIP: &str = ".sdh/explain/export/sdh-explain.zip";
+pub const ZIP: &str = ".sdh/explain/export/sdh-explain.zip";
 const NO_VOICE: [&str; 2] = ["--export", "--no-voice"];
 
 /// zip の 1 ファイル。
@@ -50,7 +50,7 @@ fn entries(zip: &[u8]) -> Vec<Entry> {
 }
 
 /// 書き出した zip の、名前と中身。
-fn exported(w: &Workspace, path: &str) -> BTreeMap<String, Vec<u8>> {
+pub fn exported(w: &Workspace, path: &str) -> BTreeMap<String, Vec<u8>> {
     let entries = entries(&std::fs::read(w.join(path)).unwrap());
     let files: BTreeMap<String, Vec<u8>> = entries.into_iter().map(|entry| (entry.name, entry.content)).collect();
     println!("実際: zip の中のファイル={:#?}", files.keys().collect::<Vec<_>>());

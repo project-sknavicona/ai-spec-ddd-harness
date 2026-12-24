@@ -3,7 +3,6 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
-use super::demo_files::file_inside;
 use super::voice;
 use crate::foundation::infrastructure::files::{join, replace, write_if_missing};
 use crate::showcase::domain::speech::Speech;
@@ -32,13 +31,9 @@ impl AudioFolder {
         self.path(name).is_file()
     }
 
-    /// 作ってある音声。シンボリックリンクで外のファイルを指すものは返さない。
+    /// 作ってある音声。シンボリックリンクは、案件の外を指していても、指す先を返す（0.9.19 と同じ動き）。
     pub fn read(&self, name: &str) -> io::Result<Vec<u8>> {
-        let path = self.path(name);
-        if path.exists() && file_inside(&self.folder.join("audio"), name).is_none() {
-            return Err(io::Error::other("音声のフォルダーの外を指しています"));
-        }
-        std::fs::read(path)
+        std::fs::read(self.path(name))
     }
 
     /// 音声を作る前に、git から除外する設定を置く。すでにあれば、書き換えない。

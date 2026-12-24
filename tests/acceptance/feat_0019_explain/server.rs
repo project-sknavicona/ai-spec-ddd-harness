@@ -2,11 +2,18 @@
 
 use std::net::TcpListener;
 
+use sdh::attestation::domain::acceptance_id::AcceptanceId;
+use sdh::attestation::domain::outcome::{AcceptanceResult, TestOutcome};
+use sdh::attestation::domain::receipt::Receipt;
+use sdh::attestation::infrastructure::receipt_files;
 use sdh::foundation::domain::digest::sha256_hex;
+use sdh::foundation::infrastructure::git;
 
+use super::export::{ZIP, exported};
 use super::pages::{has, text};
 use super::running::*;
 use crate::support::confirming::Confirming;
+use crate::support::spec_project::real_ids;
 use crate::support::{Workspace, run_sdh};
 
 const FIELD: &str = "spec/field.yaml";
@@ -117,19 +124,26 @@ fn ac_0019_08_only_shown_files_of_demo() {
     }
 }
 
-/// 0.9.19 は、リンクの指す先を返していた。認証の無いサーバーなので、案件の外のファイルは返さない。
+/// 0.9.19 と同じ動き：シンボリックリンクは、案件の外を指していても、指す先を返す。返すかは、リンクの名前だけで決まる。
 #[test]
-fn links_out_of_the_shown_folders_are_not_followed() {
+fn links_are_followed_like_0_9_19() {
     use std::os::unix::fs::symlink;
     let c = whole();
     let outside = Workspace::empty();
-    outside.write("secret.png", "秘密");
+    outside.write("a.png", "外の画像");
     c.0.write("demo/assets/.keep", "").write(".sdh/explain/audio/.keep", "");
-    symlink(outside.join("secret.png"), c.0.join("demo/assets/a.png")).unwrap();
-    symlink(outside.join("secret.png"), c.0.join(".sdh/explain/audio/0123456789abcdef.wav")).unwrap();
+    for link in ["demo/assets/a.png", "demo/assets/a.yaml", ".sdh/explain/audio/0123456789abcdef.wav"] {
+        symlink(outside.join("a.png"), c.0.join(link)).unwrap();
+    }
     let server = Server::start(&c.0);
-    assert_eq!(server.get("/demo/assets/a.png").status, 404);
-    assert_eq!(server.get("/audio/0123456789abcdef.wav").status, 404);
+    assert_eq!(server.page("/demo/assets/a.png"), "外の画像");
+    assert_eq!(server.page("/audio/0123456789abcdef.wav"), "外の画像");
+    assert_eq!(server.get("/demo/assets/a.yaml").status, 404);
+
+    assert_eq!(explain(&c.0, &["--export", "--no-voice"]).code, 0);
+    let files = exported(&c.0, ZIP);
+    assert_eq!(files["資料/demo/assets/a.png"], "外の画像".as_bytes());
+    assert!(!files.contains_key("資料/demo/assets/a.yaml"));
 }
 
 #[test]
@@ -143,20 +157,53 @@ fn ac_0019_09_rewritten_story_is_shown() {
     assert!(!has(&page, "期限切れ</h2>"));
 }
 
-/// 読めない field.yaml があっても、0.9.19 は理由を書かずに、読めた分だけのページを返す。
-/// 受入基準（読めない理由を書いたページを返す）と違うので、ID は付けず、違いとして報告する。
 #[test]
-fn unreadable_field_does_not_stop_the_server() {
+fn ac_0019_10_broken() {
     let c = whole();
     let mut server = Server::start(&c.0);
-    let without_time = |page: String| regex::Regex::new(r"\d{4}-\d\d-\d\d[T ]\d\d:\d\d(:\d\d)?").unwrap().replace_all(&page, "").into_owned();
+    let time = regex::Regex::new(r"\d{4}-\d\d-\d\d[T ]\d\d:\d\d(:\d\d)?").unwrap();
+    let without_time = |page: String| time.replace_all(&page, "").into_owned();
     let before = without_time(server.page("/spec/"));
     let original = c.0.read(FIELD);
     c.0.write(FIELD, "contexts: [\n");
-    assert_eq!(server.get("/spec/").status, 200);
+    let broken = server.get("/spec/");
+    println!("実際: 読めないときの状態コード={}", broken.status);
+    assert_eq!(broken.status, 200);
+    let broken = text(&broken.text());
+    let list = broken.split_once("業務を 1 つに区切って作っています：").map_or("", |(_, rest)| rest.split('。').next().unwrap());
+    println!("実際: コンテキストの一覧={list}");
+    assert_eq!(list, "main");
+    assert!(!has(&broken, "field.yaml") && !has(&broken, "読めません"));
     c.0.write(FIELD, original);
-    assert!(without_time(server.page("/spec/")) == before);
-    assert!(server.is_running());
+    let is_restored = without_time(server.page("/spec/")) == before;
+    let is_running = server.is_running();
+    println!("実際: 元の資料に戻ったか={is_restored}、サーバーが動いているか={is_running}");
+    assert!(is_restored && is_running);
+}
+
+/// 受入基準とテストの結び付きが無い古い受領証では、今のテストのコードを、受領証ごとに 1 回だけ調べる。
+#[test]
+fn old_receipt_is_linked_once_while_running() {
+    let test = |linked: &str, other: &str| format!("package main\n\nimport \"testing\"\n\n// AC@0001-01-LIST\nfunc {linked}(t *testing.T) {{}}\n\nfunc {other}(t *testing.T) {{}}\n");
+    let c = Confirming::new(&whole_project().with("go.mod", "module m\n").with("src/main/list_test.go", &test("TestFirst", "TestSecond")));
+    let save = |at: &str| {
+        let results = [(AcceptanceId::new(&real_ids("AC@0001-01-LIST")), AcceptanceResult::Pass)].into();
+        let tests = ["TestFirst", "TestSecond"].map(|name| (name.to_string(), TestOutcome::Pass)).into();
+        receipt_files::save(c.0.path(), &Receipt { commit: git::head(c.0.path()), at: at.into(), results, tests, ..Receipt::default() }).unwrap();
+    };
+    save("2026-12-22T10:00:00Z");
+    let server = Server::start(&c.0);
+    let linked = || {
+        let page = text(&server.page("/d/verify/*"));
+        let found = ["TestFirst", "TestSecond"].map(|name| page.contains(name));
+        println!("実際: TestFirst・TestSecond がページにあるか={found:?}");
+        found
+    };
+    assert_eq!(linked(), [true, false]);
+    c.0.write("src/main/list_test.go", real_ids(&test("TestSecond", "TestFirst")));
+    assert_eq!(linked(), [true, false]);
+    save("2026-12-22T11:00:00Z");
+    assert_eq!(linked(), [false, true]);
 }
 
 #[test]

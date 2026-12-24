@@ -5,6 +5,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::rc::Rc;
 
+use crate::attestation::application::old_links::OldLinks;
+use crate::attestation::application::receipts::acceptance_ids;
+use crate::attestation::domain::current_receipt::ReceiptState;
+use crate::attestation::domain::receipt::Receipt;
 use crate::confirmation::application::one_collector::{JudgedProject, OneCollector};
 use crate::confirmation::application::project::ConfirmedProject;
 use crate::confirmation::domain::resolution::Resolution;
@@ -23,18 +27,31 @@ use crate::verdict::domain::impact::{Impact, ImpactSources};
 /// 1 回の要求で使う、判定の結果。
 pub struct JudgedInputs {
     collector: OneCollector,
+    /// 古い受領証の結び付き。要求をまたいで使う
+    links: OldLinks,
     /// 案件のルートごとの結果。工程成果物ごとに判定し直さない
     judged: RefCell<BTreeMap<PathBuf, Rc<JudgedProject>>>,
 }
 
 impl JudgedInputs {
-    pub fn new(collector: OneCollector) -> JudgedInputs {
-        JudgedInputs { collector, judged: RefCell::default() }
+    pub fn new(collector: OneCollector, links: OldLinks) -> JudgedInputs {
+        JudgedInputs { collector, links, judged: RefCell::default() }
     }
 
     fn judged(&self, loaded: &LoadedSpec) -> Rc<JudgedProject> {
         let mut judged = self.judged.borrow_mut();
-        judged.entry(loaded.root.clone()).or_insert_with(|| Rc::new(self.collector.judged(loaded, None))).clone()
+        judged.entry(loaded.root.clone()).or_insert_with(|| Rc::new(self.judge_with_links(loaded))).clone()
+    }
+
+    /// 要判断事項も、資料に出すものと同じ結び付きから求めるように、判定に使った受領証にも結び付きを補う。
+    fn judge_with_links(&self, loaded: &LoadedSpec) -> JudgedProject {
+        let mut judged = self.collector.judged(loaded, None);
+        let state = judged.input.receipt.as_mut().map(|receipt| &mut receipt.state);
+        if let Some(ReceiptState::Usable(found) | ReceiptState::Dirty(found)) = state {
+            let facts = || judged.input.observed.facts.clone();
+            self.links.fill(&loaded.root, &mut found.receipt, &acceptance_ids(&loaded.spec), facts);
+        }
+        judged
     }
 }
 
@@ -65,6 +82,10 @@ impl Confirmations for JudgedInputs {
 
     fn facts(&self, loaded: &LoadedSpec) -> Vec<Fact> {
         self.judged(loaded).input.observed.facts.clone()
+    }
+
+    fn fill_links(&self, loaded: &LoadedSpec, receipt: &mut Receipt) {
+        self.links.fill(&loaded.root, receipt, &acceptance_ids(&loaded.spec), || self.facts(loaded));
     }
 }
 

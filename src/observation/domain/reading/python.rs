@@ -94,7 +94,7 @@ impl ModuleReading<'_, '_> {
                     self.out.type_declared(&self.file.path, place, self.file, declared);
                 }
                 "import" if starts_statement => self.import(i),
-                "from" if starts_statement => self.from_import(i),
+                "from" if starts_statement => self.read_from_import(i),
                 "import_module" | "__import__" if text_at(code, i + 1) == "(" => self.dynamic_import(i),
                 _ => {}
             }
@@ -127,7 +127,7 @@ impl ModuleReading<'_, '_> {
     }
 
     /// `from .a.b import c, d`。名前はモジュールのこともあるので、先に `.a.b.c` を探し、1 つも無ければ `.a.b` にする。
-    fn from_import(&mut self, at: usize) {
+    fn read_from_import(&mut self, at: usize) {
         let (code, line) = (self.code, self.code[at].line);
         let dots = code[at + 1..].iter().take_while(|t| t.text == ".").count();
         let module_at = at + 1 + dots;

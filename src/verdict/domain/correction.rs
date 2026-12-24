@@ -32,7 +32,7 @@ impl Corrections {
             affected.into_iter().for_each(|element| *elements.entry(element).or_default() += 1);
         }
         let mut by_element: Vec<(String, usize)> = elements.into_iter().map(|(element, n)| (element.to_string(), n)).collect();
-        by_element.sort_by(|a, b| b.1.cmp(&a.1));
+        by_element.sort_by_key(|(_, count)| std::cmp::Reverse(*count));
         Corrections {
             changes: corrections().map(|c| c.id.clone()).collect(),
             by_step: steps.into_iter().collect(),
