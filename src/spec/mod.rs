@@ -125,6 +125,30 @@ impl Spec {
         out
     }
 
+    /// 使っている外部の公開契約の名前と、それを使うコンテキスト（書いた順）。
+    /// field.yaml の external_contracts と、context-map.yaml の external（使うのは、関係の下流）から集める。
+    pub fn used_contracts(&self) -> Vec<(&str, Vec<&str>)> {
+        let mut out: Vec<(&str, Vec<&str>)> = vec![];
+        for c in self.field.iter().filter_map(|f| f.value.external_contracts.as_ref()).flatten() {
+            out.push((&c.name, c.contexts.iter().map(String::as_str).collect()));
+        }
+        if let Some(cm) = &self.context_map {
+            for c in cm.value.contexts.iter().filter(|c| c.external.is_some()) {
+                out.push((&c.name, cm.value.relations.iter().filter(|r| r.upstream == c.name).map(|r| r.downstream.as_str()).collect()));
+            }
+        }
+        out
+    }
+
+    /// 公開契約の名前と、関わるコンテキスト。使っている外部のものと、このシステムが公開しているもの（受け持つコンテキスト）。
+    pub fn contracts(&self) -> Vec<(&str, Vec<&str>)> {
+        let mut out = self.used_contracts();
+        for c in self.context_map.iter().filter_map(|m| m.value.public_contracts.as_ref()).flatten() {
+            out.push((&c.name, c.contexts.iter().map(String::as_str).collect()));
+        }
+        out
+    }
+
     /// ID ごとのすべての位置（重複の検査用）。
     pub fn all_ids(&self) -> &BTreeMap<String, Vec<Pos>> {
         &self.id_all

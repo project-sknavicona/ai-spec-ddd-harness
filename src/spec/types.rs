@@ -165,15 +165,26 @@ spec_struct!(
 
 spec_struct!(
     /// 外部に公開しているもの（context-map.yaml の public_contracts）。変えると、外の人やプログラムが困るもの。
+    /// 誰が使っているかは、公開する側からは把握できないので書かない。依存は、使う側（要求の touches.contracts と、
+    /// external_contracts の contexts）に書く。
     /// 空の一覧（[]）は、公開しているものが無いという明記。
     PublicContract("publiccontract") {
         name: String = "name" required,
         kind: String = "kind" required,
-        used_by: String = "used_by" required,
         contexts: Vec<String> = "contexts" optional,
-        items: Vec<ContractItem> = "items" required,
-        compatibility: String = "compatibility" optional,
+        items: Vec<PublicItem> = "items" required,
         document: String = "document" optional,
+    }
+);
+
+spec_struct!(
+    /// 公開しているもの 1 つ。data は、やり取りするデータの型と内容。change_risk は、data から想定した、変えたときに
+    /// 使う側で起きること。使う側を把握できなくても、型と内容から想定できるので、項目ごとに書く。
+    PublicItem("publicitem") {
+        name: String = "name" required,
+        description: String = "description" required,
+        data: String = "data" required,
+        change_risk: String = "change_risk" required,
     }
 );
 
@@ -411,6 +422,7 @@ spec_struct!(Touches("touches") {
     context: String = "context" optional,
     elements: Vec<String> = "elements" optional,
     flows: Vec<String> = "flows" optional,
+    contracts: Vec<String> = "contracts" optional,
 });
 
 spec_struct!(Acceptance("acceptance") {

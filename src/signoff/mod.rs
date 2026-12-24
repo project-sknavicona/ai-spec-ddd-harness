@@ -290,7 +290,7 @@ pub fn pos_file(s: &Spec, el: &str) -> String {
     if let Some(p) = s.id_pos.get(el) {
         return p.file.clone();
     }
-    for k in ["aggregate", "value_object", "event", "command", "context"] {
+    for k in ["aggregate", "value_object", "event", "command", "context", "externalcontract", "publiccontract"] {
         if let Some(p) = s.name_pos.get(&format!("{k}:{el}")) {
             return p.file.clone();
         }

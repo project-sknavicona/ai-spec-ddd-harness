@@ -91,6 +91,8 @@ pub fn impact(rule: &str) -> &'static str {
         "M3" => "これから書くコードが、意図しない手本と同じになってしまいます。",
         "M4" | "R6" => "共通の理由が誤っていると、それで決めた要素が、まとめて誤ったまま残ります。",
         "F8" => "外部の API が変わったときに、このシステムのどこが動かなくなるかを調べられません。",
+        "F9" => "外部の契約が変わったときに、どのコンテキストのコードを直すかを調べられません。",
+        "R10" => "外部の契約が変わったときに、どの機能が影響を受けるかを、sdh impact でたどれません。",
         "S9" => "公開しているものと知らずに変えて、使っている人やプログラムを止めてしまうおそれがあります。",
         "S8" | "R9" => "何のために作ったかが残らないので、あとで機能を追加する・変える・やめるときに、判断の根拠がありません。目的と合わなくなった機能が残り続け、仕様が陳腐化します。",
         "S7" => "コンテキストの分け方や関係の向きが業務と合っていないと、用語の意味が混ざったまま、それに合わせたコードが検査を通ります。",
@@ -748,6 +750,20 @@ fn rules_field(s: &Spec) -> Vec<Question> {
             ..Default::default()
         });
     }
+    // F9：使っている外部の公開契約に、使うコンテキストが書かれていない
+    let loose: Vec<(String, String)> = f.external_contracts.iter().flatten().filter(|c| c.contexts.is_empty()).map(|c| (c.name.clone(), format!("提供元：{}", c.provider))).collect();
+    if !loose.is_empty() {
+        qs.push(Question {
+            rule: "F9",
+            kind: P7_UNOBSERVED,
+            title: format!("どのコンテキストが依存しているかを書いていない外部の公開契約が {} 件あります。書かずに進めてよいですか。", loose.len()),
+            advice: "field.yaml の external_contracts の contexts に、その契約を使うコンテキストを書く。".into(),
+            items: loose,
+            place: "field.yaml の external_contracts".into(),
+            target: "field-uses".into(),
+            ..Default::default()
+        });
+    }
     qs
 }
 
@@ -1343,10 +1359,30 @@ fn rules_feature(s: &Spec) -> Vec<Question> {
             ..Default::default()
         });
     }
+    // R10：どの要求も依存を書いていない、外部の公開契約（契約が変わったときに、影響を受ける機能をたどれない）
+    let depended: BTreeSet<&str> = reqs.iter().filter_map(|(_, r)| r.touches.as_ref()).flat_map(|t| t.contracts.iter().map(String::as_str)).collect();
+    let undepended: Vec<(String, String)> = s
+        .used_contracts()
+        .into_iter()
+        .filter(|(n, _)| !depended.contains(n))
+        .map(|(n, cs)| (n.to_string(), format!("使うコンテキスト：{}", if cs.is_empty() { "（書かれていない）".to_string() } else { cs.iter().map(|c| ctx_label(s, c)).collect::<Vec<_>>().join("・") })))
+        .collect();
+    if !undepended.is_empty() {
+        qs.push(Question {
+            rule: "R10",
+            kind: P7_UNOBSERVED,
+            title: format!("どの機能が依存しているかを書いていない外部の公開契約が {} 件あります。書かずに進めてよいですか。", undepended.len()),
+            advice: "その契約が使えないと満たせない要求の touches の contracts に、契約の名前を書く。どの機能も依存していないなら、このままでよい。".into(),
+            items: undepended,
+            place: "requirements の touches".into(),
+            target: reqs.first().map(|(_, r)| format!("req-{}", r.id)).unwrap_or_default(),
+            ..Default::default()
+        });
+    }
     // R5：何にも関わらない要求（どのコンテキストの、どの要素・流れの話かが分からず、影響範囲をたどれない）
     let loose: Vec<(String, String)> = reqs
         .iter()
-        .filter(|(_, r)| r.touches.as_ref().is_none_or(|t| t.context.is_empty() && t.elements.is_empty() && t.flows.is_empty()))
+        .filter(|(_, r)| r.touches.as_ref().is_none_or(|t| t.context.is_empty() && t.elements.is_empty() && t.flows.is_empty() && t.contracts.is_empty()))
         .map(|(_, r)| (r.id.clone(), ears(r)))
         .collect();
     if let Some((first, _)) = loose.first() {
