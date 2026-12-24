@@ -161,6 +161,7 @@ requirements:
     #   context: …
     #   elements: […]
     #   flows: […]
+    #   contracts: […]         # 依存する公開契約の名前（field.yaml の external_contracts など）
 acceptance:
   - id: AC-{num}-01           # 要求と同じキーワードを付ける（例：AC-{num}-01-SOCKET）。テストは、キーワードを除いた番号（AC-{num}-01）で指してよい
     requirement: REQ-{num}-01

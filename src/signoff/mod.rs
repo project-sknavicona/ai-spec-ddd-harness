@@ -256,6 +256,7 @@ pub fn files(s: &Spec, bundle: &str) -> Result<Vec<String>, String> {
             add(&mut set, &c.path);
             for a in &c.value.affects {
                 add(&mut set, &pos_file(s, a));
+                add(&mut set, &contract_file(s, a));
             }
         }
         _ => {}
@@ -295,7 +296,12 @@ pub fn pos_file(s: &Spec, el: &str) -> String {
             return p.file.clone();
         }
     }
-    String::new()
+    contract_file(s, el)
+}
+
+/// 公開契約（使っている外部のもの・公開しているもの）が、その名前で書かれた仕様のファイルを返す。無ければ空。
+pub fn contract_file(s: &Spec, name: &str) -> String {
+    ["externalcontract", "publiccontract"].iter().find_map(|k| s.name_pos.get(&format!("{k}:{name}"))).map(|p| p.file.clone()).unwrap_or_default()
 }
 
 /// 工程成果物の各ファイルの今のブロブ ID を返す。受容（acceptances.yaml）の、その工程成果物の分も含める。

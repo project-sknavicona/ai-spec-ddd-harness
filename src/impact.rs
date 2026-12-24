@@ -122,10 +122,13 @@ pub fn rework(s: &Spec, elements: &[String]) -> Rework {
     let mut res = Rework::default();
     let mut touched: BTreeSet<String> = BTreeSet::new();
     for el in elements {
-        let file = element_file(s, el);
-        let st = step_of_file(&file);
-        if st.is_some() {
-            touched.insert(file);
+        // 公開契約とほかの要素が同じ名前なら、両方のファイルを見て、前のほうの工程から見直す
+        let mut st: Option<&'static Step> = None;
+        for file in [element_file(s, el), signoff::contract_file(s, el)] {
+            if let Some(x) = step_of_file(&file) {
+                touched.insert(file);
+                st = st.into_iter().chain([x]).min_by_key(|x| x.number);
+            }
         }
         res.elements.push((el.clone(), st));
     }
@@ -293,7 +296,7 @@ impl Graph {
     }
 }
 
-// 節点の名前：仕様の ID はそのまま、コンテキストは ctx:、名前で呼ぶ要素は el:ctx.Name、コードは code:、テストは test:、目標は mon:。
+// 節点の名前：仕様の ID はそのまま、コンテキストは ctx:、名前で呼ぶ要素は el:ctx.Name、コードは code:、テストは test:、目標は mon:、公開契約は con:。
 fn ctx_n(c: &str) -> String {
     format!("ctx:{c}")
 }
@@ -376,6 +379,14 @@ pub fn compute(s: &Spec, facts: &[Fact], unobserved: &[Unobserved], origin: Orig
             g.add(&f.value.id, &e.id);
         }
     }
+    // 公開契約を変えると、それを使うコンテキストと、それに依存する機能仕様（下）に及ぶ（逆向きにはたどらない）
+    for (name, ctxs) in s.contracts() {
+        let n = format!("con:{name}");
+        g.edges.entry(n.clone()).or_default();
+        for c in ctxs {
+            g.add(&n, &ctx_n(c));
+        }
+    }
     for f in &s.features {
         let fid = &f.value.id;
         for r in &f.value.requirements {
@@ -387,6 +398,9 @@ pub fn compute(s: &Spec, facts: &[Fact], unobserved: &[Unobserved], origin: Orig
                 // 流れや要素を変えると、それに触れる機能仕様に及ぶ（逆向きにはたどらない）
                 for fl in &t.flows {
                     g.add(fl, fid);
+                }
+                for c in &t.contracts {
+                    g.add(&format!("con:{c}"), fid);
                 }
                 for el in &t.elements {
                     if s.id_pos.contains_key(el) {
@@ -506,6 +520,12 @@ pub fn compute(s: &Spec, facts: &[Fact], unobserved: &[Unobserved], origin: Orig
     // つながりに載っていない起点（法則・イベントなど、たどる規則を持たない要素）
     let mut loose: Vec<String> = vec![];
     for st in &starts {
+        // 公開契約の名前は、集約やコンテキスト（外部のシステム）の名前と同じことがあるので、契約とほかの要素の両方から始める
+        let con = format!("con:{st}");
+        let is_con = g.has(&con);
+        if is_con {
+            nodes.push(con);
+        }
         if g.has(st) {
             nodes.push(st.clone());
         } else if g.has(&format!("mon:{st}")) {
@@ -516,7 +536,7 @@ pub fn compute(s: &Spec, facts: &[Fact], unobserved: &[Unobserved], origin: Orig
             nodes.push(ctx_n(st));
         } else if st.contains('.') && g.has(&format!("el:{st}")) {
             nodes.push(format!("el:{st}"));
-        } else {
+        } else if !is_con {
             loose.push(st.clone());
         }
     }
@@ -526,7 +546,7 @@ pub fn compute(s: &Spec, facts: &[Fact], unobserved: &[Unobserved], origin: Orig
             || s.name_pos.keys().any(|k| k.split_once(':').is_some_and(|(_, n)| n == origin))
             || s.models.iter().any(|m| m.value.policies.iter().any(|p| p.name == origin))
         {
-            return Err(format!("起点 {origin} は仕様にありますが、影響をたどる規則がありません（コンテキスト・集約・値オブジェクトの名前か、関係・流れ・要求・機能などの ID で指定してください）"));
+            return Err(format!("起点 {origin} は仕様にありますが、影響をたどる規則がありません（コンテキスト・集約・値オブジェクト・公開契約の名前か、関係・流れ・要求・機能などの ID で指定してください）"));
         }
         return Err(format!("起点 {origin} が、仕様にも変更要求にもありません"));
     }
@@ -568,6 +588,8 @@ pub fn compute(s: &Spec, facts: &[Fact], unobserved: &[Unobserved], origin: Orig
             reached.insert(c.to_string());
         } else if let Some(e) = n.strip_prefix("el:") {
             res.spec.push(e.to_string());
+        } else if let Some(c) = n.strip_prefix("con:") {
+            res.spec.push(format!("公開契約 {c}"));
         } else {
             res.spec.push(n.clone());
         }
@@ -655,7 +677,7 @@ mod tests {
             std::fs::write(p, s).unwrap();
         };
         w("spec/harness.yaml", "format: sdh/harness@1\n");
-        w("spec/field.yaml", "format: sdh/field@1\ncontexts: [a]\nout_of_field:\n  - { item: 外部, reason: r }\n");
+        w("spec/field.yaml", "format: sdh/field@1\ncontexts: [a]\nout_of_field:\n  - { item: 外部, reason: r }\nexternal_contracts:\n  - { name: 決済の API, kind: k, provider: p, contexts: [b], items: [{ name: n, description: d }] }\n");
         w("spec/strategic/context-map.yaml", "format: sdh/context-map@1\ncontexts:\n  - { name: a }\n  - { name: b }\n");
         w("spec/contexts/a/model.yaml", "format: sdh/model@1\ncontext: a\naggregates:\n  - name: Order\n    invariants:\n      - { id: INV-0001, statement: s, rationale: r }\n");
         w(
@@ -664,7 +686,7 @@ mod tests {
         );
         w(
             "spec/features/FEAT-0002.yaml",
-            "format: sdh/feature@1\nid: FEAT-0002\ntitle: t\nrequirements:\n  - id: REQ-0002\n    ears: e\n    rationale: r\n    touches: { context: b }\nacceptance:\n  - { id: AC-0002-01, requirement: REQ-0002, given: g, when: w, then: t }\n",
+            "format: sdh/feature@1\nid: FEAT-0002\ntitle: t\nrequirements:\n  - id: REQ-0002\n    ears: e\n    rationale: r\n    touches: { context: b, contracts: [決済の API] }\nacceptance:\n  - { id: AC-0002-01, requirement: REQ-0002, given: g, when: w, then: t }\n",
         );
         w("spec/changes/CHG-0001.yaml", "format: sdh/change@1\nid: CHG-0001\ntitle: t\nsources: [x]\nkind: k\naffects: [Order]\nrationale: r\n");
         w("spec/strategic/quality.yaml", "format: sdh/quality@1\ngoals:\n  - { id: QLT-0001, statement: s, relates_to: [REQ-0001] }\n  - { id: QLT-0002, statement: s, relates_to: [b] }\n");
@@ -681,6 +703,20 @@ mod tests {
         let un = vec![Unobserved { what: "src/a/x.cob".into(), reason: "読めない".into() }, Unobserved { what: "zzz".into(), reason: "r".into() }];
         let r = compute(&s, &facts, &un, Origin::Id("CHG-0001")).unwrap();
         assert_eq!(r.origin, vec!["Order"]);
+        // 公開契約を起点にすると、依存する機能仕様と、使うコンテキストのコードに及ぶ
+        let c = compute(&s, &facts, &un, Origin::Id("決済の API")).unwrap();
+        assert_eq!(c.spec, vec!["AC-0002-01", "FEAT-0002", "REQ-0002", "コンテキスト b", "公開契約 決済の API"]);
+        assert_eq!((c.code, c.tests), (vec!["src/b（コード解析）".to_string()], vec!["src/b/b_test.go".to_string()]));
+        assert_eq!(c.rework.step.map(|x| x.number), Some(STEPS[0].number));
+        // 公開契約と集約が同じ名前なら、どちらの影響も落とさない
+        let p = root.join("spec/field.yaml");
+        std::fs::write(&p, std::fs::read_to_string(&p).unwrap().replace("決済の API", "Order")).unwrap();
+        let (s2, _) = crate::spec::load(&root).unwrap();
+        let o = compute(&s2, &facts, &un, Origin::Id("Order")).unwrap();
+        for x in ["FEAT-0001", "a.Order", "コンテキスト a", "コンテキスト b", "公開契約 Order"] {
+            assert!(o.spec.iter().any(|y| y == x), "{x}: {:?}", o.spec);
+        }
+        assert_eq!(o.rework.step.map(|x| x.number), Some(STEPS[0].number));
         assert_eq!(r.spec, vec!["AC-0001-01", "FEAT-0001", "REQ-0001", "a.Order", "コンテキスト a"]);
         assert_eq!(r.code, vec!["src/a（コード解析）"]);
         assert_eq!(r.tests, vec!["src/a/order_test.go"]);

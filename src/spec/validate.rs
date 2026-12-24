@@ -74,6 +74,7 @@ pub fn validate(s: &Spec, tool_version: &str) -> Vec<Problem> {
     v.duplicates();
     let ctx = v.context_map();
     v.field(&ctx);
+    v.contract_contexts(&ctx);
     v.glossary(&ctx);
     let vos = v.models(&ctx);
     v.relations(&ctx, &vos);
@@ -527,6 +528,11 @@ impl Validator<'_> {
                         self.add("SPEC-ID", &rp, format!("要素 {} は仕様にありません", q(el)));
                     }
                 }
+                for c in &t.contracts {
+                    if !self.contract_exists(c) {
+                        self.add("SPEC-ID", &rp, format!("公開契約 {} はありません（field.yaml の external_contracts か、context-map.yaml の external・public_contracts に書いた名前を書きます）", q(c)));
+                    }
+                }
             }
             for a in &ft.acceptance {
                 let ap = self.id_pos(&a.id, &f.path);
@@ -535,6 +541,36 @@ impl Validator<'_> {
                     self.add("SPEC-ID", &ap, format!("要求 {} は、この機能仕様にありません", q(&a.requirement)));
                 }
             }
+        }
+    }
+
+    /// 公開契約（使っている外部のもの・公開しているもの）が、その名前であるかを見る。
+    fn contract_exists(&self, name: &str) -> bool {
+        self.s.contracts().iter().any(|(n, _)| *n == name)
+    }
+
+    /// 公開契約に書いたコンテキストがあるかを見る。
+    fn contract_contexts(&mut self, ctx: &BTreeMap<String, Context>) {
+        let used = self.s.field.iter().flat_map(|f| f.value.external_contracts.iter().flatten().map(|c| ("externalcontract", &c.name, &c.contexts, &f.path)));
+        let public = self.s.context_map.iter().flat_map(|m| m.value.public_contracts.iter().flatten().map(|c| ("publiccontract", &c.name, &c.contexts, &m.path)));
+        for (kind, name, contexts, path) in used.chain(public).collect::<Vec<_>>() {
+            let p = self.name_pos(kind, name, path);
+            for c in contexts {
+                self.need_context(ctx, c, &p);
+            }
+        }
+        // 依存は名前で指すので、同じ名前の契約が 2 つあると、どちらに依存しているかが決まらない
+        let mut seen = BTreeSet::new();
+        let mut dups = BTreeSet::new();
+        for (name, _) in self.s.contracts() {
+            if !name.is_empty() && !seen.insert(name) {
+                dups.insert(name);
+            }
+        }
+        for name in dups {
+            let kind = if self.s.name_pos.contains_key(&format!("externalcontract:{name}")) { "externalcontract" } else { "publiccontract" };
+            let p = self.name_pos(kind, name, "spec/strategic/context-map.yaml");
+            self.add("SPEC-ID", &p, format!("公開契約 {} が重複しています（external_contracts・external・public_contracts を通して、違う名前にします）", q(name)));
         }
     }
 
@@ -609,7 +645,7 @@ impl Validator<'_> {
                 }
             }
             for a in &ch.affects {
-                if !self.element_exists(a) {
+                if !self.element_exists(a) && !self.contract_exists(a) {
                     self.add("SPEC-ID", &p, format!("要素 {} は仕様にありません", q(a)));
                 }
             }

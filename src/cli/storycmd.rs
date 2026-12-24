@@ -182,6 +182,9 @@ fn feature_node(s: &Spec, f: &Feature) -> Node {
                 let title = s.flows.iter().find(|x| &x.value.id == fl).map(|x| format!("  {}", x.value.title)).unwrap_or_default();
                 rn.children.push(Node::new(format!("flow:{fl}"), format!("流れ {fl}{title}")));
             }
+            for c in &t.contracts {
+                rn.children.push(Node::new(format!("con:{c}"), format!("依存する公開契約 {c}")));
+            }
         }
         n.children.push(rn);
     }

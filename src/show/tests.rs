@@ -823,21 +823,57 @@ fn contracts_are_shown_and_asked_for() {
     let asked = |s: &Spec, b: &str, r: &str| build(s, b).unwrap().questions.iter().any(|q| q.rule == r);
     let (_d, s) = load(
         "external_contracts:\n  - { name: 決済の API, kind: Web API, provider: 決済 A 社, contexts: [a], items: [{ name: POST /pay, description: 支払う }] }\n",
-        "public_contracts:\n  - { name: 注文の API, kind: Web API, used_by: 店舗の端末, items: [{ name: POST /orders, description: 注文を受ける }] }\n",
+        "public_contracts:\n  - { name: 注文の API, kind: Web API, contexts: [a], items: [{ name: POST /orders, description: 注文を受ける, data: 税込み額（整数・円）, change_risk: 単位を変えると合計がずれる }] }\n",
     );
     assert!(!asked(&s, "field", "F8") && !asked(&s, "strategy", "S9"));
-    for (b, name, item, who) in [("strategy", "注文の API", "POST /orders", "店舗の端末"), ("field", "決済の API", "POST /pay", "決済 A 社")] {
+    for (b, name, item, who) in [("strategy", "注文の API", "POST /orders", "注文"), ("field", "決済の API", "POST /pay", "決済 A 社")] {
         let v = build(&s, b).unwrap();
         let full = render_detail(&s, &v, "all").html.replace("<wbr>", "");
         assert!(full.contains(name) && full.contains(item) && full.contains(who), "{full}");
         let sum = super::render_design(&s, &v);
         assert!(sum.contains(name) && sum.contains(who), "{sum}");
     }
+    // 公開しているものには、項目ごとに、データの型と内容と、変えるリスクが出る。どちらも必須
+    let full = render_detail(&s, &build(&s, "strategy").unwrap(), "all").html.replace("<wbr>", "");
+    assert!(full.contains("税込み額（整数・円）") && full.contains("単位を変えると合計がずれる") && full.contains("変えるリスク"), "{full}");
+    let (d, _) = load("", "public_contracts:\n  - { name: x, kind: k, items: [{ name: n, description: d }] }\n");
+    let errs: Vec<String> = spec::load(d.path()).unwrap().1.into_iter().map(|p| p.message).collect();
+    assert!(errs.iter().any(|m| m.contains("data")) && errs.iter().any(|m| m.contains("change_risk")), "{errs:?}");
     let (_d, s) = load("", "");
     assert!(asked(&s, "field", "F8") && asked(&s, "strategy", "S9"));
     let (_d, s) = load("external_contracts: []\n", "public_contracts: []\n");
     assert!(!asked(&s, "field", "F8") && !asked(&s, "strategy", "S9"));
     assert!(render_detail(&s, &build(&s, "strategy").unwrap(), "all").html.contains("外部に公開しているものはありません"));
+}
+
+// 公開契約への依存は、使う側（要求の touches.contracts と、契約の contexts）に書く。書いていなければ問い、無い名前は誤りにする。
+#[test]
+fn contract_dependencies_are_written_by_the_user_side() {
+    let load = |ctxs: &str, touches: &str| {
+        let field = format!("format: sdh/field@1\ncontexts: [a]\nexternal_contracts:\n  - {{ name: 決済の API, kind: Web API, provider: A 社{ctxs}, items: [{{ name: POST /pay, description: 支払う }}] }}\n");
+        let feat = format!("format: sdh/feature@1\nid: FEAT-0001\ntitle: 会計\nrequirements:\n  - {{ id: REQ-0001-01, ears: e, rationale: r, touches: {{ context: a{touches} }} }}\nacceptance:\n  - {{ id: AC-0001-01, requirement: REQ-0001-01, given: g, when: w, then: t }}\n");
+        spec_with(&[("spec/field.yaml", &field), ("spec/strategic/context-map.yaml", "format: sdh/context-map@1\ncontexts:\n  - { name: a }\n"), ("spec/features/FEAT-0001.yaml", &feat)])
+    };
+    let asked = |s: &Spec, b: &str, r: &str| build(s, b).unwrap().questions.iter().any(|q| q.rule == r);
+    let errs = |s: &Spec| crate::spec::validate(s, "0").into_iter().filter(|p| p.law == "SPEC-ID").map(|p| p.message).collect::<Vec<_>>().join("\n");
+    let (_d, s) = load("", "");
+    assert!(asked(&s, "field", "F9") && asked(&s, "feature", "R10"));
+    let (_d, s) = load(", contexts: [a]", ", contracts: [決済の API]");
+    assert!(!asked(&s, "field", "F9") && !asked(&s, "feature", "R10") && !errs(&s).contains("公開契約"), "{}", errs(&s));
+    let html = render_detail(&s, &build(&s, "field").unwrap(), "all").html.replace("<wbr>", "");
+    assert!(html.contains("依存する機能") && html.contains("FEAT-0001（会計）"), "{html}");
+    let (_d, s) = load(", contexts: [zzz]", ", contracts: [無い API]");
+    assert!(errs(&s).contains("無い API") && errs(&s).contains("zzz"), "{}", errs(&s));
+    // 廃止した機能だけが依存を書いていても、依存を書いたことにしない
+    let (d, _) = load(", contexts: [a]", ", contracts: [決済の API]");
+    let p = d.path().join("spec/features/FEAT-0001.yaml");
+    std::fs::write(&p, std::fs::read_to_string(&p).unwrap().replace("title: 会計", "title: 会計\nstatus: deprecated")).unwrap();
+    assert!(asked(&spec::load(d.path()).unwrap().0, "feature", "R10"));
+    // 同じ名前の契約が 2 つあると、どちらに依存しているかが決まらないので、誤りにする
+    let map = d.path().join("spec/strategic/context-map.yaml");
+    std::fs::write(&map, "format: sdh/context-map@1\ncontexts:\n  - { name: a }\npublic_contracts:\n  - { name: 決済の API, kind: k, items: [{ name: n, description: d, data: x, change_risk: r }] }\n").unwrap();
+    let s = spec::load(d.path()).unwrap().0;
+    assert!(errs(&s).contains("重複しています"), "{}", errs(&s));
 }
 
 // 今のコミットの受領証が無くても、実装と検証の表には「実際の結果」を出す（いちばん新しい受領証の結果と、その断り書き）。

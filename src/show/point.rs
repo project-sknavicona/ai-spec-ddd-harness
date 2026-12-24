@@ -41,7 +41,7 @@ pub(super) fn cat(q: &Question) -> Cat {
     match q.rule {
         "M4" | "R6" => Cat::Bulk,
         "S4" if q.title.contains("まとめて") => Cat::Bulk,
-        "F8" | "S9" | "S8" | "R9" | "R1" | "R3" | "R7" | "R8" | "M5" | "F7" | "S5" | "V2" | "V5" | "V6" | "V7" | "V8" | "V10" | "M1" | "R2" | "R5" => Cat::Watch,
+        "F8" | "F9" | "S9" | "R10" | "S8" | "R9" | "R1" | "R3" | "R7" | "R8" | "M5" | "F7" | "S5" | "V2" | "V5" | "V6" | "V7" | "V8" | "V10" | "M1" | "R2" | "R5" => Cat::Watch,
         _ => Cat::Check,
     }
 }

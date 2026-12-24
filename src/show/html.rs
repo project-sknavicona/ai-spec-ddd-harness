@@ -1233,7 +1233,7 @@ fn summary(w: &mut W, s: &Spec, v: &View, kind: &str, common: Option<&str>, desi
                     if trs == 0 { "（コンテキストをまたいでも、値の書き方を変えない）" } else { "" }
                 ));
             }
-            contract_summary(w, "sheet-public", "外部に公開しているもの（公開契約）", "使う人・使うもの", "外部に公開しているものはありません（仕様に明記）。", "strategy", super::contracts::public(s));
+            contract_summary(w, "sheet-public", "外部に公開しているもの（公開契約）", "受け持つコンテキスト", "外部に公開しているものはありません（仕様に明記）。", "strategy", super::contracts::public(s));
             // コンテキストどうしの関係（どこからどこへ、何を渡すか）。全体図として、流れより先に置く
             if let Some(d) = &s.context_map
                 && !d.value.relations.is_empty()
@@ -2174,9 +2174,10 @@ fn contract_section(w: &mut W, id: &str, title: &str, lead: &str, none: &str, ca
         w.h3(&c.id, &c.name);
         let rows: String = c.rows.iter().map(|(k, v)| format!("<tr><th>{k}</th><td>{v}</td></tr>")).collect();
         w.p(&format!("<table class=\"kv\">{rows}</table>"));
-        w.table_head(&["項目", "内容"]);
-        for (i, (a, b)) in c.items.iter().enumerate() {
-            w.tr(&format!("{}-{}", c.id, i + 1), &format!("{} {a}", c.name), &[code(a), txt(b)]);
+        w.table_head(c.heads);
+        for (i, xs) in c.items.iter().enumerate() {
+            let cells: Vec<String> = xs.iter().enumerate().map(|(j, x)| if j == 0 { code(x) } else { txt(x) }).collect();
+            w.tr(&format!("{}-{}", c.id, i + 1), &format!("{} {}", c.name, xs[0]), &cells);
         }
         w.table_end();
     }
@@ -2198,7 +2199,7 @@ fn contract_summary(w: &mut W, id: &str, title: &str, who: &str, none: &str, bun
     }
 }
 
-const PUBLIC_LEAD: &str = "公開契約とは、このシステムの外にいる人やプログラムが、そのまま使えることを前提にしているものです（コマンド・設定ファイル・API など）。変えると外が困るので、変えるときの約束も書いています。";
+const PUBLIC_LEAD: &str = "公開契約とは、このシステムの外にいる人やプログラムが、そのまま使えることを前提にしているものです（コマンド・設定ファイル・API など）。変えると外に影響が出るので、項目ごとに、データの型と内容から想定した「変えるリスク」も書いています。誰が使っているかは、公開する側からは把握できないので書いていません。";
 const USES_LEAD: &str = "このシステムが動くために使っている、外部の API・サービス・OS の機能と、そのうち使っている操作です。提供元が変えると、このシステムが動かなくなるおそれがあります。提供元の内部の動きは、下の「検査しないもの」にあります。";
 
 fn context_map(w: &mut W, s: &Spec, src: &Src) {
@@ -2687,7 +2688,7 @@ fn feature(w: &mut W, f: &crate::spec::Feature, src: &Src) {
         w.h3_labeled(&format!("req-{}", r.id), &format!("要求 {}", r.id), &format!("要求 {}：{}", r.id, super::head_of(&r.ears, 30)));
         w.p(&inline_notes(&src.item_notes(&["requirements"], i)));
         let touches = match &r.touches {
-            Some(t) => format!("コンテキスト {}　要素 {}　流れ {}", or_dash(&t.context), codes(&t.elements), codes(&t.flows)),
+            Some(t) => format!("コンテキスト {}　要素 {}　流れ {}　依存する公開契約 {}", or_dash(&t.context), codes(&t.elements), codes(&t.flows), codes(&t.contracts)),
             None => "―".into(),
         };
         let why = w.rationale(&r.rationale, &r.basis);
