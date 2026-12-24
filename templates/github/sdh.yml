@@ -29,7 +29,7 @@ jobs:
 
       # プラグインと同じバージョンにする（spec/harness.yaml の min_tool_version 以上）
       - name: sdh をインストールする
-        run: cargo install --locked --git https://github.com/project-sknavicona/ai-spec-ddd-harness --tag v0.9.19 sdh
+        run: cargo install --locked --git https://github.com/project-sknavicona/ai-spec-ddd-harness --tag v0.10.0 sdh
 
       # --today は、受け容れた警告の見直しの期限が過ぎたかの判定に使う
       - name: 仕様とコードを検査する

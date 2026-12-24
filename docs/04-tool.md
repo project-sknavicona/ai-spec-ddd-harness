@@ -1016,7 +1016,7 @@ $ sdh impact --basis 消費税法
 | 5 | verdict | 判定 | 法則・反例の計算・報告・影響範囲・基点の取り出し | 4 つすべて |
 | 6 | confirmation | 審査・承認 | 審査・承認・合議・見直し・要判断事項・CI での記録の検査。値を集めて判定を呼ぶ処理 | 4 つすべて |
 | 7 | showcase | 資料とデモ | `sdh explain`・`sdh demo`・`sdh wording` | 4 つすべて |
-| 8 | gate | 工程の制御 | フックの判定、ファイルごとの約束 | 4 つすべて |
+| 8 | gate | 工程の制御 | フックの判定、ファイルごとの約束、`sdh status` | 4 つすべて |
 | — | procedure | 手順 | プラグインの文書・skill・配布物の検査 | domain・infrastructure |
 
 - 後のコンテキストだけが、前のコンテキストに依存します。procedure は foundation だけに依存します。
