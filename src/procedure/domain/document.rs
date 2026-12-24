@@ -72,6 +72,13 @@ impl ProcedureDocument {
         doc
     }
 
+    /// バッククォートを付けずに文の中へ書いた、docs/ の文書のパス。リンクの行き先は含めない。
+    pub fn plain_doc_paths(&self) -> Vec<Located> {
+        static PATH: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?:^|[^\w./(-])(docs/[\w./-]+\.md)").unwrap());
+        let in_line = |line: &Located| PATH.captures_iter(&line.text).map(|found| Located { line: line.line, text: found[1].into() }).collect::<Vec<_>>();
+        self.prose.iter().flat_map(in_line).collect()
+    }
+
     /// 先頭の YAML（`---` で囲んだ部分）。無いか、YAML として読めなければ Err。
     pub fn header(&self) -> Result<Node, String> {
         let source = yaml_node::front_matter(&self.text).ok_or("先頭に --- で囲んだ YAML がありません")?;

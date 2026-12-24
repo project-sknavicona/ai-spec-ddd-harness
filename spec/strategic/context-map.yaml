@@ -160,7 +160,7 @@ relations:
     upstream: observation
     downstream: showcase
     pattern: customer-supplier
-    rationale: "AI が決めた：AI の目視の結果と、観測事実を受け取って見せる"
+    rationale: "AI が決めた：AI の目視の記録の保存先を受け取り、記録を読んで見せる。観測事実は、受入基準との結び付きの無い古い受領証に、結び付きを補うために使う"
   - id: REL-0020-ATTEST-VERDICT
     upstream: attestation
     downstream: verdict
@@ -189,12 +189,12 @@ relations:
     upstream: verdict
     downstream: gate
     pattern: customer-supplier
-    rationale: "AI が決めた：新たに生じたエラーと、関わる設計判断を受け取り、作業の終わりと書き込みの前に AI へ返す"
+    rationale: "AI が決めた：新たに生じたエラーと、関わる設計判断を受け取り、作業の終わりと書き込みの前に AI へ返す。確認の状態の型と、不備の訂正の件数も受け取り、工程の状態に出す"
   - id: REL-0025-VERDICT-SHOWCASE
     upstream: verdict
     downstream: showcase
     pattern: customer-supplier
-    rationale: "AI が決めた：要判断事項・影響範囲・観測した関係を受け取って見せる。要判断事項の場所の名前は判定が決め、画面はそれを HTML の id と URL に使う"
+    rationale: "AI が決めた：要判断事項を受け取って見せる。影響範囲は、変更要求に関わるストーリーを選ぶために使う。コンテキストの表示名と、文の区切り方も、判定と同じものを使う。要判断事項の場所の名前は判定が決め、画面はそれを HTML の id と URL に使う"
     carries: [ResolutionKey, AcceptanceId, BundleName]
   - id: REL-0026-CONFIRM-GATE
     upstream: confirmation
@@ -370,7 +370,7 @@ public_contracts:
         change_risk: "項目や画面の種類を減らすと、今ある台本から HTML を作れなくなる"
       - name: "demo/*.html と demo/audio/"
         description: "ブラウザーで見るデモと、読み上げの音声"
-        data: "HTML と CSS と JavaScript だけのページ（product・story-<STORY>・story-<STORY>-initial・change-<CHG>）と MP3。声のクレジットを必ず表示する"
+        data: "HTML と CSS と JavaScript だけのページ（product・story-<STORY>・story-<STORY>-initial・change-<CHG>）と MP3。声のクレジットを表示する（ページの幅が 760px 以下のときは隠れる。INV-0802-CREDIT）"
         change_risk: "音声のファイル名を決める方法を変えると、再作成していないデモで音声が鳴らない。クレジットを削除すると、声の利用規約に反する"
       - name: "環境変数 VOICEVOX_URL"
         description: "使う VOICEVOX ENGINE を指定する"

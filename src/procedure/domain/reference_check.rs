@@ -102,7 +102,7 @@ pub fn missing_files(doc: &ProcedureDocument, contents: &PluginContents) -> Vec<
         let path = if file.is_empty() { doc.path.clone() } else { path::clean(&format!("{}/{file}", path::dir(&doc.path))) };
         out.extend(missing(doc, link, &path, anchor, contents));
     }
-    for code in &doc.inline_codes {
+    for code in doc.inline_codes.iter().chain(&doc.plain_doc_paths()) {
         for word in code.text.split_whitespace().filter(|w| PLUGIN_FOLDERS.iter().any(|f| w.starts_with(f)) && !is_pattern(w)) {
             let (file, anchor) = split_anchor(word.trim_end_matches(['、', '。', ',', ';']));
             // docs/04 のような番号だけの書き方は、その番号の文書があればよい

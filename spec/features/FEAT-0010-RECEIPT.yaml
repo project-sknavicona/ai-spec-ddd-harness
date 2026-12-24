@@ -48,7 +48,7 @@ requirements:
       contracts: [テスト・カバレッジ・静的解析の結果の形式]
   - id: REQ-0010-07-LINK
     ears: "テストの結果を受入基準に結び付けるとき、システムは、結び付いたテストの 1 件でも fail なら fail、fail が無く pass があれば pass、ほかは not_run としなければならない"
-    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。落ちたテストや実行していないテストのある受入基準が、合格に見える"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。落ちたテストや実行していないテストのある受入基準が、合格に見えるのを防ぐ。例外は、同じ名前のテストが形式をまたいで重なるとき（INV-0402-WORST の理由と、詳細 FEAT-0024-COMPAT）"
     touches:
       context: attestation
       elements: [Receipt, INV-0402-WORST, INV-0403-WHOLE-ID, AcceptanceId]

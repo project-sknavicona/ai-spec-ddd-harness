@@ -53,7 +53,7 @@ pub struct SignoffState {
     pub status: SignoffStatus,
     /// 失効した理由。失効でなければ空
     pub reason: String,
-    /// 記録のファイルのパス。記録が無ければ None
+    /// `kind` の記録を置くファイルのパス。記録が無ければ None。記録の種類が `kind` と違うときは、そのファイルが無いことがある
     pub record: Option<String>,
     /// 記録の後に変わったファイル
     pub changed: Vec<String>,

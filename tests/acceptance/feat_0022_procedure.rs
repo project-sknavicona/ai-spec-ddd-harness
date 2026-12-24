@@ -290,6 +290,10 @@ fn ac_0022_15_broken_link() {
         (4, "templates/github/none.yml がありません"),
     ];
     assert_eq!(found, expected.map(|(n, t)| (n, t.to_string())));
+
+    let plain = files_missing_from("（docs/04-tool.md の「コマンド」）\n形は docs/05-none.md の表にある。[a](04-tool.md)、https://example.com/docs/x.md\n");
+    println!("実際: 文の中に書いたパスの指摘={plain:?}");
+    assert_eq!(plain, [(2, "docs/05-none.md がありません".to_string())]);
 }
 
 #[test]
