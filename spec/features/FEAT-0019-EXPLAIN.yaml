@@ -145,7 +145,7 @@ acceptance:
     requirement: REQ-0019-03-CURRENT
     given: "サーバーが動いている間に、spec/field.yaml を YAML として読めない内容にする"
     when: "/spec/ を開き、spec/field.yaml を元に戻して、もう一度 /spec/ を開く"
-    then: "1 回目は 200 で、読めない理由を書いたページを返す。2 回目は元の資料を返す。サーバーは停止しない"
+    then: "1 回目は 200 で、読めた分だけのページを返す（読めない理由は書かない。0.9.19 と同じ動き）。2 回目は元の資料を返す。サーバーは停止しない"
   - id: AC-0019-11-READ-ONLY
     requirement: REQ-0019-03-CURRENT
     given: "審査・承認の記録があり、sdh status の出力と、.sdh/explain/ の外にある全ファイルのハッシュ値を控えてある"

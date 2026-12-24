@@ -1,7 +1,7 @@
 ---
 format: sdh/detail@1
 derives_from:
-  - { id: FEAT-0010-RECEIPT, blob: 1d5c2111622cb286b13bf07a5e81f21a59e0b13f }
+  - { id: FEAT-0010-RECEIPT, blob: 10925e3c2b0427850922cbd8fa3dd1bf73a5b203 }
 ---
 # FEAT-0010-RECEIPT の詳細
 

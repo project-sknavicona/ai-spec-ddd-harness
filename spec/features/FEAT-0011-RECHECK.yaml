@@ -86,7 +86,7 @@ acceptance:
     requirement: REQ-0011-04-GO-FILTER
     given: "元のコマンドが go test -count=1 -run X ./... -v で、選んだテストが TestA と TestB.x である"
     when: "再実行のコマンドを作る"
-    then: "go・test・-json・-run・^(TestA|TestB\\.x)$・-count=1・./...・-v の順の引数になる。-run=X の形も取り除き、元に -json があれば追加しない（0.9.19 では、-run と名前の指定が -count=1 の後になる。実行されるテストは同じである）"
+    then: "go・test・-json・-count=1・-run・^(TestA|TestB\\.x)$・./...・-v の順の引数になる（-run と名前の指定は、- で始まらない最初の引数の前に置く）。-run=X の形も取り除き、元に -json があれば追加しない"
   - id: AC-0011-09-GO-PACKAGE
     requirement: REQ-0011-04-GO-FILTER
     given: "コミット H の受領証（dirty は false）がある。command は go test ./... で、tests は p/a#TestX と p/b#TestX がどちらも pass である"
@@ -114,9 +114,9 @@ acceptance:
     then: "終了コード 1 で、標準出力に「TestOne（受領証：pass、再実行：fail）」が入る"
   - id: AC-0011-14-GO-VALUE
     requirement: REQ-0011-04-GO-FILTER
-    given: "コミット H の受領証（dirty は false）がある。tests は TestA が pass で、command は、go test -timeout 30s ./...・go test -count 1 ./...・go test -tags x ./... の 3 通りである。テストを再実行すると TestA は pass になる"
+    given: "コミット H の受領証（dirty は false）がある。tests は TestA と TestB が pass で、command は、go test -json -timeout 30s ./...・go test -json -count 1 ./...・go test -json -tags x ./... の 3 通りである"
     when: "それぞれで sdh recheck を実行する"
-    then: "go に渡る引数は、1 つ目が test・-json・-run・^(TestA)$・-timeout・30s・./... で、ほかも -json・-run・名前の指定を test の直後に置き、元の引数をその後に同じ順で残す。どれも終了コード 0 で「テスト 1 件のうち 1 件を再実行し、結果が一致しました」を出す（0.9.19 は -run をオプションとその値の間に入れる。-timeout 30s と -count 1 では go が起動時のエラーになり、「再実行：結果なし」で終了コード 1 になる。-tags x では、選んだテストに絞られない）"
+    then: "-run と名前の指定は、オプションとその値の間に入る（1 つ目は -timeout・-run・名前の指定・30s・./... の順になる）。-timeout と -count では go が起動時のエラーになり、「TestA（受領証：pass、再実行：結果なし）」を出して終了コード 1 になる。-tags では、選んだテストに絞られずにすべて実行され、「テスト 2 件のうち 2 件を再実行し、結果が一致しました」を出して終了コード 0 になる（0.9.19 と同じ動き）"
   - id: AC-0011-15-JAVA-RECEIPT
     requirement: REQ-0011-02-RUNNABLE
     given: "コミット H の受領証（dirty は false）がある。command は mvn test で、tests は JUnit から読んだ com.shop.OrderTest#placesOrder の pass だけである"

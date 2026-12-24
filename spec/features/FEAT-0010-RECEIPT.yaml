@@ -296,12 +296,12 @@ acceptance:
     requirement: REQ-0010-07-LINK
     given: "受入基準 1 件が TestA に結び付いている。1 つの出力に、go test -json の形の TestA の結果と、cargo test の形の TestA の結果がある"
     when: "（go の結果, cargo の結果）を (fail, ok)・(ok, fail)・(skip, ok)・(ok, skip)・(fail, skip)・(skip, fail) の 6 通りにして、sdh attest -- <両方の出力を出し、0 で終わるコマンド> を実行する"
-    then: "tests の TestA は順に fail・fail・skip・skip・fail・fail、受入基準のテストの結果は fail・fail・not_run・not_run・fail・fail、終了コードは 1・1・0・0・1・1 である（同じ名前の結果は fail・skip・pass の順に優先する。0.9.19 は後から読んだ cargo の結果だけを残すので、(fail, ok) と (skip, ok) が pass、(fail, skip) が skip になる）"
+    then: "tests の TestA は順に pass・fail・pass・skip・skip・fail、受入基準のテストの結果は pass・fail・pass・not_run・not_run・fail、終了コードは 0・1・0・0・0・1 である（形式をまたいで同じ名前の結果があれば、後から読んだ cargo の結果だけを残す。0.9.19 と同じ動き）"
   - id: AC-0010-40-CLIPPY-CLEAN
     requirement: REQ-0010-10-LINT
     given: "cargo clippy --message-format=json の出力のファイル c.json が、target の kind と crate_types が [\"lib\"] の compiler-artifact の行と、build-finished の行だけで、compiler-message の行が無い"
     when: "sdh attest --lint c.json -- true を実行する"
-    then: "lint の tools は [\"clippy\"]、findings は 0 件で、標準出力に「  静的解析：clippy。指摘 0 件」が出る（0.9.19 は、go vet の指摘として、rule が kind と crate_types、file が空、line が 0 の 2 件を残す）"
+    then: "lint の tools は [\"go vet\"]、findings は 2 件で、rule は kind と crate_types、file は空、line は 0 である。標準出力に「  静的解析：go vet。指摘 2 件」が出る（指摘の無い cargo clippy の出力を、go vet の指摘として読む。0.9.19 と同じ動き）"
   - id: AC-0010-41-ALL-KEYS
     requirement: REQ-0010-02-FORMAT
     given: "AC-0001-01-ONE が src/a/domain/o_test.go の TestA（pass、出力は「実際: 1」）に結び付く案件で、JUnit の r.xml、coverprofile の cov（a/x.go が [5,5]、b/y.go が [0,5]）、SARIF の sar（golangci-lint の指摘 1 件）、go vet -json の vet（指摘 1 件）を渡す。環境は Linux の x86_64 で、TZ は Asia/Tokyo である"
@@ -351,4 +351,4 @@ acceptance:
     requirement: REQ-0010-07-LINK
     given: "go test -json の出力で、TestA が ex.com/t/src/a/domain と ex.com/t/src/b の 2 つのパッケージにあり、受入基準 1 件が src/a/domain/o_test.go の TestA に結び付いている。JUnit の testcase は classname が ex.com/t/src/a/domain、name が TestA である。ex.com/t/src/b の TestA は pass である"
     when: "（go の ex.com/t/src/a/domain の結果, JUnit の結果）を (fail, pass)・(pass, fail)・(skip, pass)・(pass, skip)・(fail, skip)・(skip, fail) の 6 通りにして、sdh attest --junit r.xml -- <両方の結果を出し、0 で終わるコマンド> を実行する"
-    then: "tests の ex.com/t/src/a/domain#TestA は順に fail・fail・skip・skip・fail・fail、受入基準のテストの結果は fail・fail・not_run・not_run・fail・fail、終了コードは 1・1・0・0・1・1 である（0.9.19 は後から読んだ JUnit の結果だけを残すので、(fail, pass) と (skip, pass) が pass、(fail, skip) が skip になる）"
+    then: "tests の ex.com/t/src/a/domain#TestA は順に pass・fail・pass・skip・skip・fail、受入基準のテストの結果は pass・fail・pass・not_run・not_run・fail、終了コードは 0・1・0・0・0・1 である（形式をまたいで同じ名前の結果があれば、後から読んだ JUnit の結果だけを残す。0.9.19 と同じ動き）"

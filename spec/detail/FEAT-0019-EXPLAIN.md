@@ -1,7 +1,7 @@
 ---
 format: sdh/detail@1
 derives_from:
-  - { id: FEAT-0019-EXPLAIN, blob: 0ac0e41dfb5a4260df7a3831d71bba9ae992a874 }
+  - { id: FEAT-0019-EXPLAIN, blob: e089db92c8b556c37d701216b755038ae40c91f7 }
 ---
 # 資料（sdh explain）の画面ごとの機能
 

@@ -223,7 +223,7 @@ acceptance:
     requirement: REQ-0014-06-STATUSFOLD
     given: "次の確認が目安を超える案件"
     when: "委任が無い状態と、有効な状態で sdh status を実行する"
-    then: "委任が無ければ「見直しの提案」と sdh restart のコマンドを出す。委任が有効なら、見直さずに確認して進むことを出し、sdh restart は出さない"
+    then: "委任が無ければ「見直しの提案」と sdh restart のコマンドを出す。委任が有効なら「見直しの提案」は出さず、見直さずに確認して進むことと、人が見直したいときは sdh delegate --revoke でやめてから sdh restart を実行することを出す"
   - id: AC-0014-31-STATUSDELEGATE
     requirement: REQ-0014-07-STATUSDELEGATE
     given: "委任が無い・有効・使い終わった、の 3 つの案件"
