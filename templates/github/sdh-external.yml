@@ -1,19 +1,20 @@
-# 外部のシステムの約束の写しを取り直す CI。案件のリポジトリの .github/workflows/sdh-external.yml に写して使う。
-# sdh はネットワークに接続しないので、写しの取得はここで行う。取り直した写しが仕様の前提（context-map.yaml の external.digest）と
-# 違えば、写しを入れ替えた PR を作る。相手の何が変わったかを確かめ、仕様を直すのは人（02 の「外部のシステムとの約束」）。
+# 外部の仕様書のコピーを更新する CI のひな型。案件のリポジトリの .github/workflows/sdh-external.yml にコピーして使う。
+# sdh はネットワークに接続しないので、取得はこのワークフローが行う。取得した内容が spec/external/ のコピーと違えば、
+# コピーを入れ替えたプルリクエストを作る。何が変わったかを確認し、仕様を直すのは人が行う。
 #
-# 取得するのは、external.source が http:// か https:// で始まるものだけ。それ以外（社内の共有フォルダーなど）は、
-# 下の「写しを取り直す」に取得の手順を足す。認証が要る相手は、secrets にトークンを置き、curl に -H で渡す。
+# 取得するのは、spec/strategic/context-map.yaml の external.source が http:// か https:// で始まるものだけ。
+# 社内の共有フォルダーなどに置いてある仕様書は、「コピーを更新する」のステップに取得の手順を足す。
+# 認証が要るときは、トークンを secrets に置き、curl の -H で渡す。
 name: sdh-external
 
 on:
   schedule:
-    - cron: "0 0 * * 1"     # 毎週月曜 9:00（日本時間）。相手の更新の頻度に合わせて変える
+    - cron: "0 0 * * 1"     # 毎週月曜の 9:00（日本時間）。外部の仕様書が変わる頻度に合わせる
   workflow_dispatch:
 
 permissions:
-  contents: write           # 写しを入れ替えたブランチを push するため
-  pull-requests: write      # PR を作るため
+  contents: write           # コピーを入れ替えたブランチを push するため
+  pull-requests: write      # プルリクエストを作るため
 
 jobs:
   refresh:
@@ -23,11 +24,11 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
 
-      # 道具の版は、プラグインの版と揃えて固定する（spec/harness.yaml の min_tool_version 以上。sdh external は 0.7.1 から）
-      - name: sdh を入れる
-        run: cargo install --locked --git https://github.com/project-sknavicona/ai-spec-ddd-harness --tag v0.7.1 sdh
+      # プラグインと同じバージョンにする（spec/harness.yaml の min_tool_version 以上）
+      - name: sdh をインストールする
+        run: cargo install --locked --git https://github.com/project-sknavicona/ai-spec-ddd-harness --tag v0.9.19 sdh
 
-      - name: 写しを取り直す
+      - name: コピーを更新する
         run: |
           sdh external list --format json > externals.json
           jq -r '.externals[] | select(.status != "invalid") | select(.source | test("^https?://")) | [.snapshot, .source] | @tsv' externals.json |
@@ -37,7 +38,7 @@ jobs:
           done
           rm externals.json
 
-      - name: 変わった写しがあれば PR を作る
+      - name: 差分があればプルリクエストを作る
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -51,7 +52,7 @@ jobs:
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit -m "外部のシステムの約束の写しを取り直す"
           git push -u origin "$branch"
-          # GITHUB_TOKEN で作った PR では、ほかのワークフロー（sdh.yml）が動かない。そのため、ここで sdh check の結果を本文に入れる
+          # GITHUB_TOKEN で作ったプルリクエストでは sdh.yml が動かないので、sdh check の結果を本文に入れる
           {
             echo "外部のシステムの約束の写しが、仕様の前提と違います。相手の何が変わったかを差分で確かめ、"
             echo "context-map.yaml の version・uses・digest を直してください（digest だけを書き換えて済ませない）。"

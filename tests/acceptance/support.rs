@@ -9,11 +9,13 @@
 //! | 引数の一覧を作る | [`strings`] |
 //! | このリポジトリのファイルを読む | [`repo_root`]・[`repo_file`] |
 //! | Rust のソースの参照を調べる | [`rust_source`] |
+//! | シェルスクリプトを、コマンドをまねて実行する | [`scripts::ScriptRun`] |
 
 // 後の機能のテストが使う処理も先に置くので、まだ使っていないものへの警告を止める
 #![allow(dead_code)]
 
 pub mod rust_source;
+pub mod scripts;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};

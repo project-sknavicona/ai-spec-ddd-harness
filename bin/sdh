@@ -1,118 +1,145 @@
 #!/usr/bin/env bash
-# 道具 sdh の起動スクリプト。実行している OS・CPU に合う実行ファイル（libexec/）を選んで動かす。
-# フック（hooks/hooks.json）と skill は、どれもこのスクリプトを通して sdh を呼ぶ。
+# sdh の起動スクリプト。OS と CPU に合う実行ファイルを選び、引数をそのまま渡して実行する。
+# フック（hooks/hooks.json）・skill・人の端末は、どれもこのスクリプトを通して sdh を呼ぶ。
 #
-# 選ぶ順：
-#   1. 環境変数 SDH_BIN があれば、それを使う
-#   2. このリポジトリを手元でビルドした target/release/sdh があれば、それを使う（開発中・評価のコンテナ）
-#   3. libexec/sdh-<ターゲット> を使う（マーケットプレイスから入れたとき）
-#      無ければ、プラグインの版（.claude-plugin/plugin.json）と同じ GitHub リリース（タグ v<版>）から取ってきて、
-#      同じリリースの SHA256SUMS と照らしてから libexec/ に置く。実行ファイルはリポジトリにコミットしない
-#      （版を上げるたびに数十 MiB ずつ履歴が太るため）。取ってくる元は SDH_RELEASE_URL で変えられる。
+# 実行ファイルは、次の順で最初に見つかったものを使う。
+#   1. 環境変数 SDH_BIN で指定したもの
+#   2. target/release/sdh（このリポジトリでビルドしたもの。開発と評価で使う）
+#   3. libexec/sdh-<ターゲット>。無ければ GitHub リリース v<バージョン> から取得する
 #
-# 人が端末で sdh を打てるよう、端末用の置き場（~/.local/share/sdh/bin。PATH に足すのは /sdh:sdh-setup）に次を置く。
-# プラグインを更新すると置き場所が変わるので、呼ばれるたびに確かめて書き直す。
-#   - sdh：このスクリプトを呼ぶ小さなスクリプト（bash・zsh・fish、Windows の Git Bash から使う）
-#   - sdh.exe：Windows だけ。選んだ実行ファイルの写し（PowerShell・コマンドプロンプトから使う。
-#     実行ファイルの場所を書いた .cmd にしないのは、ユーザー名などに日本語があると、コマンドプロンプトが読み違えるため）
+# 実行の前に、人が端末で使う sdh を ${XDG_DATA_HOME:-$HOME/.local/share}/sdh/bin に置く（PATH への追加は /sdh:sdh-setup）。
+# プラグインを更新するとフォルダーの場所が変わるので、呼ばれるたびに内容を確認する。
+#
+# 標準出力はフックと CI が読むので、このスクリプトの案内はすべて標準エラー出力に出す。
+# macOS の bash 3.2 でも動く書き方にする。
 set -eu
 
-here=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 
-case "$(uname -m)" in
-  x86_64 | amd64) arch=x86_64 ;;
-  arm64 | aarch64) arch=aarch64 ;;
-  *) arch= ;;
-esac
-windows=
-case "$(uname -s)" in
-  Linux) target="$arch-unknown-linux-musl"; ext= ;;
-  Darwin) target="$arch-apple-darwin"; ext= ;;
-  MINGW* | MSYS* | CYGWIN* | CLANG* | UCRT*)
-    windows=1
-    ext=.exe
-    case "$arch" in
-      aarch64) target=aarch64-pc-windows-gnullvm ;;
-      *) target="$arch-pc-windows-gnu" ;;
-    esac ;;
-  *) target=; ext= ;;
-esac
+say() { echo "sdh: $*" >&2; }
 
-# GitHub リリースから実行ファイル（$1）を取ってきて、SHA256SUMS と照らしてから $2 に置く。
-# フックが同時に呼ばれても壊れないよう、一時ファイルに取ってから置き換える
-fetch_sdh() {
-  name=$1 dest=$2
-  version=$(sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' "$here/.claude-plugin/plugin.json" | head -n 1)
-  base="${SDH_RELEASE_URL:-https://github.com/project-sknavicona/ai-spec-ddd-harness/releases/download}/v$version"
-  if command -v curl >/dev/null 2>&1; then
-    get() { curl -fsSL --retry 2 -o "$2" "$1"; }
-  elif command -v wget >/dev/null 2>&1; then
-    get() { wget -q -O "$2" "$1"; }
-  else
-    echo "sdh: 実行ファイルを取ってくるのに curl か wget が要ります。" >&2
-    return 1
-  fi
-  if command -v sha256sum >/dev/null 2>&1; then
-    sum() { sha256sum "$1" | cut -d' ' -f1; }
-  else
-    sum() { shasum -a 256 "$1" | cut -d' ' -f1; }
-  fi
-  mkdir -p "$(dirname "$dest")" || return 1
-  tmp="$dest.download.$$"
-  echo "sdh: 版 $version の実行ファイル（$name）を GitHub リリースから取ってきます（初回だけ）。" >&2
-  if ! get "$base/SHA256SUMS" "$tmp.sums" || ! get "$base/$name" "$tmp"; then
-    rm -f "$tmp" "$tmp.sums"
-    echo "sdh: 取ってこられませんでした（$base/$name）。" >&2
-    echo "sdh: 版を上げた直後なら、リリースができるまで数分待ってから、もう一度試します。" >&2
-    echo "sdh: ネットワークにつながらない環境では、上の URL のファイルを別に取ってきて $dest に置くか、環境変数 SDH_BIN でその場所を指します。" >&2
-    return 1
-  fi
-  want=$(awk -v n="$name" '$2 == n || $2 == "*" n { print $1 }' "$tmp.sums")
-  got=$(sum "$tmp")
-  rm -f "$tmp.sums"
-  if [ -z "$want" ] || [ "$want" != "$got" ]; then
-    rm -f "$tmp"
-    echo "sdh: 取ってきた $name が、リリースの SHA256SUMS と合いません（期待：${want:-無し}、実際：$got）。使わずに止めます。" >&2
-    return 1
-  fi
-  chmod +x "$tmp" && mv -f "$tmp" "$dest"
+# ---- ターゲットを決める
+
+# uname の結果から、target・exe（実行ファイルの拡張子）・windows を決める。対応していなければ target を空にする
+detect_target() {
+  local cpu os
+  target='' exe='' windows=''
+  case "$(uname -m)" in
+    x86_64 | amd64) cpu=x86_64 ;;
+    arm64 | aarch64) cpu=aarch64 ;;
+    *) cpu='' ;;
+  esac
+  case "$(uname -s)" in
+    Linux) os=unknown-linux-musl ;;
+    Darwin) os=apple-darwin ;;
+    MINGW* | MSYS* | CYGWIN* | CLANG* | UCRT*)
+      windows=1 exe=.exe os=pc-windows-gnu
+      if [ "$cpu" = aarch64 ]; then os=pc-windows-gnullvm; fi
+      ;;
+    *) os='' ;;
+  esac
+  if [ -n "$cpu" ] && [ -n "$os" ]; then target="$cpu-$os"; fi
 }
 
-if [ -n "${SDH_BIN:-}" ]; then
-  bin="$SDH_BIN"
-elif [ -x "$here/target/release/sdh$ext" ]; then
-  bin="$here/target/release/sdh$ext"
-else
-  if [ -z "$arch" ] || [ -z "$target" ]; then
-    echo "sdh: この OS・CPU（$(uname -s) $(uname -m)）向けの実行ファイルはありません。" >&2
-    echo "sdh: 対応しているのは Linux・Windows・macOS の、x86_64 と ARM64 です。" >&2
+# ---- GitHub リリースから取得する
+
+# URL（$1）をファイル（$2）に保存する
+download() {
+  if command -v curl >/dev/null 2>&1; then
+    curl -fsSL --retry 2 -o "$2" "$1"
+  else
+    wget -q -O "$2" "$1"
+  fi
+}
+
+sha256_of() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1" | cut -d' ' -f1
+  else
+    shasum -a 256 "$1" | cut -d' ' -f1
+  fi
+}
+
+# リリースのファイル（$1）を取得し、SHA256SUMS の値と一致したときだけ $2 に置く。
+# フックが同時に呼ばれても書きかけのファイルを実行しないよう、別の名前で取得してから名前を変える
+fetch_release() {
+  local name=$1 dest=$2 version base part expected actual
+  version=$(sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' "$root/.claude-plugin/plugin.json" | head -n 1)
+  base="${SDH_RELEASE_URL:-https://github.com/project-sknavicona/ai-spec-ddd-harness/releases/download}/v$version"
+  if ! command -v curl >/dev/null 2>&1 && ! command -v wget >/dev/null 2>&1; then
+    say "実行ファイルを取ってくるのに curl か wget が要ります。"
+    return 1
+  fi
+  mkdir -p "$(dirname "$dest")" || return 1
+  part="$dest.download.$$"
+  say "版 $version の実行ファイル（$name）を GitHub リリースから取ってきます（初回だけ）。"
+  if ! download "$base/SHA256SUMS" "$part.sums" || ! download "$base/$name" "$part"; then
+    rm -f "$part" "$part.sums"
+    say "取ってこられませんでした（$base/$name）。"
+    say "版を上げた直後なら、リリースができるまで数分待ってから、もう一度試します。"
+    say "ネットワークにつながらない環境では、上の URL のファイルを別に取ってきて $dest に置くか、環境変数 SDH_BIN でその場所を指します。"
+    return 1
+  fi
+  expected=$(awk -v n="$name" '$2 == n || $2 == "*" n { print $1 }' "$part.sums")
+  actual=$(sha256_of "$part")
+  rm -f "$part.sums"
+  if [ -z "$expected" ] || [ "$expected" != "$actual" ]; then
+    rm -f "$part"
+    say "取ってきた $name が、リリースの SHA256SUMS と合いません（期待：${expected:-無し}、実際：$actual）。使わずに止めます。"
+    return 1
+  fi
+  chmod +x "$part" && mv -f "$part" "$dest"
+}
+
+# ---- 実行ファイルを選ぶ
+
+# 実行するファイルを bin に入れる
+select_binary() {
+  if [ -n "${SDH_BIN:-}" ]; then
+    bin=$SDH_BIN
+    return
+  fi
+  bin="$root/target/release/sdh$exe"
+  if [ -x "$bin" ]; then return; fi
+  if [ -z "$target" ]; then
+    say "この OS・CPU（$(uname -s) $(uname -m)）向けの実行ファイルはありません。"
+    say "対応しているのは Linux・Windows・macOS の、x86_64 と ARM64 です。"
     exit 1
   fi
-  bin="$here/libexec/sdh-$target$ext"
-  if [ ! -f "$bin" ]; then
-    fetch_sdh "sdh-$target$ext" "$bin" || exit 1
-  fi
-fi
+  bin="$root/libexec/sdh-$target$exe"
+  if [ ! -f "$bin" ]; then fetch_release "sdh-$target$exe" "$bin" || exit 1; fi
+}
 
-# 端末用の置き場。書けなくても、sdh の実行は止めない
-shim_dir="${XDG_DATA_HOME:-$HOME/.local/share}/sdh/bin"
-{
-  shim="$shim_dir/sdh"
-  shim_body="#!/usr/bin/env bash
+# ---- 端末で使う sdh を置く
+
+# このスクリプトを呼び出す sdh を置く。内容が同じなら書き直さない
+place_script() {
+  local file="$1/sdh" body
+  body="#!/usr/bin/env bash
 # sdh プラグインの bin/sdh が置いたもの。プラグインを更新すると書き直される。
-exec \"$here/bin/sdh\" \"\$@\""
-  if [ "$(cat "$shim" 2>/dev/null || true)" != "$shim_body" ]; then
-    mkdir -p "$shim_dir" && printf '%s\n' "$shim_body" > "$shim.tmp" && chmod +x "$shim.tmp" && mv -f "$shim.tmp" "$shim"
-  fi
-  if [ -n "$windows" ]; then
-    # 写した元（場所と更新の時刻）を印に残し、元が変わったときだけ写し直す。
-    # 人が端末で sdh.exe を動かしている間は上書きできないので、そのときは次に呼ばれたときに写す
-    stamp="$shim_dir/.sdh.exe.from"
-    from="$bin $(stat -c %Y "$bin" 2>/dev/null || echo 0)"
-    if [ "$(cat "$stamp" 2>/dev/null || true)" != "$from" ] || [ ! -f "$shim_dir/sdh.exe" ]; then
-      mkdir -p "$shim_dir" && cp -f "$bin" "$shim_dir/sdh.exe.tmp" && mv -f "$shim_dir/sdh.exe.tmp" "$shim_dir/sdh.exe" && printf '%s\n' "$from" > "$stamp"
-    fi
-  fi
-} 2>/dev/null || true
+exec \"$root/bin/sdh\" \"\$@\""
+  if [ "$(cat "$file" 2>/dev/null || true)" = "$body" ]; then return; fi
+  mkdir -p "$1" && printf '%s\n' "$body" > "$file.tmp" && chmod +x "$file.tmp" && mv -f "$file.tmp" "$file"
+}
 
+# PowerShell とコマンドプロンプトはシェルスクリプトを実行できないので、実行ファイルのコピー（sdh.exe）を置く。
+# 場所を書いた .cmd にすると、パスに日本語があるときコマンドプロンプトが読み違える。
+# コピー元の場所と更新時刻を .sdh.exe.from に残し、変わったときだけコピーする。
+# 端末で sdh.exe を実行している間は上書きできない。そのときは次に呼ばれたときにコピーする
+place_exe() {
+  local file="$1/sdh.exe" stamp="$1/.sdh.exe.from" from
+  from="$bin $(stat -c %Y "$bin" 2>/dev/null || echo 0)"
+  if [ -f "$file" ] && [ "$(cat "$stamp" 2>/dev/null || true)" = "$from" ]; then return; fi
+  mkdir -p "$1" && cp -f "$bin" "$file.tmp" && mv -f "$file.tmp" "$file" && printf '%s\n' "$from" > "$stamp"
+}
+
+place_terminal_commands() {
+  place_script "$1" || true
+  if [ -n "$windows" ]; then place_exe "$1" || true; fi
+}
+
+detect_target
+select_binary
+# 置けなくても、sdh の実行は続ける
+place_terminal_commands "${XDG_DATA_HOME:-$HOME/.local/share}/sdh/bin" 2>/dev/null || true
 exec "$bin" "$@"

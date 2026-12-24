@@ -6,4 +6,9 @@ pub mod foundation {
     pub mod infrastructure;
 }
 
+pub mod procedure {
+    pub mod domain;
+    pub mod infrastructure;
+}
+
 pub mod entry;
