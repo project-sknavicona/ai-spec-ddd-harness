@@ -5,7 +5,6 @@ use std::path::Path;
 
 use sdh::foundation::domain::json::{JsonValue, compact};
 use sdh::foundation::domain::json_read;
-use sdh::foundation::infrastructure::git::export_tree;
 use sdh::gate::application::gate_inputs::GateInputs;
 use sdh::gate::domain::stage_order::ConfirmedStages;
 use sdh::gate::presentation::hook::hook;
@@ -14,7 +13,6 @@ use sdh::specification::domain::bundle::{BundleName, Stage};
 use sdh::verdict::domain::confirmed::{SignoffKind, SignoffState, SignoffStatus};
 use sdh::verdict::domain::finding::Finding;
 
-use crate::support::code_project::judged_against;
 use crate::support::spec_project::{HARNESS, feature, real_ids};
 use crate::support::{Output, Workspace, strings};
 
@@ -99,9 +97,8 @@ impl GateInputs for Confirmed {
         false
     }
 
-    fn new_findings(&self, root: &Path) -> Option<Vec<Finding>> {
-        export_tree(root, "HEAD").ok()?;
-        Some(judged_against(root, "HEAD", true).findings)
+    fn new_findings(&self, _: &Path) -> Option<Vec<Finding>> {
+        panic!("作業の終わりの検査は、入口から呼んで確かめる")
     }
 }
 

@@ -83,9 +83,11 @@ fn ac_0005_17_folder_in_a_repository() {
         w.write(&format!("app/{path}"), content);
     }
     w.init_git(DEVELOPER).commit_all("base");
-    let report = judged_against(&w.join("app"), "HEAD", false);
-    assert!(report_text::text(&report).contains("解消 0 件、新規 0 件"));
-    assert_eq!(report.comparison.unwrap().continued.len(), 2);
+    // リポジトリの一番上で、実行ファイルを動かす
+    let output = w.sdh(&["check", "--root", "app", "--base", "HEAD"]);
+    println!("実際: 終了コード={} 標準出力={} 標準エラー={}", output.code, output.stdout, output.stderr);
+    assert_eq!((output.code, output.stderr.as_str()), (0, ""));
+    assert!(output.stdout.contains("\n基点 HEAD と比較して：解消 0 件、新規 0 件、継続 2 件\n"));
 }
 
 #[test]

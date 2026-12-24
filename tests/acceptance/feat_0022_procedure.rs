@@ -12,6 +12,7 @@ use sdh::procedure::domain::plugin_contents::PluginContents;
 use sdh::procedure::domain::reference_check::{Finding, called_names, missing_files, unknown_commands, unknown_options, wrong_names};
 use sdh::procedure::infrastructure::plugin_folder::{self, PluginFolder};
 
+use crate::support::confirming::{AUTHOR, Confirming, full_project};
 use crate::support::{Workspace, repo_file, repo_root, run_sdh};
 
 const SKILLS: [&str; 18] = [
@@ -424,8 +425,6 @@ fn ac_0022_23_status_quotes() {
     assert!(first && second);
 }
 
-/// まだ確認していないもの：書いた本人の sdh approve model の「承認は書いた人以外しかできません」。
-/// 人の端末の確認を差し替えて呼ぶ必要があるので、confirmation の presentation 層の関数ができたら加える。
 #[test]
 fn ac_0022_24_error_quotes() {
     let readme = document("README.md");
@@ -441,8 +440,11 @@ fn ac_0022_24_error_quotes() {
     let examine = run_sdh(w.path(), &["examine", "field"], &[("CLAUDECODE", "1")]).stderr;
     let fetch = crate::feat_0023_distribute::first_run_without_release().stderr;
     let check = w.sdh(&["check", "--bogus"]).stderr;
+    // 前の工程が有効で、model を書いた本人が承認する
+    let c = Confirming::new(&full_project());
+    let approve = c.confirmed(&["field", "strategy"]).run(AUTHOR, &["approve", "model"], "y\n").stderr;
     let mut wrong = vec![];
-    for (name, stderr, quote) in [("examine field", examine, quotes[0]), ("bin/sdh", fetch, quotes[2]), ("check --bogus", check, quotes[3])] {
+    for (name, stderr, quote) in [("examine field", examine, quotes[0]), ("approve model", approve, quotes[1]), ("bin/sdh", fetch, quotes[2]), ("check --bogus", check, quotes[3])] {
         println!("実際: {name} の標準エラー出力={stderr:?}");
         wrong.extend((!stderr.contains(quote)).then_some(name));
     }

@@ -2,7 +2,9 @@
 //! 位置とメッセージを 1 文字ずつ比べる。表に行を足したら、ここにも案件を足さないと失敗する。
 
 use regex::Regex;
+use sdh::verdict::domain::input::JudgeInput;
 
+use super::super::support::judging::{FormValue, input_of, input_on_disk, judged, of_law};
 use super::references::{no_law, public_contract, with_laws, with_min_version};
 use super::*;
 
@@ -304,6 +306,19 @@ fn matches_template(cell: &str, message: &str) -> bool {
     Regex::new(&format!("(?s)^{}$", fixed.join(".+?"))).unwrap().is_match(message)
 }
 
+/// 判定した指摘が、見つけた誤り found（「法則 位置 メッセージ」）と 1 件ずつ対応し、ほかの値が「指摘の値」の表と同じことを確かめる。
+fn verify_values(law: &str, input: &JudgeInput, found: &[String]) {
+    let report = judged(input);
+    let want = FormValue::of(law);
+    let findings = of_law(&report, law);
+    for finding in &findings {
+        assert_eq!(FormValue::found(finding), want, "{}", finding.message);
+    }
+    let mut shown: Vec<String> = findings.iter().map(|f| format!("{law} {} {}", f.trace.join("・"), f.message)).collect();
+    shown.sort();
+    assert_eq!(shown, found);
+}
+
 /// 案件に出た誤りが、期待と一致することを確かめ、出たメッセージを返す。
 fn verify(law: &str, case: &Case) -> Vec<String> {
     let mut found = case.project.found();
@@ -317,6 +332,7 @@ fn verify(law: &str, case: &Case) -> Vec<String> {
             None => assert_eq!(found, want, "{}", case.row),
         }
     }
+    verify_values(law, &input_of(&case.project), &found);
     found.iter().map(|line| line.splitn(3, ' ').nth(2).unwrap().to_string()).collect()
 }
 
@@ -350,6 +366,7 @@ fn ac_0001_52_every_message_in_the_detail() {
                 let found = lines(&load(w.path()).unwrap().all_problems("0.9.19"));
                 assert_eq!(found.len(), 1);
                 assert!(matches_template(cell, found[0].strip_prefix("SPEC-SCHEMA spec/laws.yaml ").unwrap()), "{found:?}");
+                verify_values(law, &input_on_disk(w.path()), &found);
             } else if is_label {
                 for label in cell.split('・') {
                     let head = format!("{} \"", label.trim_matches('`'));

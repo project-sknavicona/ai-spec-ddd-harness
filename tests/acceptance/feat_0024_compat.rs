@@ -3,6 +3,8 @@
 
 use std::collections::BTreeSet;
 
+use sdh::attestation::domain::receipt::Receipt;
+use sdh::attestation::infrastructure::receipt_files;
 use sdh::foundation::domain::args::{CommandOptions, ParsedArgs};
 use sdh::foundation::domain::json::{self, JsonValue, ToJson};
 use sdh::foundation::domain::path::match_path;
@@ -15,9 +17,9 @@ use sdh::specification::application::load::load;
 use sdh::{json_map, yaml_fields};
 
 use crate::support::judging::{input_on_disk, judged, messages};
-use crate::support::rust_source::{Source, product_files, rust_files};
+use crate::support::rust_source::{Reference, Source, product_files, rust_files};
 use crate::support::spec_project::{SpecProject, command, lines, raw_command};
-use crate::support::{Workspace, repo_file, repo_root, strings};
+use crate::support::{Workspace, enter, repo_file, repo_root, strings};
 
 // ---- REQ-0024-01-JSON
 
@@ -45,6 +47,25 @@ fn ac_0024_02_escape() {
         println!("実際: {style}={got:?}");
         assert_eq!(got, want, "{style}");
     }
+}
+
+/// 受領証のファイルは (d)、hook.ndjson は (a)、フックの標準出力は (b) の書き方で書く。
+#[test]
+fn ac_0024_02_escape_in_written_files() {
+    let w = SpecProject::new().on_disk();
+    let receipt = Receipt { commit: "a".into(), command: strings(&["<>&日本"]), ..Receipt::default() };
+    let written = w.read(&receipt_files::save(w.path(), &receipt).unwrap());
+    println!("実際: 受領証={written}");
+    assert!(written.contains("\n  \"command\": [\n    \"\\u003c\\u003e\\u0026日本\"\n  ]"));
+
+    let input = json_map! {
+        "cwd" => w.path().to_str().unwrap(), "tool_name" => "Write", "tool_input" => json_map! {"file_path" => "spec/approvals/<>&日本.yaml"},
+    };
+    let output = enter(&["hook", "pre-tool-use"], &json::compact(&input));
+    let log = w.read(".sdh/log/hook.ndjson");
+    println!("実際: 標準出力={}\n実際: hook.ndjson={log}", output.stdout);
+    assert!(log.contains(r"spec/approvals/\u003c\u003e\u0026日本.yaml") && log.lines().count() == 1);
+    assert!(output.stdout.contains("spec/approvals/<>&日本.yaml") && output.stdout.trim_end().lines().count() == 1);
 }
 
 #[test]
@@ -133,7 +154,7 @@ fn ac_0024_08_lines() {
     assert_eq!(got, (1, 4, 5));
 }
 
-/// BOM と CRLF のファイルを、元のファイルと同じ木（行番号を含む）に読む。sdh check の結果の比較は、入口ができてから書く。
+/// BOM と CRLF のファイルを、元のファイルと同じ木（行番号を含む）に読む。sdh check の結果の比較は、feat_0024_command.rs の ac_0024_09_bom にある。
 #[test]
 fn yaml_with_bom_and_crlf_reads_as_the_same_tree() {
     let w = Workspace::from_case("01-example-valid");
@@ -174,7 +195,7 @@ fn ac_0024_10_values() {
     }
 }
 
-// ---- REQ-0024-04-FLAGS（読み取りの部分。コマンドの出力と終了コードは、presentation 層ができてから書く）
+// ---- REQ-0024-04-FLAGS（読み取りの部分。コマンドの出力と終了コードは、feat_0024_command.rs にある）
 
 fn parse(options: &CommandOptions, args: &[&str]) -> (Option<ParsedArgs>, String) {
     let mut stderr = vec![];
@@ -470,6 +491,26 @@ fn ac_0024_35_caller() {
     println!("実際: 判定を実行する関数のあるファイル={defined:?} 呼ぶファイル={callers:?}");
     assert_eq!(defined.len(), 1, "src/verdict/application/ に pub fn {JUDGE} が 1 つ要ります");
     assert!(callers.len() == 1 && callers[0].starts_with("src/confirmation/application/"), "{callers:?}");
+}
+
+/// 判定の型（審査・承認の種類 SignoffKind は除く）と、判定を実行する層を使う行。
+fn verdict_uses(s: &Source) -> Vec<usize> {
+    let is_judging = |path: &Reference| path.is_in("crate::verdict::application") || path.is_in("crate::verdict::domain");
+    s.references().iter().filter(|r| is_judging(r) && !r.is_in("crate::verdict::domain::confirmed::SignoffKind")).map(|r| r.line).collect()
+}
+
+/// 入口は、判定を confirmation に頼み、自分では判定の値を扱わない。
+#[test]
+fn ac_0024_35_entry_does_not_use_verdict() {
+    let sources = product_files(repo_root(), "src/entry");
+    let found: Vec<String> = sources.iter().flat_map(|s| verdict_uses(s).into_iter().map(|l| format!("{}:{l}", s.path)).collect::<Vec<_>>()).collect();
+    println!("実際: 調べたファイル={} 件 判定を直接使う所={found:?}", sources.len());
+    assert!(!sources.is_empty() && found.is_empty(), "{found:#?}");
+
+    let sample = "use crate::verdict::domain::confirmed::SignoffKind;\nuse crate::verdict::domain::{finding::Finding};\nfn f() { crate::verdict::application::judge::judge(1); }\nuse crate::verdict::presentation::impact;\n";
+    let lines = verdict_uses(&Source::parse("src/entry/x.rs", sample));
+    println!("実際: 検査用の文字列で見つかった行={lines:?}");
+    assert_eq!(lines, [2, 3]);
 }
 
 // ---- REQ-0024-14-PURE

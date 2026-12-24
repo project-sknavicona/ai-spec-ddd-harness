@@ -44,19 +44,22 @@ fn g() {
 #[test]
 fn ac_0003_39_rs_crate() {
     let user = "use shop_app::ordering::domain::Order;\nfn main() {}\n";
-    let w = project(
-        &field(&["lang: rust, by: telescope"], "\n    - { match: \"**\", context: a, layer: domain }"),
-        &[
-            CARGO,
-            ("src/lib.rs", "mod ordering;\n"),
-            ("src/ordering/domain.rs", "use super::super::infra;\npub struct Order;\n"),
-            ("src/main.rs", user),
-            ("tests/api.rs", user),
-            ("src/infra/mod.rs", ""),
-        ],
-    );
+    let files = [
+        CARGO,
+        ("src/lib.rs", "mod ordering;\n"),
+        ("src/ordering/domain.rs", "use super::super::infra;\npub struct Order;\n"),
+        ("src/main.rs", user),
+        ("tests/api.rs", user),
+        ("src/infra/mod.rs", ""),
+    ];
+    let field = field(&["lang: rust, by: telescope"], "\n    - { match: \"**\", context: a, layer: domain }");
     let want = ["src/main.rs src/ordering/domain.rs use", "src/ordering/domain.rs src/infra/mod.rs use"];
-    telescope(&w).expect("depends_on", "subject target via", &want);
+    telescope(&project(&field, &files)).expect("depends_on", "subject target via", &want);
+
+    // mod ordering; の行き先のファイルがあっても、mod の宣言は依存にしない
+    let o = telescope(&project(&field, &[&files[..], &[("src/ordering/mod.rs", "pub mod domain;\n")]].concat()));
+    assert!(!o.list("depends_on", "subject").contains(&"src/lib.rs".to_string()));
+    o.expect("depends_on", "subject target via", &want);
 }
 
 #[test]

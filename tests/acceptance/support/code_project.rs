@@ -2,13 +2,12 @@
 
 use std::path::Path;
 
-use sdh::foundation::infrastructure::git::export_tree;
 use sdh::observation::domain::source_digest::SourceDigest;
-use sdh::verdict::application::judge::judge;
-use sdh::verdict::domain::input::{Baseline, JudgeInput};
+use sdh::specification::application::load::load;
 use sdh::verdict::domain::report::Report;
 use sdh::verdict::presentation::report_text;
 
+use super::confirming::collector;
 use super::judging::{input_on_disk, judged};
 use super::spec_project::SpecProject;
 
@@ -64,13 +63,12 @@ pub fn visual_line(subject: &str, predicate: &str, value: &str, source: &str, co
     ) + "\n"
 }
 
-/// git のコミット reference を基点にして判定する。基点のファイルは、一時フォルダーに取り出して読む。
+/// git のコミット reference を基点にして判定する。`sdh check --base` が使う処理（OneCollector）をそのまま呼ぶ。
 pub fn judged_against(root: &Path, reference: &str, new_only: bool) -> Report {
-    let tree = export_tree(root, reference).expect("基点を取り出せません");
-    let base = tree.path().join("spec").is_dir().then(|| input_on_disk(tree.path()));
-    let baseline = Baseline { commit: reference.into(), spec: base.as_ref().map(|b| b.spec.clone()) };
-    let before = base.map(|base| judge(&base).findings).unwrap_or_default();
-    let report = judge(&JudgeInput { base: Some(baseline), ..input_on_disk(root) }).compared_with(reference, &before);
+    let collector = collector();
+    let base = collector.judged_baseline(root, reference, None).expect("基点を取り出せません");
+    let loaded = load(root).unwrap_or_else(|_| panic!("{} に spec/ がありません", root.display()));
+    let report = collector.compared(&loaded, None, base);
     let report = if new_only { report.new_only() } else { report };
     println!("実際: 結果={}", report_text::text(&report));
     println!("実際: 比較={:?}", report.comparison);

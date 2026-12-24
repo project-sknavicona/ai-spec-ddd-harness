@@ -2,7 +2,10 @@
 
 use std::time::{Duration, Instant};
 
+use sdh::observation::application::observe::observe_with;
 use sdh::observation::domain::reading::cobol_text::{Replacement, lines, replace_all};
+use sdh::observation::domain::source_files::SourcesInMemory;
+use sdh::specification::application::load::load;
 
 use super::observing::{A_AND_B, field, project, see, telescope};
 
@@ -46,6 +49,51 @@ fn ac_0003_44_cob_copy() {
     o.expect("depends_on", "target via", &["src/copy/BILSQL.cpy copy"]);
     o.expect("sql", "subject op table source", &["src/a/domain/BIL001.cbl SELECT INVOICE_H src/copy/BILSQL.cpy:1"]);
     o.expect_unobserved(&["src/a/domain/BIL001.cbl:8 の COPY NONE｜登録集が copybook_paths に見つからない"]);
+}
+
+const COPYBOOKS: &str = "lang: netcobol, by: telescope, copybook_paths: [src/copy]";
+
+/// 詳細の「COPY の入れ子」：10 を超えたら読むのをやめ、未観測にする。
+#[test]
+fn copy_nested_too_deep() {
+    // プログラムが C01 を、C01 が C02 を…と、続けて COPY する。C11 の COPY が、10 を超える入れ子になる
+    let observed = |last: usize| {
+        let copy = |n: usize| format!("           COPY C{n:02}.\n");
+        let mut files = vec![("src/a/domain/P.cbl".to_string(), format!("       PROGRAM-ID. P.\n{}", copy(1)))];
+        files.extend((1..=last).map(|n| (format!("src/copy/C{n:02}.cpy"), if n < last { copy(n + 1) } else { String::new() })));
+        let files: Vec<(&str, &str)> = files.iter().map(|(path, content)| (path.as_str(), content.as_str())).collect();
+        telescope(&project(&field(&[COPYBOOKS], A_AND_B), &files))
+    };
+    let read: Vec<String> = (1..=11).map(|n| format!("src/copy/C{n:02}.cpy")).collect();
+    let read: Vec<&str> = read.iter().map(String::as_str).collect();
+    let within = observed(11);
+    within.expect("depends_on", "target", &read);
+    within.expect_unobserved(&[]);
+    let over = observed(12);
+    over.expect("depends_on", "target", &read);
+    over.expect_unobserved(&["src/copy/C11.cpy:1 の COPY C12｜COPY の入れ子が深すぎる"]);
+}
+
+/// 詳細の「COPY の入れ子」：登録集を探す順。大文字と小文字を区別しない OS でも確かめられるよう、メモリーの中のファイルを読む。
+#[test]
+fn order_of_copybook_extensions() {
+    let reader = COPYBOOKS.replace("[src/copy]", "[src/first, src/second]");
+    let spec = load(project(&field(&[&reader], A_AND_B), &[]).path()).unwrap().spec;
+    let in_order: Vec<String> =
+        ["src/first", "src/second"].iter().flat_map(|folder| ["", ".cpy", ".CPY", ".cbl", ".CBL", ".cob", ".COB"].map(|x| format!("{folder}/BOOK{x}"))).collect();
+    let mut sources = SourcesInMemory::new([("src/a/domain/P.cbl", "       PROGRAM-ID. P.\n           COPY BOOK.\n")]);
+    sources.0.extend(in_order.iter().map(|path| (path.clone(), vec![])));
+    // 見つかったものを消すと、次の順のものが見つかる
+    for want in &in_order {
+        let result = observe_with(&spec, &sources, "0.9.19");
+        let found: Vec<&str> = result.facts.iter().filter(|f| f.predicate() == "depends_on").map(|f| f.text("target")).collect();
+        println!("実際: 見つかった登録集={found:?}");
+        assert_eq!(found, [want]);
+        sources.0.remove(want);
+    }
+    let missing = observe_with(&spec, &sources, "0.9.19").unobserved;
+    println!("実際: 未観測={missing:?}");
+    assert!(missing.iter().any(|u| u.what == "src/a/domain/P.cbl:2 の COPY BOOK" && u.reason == "登録集が copybook_paths に見つからない"));
 }
 
 #[test]

@@ -36,6 +36,9 @@ fn ac_0019_44_readings_are_used() {
     let missing: Vec<&String> = texts.iter().filter(|text| !design.contains(text)).collect();
     println!("実際: 設計資料に無い文={missing:?}");
     assert!(missing.is_empty());
+    let unread: Vec<&String> = design.iter().filter(|text| !texts.contains(text)).collect();
+    println!("実際: 設計資料の図の文={} 件、そのうち出なかった文={unread:?}", design.len());
+    assert!(!design.is_empty() && unread.is_empty());
     let others: Vec<String> = spoken(&["/st/", "/b/change:CHG-0001"]).into_iter().filter(|text| !design.contains(text)).collect();
     println!("実際: 要望と変更要求のページだけの文={} 件", others.len());
     assert!(!others.is_empty() && others.iter().all(|text| !texts.contains(text)));

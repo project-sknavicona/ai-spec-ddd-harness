@@ -17,8 +17,8 @@ use sdh::verdict::domain::finding::Finding;
 use sdh::verdict::domain::input::{Baseline, JudgeInput, Observed};
 use sdh::verdict::domain::report::Report;
 
-use super::repo_file;
 use super::spec_project::SpecProject;
+use super::{enter, repo_file};
 
 /// メモリーの中の案件の、判定の入力。
 pub fn input_of(project: &SpecProject) -> JudgeInput {
@@ -49,6 +49,18 @@ pub fn judged(input: &JudgeInput) -> Report {
 /// メモリーの中の案件を判定する。
 pub fn judged_project(project: &SpecProject) -> Report {
     judged(&input_of(project))
+}
+
+/// 本番の入口で `sdh check --format json` を動かす。終了コードと、標準出力の JSON。
+pub fn checked(root: &Path) -> (i32, JsonValue) {
+    let output = enter(&["check", "--root", root.to_str().unwrap(), "--format", "json"], "");
+    println!("実際: check の終了コード={} 標準出力={} 標準エラー={}", output.code, output.stdout, output.stderr);
+    (output.code, json_read::parse(&output.stdout).expect("check の JSON を読めません"))
+}
+
+/// JSON の一覧の項目 key。
+pub fn listed<'a>(json: &'a JsonValue, key: &str) -> &'a [JsonValue] {
+    json.get(key).and_then(JsonValue::as_array).unwrap_or_else(|| panic!("{key} の一覧が無い"))
 }
 
 /// 案件を基点にする。
@@ -83,6 +95,7 @@ pub fn lines(findings: &[&Finding]) -> Vec<String> {
 
 /// 詳細（spec/detail/<機能>.md）の「### <法則>」の節に書いてある、メッセージと問い。
 /// 期待する文を詳細から読むので、テストに同じ文を写さずに済む。使っていない文も分かる。
+/// 表に「法則」の列があれば、節の見出しの代わりにその法則にする。「問い」の列が無い表は、仕様の形の誤り（[`FormValue`]）の問いにする。
 pub struct DetailTexts {
     texts: Vec<DetailText>,
     used: RefCell<BTreeSet<usize>>,
@@ -107,13 +120,18 @@ impl DetailTexts {
             let mut columns = None;
             for row in body.lines().filter(|l| l.starts_with('|') && !l.starts_with("|---")) {
                 let cells: Vec<&str> = row.split('|').map(str::trim).collect();
-                let Some((message, question)) = columns else {
+                let Some((of_row, message, question)) = columns else {
                     let column = |name: &str| cells.iter().position(|c| *c == name);
-                    columns = column("メッセージ").zip(column("問い"));
+                    let message = column("メッセージ").unwrap_or_else(|| panic!("{law} の表に「メッセージ」の列が無い：{row}"));
+                    columns = Some((column("法則"), message, column("問い")));
                     continue;
                 };
-                let same_as_above = || texts.last().map(|(_, _, q)| q.clone()).unwrap_or_default();
-                let question = if cells[question] == "同上" { same_as_above() } else { quoted(cells[question]) };
+                let law = of_row.map_or(law, |i| cells[i]);
+                let question = match question.map(|i| cells[i]) {
+                    None => FormValue::of(law).question,
+                    Some("同上") => texts.last().map(|(_, _, q)| q.clone()).unwrap_or_default(),
+                    Some(cell) => quoted(cell),
+                };
                 texts.push((law, quoted(cells[message]), question));
             }
         }
@@ -138,6 +156,38 @@ impl DetailTexts {
     pub fn unused(&self) -> BTreeSet<&str> {
         let used = self.used.borrow();
         self.texts.iter().enumerate().filter(|(i, _)| !used.contains(i)).map(|(_, t)| t.law.as_str()).collect()
+    }
+}
+
+/// 仕様の形の誤り（SPEC-SCHEMA・SPEC-ID）の、どのメッセージでも同じ値。詳細（FEAT-0001-SPECFORM）の「指摘の値」の表から読む。
+#[derive(Debug, Clone, PartialEq)]
+pub struct FormValue {
+    pub gap: String,
+    pub severity: String,
+    pub strength: String,
+    pub degree: f64,
+    pub question: String,
+}
+
+impl FormValue {
+    pub fn of(law: &str) -> FormValue {
+        let detail = repo_file("spec/detail/FEAT-0001-SPECFORM.md").replace("\r\n", "\n");
+        let section = detail.split_once("\n## 指摘の値\n").expect("「指摘の値」が無い").1.split("\n## ").next().unwrap();
+        let mut rows = section.lines().filter(|l| l.starts_with('|')).map(|row| row.trim_matches('|').split('|').map(str::trim).collect::<Vec<_>>());
+        assert_eq!(rows.next().unwrap(), ["法則", "gap", "severity", "strength", "degree", "問い"]);
+        let row = rows.find(|cells| cells[0] == law).unwrap_or_else(|| panic!("「指摘の値」に {law} が無い"));
+        let severity = match row[2] {
+            "エラー" => "error",
+            "警告" => "warning",
+            other => panic!("{other} は重大さではない"),
+        };
+        FormValue { gap: row[1].into(), severity: severity.into(), strength: row[3].into(), degree: row[4].parse().unwrap(), question: quoted(row[5]) }
+    }
+
+    /// 指摘の値。
+    pub fn found(f: &Finding) -> FormValue {
+        let [gap, severity, strength] = [f.gap.name(), f.severity.name(), f.strength.name()].map(String::from);
+        FormValue { gap, severity, strength, degree: f.degree, question: f.question.clone() }
     }
 }
 

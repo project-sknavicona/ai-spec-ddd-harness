@@ -12,7 +12,7 @@ use sdh::verdict::domain::input::JudgeInput;
 use sdh::verdict::domain::law::{ALWAYS_ON, LawOutcome};
 use sdh::verdict::domain::report::{FieldInfo, Report};
 use sdh::verdict::domain::waiver::apply_waivers;
-use sdh::verdict::presentation::report_json;
+use sdh::verdict::presentation::{exit_code, report_json};
 
 use super::support::judging::{input_of, input_on_disk, judged, judged_project, lines, of_law};
 use super::support::spec_project::{FIELD, SpecProject};
@@ -54,14 +54,16 @@ fn ac_0005_02_pass_with_boundary() {
         of(Strength::Visual),
     ];
     for outcome in outcomes {
-        assert_eq!(reported(outcome).verdict.name(), "pass_with_boundary");
+        let verdict = reported(outcome).verdict;
+        assert_eq!((verdict.name(), exit_code(verdict)), ("pass_with_boundary", 0));
     }
 }
 
 #[test]
 fn ac_0005_03_pass() {
     for findings in [vec![], vec![warning("SPEC-BLUR", "m", "x.yaml:1")]] {
-        assert_eq!(reported(with_findings(findings)).verdict.name(), "pass");
+        let verdict = reported(with_findings(findings)).verdict;
+        assert_eq!((verdict.name(), exit_code(verdict)), ("pass", 0));
     }
 }
 
@@ -176,7 +178,7 @@ fn ac_0005_11_last_day_of_a_waiver() {
     let (last, next) = (on("2999-12-31"), on("3000-01-01"));
     assert_eq!(state_of_ears(&last), (true, "2999-12-31".into(), false));
     assert_eq!(state_of_ears(&next), (false, "2999-12-31".into(), true));
-    assert!(last.verdict.name() != "fail" && next.verdict.name() != "fail");
+    assert_eq!([&last, &next].map(|report| exit_code(report.verdict)), [0, 0]);
 }
 
 #[test]

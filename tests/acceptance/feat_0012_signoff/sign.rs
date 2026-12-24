@@ -28,14 +28,17 @@ fn is_refused(decided: Result<(), String>, args: &[&str]) {
 #[test]
 fn ac_0012_15_terminal() {
     assert_eq!(NOT_HUMAN, NOT_HUMAN_TEXT);
-    for values in [["1", ""], ["", "cli"]] {
-        is_refused(decide(&values.map(OsString::from), true), &["examine", "field"]);
+    for name in ["CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT"] {
+        let only = |value: &'static str| move |asked: &str| (asked == name).then(|| OsString::from(value));
+        println!("実際: 値のある環境変数={name}");
+        is_refused(decide(&only("1"), true), &["examine", "field"]);
+        assert_eq!(decide(&only(""), true), Ok(()));
     }
 }
 
 #[test]
 fn ac_0012_16_terminal() {
-    is_refused(decide(&["", ""].map(OsString::from), false), &["approve", "model", "-y"]);
+    is_refused(decide(&|_| None, false), &["approve", "model", "-y"]);
 }
 
 /// sdh status は、gate のテストで確かめる。

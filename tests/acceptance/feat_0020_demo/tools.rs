@@ -2,6 +2,7 @@
 
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
+use std::time::{Duration, Instant};
 
 use sdh::showcase::domain::voice_engine::VoiceEnvironment;
 
@@ -70,6 +71,15 @@ impl FakeTools {
     /// 起動している間だけある、印のファイル。
     pub fn running(&self) -> PathBuf {
         self.folder.join("running")
+    }
+
+    /// 起動した VOICEVOX ENGINE が終わるまで待つ。
+    pub fn wait_until_stopped(&self) {
+        let begin = Instant::now();
+        while self.running().exists() {
+            assert!(begin.elapsed() < Duration::from_secs(20), "VOICEVOX ENGINE が終わらない");
+            std::thread::sleep(Duration::from_millis(20));
+        }
     }
 
     /// 呼ばれたコマンドと引数。順に並ぶ。

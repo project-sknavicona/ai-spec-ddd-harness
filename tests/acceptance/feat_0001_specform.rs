@@ -1,14 +1,16 @@
 //! FEAT-0001-SPECFORM の受入テスト：仕様の読み込みと形の検査。
-//! 指摘は、法則・位置・メッセージの値で調べる。`sdh check` の出力と終了コードは、判定のテストが調べる。
+//! 指摘は、法則・位置・メッセージの値で調べる。判定の結果の並びと未観測は、`sdh check` の出力で調べる。
 
 use std::collections::BTreeSet;
 
+use sdh::foundation::domain::json::JsonValue;
 use sdh::foundation::domain::json_read;
 use sdh::specification::application::load::load;
 use sdh::specification::domain::identifier::{AcceptanceId, keyword, number_part};
 
+use super::support::judging::{checked, listed};
 use super::support::spec_project::{CONTEXT_MAP, FIELD, SpecProject, feature, lines, real_ids};
-use super::support::{Workspace, repo_file, repo_root};
+use super::support::{Workspace, enter, repo_file, repo_root};
 
 mod messages;
 mod references;
@@ -70,12 +72,11 @@ fn ac_0001_02_required_files() {
     assert_eq!(found, missing);
 }
 
-/// 適合テストの期待値から、形の誤りの指摘を「法則 位置 メッセージ」にして取り出す。
-fn expected_findings(case: &str) -> Vec<String> {
-    let json = json_read::parse(&repo_file(&format!("conformance/testdata/cases/{case}/expected.json"))).unwrap();
-    let findings = json.get("findings").and_then(|f| f.as_array()).unwrap();
-    let text = |f: &sdh::foundation::domain::json::JsonValue, key: &str| f.get(key).and_then(|v| v.as_str()).unwrap().to_string();
-    findings
+/// `sdh check --format json` の結果から、形の誤りの指摘を「法則 位置 メッセージ」にして、出た順に取り出す。
+fn form_findings(json: &str) -> Vec<String> {
+    let json = json_read::parse(json).unwrap();
+    let text = |f: &JsonValue, key: &str| f.get(key).and_then(|v| v.as_str()).unwrap().to_string();
+    listed(&json, "findings")
         .iter()
         .filter(|f| ["SPEC-SCHEMA", "SPEC-ID", "SPEC-RATIONALE"].contains(&text(f, "law").as_str()))
         .map(|f| format!("{} {} {}", text(f, "law"), f.get("trace").and_then(|t| t.as_array()).unwrap()[0].as_str().unwrap(), text(f, "message")))
@@ -87,17 +88,18 @@ fn ac_0001_03_order_and_text_of_the_conformance_cases() {
     let mut cases: Vec<String> =
         std::fs::read_dir(repo_root().join("conformance/testdata/cases")).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).collect();
     cases.sort();
-    for case in ["02-schema", "03-ids", "05-references"] {
-        assert!(cases.iter().any(|c| c == case));
-    }
+    let whole = ["02-schema", "03-ids", "05-references"];
+    assert!(whole.iter().all(|case| cases.iter().any(|c| c == case)));
     for case in cases {
-        let root = repo_root().join("conformance/testdata/cases").join(&case).join("input");
-        let mut problems = load(&root).unwrap().all_problems("0.9.19");
-        // 判定は、指摘を法則・ファイル・行・メッセージの順に並べる
-        problems.sort_by(|a, b| (a.law, &a.at.file, a.at.line, &a.message).cmp(&(b.law, &b.at.file, b.at.line, &b.message)));
-        let found = lines(&problems);
+        let w = Workspace::from_case(&case);
+        let output = enter(&["check", "--root", w.path().to_str().unwrap(), "--format", "json"], "").stdout;
+        let expected = repo_file(&format!("conformance/testdata/cases/{case}/expected.json"));
+        let found = form_findings(&output);
         println!("実際: {case}={found:#?}");
-        assert_eq!(found, expected_findings(&case), "{case}");
+        assert_eq!(found, form_findings(&expected), "{case}");
+        if whole.contains(&case.as_str()) {
+            assert_eq!(output, expected, "{case}");
+        }
     }
 }
 
@@ -204,6 +206,14 @@ fn ac_0001_13_goals_without_format_are_unobserved() {
     let unformatted = p.spec().unformatted;
     println!("実際: 未観測にするファイル={unformatted:?}");
     assert_eq!(unformatted, ["spec/strategic/quality.yaml", "spec/operations.yaml"]);
+    let (code, json) = checked(p.on_disk().path());
+    let text = |item: &JsonValue, key: &str| item.get(key).unwrap().as_str().unwrap().to_string();
+    assert_eq!((code, listed(&json, "findings").iter().filter(|f| text(f, "severity") == "error").count()), (0, 0));
+    for path in ["spec/strategic/quality.yaml", "spec/operations.yaml"] {
+        let reasons: Vec<String> = listed(&json, "unobserved").iter().filter(|u| text(u, "what") == path).map(|u| text(u, "reason")).collect();
+        assert_eq!(reasons.len(), 1, "{path}");
+        assert!(reasons[0].contains("format が無いので、形を検査していない"), "{reasons:?}");
+    }
 }
 
 #[test]

@@ -44,6 +44,21 @@ enum E { A }
     ];
     o.expect("depends_on", "subject target to_layer", &want);
     o.expect("declares_type", "name", &["C", "I", "T", "E"]);
+
+    // 書き方ごとに行き先を別のファイルにし、文字列とコメントの中の import も実在のファイルに向けた案件
+    let source = r#"import type { M } from "./typed.js";
+const m = require("./required");
+const s = "import q from './in_text'";
+// import c from "./in_line";
+/*
+import d from "./in_block";
+*/
+"#;
+    let mut files = vec![("tsconfig.json", tsconfig), ("src/a/domain/o.ts", source)];
+    let targets = ["src/a/domain/typed.ts", "src/a/domain/required.ts", "src/a/domain/in_text.ts", "src/a/domain/in_line.ts", "src/a/domain/in_block.ts"];
+    files.extend(targets.map(|path| (path, "")));
+    let want = ["src/a/domain/typed.ts src/a/domain/o.ts:1", "src/a/domain/required.ts src/a/domain/o.ts:2"];
+    telescope(&typescript(&files)).expect("depends_on", "target source", &want);
 }
 
 #[test]

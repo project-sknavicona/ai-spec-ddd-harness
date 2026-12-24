@@ -1,5 +1,6 @@
 //! セリフの分け方・長さ・強調の指定。
 
+use sdh::showcase::domain::demo_line::spoken_ms;
 use sdh::showcase::domain::demo_script::DemoScript;
 use sdh::showcase::domain::demo_source::parse;
 
@@ -36,8 +37,11 @@ fn ac_0020_10_seconds() {
         let total = script.seconds();
         // 表紙だけの長さ（M ミリ秒）は、表紙のセリフから計算する
         let cover: i64 = script.slides()[0].lines.iter().map(|line| (line.text.chars().count() as i64 * 150).max(1200) + 350).sum();
-        println!("実際: デモの長さ={total} 秒（ほかのページ {cover} ミリ秒、スライド {slide_ms} ミリ秒）");
-        assert_eq!(script.slides().len(), 2);
+        let slides = script.slides();
+        assert_eq!(slides.len(), 2);
+        let got = spoken_ms(&slides[1].lines) + slides[1].extra_ms;
+        println!("実際: デモの長さ={total} 秒（ほかのページ {cover} ミリ秒、スライド {got} ミリ秒）");
+        assert_eq!(got, slide_ms);
         assert_eq!(total, (cover + slide_ms + 999) / 1000);
         script.scenes.clear();
         assert_eq!(script.seconds(), (cover + 999) / 1000);

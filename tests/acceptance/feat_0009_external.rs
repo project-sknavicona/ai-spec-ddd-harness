@@ -8,7 +8,7 @@ use sdh::verdict::domain::law::ALWAYS_ON;
 use sdh::verdict::domain::report::Report;
 
 use super::support::code_project::{code_project, go, judged_on_disk};
-use super::support::judging::{DetailTexts, Want, expected, input_on_disk, judged, judged_from, judged_project, messages, of_law, unobserved_of};
+use super::support::judging::{DetailTexts, Want, checked, expected, input_on_disk, judged, judged_from, judged_project, messages, of_law, unobserved_of};
 use super::support::spec_project::{CONTEXT_MAP, SpecProject, command, raw_command};
 use super::support::Workspace;
 
@@ -94,28 +94,27 @@ fn ac_0009_04_version_of_an_event_in_use() {
     with_external(&external(COPY, ZEROS)).with(COPY, "openapi: 3.0.0\n").expect(&[]);
 }
 
+const EVENT_FILE: &str = "spec/contexts/main/model.yaml";
+
 /// イベントを持つモデルの案件。イベントは 4 行目から 1 行に 1 つ。
 fn with_events(events: &str) -> SpecProject {
-    SpecProject::new().with("spec/contexts/main/model.yaml", &format!("format: sdh/model@1\ncontext: main\nevents:\n{events}"))
+    SpecProject::new().with(EVENT_FILE, &format!("format: sdh/model@1\ncontext: main\nevents:\n{events}"))
 }
 
 #[test]
 fn ac_0009_05_published_events() {
-    let found = with_events("  - { name: P, published: true }\n  - { name: R, published: true, version: 0, fields: [{ name: x, type: string }] }\n  - { name: Q }\n").found();
-    let version = |event: &str| format!("公開するイベント {event} には、1 以上の版（version）が必要です");
-    assert_eq!(found.len(), 3);
-    assert!(found.iter().all(|line| line.starts_with("SPEC-SCHEMA ")));
-    assert_eq!(found.iter().filter(|line| line.contains(&version("P"))).count(), 1);
-    assert_eq!(found.iter().filter(|line| line.contains("公開するイベント P には、中身（fields）が必要です。")).count(), 1);
-    assert_eq!(found.iter().filter(|line| line.contains(&version("R"))).count(), 1);
+    with_events("  - { name: P, published: true }\n  - { name: R, published: true, version: 0, fields: [{ name: x, type: string }] }\n  - { name: Q }\n").expect(&[
+        &format!("SPEC-SCHEMA {EVENT_FILE}:4 公開するイベント P には、1 以上の版（version）が必要です"),
+        &format!("SPEC-SCHEMA {EVENT_FILE}:4 公開するイベント P には、中身（fields）が必要です。公開の契約の版を確かめるため（CONTRACT-VERSION）"),
+        &format!("SPEC-SCHEMA {EVENT_FILE}:5 公開するイベント R には、1 以上の版（version）が必要です"),
+    ]);
 }
 
 #[test]
 fn ac_0009_06_same_field_twice() {
     for published in ["", "published: true, version: 1, "] {
-        let found = with_events(&format!("  - {{ name: Q, {published}fields: [{{ name: x, type: string }}, {{ name: x, type: string }}] }}\n")).found();
-        assert_eq!(found.len(), 1);
-        assert!(found[0].starts_with("SPEC-ID ") && found[0].contains("イベント Q の項目 \"x\" が重複しています"));
+        with_events(&format!("  - {{ name: Q, {published}fields: [{{ name: x, type: string }}, {{ name: x, type: string }}] }}\n"))
+            .expect(&[&format!("SPEC-ID {EVENT_FILE}:4 イベント Q の項目 \"x\" が重複しています")]);
     }
 }
 
@@ -220,6 +219,10 @@ fn ac_0009_12_no_digest() {
     let list = listed(&w);
     assert_eq!((text(&list[0], "status"), text(&list[0], "digest")), ("changed", ""));
     assert_eq!(text(&list[0], "actual"), sha256sum(&w, COPY));
+    let (code, json) = checked(w.path());
+    let of = |law: &str| json.get("findings").unwrap().as_array().unwrap().iter().filter(|f| text(f, "law") == law).map(|f| text(f, "message")).collect::<Vec<_>>();
+    assert_eq!((code, of("SPEC-SCHEMA")), (1, vec!["contexts[1].external：必須の項目 \"digest\" がありません"]));
+    assert_eq!(of("EXTERNAL-SNAPSHOT"), Vec::<&str>::new());
 }
 
 #[test]
@@ -537,7 +540,26 @@ fn ac_0009_34_text_of_every_finding() {
     acl("持っていません", &["pay", "pay", "x・y", "Req"], ("error", 2.0), &[AT, "src/main/domain/x.go:3"], &["declares_type", "declares_record"]);
     acl("の約束（uses の fields）にありません", &["Req", "Memo", "pay", "pay"], ("warning", 1.0), &["src/main/domain/x.go:5", AT], &["declares_field"]);
 
-    // 外部とイベントの形の誤りは、番号 01〜06 のテストで見る
+    let head = format!("provider: A, version: \"1\", snapshot: {COPY}, digest: \"{ZEROS}\"");
+    let using_mail = |uses: &str| judged_project(&with_external(&format!("{head}, uses: [{uses}]")));
+    let (schema, id) = (|part| ("SPEC-SCHEMA", part), |part| ("SPEC-ID", part));
+    check(&judged_project(&with_external(&external("spec/x.yaml", ZEROS))), schema("の写し"), &["pay", "spec/x.yaml"], &[], ERROR, &[AT]);
+    // `<16 進 64 桁>` は、この文字のまま出る
+    check(&judged_project(&with_external(&external(COPY, "abc"))), schema("の digest"), &["pay", "abc", "<16 進 64 桁>"], &[], ERROR, &[AT]);
+    check(&judged_project(&with_external(&head)), schema("（uses）がありません"), &["pay"], &[], ERROR, &[AT]);
+    let mail = format!("{{ name: Mail, type: Mail, {FIELDS} }}");
+    check(&using_mail(&format!("{mail}, {mail}")), id("の uses に"), &["pay", "Mail"], &[], ERROR, &[AT]);
+    check(&using_mail("{ name: Mail, type: Mail }"), schema("（fields）がありません"), &["pay", "Mail"], &[], ERROR, &[AT]);
+    check(&using_mail(&format!("{{ name: Mail, {FIELDS} }}")), schema("（type）がありません"), &["pay", "Mail"], &[], ERROR, &[AT]);
+    let without_version = judged_project(&using(DONE, "name: Done, type: Done, fields: [{ name: id, type: string }]"));
+    check(&without_version, schema("前提にするイベントの版"), &["pay", "Done"], &[], ERROR, &[AT]);
+    let event = format!("{EVENT_FILE}:4");
+    let published = judged_project(&with_events("  - { name: P, published: true }\n"));
+    check(&published, schema("中身（fields）が必要です"), &["P"], &[], ERROR, &[&event]);
+    check(&published, schema("1 以上の版"), &["P"], &[], ERROR, &[&event]);
+    let twice = with_events("  - { name: Q, fields: [{ name: x, type: string }, { name: x, type: string }] }\n");
+    check(&judged_project(&twice), id("の項目"), &["Q", "x"], &[], ERROR, &[&event]);
+
     assert_eq!(texts.unused().into_iter().collect::<Vec<_>>(), Vec::<&str>::new());
 }
 

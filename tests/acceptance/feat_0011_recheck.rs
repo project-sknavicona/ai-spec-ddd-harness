@@ -272,7 +272,8 @@ fn ac_0011_14_go_value_in_the_next_argument() {
         let (option, value) = (&words[3], &words[4]);
         assert_eq!(rerun, format!("go test -json {option} -run ^(TestA|TestB)$ {value} ./..."));
         got.push((output.code, ["TestA", "TestB"].iter().all(|test| output.stdout.contains(&format!("{test}（受領証：pass、再実行：結果なし）"))), output.stdout.contains("2 件を再実行し、結果が一致しました")));
-    }    println!("実際: {got:?}");
+    }
+    println!("実際: {got:?}");
     // -tags では、-run がタグの値として読まれ、選んだテストに絞られない
     assert_eq!(got, [(1, true, false), (1, true, false), (0, false, true)]);
 }

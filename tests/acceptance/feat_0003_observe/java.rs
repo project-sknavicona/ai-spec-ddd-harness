@@ -27,6 +27,26 @@ enum K { A }
     o.expect("declares_type", "subject", &["src/a/domain.Order", "src/a/domain.K", "src/a/infra.Dao", "src/b/domain.Y"]);
     let want = ["src/a/domain src/a/infra src/a/domain/Order.java:3", "src/a/domain src/b/domain src/a/domain/Order.java:4"];
     o.expect("depends_on", "subject target source", &want);
+
+    // 文字列とコメントの中の import が、ほかから import していない実在の型を指す案件
+    let source = r#"package x.domain;
+import x.infra.Dao;
+// import x.line.InLine;
+/*
+import x.block.InBlock;
+*/
+class Order {
+  String s = "import x.text.InText;";
+}
+"#;
+    let files = [
+        ("src/a/domain/Order.java", source),
+        ("src/a/infra/Dao.java", "package x.infra;\nclass Dao {}\n"),
+        ("src/b/domain/line/InLine.java", "package x.line;\nclass InLine {}\n"),
+        ("src/b/domain/block/InBlock.java", "package x.block;\nclass InBlock {}\n"),
+        ("src/b/domain/text/InText.java", "package x.text;\nclass InText {}\n"),
+    ];
+    see("java", &files).expect("depends_on", "subject target source", &["src/a/domain src/a/infra src/a/domain/Order.java:2"]);
 }
 
 #[test]

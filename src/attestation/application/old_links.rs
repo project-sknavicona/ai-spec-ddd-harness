@@ -47,6 +47,9 @@ impl OldLinks {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::attestation::domain::outcome::TestOutcome;
+    use crate::json_map;
+    use crate::observation::domain::fact::{Evidence, FactKind, Origin, SourceLocation};
 
     #[test]
     fn code_is_read_once_for_each_receipt() {
@@ -62,5 +65,21 @@ mod tests {
             reads.get()
         };
         assert_eq!([fill("a", "1"), fill("a", "1"), fill("a", "2"), fill("b", "1"), fill("a", "1")], [1, 1, 2, 3, 3]);
+    }
+
+    #[test]
+    fn kept_links_are_the_same_as_the_first() {
+        let links = OldLinks::default();
+        let acceptance = [AcceptanceId::new("AC-1-1")];
+        let evidence = Evidence { origin: Origin::Telescope, source: SourceLocation::written("a_test.go:1"), digest: None, observer: "t".into() };
+        let tested = Fact::new(FactKind::Trace, "test", "AC-1-1", "tested_by", json_map! {"file" => "a_test.go", "test" => "TestA"}, evidence);
+        let fill = |facts: Vec<Fact>| {
+            let mut receipt = Receipt { at: "1".into(), tests: [("TestA".to_string(), TestOutcome::Pass)].into(), ..Receipt::default() };
+            links.clone().fill(Path::new("a"), &mut receipt, &acceptance, || facts);
+            receipt.links
+        };
+        let want = BTreeMap::from([(acceptance[0].clone(), vec!["TestA".to_string()])]);
+        // 2 回目は控えから返るので、観測事実が無くても同じになる
+        assert_eq!([fill(vec![tested]), fill(vec![])], [want.clone(), want]);
     }
 }

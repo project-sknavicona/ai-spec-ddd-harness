@@ -7,6 +7,8 @@ use sdh::attestation::infrastructure::receipt_files;
 use sdh::foundation::infrastructure::git;
 
 use super::pages::{Viewed, has, part_of, text};
+#[cfg(unix)]
+use super::running::Server;
 use crate::support::confirming::{Confirming, full_project};
 use crate::support::spec_project::real_ids;
 
@@ -62,4 +64,22 @@ fn ac_0019_54_old_receipt_is_linked_by_code() {
     let row = rows.iter().map(|rest| rest.chars().take(200).collect::<String>()).find(|row| row.contains("TestList"));
     println!("実際: {id} の行={row:?}");
     assert!(row.expect("根拠に TestList が無い").contains("合格"));
+}
+
+/// 本番のサーバーは、要求をまたいで結び付きの控えを使う。2 回目も、1 回目と同じ結び付きが出る。
+#[cfg(unix)]
+#[test]
+fn ac_0019_54_old_receipt_is_linked_every_time() {
+    let test = "package main\n\nimport \"testing\"\n\n// AC@0001-01\nfunc TestList(t *testing.T) {}\n";
+    let c = Confirming::new(&full_project().with("go.mod", "module m\n").with("src/main/list_test.go", test));
+    let tests = [("TestList".to_string(), TestOutcome::Pass)].into();
+    receipt_files::save(c.0.path(), &Receipt { tests, ..passed(&git::head(c.0.path())) }).unwrap();
+    let server = Server::start(&c.0);
+    for time in 1..=2 {
+        let page = server.page("/d/verify/*");
+        let (_, rest) = page.split_once(&real_ids("<tr id=\"ac-AC@0001-01\"")).expect("受入基準の行が無い");
+        let row = text(rest.split_once('>').unwrap().1.split("</tr>").next().unwrap());
+        println!("実際: {time} 回目の行={row}");
+        assert!(row.contains("合格") && row.contains("TestList"), "{time} 回目");
+    }
 }

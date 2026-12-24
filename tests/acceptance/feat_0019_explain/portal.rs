@@ -147,8 +147,11 @@ fn ac_0019_25_words_for_first_readers() {
     ];
     for page in [server.page("/"), server.page("/st/"), server.page("/demo/"), outside] {
         let templates = regex::Regex::new(r"(?s)<template.*?</template>").unwrap();
-        let shown = text(&templates.replace_all(&page, ""));
-        println!("実際: 文字={shown}");
+        let page = templates.replace_all(&page, "");
+        // text() は title を除くので、別に足す
+        let title = page.split_once("<title>").and_then(|(_, rest)| rest.split_once("</title>")).expect("title が無い").0;
+        let shown = format!("{title}\n{}", text(&page));
+        println!("実際: title={title} 文字={shown}");
         for word in words {
             assert!(!shown.contains(word), "{word}");
         }

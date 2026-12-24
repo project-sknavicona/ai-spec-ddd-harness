@@ -10,6 +10,7 @@ mod undo;
 
 use sdh::specification::domain::bundle::{Bundle, BundleName};
 
+use super::support::confirming::{AUTHOR, Confirming, full_project};
 use super::support::spec_project::SpecProject;
 
 /// 工程成果物に入るファイル。
@@ -21,15 +22,15 @@ fn files(p: &SpecProject, name: &str) -> Vec<String> {
 
 #[test]
 fn ac_0012_01_names() {
+    let c = Confirming::new(&full_project());
     for (name, want) in [
         ("x", "工程成果物 \"x\" はありません（field・strategy・model・feature・verify・change:<ID>）"),
         ("change", "工程成果物 change には ID が要ります（例：change:CHG-0003）"),
         ("feature:FEAT-0001", "工程成果物 feature は、機能全部をまとめて確認します。ID は付けません（feature）"),
         ("field:x", "工程成果物 field に ID は付けません"),
     ] {
-        let got = BundleName::parse(name);
-        println!("実際: {name}={got:?}");
-        assert_eq!(got, Err(want.to_string()));
+        let output = c.run(AUTHOR, &["examine", name], "");
+        assert_eq!((output.code, output.stdout.as_str(), output.stderr), (2, "", format!("{want}\n")));
     }
 }
 

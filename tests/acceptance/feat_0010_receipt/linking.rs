@@ -98,6 +98,14 @@ fn ac_0010_49_junit_class_does_not_match_the_package() {
             assert_eq!(output.code, 1);
         }
     }
+    // JUnit のクラス名が Go のパッケージなら、JUnit の 1 件に絞られ、go の fail は入らない
+    let p = ReceiptProject::new(&["AC@0001-01"]).link("AC@0001-01", "TestA", "src/a/domain/o_test.go");
+    p.write("out.txt", go("fail"));
+    p.write("in.xml", "<testsuite><testcase classname=\"ex.com/t/src/a/domain\" name=\"TestA\"></testcase></testsuite>");
+    let output = p.attest(&["--junit", "r.xml", "--", "sh", "-c", "cat out.txt; cat in.xml > r.xml"]);
+    let receipt = p.receipt();
+    assert_eq!(shown(&receipt.tests), ["TestA=fail", "ex.com/t/src/a/domain#TestA=pass"]);
+    assert_eq!((results(&receipt), output.code), (vec![format!("{}=pass", id("AC@0001-01"))], 0));
 }
 
 /// 結び付きを「ID=テスト,テスト」の形で並べる。

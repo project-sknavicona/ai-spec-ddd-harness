@@ -12,9 +12,10 @@ use sdh::verdict::domain::input::JudgeInput;
 use sdh::verdict::presentation::decision_text::{decision_key_text, decision_points_text};
 
 use super::support::code_project::{FIELD_FILE, MAP_FILE};
+use super::support::confirming::Confirming;
 use super::support::judging::input_of;
-use super::support::repo_file;
 use super::support::spec_project::SpecProject;
+use super::support::{Output, enter, repo_file};
 
 mod example;
 mod field_strategy;
@@ -107,14 +108,25 @@ impl Texts {
     }
 }
 
+/// sdh resolve を、入口から実行する。
+fn resolve(c: &Confirming, bundle: &str) -> Output {
+    let output = enter(&["resolve", "--root", c.0.path().to_str().unwrap(), bundle], "");
+    println!("実際: sdh resolve {bundle}={output:?}");
+    output
+}
+
 #[test]
 fn ac_0015_01_key() {
     let project = clean_field().replacing(FIELD_FILE, "external_contracts: []\nout_of_field: []\n", "out_of_field: [{ item: 決済, reason: r }]\n");
-    let listed = || points(&project, "field").iter().enumerate().map(|(i, p)| decision_key_text(i + 1, p)).collect::<String>();
-    let first = listed();
-    let lines: Vec<&str> = first.lines().filter(|line| !line.starts_with(' ')).collect();
+    let c = Confirming::new(&project);
+    let before = c.0.files();
+    let first = resolve(&c, "field");
+    assert_eq!((first.code, first.stderr.as_str()), (0, ""));
+    let lines: Vec<&str> = first.stdout.lines().filter(|line| !line.starts_with(' ')).collect();
     assert_eq!(lines, ["決めること 1　F6:field-out", "決めること 2　F8:field-uses"]);
-    assert_eq!(first, listed());
+    assert_eq!(first, resolve(&c, "field"));
+    assert!(!c.exists("spec/resolutions"));
+    assert_eq!(c.0.files(), before);
 }
 
 #[test]
@@ -152,14 +164,15 @@ fn ac_0015_03_key() {
     assert_eq!(rules(&change_points(&every_change_rule())), "C1・C2・C3・C4");
 }
 
-/// 一覧と理由の値だけを調べる。決めることが無いときの文と終了コードは、confirmation のテストで調べる。
 #[test]
 fn ac_0015_04_key() {
-    let input = input_of(&clean_field());
-    assert_eq!(points_of(&input, "field"), []);
-    let missing = decision_points(&input, &judge(&input), &BundleName::parse("change:CHG-9999").unwrap());
-    println!("実際: {missing:?}");
-    assert_eq!(missing.unwrap_err(), "変更要求 CHG-9999 がありません");
+    let c = Confirming::new(&clean_field());
+    let none = resolve(&c, "field");
+    assert_eq!((none.code, none.stderr.as_str()), (0, ""));
+    assert!(none.stdout.contains("の要判断事項の一覧に、決めることはありません"));
+    let missing = resolve(&c, "change:CHG-9999");
+    assert_eq!((missing.code, missing.stdout.as_str()), (2, ""));
+    assert!(missing.stderr.contains("変更要求 CHG-9999 がありません"));
 }
 
 #[test]

@@ -28,6 +28,21 @@ class No: pass
     let want = ["src/a/infra/led.py", "src/a/domain/money.py", "src/a/infra/__init__.py"].map(|to| format!("src/a/domain/s.py {to}"));
     o.expect("depends_on", "subject target", &[&want[0], &want[1], &want[2]]);
     o.expect("declares_type", "name", &["S"]);
+
+    // 書き方ごとに、行き先を別のファイルにした案件
+    let source = r#"import os, a.infra.plain as q
+from ..infra import parent
+from . import sibling
+from .names import (
+    Money,
+)
+importlib.import_module("b.domain.dynamic")
+"#;
+    let targets = ["src/a/infra/plain.py", "src/a/infra/parent.py", "src/a/domain/sibling.py", "src/a/domain/names.py", "src/b/domain/dynamic.py"];
+    let mut files = vec![("src/a/domain/s.py", source)];
+    files.extend(targets.map(|path| (path, "")));
+    let want: Vec<String> = targets.iter().zip([1, 2, 3, 4, 7]).map(|(to, line)| format!("{to} src/a/domain/s.py:{line}")).collect();
+    see("python", &files).expect("depends_on", "target source", &want.iter().map(String::as_str).collect::<Vec<_>>());
 }
 
 #[test]

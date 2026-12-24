@@ -145,9 +145,8 @@ fn ac_0014_30_statusfold() {
     entrust(&c, LATER);
     let shown = status(&c.0);
     assert!(shown.contains("見直さずにこのまま確認して進みます") && !shown.contains("見直しの提案"));
-    let restart: Vec<&str> = shown.lines().filter(|line| line.contains(RESTART)).collect();
-    println!("実際: 見直しのコマンドを含む行={restart:?}");
-    assert!(restart.iter().all(|line| line.starts_with("  人が見直したいときは：sdh delegate --revoke でやめてから")));
+    let restart = line(&shown, RESTART);
+    assert!(restart.starts_with("  人が見直したいときは：sdh delegate --revoke でやめてから sdh restart"), "{restart}");
 }
 
 #[test]

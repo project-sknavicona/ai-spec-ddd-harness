@@ -4,6 +4,7 @@ use sdh::foundation::domain::path::match_path;
 
 use super::observing::{A_AND_B, field, project, see, telescope};
 use crate::support::Workspace;
+use crate::support::spec_project::real_ids;
 
 const NO_CONTEXT: &str = "コンテキストの対応が無い（field.yaml の code.contexts）";
 /// Shift_JIS と EUC-JP の「class 注文 {}」。
@@ -105,6 +106,58 @@ fn ac_0003_17_japanese() {
         w.write("src/a/domain/X.java", bytes);
         let o = telescope(&w);
         o.expect("declares_type", "name id", &["注文 F-c48e8a555b9f716a"]);
+        o.expect_unobserved(&[]);
+    }
+}
+
+/// 詳細の「文字コード」：shift_jis と euc-jp の読めないバイトは、U+FFFD に置き換えて読み続け、未観測にしない。
+#[test]
+fn unreadable_bytes_are_replaced() {
+    for encoding in ["shift_jis", "euc-jp"] {
+        let w = project(&field(&[&format!("lang: typescript, by: telescope, encoding: {encoding}")], A_AND_B), &[]);
+        let [before, after] = ["it(\"AC@0001-01 x", "y\", () => {});\n"].map(|part| real_ids(part).into_bytes());
+        w.write("src/a/domain/x.test.ts", [&before[..], b"\xff", &after].concat());
+        w.write("src/a/domain/x.ts", b"// \xff\nclass After {}\n");
+        let o = telescope(&w);
+        o.expect("tested_by", "test", &["AC@0001-01 x\u{fffd}y"]);
+        o.expect("declares_type", "name", &["After"]);
+        o.expect_unobserved(&[]);
+    }
+}
+
+/// 詳細の「文字コード」：Go の読み方は encoding を使わず、いつも UTF-8 で読む。
+#[test]
+fn go_is_always_utf8() {
+    for encoding in ["shift_jis", "euc-jp"] {
+        let reader = format!("lang: go, by: telescope, encoding: {encoding}");
+        let o = telescope(&project(&field(&[&reader], A_AND_B), &[("go.mod", "module x\n"), ("src/a/domain/x.go", "package domain\n\ntype 注文 int\n")]));
+        o.expect("declares_type", "name", &["注文"]);
+        o.expect_unobserved(&[]);
+    }
+}
+
+/// 詳細の「拡張子の比較」：大文字と小文字を区別しない。Go の .go だけは区別する。
+#[test]
+fn case_of_extensions() {
+    let cargo = ("Cargo.toml", "[package]\nname = \"x\"\n");
+    for (lang, names, content) in [
+        ("java", &["X.JAVA", "X.Java"][..], "class X {}\n"),
+        ("typescript", &["X.TS", "X.Tsx", "X.VUE"], ""),
+        ("python", &["X.PY", "X.Py"], ""),
+        ("rust", &["X.RS", "X.Rs"], ""),
+        ("netcobol", &["X.CBL", "X.Cob", "X.COBOL"], "       PROGRAM-ID. X.\n"),
+        ("cedar", &["X.CEDARSCHEMA", "X.CedarSchema"], "entity A;\n"),
+    ] {
+        for name in names {
+            let units = see(lang, &[cargo, (&format!("src/a/domain/{name}"), content)]).list("is_unit", "source");
+            assert_eq!(units, [format!("src/a/domain/{name}:1")], "{lang}");
+        }
+    }
+    let go = |name: &str| see("go", &[("go.mod", "module x\n"), (&format!("src/a/domain/{name}"), "package domain\n")]);
+    go("x.go").expect("is_package", "source", &["src/a/domain/x.go:1"]);
+    for name in ["x.GO", "x.Go"] {
+        let o = go(name);
+        o.expect("is_package", "source", &[]);
         o.expect_unobserved(&[]);
     }
 }

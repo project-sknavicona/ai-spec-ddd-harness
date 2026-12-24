@@ -15,9 +15,9 @@ use sdh::verdict::domain::input::JudgeInput;
 use sdh::verdict::domain::report::Report;
 use sdh::verdict::presentation::impact::{impact_json, impact_text};
 
-use super::support::{Output, Workspace};
+use super::support::{Output, Workspace, enter};
 use super::support::code_project::{FIELD_FILE, MAP_FILE, code_project, go, go_tests, visual_line};
-use super::support::judging::{input_of, input_on_disk};
+use super::support::judging::{input_of, input_on_disk, listed};
 use super::support::spec_project::{SpecProject, real_ids};
 
 const ORDER: &str = "type Order struct{}\n";
@@ -305,10 +305,20 @@ fn bundles_of(found: &Impact) -> Vec<(String, &'static str, &'static str)> {
 const HAS_ORIGIN: &str = "起点の要素があるファイルを含む";
 const AFTER_PREVIOUS: &str = "前の工程を確認し直すため";
 
+/// フォルダーに書き出し、本番の入口で `sdh impact` を動かす。
+fn entered(project: &SpecProject, args: &[&str]) -> Output {
+    let w = project.on_disk();
+    let output = enter(&[&["impact", "--root", w.path().to_str().unwrap()], args].concat(), "");
+    println!("実際: impact {args:?} 終了コード={} 標準出力={} 標準エラー={}", output.code, output.stdout, output.stderr);
+    output
+}
+
 #[test]
 fn ac_0008_15_earliest() {
-    let found = Judged::of(&shop().with("spec/changes/CHG-0001.yaml", &change("0001", "[REL-0001, Order]"))).from("CHG-0001");
-    let json = json_read::parse(&impact_json(&found)).unwrap();
+    let project = shop().with("spec/changes/CHG-0001.yaml", &change("0001", "[REL-0001, Order]")).with("spec/observations/OBS-0001.yaml", OBSERVATION);
+    let output = entered(&project, &["--format", "json", "CHG-0001"]);
+    assert_eq!((output.code, output.stderr.as_str()), (0, ""));
+    let json = json_read::parse(&output.stdout).unwrap();
     let rework = json.get("rework").unwrap();
     println!("実際: rework={rework:?}");
     let step = |number, title, bundle| JsonValue::object([("number", JsonValue::Int(number)), ("title", JsonValue::str(title)), ("bundle", JsonValue::str(bundle))]);
@@ -316,8 +326,10 @@ fn ac_0008_15_earliest() {
     let element = |name, step| JsonValue::object([("element", JsonValue::str(name)), ("step", step)]);
     let elements = vec![element("REL-0001", step(2, "戦略設計", "strategy")), element("Order", step(3, "戦術設計", "model"))];
     assert_eq!(rework.get("elements"), Some(&JsonValue::Array(elements)));
-    let kinds: Vec<(String, &str)> = bundles_of(&found).into_iter().map(|(name, kind, _)| (name, kind)).collect();
-    assert_eq!(kinds, [("strategy", "審査"), ("model", "承認"), ("feature", "承認"), ("verify", "承認")].map(|(name, kind)| (name.to_string(), kind)));
+    let text = |item: &'_ JsonValue, key: &str| item.get(key).unwrap().as_str().unwrap().to_string();
+    let kinds: Vec<(String, String)> = listed(rework, "bundles").iter().map(|b| (text(b, "bundle"), text(b, "kind"))).collect();
+    let want = [("strategy", "審査"), ("model", "承認"), ("feature", "承認"), ("verify", "承認")];
+    assert_eq!(kinds, want.map(|(name, kind)| (name.to_string(), kind.to_string())));
 }
 
 #[test]
@@ -398,15 +410,16 @@ fn ac_0008_21_no_match() {
     let with = |references: &[&str]| {
         let bases: Vec<String> = references.iter().map(|r| format!("{{ kind: law, ref: {r} }}")).collect();
         let policy = format!("policies:\n  - {{ id: POL-0001, name: Pol, statement: s, rationale: r, basis: [{}] }}\n", bases.join(", "));
-        Judged::of(&shop().with("spec/contexts/a/model.yaml", &model("a", &policy)))
+        shop().with("spec/contexts/a/model.yaml", &model("a", &policy))
     };
     for (references, end) in [
         (&["消費税法 第 28 条"][..], "仕様に書かれている参照先：消費税法 第 28 条）"),
         (&[], "仕様に根拠（basis）が 1 つも書かれていません）"),
         (&["L2", "L1", "L1"], "仕様に書かれている参照先：L1・L2）"),
     ] {
-        let reason = with(references).find(ImpactOrigin::Basis("個人情報保護法")).unwrap_err();
-        assert_eq!(reason, format!("根拠 個人情報保護法 を参照先に含む要素が、仕様にありません（{end}"));
+        let output = entered(&with(references), &["--basis", "個人情報保護法"]);
+        assert_eq!((output.code, output.stdout.as_str()), (2, ""));
+        assert_eq!(output.stderr, format!("根拠 個人情報保護法 を参照先に含む要素が、仕様にありません（{end}\n"));
     }
 }
 

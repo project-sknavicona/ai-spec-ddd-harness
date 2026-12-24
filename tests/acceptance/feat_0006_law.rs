@@ -11,8 +11,8 @@ use sdh::verdict::domain::input::{Baseline, JudgeInput};
 use sdh::verdict::domain::report::Report;
 
 use super::support::Workspace;
-use super::support::confirming::{AUTHOR, Confirming, full_project};
-use super::support::judging::{baseline, input_of, input_on_disk, judged, judged_from, judged_project, messages, of_law, unobserved_of};
+use super::support::confirming::{APPROVER, AUTHOR, Confirming, full_project, reasons};
+use super::support::judging::{baseline, checked, input_of, input_on_disk, judged, judged_from, judged_project, listed, messages, of_law, unobserved_of};
 use super::support::spec_project::SpecProject;
 
 mod all_laws;
@@ -472,13 +472,22 @@ fn ac_0006_47_signoff_of_changed_files() {
 
 #[test]
 fn ac_0006_48_signoff_after_a_stale_one() {
-    let previous = "前の工程（field）の審査が有効でない";
-    let report = judged(&signed(vec![examined(Stage::Field, FIELD_CHANGED, &["spec/field.yaml"]), examined(Stage::Strategy, previous, &[])]));
-    let found = of_law(&report, "SIGNOFF-STALE");
-    assert_eq!(found.len(), 2);
-    assert!(found[0].message.contains("field の審査"));
-    assert_eq!(found[1].message, format!("工程成果物 strategy の審査が失効しています（{previous}）"));
-    assert_eq!(found[1].degree, 0.0);
+    let c = Confirming::new(&full_project());
+    for name in ["field", "strategy"] {
+        assert_eq!(c.run(APPROVER, &["examine", "-y", name], &reasons()).code, 0);
+    }
+    let stale = || {
+        let (_, json) = checked(c.0.path());
+        let of_law = |f: &&JsonValue| f.get("law").and_then(JsonValue::as_str) == Some("SIGNOFF-STALE");
+        let one = |f: &JsonValue| (f.get("message").unwrap().as_str().unwrap().to_string(), f.get("degree").unwrap().as_f64().unwrap());
+        listed(&json, "findings").iter().filter(of_law).map(one).collect::<Vec<_>>()
+    };
+    assert_eq!(stale(), []);
+    c.0.write("spec/field.yaml", c.0.read("spec/field.yaml") + "# 注釈\n");
+    let mut found = stale();
+    found.sort_by(|a, b| a.0.cmp(&b.0));
+    let want = [("field", FIELD_CHANGED, 1.0), ("strategy", "前の工程（field）の審査が有効でない", 0.0)];
+    assert_eq!(found, want.map(|(name, reason, degree)| (format!("工程成果物 {name} の審査が失効しています（{reason}）"), degree)));
 }
 
 #[test]

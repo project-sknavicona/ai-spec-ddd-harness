@@ -32,6 +32,8 @@ fn ac_0020_42_install_once() {
     let downloads = tools.calls();
     assert_eq!(downloads.len(), 3, "一覧と、分割ファイル 2 つ");
 
+    // sdh は、止めるよう頼むだけで終わりを待たない。止まりかけのものに、次の実行が接続しないように待つ
+    tools.wait_until_stopped();
     w.write(PRODUCT, narrated("別の文。"));
     let out = run_installing(&w, &tools);
     assert_eq!((out.code, tools.calls()), (0, downloads));
@@ -48,6 +50,9 @@ fn ac_0020_43_unsafe_name() {
         let files = tools.data_files();
         assert!(files.iter().all(|path| path.starts_with(FOLDER)) && !files.contains(&format!("{FOLDER}/.sdh-installed")));
         assert!(!tools.all_files().iter().any(|path| path.ends_with("a.7z.001") || path.ends_with("b.7z.001")));
+        let at_root = std::path::Path::new("/a.7z.001").exists();
+        println!("実際: {name} のとき /a.7z.001 があるか={at_root}");
+        assert!(!at_root);
     }
 }
 

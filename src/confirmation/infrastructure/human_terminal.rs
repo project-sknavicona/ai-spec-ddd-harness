@@ -11,13 +11,12 @@ const CLAUDE_VARIABLES: [&str; 2] = ["CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT"];
 
 /// 人の端末から実行されているか。違えば、その旨の文を返す。
 pub fn check_human() -> Result<(), String> {
-    let values = CLAUDE_VARIABLES.map(|name| std::env::var_os(name).unwrap_or_default());
-    decide(&values, stdin_is_terminal())
+    decide(&|name| std::env::var_os(name), stdin_is_terminal())
 }
 
-/// Claude Code が渡す環境変数の値と、標準入力が端末かから決める。値が空なら、環境変数が無いのと同じとみなす。
-pub fn decide(claude_values: &[OsString], stdin_is_terminal: bool) -> Result<(), String> {
-    let in_claude = claude_values.iter().any(|value| !value.is_empty());
+/// 環境変数の名前から値を返す variable と、標準入力が端末かから決める。値が空なら、環境変数が無いのと同じとみなす。
+pub fn decide(variable: &dyn Fn(&str) -> Option<OsString>, stdin_is_terminal: bool) -> Result<(), String> {
+    let in_claude = CLAUDE_VARIABLES.iter().any(|name| variable(name).is_some_and(|value| !value.is_empty()));
     if in_claude || !stdin_is_terminal { Err(NOT_HUMAN.into()) } else { Ok(()) }
 }
 

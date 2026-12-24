@@ -1,5 +1,5 @@
 //! FEAT-0002-TEMPLATE の受入テスト：init・new・story・migrate。
-//! コマンドの関数を直接呼ぶ。`sdh check` の終了コードの代わりに、形の誤りが無いことを値で調べる。
+//! コマンドの関数を直接呼ぶ。`sdh check` は、本番の入口から動かす。
 
 use std::collections::BTreeMap;
 
@@ -7,6 +7,7 @@ use sdh::foundation::infrastructure::clock;
 use sdh::specification::application::load::load;
 use sdh::specification::domain::migration::{Migration, migrate};
 
+use super::support::judging::{checked, listed};
 use super::support::spec_project::{CONTEXT_MAP, FIELD, SpecProject, command, feature, lines, real_ids};
 use super::support::{Output, Workspace, repo_file};
 
@@ -60,6 +61,10 @@ fn ac_0002_01_init() {
         assert_eq!(w.read(&path), template(&format!("init：{path}")), "{path}");
     }
     assert!(problems(&w).is_empty());
+    let (code, json) = checked(w.path());
+    assert_eq!((code, listed(&json, "findings").len()), (0, 0));
+    // 比較する基点が無いことが未観測に出るので、条件付きの合格になる
+    assert_eq!(json.get("verdict").and_then(|v| v.as_str()), Some("pass_with_boundary"));
 }
 
 #[test]
@@ -97,6 +102,7 @@ fn ac_0002_03_all_kinds() {
     want.sort();
     assert_eq!(added, want);
     assert!(problems(&w).is_empty());
+    assert_eq!(checked(w.path()).0, 0);
 }
 
 #[test]
@@ -217,6 +223,7 @@ fn ac_0002_13_words_left_out() {
     assert_eq!(line(&text, "want: "), Some("（何をしたい。人の言葉のまま）"));
     assert_eq!(line(&text, "so_that: "), Some("（なぜなら。人の言葉のまま）"));
     assert!(problems(&w).is_empty());
+    assert_eq!(checked(w.path()).0, 0);
 }
 
 #[test]
@@ -245,6 +252,7 @@ fn ac_0002_15_cause() {
     println!("実際: 省いたときのコメント={:?}", line(&text, "# cause:"));
     assert!(line(&text, "# cause:").is_some() && line(&text, "cause:").is_none());
     assert!(problems(&w).is_empty());
+    assert_eq!(checked(w.path()).0, 0);
 }
 
 #[test]
@@ -499,4 +507,21 @@ fn ac_0002_31_several_stories() {
     assert_eq!(tops, ["STORY-0001", "STORY-0003"]);
     let unknown = command(&w, &["story", "tree", "STORY-0001", "STORY-0009", "STORY-0008"]);
     expect(&unknown, 1, "", "ストーリー STORY-0009 はありません\n");
+}
+
+/// REQ-0002-08-TREE：同じ ID のストーリーが 2 つのファイルにあれば、それぞれの木を 1 回ずつ、ファイルの順に出す（0.9.19 と同じ）。
+#[test]
+fn stories_of_the_same_id() {
+    let p = story(story(SpecProject::new(), "STORY-0001", "title: 一つ目\n"), "STORY-0002", "");
+    let second = "format: sdh/story@1\nid: STORY-0001\ntitle: 二つ目\nas: 司書\nwant: 期限切れを毎朝見たい\nso_that: 督促を漏れなくするため\n";
+    let w = p.with("spec/stories/STORY-0001-B.yaml", second).on_disk();
+    for args in [&["story", "tree", "STORY-0001"][..], &["story", "tree", "STORY-0001", "STORY-0001"]] {
+        let output = command(&w, args);
+        assert_eq!((output.code, output.stderr.as_str()), (0, ""));
+        let tops: Vec<&str> = output.stdout.lines().filter(|line| line.starts_with("ストーリー ")).collect();
+        let mut want = ["一つ目", "二つ目"].map(|title| format!("ストーリー STORY-0001  【{title}】{LIBRARIAN}"));
+        // ファイルの名前の順。`-` は `.` より前なので、STORY-0001-B.yaml が先になる
+        want.reverse();
+        assert_eq!(tops, want);
+    }
 }
