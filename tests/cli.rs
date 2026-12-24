@@ -907,6 +907,35 @@ acceptance:
     git(root, &["commit", "-q", "-m", "receipt"]);
     let (code, out) = sdh("", &["recheck", "--root", r]);
     assert_eq!(code, 0, "受領証のとおりなのに recheck が落ちます: {out}");
+    // 合議の記録とデモをコミットし、マージコミットで取り込んでも、受領証を引き継ぐ（#68・#70）
+    git(root, &["branch", "first"]);
+    git(root, &["branch", "work"]);
+    git(root, &["checkout", "-q", "-b", "trunk", "HEAD~1"]); // 受領証の前から分かれた、取り込む側
+    w(root, "test/a/old.go", "package a\n");
+    git(root, &["add", "."]);
+    git(root, &["commit", "-q", "-m", "trunk"]);
+    git(root, &["checkout", "-q", "work"]);
+    git(root, &["merge", "-q", "--no-edit", "trunk"]);
+    let (code, out) = sdh("", &["recheck", "--root", r]);
+    assert!(code != 0 && out.contains("受領証が無い"), "テストしていないコードが入ったマージで、受領証を引き継ぎました: {out}");
+    let (code, out) = sdh("", &["attest", "--root", r, "--", "go", "test", "-json", "./..."]);
+    assert_eq!(code, 0, "{out}");
+    git(root, &["add", "."]);
+    git(root, &["commit", "-q", "-m", "receipt 2"]);
+    w(root, "spec/panels/verify.yaml", "x: 1\n");
+    git(root, &["add", "."]);
+    git(root, &["commit", "-q", "-m", "panel"]);
+    w(root, "demo/product.yaml", "x: 1\n");
+    git(root, &["add", "."]);
+    git(root, &["commit", "-q", "-m", "demo"]);
+    git(root, &["checkout", "-q", "trunk"]);
+    git(root, &["merge", "-q", "--no-ff", "--no-edit", "work"]);
+    w(root, "demo/product.yaml", "x: 2\n");
+    git(root, &["add", "."]);
+    git(root, &["commit", "-q", "-m", "demo 2"]);
+    let (code, out) = sdh("", &["recheck", "--root", r]);
+    assert_eq!(code, 0, "マージコミットで受領証が途切れました: {out}");
+    git(root, &["checkout", "-q", "first"]);
     // 受領証を偽る（通ったテストを落ちたことにする）
     let m = receipts(root);
     let b = std::fs::read_to_string(&m[0]).unwrap();
