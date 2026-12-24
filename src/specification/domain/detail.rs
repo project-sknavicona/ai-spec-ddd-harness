@@ -36,13 +36,6 @@ pub struct DetailSource {
     pub current: Vec<ContentDigest>,
 }
 
-impl DetailSource {
-    /// 書いてある値が、今のファイルの値のどちらかと合うか。
-    pub fn is_current(&self) -> bool {
-        self.current.contains(&self.written)
-    }
-}
-
 #[derive(Debug, Default)]
 struct Front {
     format: String,
@@ -154,23 +147,5 @@ mod tests {
             reason("---\nderives_from: 3\nformat: [a]\n---\n"),
             format!("先頭の YAML を読めない：yaml: unmarshal errors:\n  line 1: cannot unmarshal !!int `3` into []{SOURCE_TYPE}\n  line 2: cannot unmarshal !!seq into string")
         );
-    }
-
-    #[test]
-    fn source_digests_accept_either_newline_form() {
-        use crate::specification::domain::project_files::FilesInMemory;
-        let law = "format: sdh/laws@1\r\nlaws:\r\n  - id: LAW-0001\r\n";
-        let blob = ContentDigest::of(law.replace("\r\n", "\n").as_bytes(), false);
-        let detail = format!("---\nformat: sdh/detail@1\nderives_from:\n  - {{ id: LAW-0001, blob: {blob} }}\n  - {{ id: 無い, blob: x }}\n---\n");
-        let files = FilesInMemory::new([("spec/laws.yaml", law), ("spec/detail/a.md", detail.as_str())]);
-        let (spec, _) = Spec::read(&files);
-        let current = |converts| {
-            let details = read_details(&spec, &files, converts);
-            let sources = details[0].sources.clone().unwrap();
-            assert_eq!((sources[0].file.as_deref(), sources[1].file.as_deref()), (Some("spec/laws.yaml"), None));
-            sources[0].is_current()
-        };
-        assert!(current(true));
-        assert!(!current(false));
     }
 }

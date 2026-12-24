@@ -32,6 +32,12 @@ pub mod attestation {
     pub mod presentation;
 }
 
+pub mod verdict {
+    pub mod application;
+    pub mod domain;
+    pub mod presentation;
+}
+
 pub mod showcase {
     pub mod application;
     pub mod domain;

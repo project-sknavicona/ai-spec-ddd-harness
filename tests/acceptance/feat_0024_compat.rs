@@ -14,6 +14,7 @@ use sdh::foundation::infrastructure::files;
 use sdh::specification::application::load::load;
 use sdh::{json_map, yaml_fields};
 
+use crate::support::judging::{input_on_disk, judged, messages};
 use crate::support::rust_source::{Source, product_files, rust_files};
 use crate::support::spec_project::{SpecProject, command, lines, raw_command};
 use crate::support::{Workspace, repo_file, repo_root, strings};
@@ -311,6 +312,18 @@ fn ac_0024_30_order() {
     assert_eq!(found("src/observation/domain/x.rs", "fn f() { super::super::super::verdict::domain::run() }").len(), 1);
     assert_eq!(found("src/foundation/domain/x.rs", "use crate::procedure::domain::X;").len(), 1);
     assert!(found("src/gate/domain/x.rs", "use crate::showcase::domain::X; // crate::procedure\n").is_empty());
+}
+
+/// このリポジトリの検査範囲のコードを観測して判定する。
+#[test]
+fn ac_0024_31_boundaries_of_this_repository() {
+    let input = input_on_disk(repo_root());
+    assert!(input.observed.facts.iter().any(|f| f.predicate() == "depends_on" && f.source().as_str().starts_with("src/")));
+    let report = judged(&input);
+    for law in ["CONTEXT-BOUNDARY", "LAYER-DIRECTION"] {
+        assert!(input.spec.selected_laws().contains(law), "{law}");
+        assert_eq!(messages(&report, law), Vec::<&str>::new(), "{law}");
+    }
 }
 
 /// モジュールの宣言（中かっこの中の宣言を含む）と属性だけでできているか。
