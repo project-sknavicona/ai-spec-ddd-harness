@@ -163,7 +163,11 @@ impl<'a> StatusReads<'a> {
         for status in &self.bundles {
             let is_examined = status.confirmed.kind == SignoffKind::Examination;
             match (&status.solo, status.confirmed.is_valid()) {
-                (Some(_), true) if is_examined => solo.passed.push((status.bundle.clone(), corrections_in(&self.loaded.spec, &status.bundle, &self.project.files_of(&status.bundle)).into_iter().map(String::from).collect())),
+                (Some(_), true) if is_examined => {
+                    let files = self.project.files_of(&status.bundle);
+                    let corrections = corrections_in(&self.loaded.spec, &status.bundle, &files);
+                    solo.passed.push((status.bundle.clone(), corrections.into_iter().map(String::from).collect()));
+                }
                 (Some(Method::ApprovalNeeded(reasons)), false) => solo.blocked.push((status.bundle.clone(), reasons.clone())),
                 _ => {}
             }

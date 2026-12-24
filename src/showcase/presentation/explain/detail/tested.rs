@@ -51,14 +51,20 @@ pub fn tested_feature(page: &mut PageWriter, given: &Materials, f: &Feature, ver
             esc(&head_of(&receipt.command.join(" "), 160))
         ));
     }
+    let without_requirement = (format!("sec-ac-other-{}", f.id), "要求の無い受入基準");
     for r in &f.requirements {
-        page.h3_labeled(&format!("req-{}", r.id), &format!("要求 {}", r.id), &format!("要求 {}：{}", r.id, head_of(&r.ears, 30)));
-        page.push(&format!("<p class=\"vreq\">{}</p>", page.values.text(&r.ears)));
+        // ID の無い要求は指せないので、その受入基準は、要求の無いものとして並べる
+        if r.id.is_empty() {
+            page.h3(&without_requirement.0, without_requirement.1);
+        } else {
+            page.h3_labeled(&format!("req-{}", r.id), &format!("要求 {}", r.id), &format!("要求 {}：{}", r.id, head_of(&r.ears, 30)));
+            page.push(&format!("<p class=\"vreq\">{}</p>", page.values.text(&r.ears)));
+        }
         acceptance_table(page, given, verified, &acceptances_of(f, &r.id));
     }
     let orphans = acceptances_without_requirement(f);
     if !orphans.is_empty() {
-        page.h3(&format!("sec-ac-other-{}", f.id), "要求の無い受入基準");
+        page.h3(&without_requirement.0, without_requirement.1);
         acceptance_table(page, given, verified, &orphans);
     }
 }
