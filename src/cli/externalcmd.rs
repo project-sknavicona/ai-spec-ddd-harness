@@ -103,11 +103,11 @@ pub(super) fn cmd_external(args: &[String], io: &mut Io) -> i32 {
         let _ = writeln!(io.stdout, "  コピー：{}", r.snapshot);
         let _ = writeln!(io.stdout, "  取得元：{}", if r.source.is_empty() { "（書いていない。コピーは人が取り直す）" } else { &r.source });
         if r.status == CHANGED {
-            let _ = writeln!(io.stdout, "  仕様の指紋：{}", r.digest);
+            let _ = writeln!(io.stdout, "  仕様のハッシュ値：{}", r.digest);
         }
-        // 仕様の digest に写す値。ほかの案件の model.yaml の写しは、公開するイベントの部分だけの指紋なので sha256sum とは違う
+        // 仕様の digest に写す値。ほかの案件の model.yaml の写しは、公開するイベントの部分だけのハッシュ値なので sha256sum とは違う
         if !r.actual.is_empty() {
-            let _ = writeln!(io.stdout, "  コピーの指紋：{}", r.actual);
+            let _ = writeln!(io.stdout, "  コピーのハッシュ値：{}", r.actual);
         }
     }
     EXIT_OK
@@ -170,7 +170,7 @@ mod tests {
         let (code, out) = run(&["list"]);
         assert_eq!(code, EXIT_OK);
         assert!(out.contains("payment-gateway（決済代行 A 社、バージョン 2.3）：コピーが仕様の前提と違う"), "{out}");
-        assert!(out.contains("コピーの指紋：sha256:eb387b93"), "{out}");
+        assert!(out.contains("コピーのハッシュ値：sha256:eb387b93"), "{out}");
         assert!(out.contains("取得元：（書いていない。コピーは人が取り直す）"), "{out}");
     }
 

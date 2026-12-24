@@ -16,4 +16,4 @@ laws:
       predicate: depends_on
       object: { role: stellar-core, layer: domain }
     rationale: P-ARC-04「依存の方向は一方向に固定する」。恒星の内部は、公開の契約を通して使う
-    question: 衛星が恒星の内部に直接頼る理由は何ですか。恒星が公開している契約を通して受け取れますか
+    question: 衛星が恒星の内部に直接依存する理由は何ですか。恒星が公開している契約を通して受け取れますか

@@ -92,7 +92,7 @@ impl Walker<'_> {
         let mut present: Vec<(&str, &Node)> = vec![];
         for (k, v) in n.pairs() {
             let Some((key, _)) = fields.iter().find(|(key, _)| *key == k.value) else {
-                self.l.add("SPEC-SCHEMA", &self.file, k.line, format!("{}：知らない項目 {} です", label(path), q(&k.value)));
+                self.l.add("SPEC-SCHEMA", &self.file, k.line, format!("{}：不明な項目 {} があります", label(path), q(&k.value)));
                 continue;
             };
             if present.iter().any(|(p, _)| p == key) {

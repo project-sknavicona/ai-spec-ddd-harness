@@ -1,4 +1,4 @@
-//! 部品内のずれの法則（03）。望遠鏡の観測事実（コード）と、仕様の観測事実を並べて判定する。
+//! 部品内のずれの法則（03）。コード解析の観測事実（コード）と、仕様の観測事実を並べて判定する。
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -38,7 +38,7 @@ impl Law for LayerDirection {
                 degree: 1.0,
                 strength: strength_of(&[f]),
                 message: format!("ドメイン層の {} が、{} 層の {} に依存しています", f.subject, to, str_of(f, "target")),
-                question: "ドメイン層がこのモジュールに頼る理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか".into(),
+                question: "ドメイン層がこのモジュールに依存する理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか".into(),
                 facts: vec![f.id.clone()],
                 trace: vec![f.content.evidence.source.clone()],
                 ..Default::default()
@@ -191,7 +191,7 @@ impl Law for ModelCodeName {
             if !code_ctx.contains(ctx) {
                 res.unobserved.push(Unobserved {
                     what: format!("{ctx} の集約・値オブジェクトとコードの名前の照らし合わせ（MODEL-CODE-NAME）"),
-                    reason: format!("{ctx} のコードを望遠鏡で読めていない（視野に無い、または読み方が未実装）"),
+                    reason: format!("{ctx} のコードを解析できていない（検査範囲に無い、または読み方が未実装）"),
                 });
                 continue;
             }
@@ -201,7 +201,7 @@ impl Law for ModelCodeName {
             if !types.iter().any(|t| t.starts_with(&prefix)) && !programs.iter().any(|p| str_of(p, "context") == ctx) {
                 res.unobserved.push(Unobserved {
                     what: format!("{ctx} の集約・値オブジェクトとコードの名前の照らし合わせ（MODEL-CODE-NAME）"),
-                    reason: format!("{ctx} のコードに、型の宣言がまだ無い（書く前の骨組み）"),
+                    reason: format!("{ctx} のコードに、型の宣言がまだ無い（型を書く前）"),
                 });
                 continue;
             }
@@ -252,7 +252,7 @@ impl Law for CarriesType {
 
     /// 別のコンテキストのドメイン層の型を使っているとき、その 2 つの間の関係（下流 → 上流）の carries に、その型の名前があるかを見る。
     /// 関係そのものが無い依存は CONTEXT-BOUNDARY が指摘するので、ここでは見ない。
-    /// 型の参照を読めるのは Go の望遠鏡だけ。ほかの言語のコードがあれば、その分を未観測にする。
+    /// 型の参照を読めるのは Go のコード解析だけ。ほかの言語のコードがあれば、その分を未観測にする。
     fn check(&self, input: &Input) -> Result {
         let mut res = Result::default();
         // "下流→上流" → 運ぶ値の名前
@@ -311,7 +311,7 @@ impl Law for CarriesType {
         if !carries.is_empty() && !other_langs.is_empty() {
             res.unobserved.push(Unobserved {
                 what: format!("{} のコードの型の参照（CARRIES-TYPE）", other_langs.into_iter().collect::<Vec<_>>().join("・")),
-                reason: "型の参照を読めるのは Go の望遠鏡だけ".into(),
+                reason: "型の参照を読めるのは Go のコード解析だけ".into(),
             });
         }
         res
@@ -328,7 +328,7 @@ impl Law for GlossaryCodeName {
     }
 
     /// 用語集の code_name ごとに、その言葉の意味を書いたコンテキスト（無ければ全部）のコードに、同じ名前の型（またはプログラム）があるかを見る。
-    /// コンテキストのコードに型の宣言が 1 つも無いとき（書く前の骨組み・視野に無い）は、未観測にする（MODEL-CODE-NAME と同じ）。
+    /// コンテキストのコードに型の宣言が 1 つも無いとき（書く前の骨組み・検査範囲に無い）は、未観測にする（MODEL-CODE-NAME と同じ）。
     fn check(&self, input: &Input) -> Result {
         let mut res = Result::default();
         let Some(g) = &input.spec.glossary else { return res };
@@ -364,7 +364,7 @@ impl Law for GlossaryCodeName {
             if observed.is_empty() {
                 res.unobserved.push(Unobserved {
                     what: format!("言葉 {} の code_name {} とコードの名前の照らし合わせ（GLOSSARY-CODE-NAME）", t.term, t.code_name),
-                    reason: "その言葉を使うコンテキストのコードに、型の宣言が無い（視野に無い、または書く前）".into(),
+                    reason: "その言葉を使うコンテキストのコードに、型の宣言が無い（検査範囲に無い、または書く前）".into(),
                 });
                 continue;
             }
@@ -417,7 +417,7 @@ impl Law for AcTest {
             if !input.spec.features.is_empty() {
                 res.unobserved.push(Unobserved {
                     what: "受入基準とテストの結び付き（AC-TEST）".into(),
-                    reason: "テストを読む望遠鏡が視野に無い（読めるのは Go・Java・TypeScript・Python・Rust のテスト）"
+                    reason: "テストを読むコード解析が検査範囲に無い（読めるのは Go・Java・TypeScript・Python・Rust のテスト）"
                         .into(),
                 });
             }
@@ -438,7 +438,7 @@ impl Law for AcTest {
         let mut missing = 0usize;
         for ft in &input.spec.features {
             for a in &ft.value.acceptance {
-                // テストの ID は、望遠鏡が番号だけ（AC-0001-01）にして出すので、番号どうしで比べる
+                // テストの ID は、コード解析が番号だけ（AC-0001-01）にして出すので、番号どうしで比べる
                 known.insert(crate::spec::id_core(&a.id));
                 if tested.get(crate::spec::id_core(&a.id)).is_some_and(|v| !v.is_empty()) {
                     continue;
@@ -468,7 +468,7 @@ impl Law for AcTest {
                 });
             }
         }
-        // テストから ID を 1 つも読めていないときは、原因（テストが視野の外にある、ID を書いていない）を示す。
+        // テストから ID を 1 つも読めていないときは、原因（テストが検査範囲の外にある、ID を書いていない）を示す。
         if missing > 0 && tested.is_empty() {
             res.findings.push(Finding {
                 law: "AC-TEST".into(),
@@ -476,8 +476,8 @@ impl Law for AcTest {
                 severity: report::SEVERITY_WARNING.into(),
                 degree: missing as f64,
                 strength: report::STRENGTH_VERIFIED.into(),
-                message: "テストから受入基準の ID を 1 つも読めていません。テストのファイルが視野（code.include）の外にあるか、除かれている（code.exclude）か、テストに ID を書いていません".into(),
-                question: "テストのファイルを視野に入れますか。テストに受入基準の ID を書きますか".into(),
+                message: "テストから受入基準の ID を 1 つも読めていません。テストのファイルが検査範囲（code.include）の外にあるか、除かれている（code.exclude）か、テストに ID を書いていません".into(),
+                question: "テストのファイルを検査範囲に入れますか。テストに受入基準の ID を書きますか".into(),
                 trace: vec!["spec/field.yaml".into()],
                 ..Default::default()
             });

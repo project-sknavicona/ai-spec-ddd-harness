@@ -146,7 +146,7 @@ fn signoff_flow() {
     let (_, out) = sdh("", &["status", "--root", r]);
     assert!(out.contains("model") && !out.contains("失効"), "status が違います: {out}");
 
-    // 視野を直すと、視野の審査が失効し、それを入力にした model の承認も失効する。
+    // 検査範囲を直すと、検査範囲の審査が失効し、それを入力にした model の承認も失効する。
     w(root, "spec/field.yaml", "format: sdh/field@1\ncontexts: [a]\nlaws: [SPEC-*]\n");
     let (_, out) = sdh("", &["status", "--root", r]);
     assert!(
@@ -202,13 +202,13 @@ fn item_resolutions_are_kept() {
     // 直したことを残す（番号か鍵で指す。何をどう直したかは必須）
     let (code, _) = sdh("", &["resolve", "--root", r, "field", "1"]);
     assert!(code != 0, "--note が無いのに記録しました");
-    let (code, out) = sdh("", &["resolve", "--root", r, "--note", "視野外の理由を書き直した", "field", "1"]);
+    let (code, out) = sdh("", &["resolve", "--root", r, "--note", "検査対象外の理由を書き直した", "field", "1"]);
     assert_eq!(code, 0, "{out}");
     let y = std::fs::read_to_string(root.join("spec/resolutions/field.yaml")).unwrap();
-    assert!(y.contains("how: fixed") && y.contains("note: 視野外の理由を書き直した") && y.contains("via: resolve"), "{y}");
+    assert!(y.contains("how: fixed") && y.contains("note: 検査対象外の理由を書き直した") && y.contains("via: resolve"), "{y}");
     // 一覧には、前の対処を新しいものまで出す
     let (_, list) = sdh("", &["resolve", "--root", r, "field"]);
-    assert!(list.contains("前の対処：そのまま認めた") && list.contains("前の対処：直した") && list.contains("視野外の理由を書き直した"), "{list}");
+    assert!(list.contains("前の対処：そのまま認めた") && list.contains("前の対処：直した") && list.contains("検査対象外の理由を書き直した"), "{list}");
     let (code, _) = sdh("", &["resolve", "--root", r, "--note", "x", "field", "99"]);
     assert!(code != 0, "無い番号を受け付けました");
     // 直して一覧から消えた要判断事項も、鍵で残せる
@@ -522,7 +522,7 @@ fn basis_schema() {
         ("        basis:\n          - { kind: rumor, ref: x }\n", "basis の kind \"rumor\" は使えません（使えるのは law・contract・standard・internal-rule・decision）"),
         ("        basis:\n          - { kind: law }\n", "aggregates[0].invariants[0].basis[0]：必須の項目 \"ref\" がありません"),
         ("        basis:\n          - { ref: 消費税法 }\n", "aggregates[0].invariants[0].basis[0]：必須の項目 \"kind\" がありません"),
-        ("        basis:\n          - { kind: law, ref: 消費税法, article: 28 }\n", "aggregates[0].invariants[0].basis[0]：知らない項目 \"article\" です"),
+        ("        basis:\n          - { kind: law, ref: 消費税法, article: 28 }\n", "aggregates[0].invariants[0].basis[0]：不明な項目 \"article\" があります"),
         ("        basis: { kind: law, ref: 消費税法 }\n", "値の型が違います"),
     ] {
         w(root, "spec/contexts/ordering/model.yaml", &model(bad));
@@ -577,11 +577,11 @@ fn threshold_change() {
     let (code, out) = sdh("", &["check", "--root", r]);
     assert!(code == 0 && !out.contains("THRESHOLD-CHANGE"), "変更要求があるのに警告が出ています: {out}");
 
-    // 視野の laws に入れなければ、この法則は走らない
+    // 検査範囲の laws に入れなければ、この法則は走らない
     std::fs::remove_file(root.join("spec/changes/CHG-0001.yaml")).unwrap();
     w(root, "spec/field.yaml", "format: sdh/field@1\ncontexts: [a]\nlaws: [SPEC-*]\n");
     let (_, out) = sdh("", &["check", "--root", r]);
-    assert!(!out.contains("THRESHOLD-CHANGE"), "視野に無い法則が走っています: {out}");
+    assert!(!out.contains("THRESHOLD-CHANGE"), "検査範囲に無い法則が走っています: {out}");
 }
 
 // 目標と測った値の形の誤りは、エラーにする。
@@ -607,7 +607,7 @@ fn threshold_schema_errors() {
         "QLT-0002 のしきい値（threshold）に min も max もありません",
         "要素 \"NOPE-0001\" は仕様にありません",
         "goals[2]：必須の項目 \"statement\" がありません",
-        "items[0]：知らない項目 \"limit\" です",
+        "items[0]：不明な項目 \"limit\" があります",
         "目標 \"QLT-0099\" は quality.yaml・operations.yaml にありません",
         "measurements[1]：必須の項目 \"value\" がありません",
     ] {
@@ -790,7 +790,7 @@ fn change_cause() {
     let (code, out) = sdh("", &["impact", "--root", r, "--format", "json", "CHG-0001"]);
     assert!(code == 0 && out.contains("\"rework\"") && out.contains("\"bundle\": \"strategy\""), "{out}");
 
-    // 不備の訂正の溜まり：correction だけを数え、原因の種類が無いものは数えていないと出す
+    // 不備の訂正の集中：correction だけを数え、原因の種類が無いものは数えていないと出す
     let (code, out) = sdh("", &["status", "--root", r]);
     assert_eq!(code, 0, "{out}");
     assert!(out.contains("不備の訂正（cause: correction）の変更要求：1 件（CHG-0001）"), "{out}");
@@ -995,7 +995,7 @@ acceptance:
     assert_eq!(code, 0, "受領証のとおりなのに recheck が落ちます: {out}");
 }
 
-// 状態の遷移：着けない状態・出口の無い状態・宣言の無い状態はエラー、直せば通る。遷移を書いていない仕様は、今までどおり読める。
+// 状態の遷移：到達できない状態・出ていく遷移の無い状態・宣言の無い状態はエラー、直せば通る。遷移を書いていない仕様は、今までどおり読める。
 #[test]
 fn state_transitions() {
     let _l = lock();
@@ -1015,7 +1015,7 @@ fn state_transitions() {
     // cancelled に着けず、confirmed に出口が無い
     w(root, "spec/contexts/a/model.yaml", &model("    commands:\n      - name: confirm\n        from: [draft]\n        to: confirmed\n"));
     let (code, out) = sdh("", &["check", "--root", r]);
-    assert!(code != 0 && out.contains("STATE-UNREACHABLE") && out.contains("STATE-DEAD-END"), "着けない状態・出口の無い状態を見逃しました: {out}");
+    assert!(code != 0 && out.contains("STATE-UNREACHABLE") && out.contains("STATE-DEAD-END"), "到達できない状態・遷移先の無い状態を見逃しました: {out}");
     assert!(!out.contains("STATE-UNDECLARED"), "宣言のある状態を、宣言が無いと言っています: {out}");
 
     // states に無い状態への遷移
@@ -1087,7 +1087,7 @@ fn status_derived_from_signoffs() {
         "spec/features/FEAT-0001.yaml",
         "format: sdh/feature@1\nid: FEAT-0001\ntitle: t\nrequirements:\n  - { id: REQ-0001-01, ears: x, rationale: y }\nacceptance:\n  - { id: AC-0001-01, requirement: REQ-0001-01, given: a, when: b, then: c }\n",
     );
-    w(root, "test/a_test.go", "package a\n\n// AC-0001-01\nfunc TestA(t *testing.T) {}\n"); // 視野（src/**）の外
+    w(root, "test/a_test.go", "package a\n\n// AC-0001-01\nfunc TestA(t *testing.T) {}\n"); // 検査範囲（src/**）の外
     git_init(root, "x", "dev@example.com");
     git(root, &["add", "."]);
     git(root, &["commit", "-q", "-m", "spec"]);
@@ -1219,7 +1219,7 @@ fn status_unclaimed_observations() {
             "  OBS-0001 集約だけに関わる",
             "  OBS-0004 関わる要素が無い",
         ],
-        "拾われていない観測記録の一覧が違います: {out}"
+        "変更要求の出典になっていない観測記録の一覧が違います: {out}"
     );
     // 同じ仕様なら、同じ出力（01 の P4）
     assert_eq!(out, sdh("", &["status", "--root", r]).1);
@@ -1232,7 +1232,7 @@ fn status_unclaimed_observations() {
     );
     let (code, out) = sdh("", &["status", "--root", r]);
     assert_eq!(code, 0, "{out}");
-    assert!(!out.contains(head) && !out.contains("OBS-"), "拾われた観測記録が出ています: {out}");
+    assert!(!out.contains(head) && !out.contains("OBS-"), "変更要求の出典になった観測記録が出ています: {out}");
 
     // 観測記録が無い仕様でも、見出しは出ない
     std::fs::remove_dir_all(root.join("spec/observations")).unwrap();
@@ -1506,7 +1506,7 @@ fn accept_until() {
 
 const SOLO_HARNESS: &str = "format: sdh/harness@1\nreview:\n  solo:\n    stages: [model, change]\n    trusted: [dev@example.com]\n";
 
-/// 一人で通す流れの土台：owner が条件（harness.yaml）を置き、dev が仕様を書いて、視野と戦略設計を審査する。
+/// 一人で通す流れの準備：owner が条件（harness.yaml）を置き、dev が仕様を書いて、検査範囲と戦略設計を審査する。
 fn solo_setup(root: &Path, harness: &str) {
     w(root, "spec/harness.yaml", harness);
     git_init(root, "owner", "owner@example.com");
@@ -1544,7 +1544,7 @@ fn solo_examination() {
     // AI レビューの記録が無ければ、一人では通せない
     let (code, out) = sdh(&yes_with_reasons(), &["examine", "--root", r, "model"]);
     assert!(code != 0 && out.contains("AI レビューの記録がありません"), "{out}");
-    // レビュアーが足りない結果・片付けていない指摘・理由の無い指摘は受け付けない
+    // レビュアーが足りない結果・未対応の指摘・理由の無い指摘は受け付けない
     let input = root.join("review.yaml");
     std::fs::write(&input, "reviews:\n  - reviewer: spec-reviewer\n    findings: []\n").unwrap();
     let (code, out) = sdh("", &["review", "--root", r, "--from", s(&input), "model"]);
@@ -1554,9 +1554,9 @@ fn solo_examination() {
     assert!(code != 0 && out.contains("reason（理由）が要ります"), "{out}");
     std::fs::write(&input, CLEAN_REVIEW.replace("declined", "open")).unwrap();
     let (code, out) = sdh("", &["review", "--root", r, "--from", s(&input), "model"]);
-    assert!(code != 0 && out.contains("片付けていない AI レビューの指摘が 1 件"), "{out}");
+    assert!(code != 0 && out.contains("対処していない AI レビューの指摘が 1 件"), "{out}");
     let (code, out) = sdh(&yes_with_reasons(), &["examine", "--root", r, "model"]);
-    assert!(code != 0 && out.contains("片付けていない"), "{out}");
+    assert!(code != 0 && out.contains("対処していない"), "{out}");
 
     std::fs::write(&input, CLEAN_REVIEW).unwrap();
     let (code, out) = sdh("", &["review", "--root", r, "--from", s(&input), "model"]);
@@ -1613,7 +1613,7 @@ fn solo_examination() {
     assert!(code != 0 && out.contains("spec/harness.yaml（一人で通す条件のあるファイル）を変えています"), "{out}");
 }
 
-// 一人で通せない条件：決まりが無い、工程が入っていない、コンテキストをまたぐ、戻し方が無い、不備の訂正が溜まっている、レビューが収束しない。
+// 一人で通せない条件：決まりが無い、工程が入っていない、コンテキストをまたぐ、戻し方が無い、不備の訂正が多い、レビューが収束しない。
 #[test]
 fn solo_tiers() {
     let _l = lock();
@@ -1705,13 +1705,13 @@ fn rounds_fold_and_restart() {
     let (code, out) = sdh(&yes_with_reasons(), &["examine", "--root", r, "strategy"]);
     assert!(code != 0 && out.contains("前の工程 field の審査が有効ではありません"), "{out}");
     assert_eq!(sdh(&yes_with_reasons(), &["examine", "--root", r, "field"]).0, 0);
-    // 戦略設計の中身は変わっていないので、視野を確かめ直せば戦略設計の審査も有効に戻る（確かめ直すことはない）
+    // 戦略設計の中身は変わっていないので、検査範囲を確かめ直せば戦略設計の審査も有効に戻る（確かめ直すことはない）
     let (code, out) = sdh(&yes_with_reasons(), &["examine", "--root", r, "strategy"]);
     assert!(code != 0 && out.contains("工程成果物 strategy の審査は有効です"), "{out}");
     assert!(read("spec/examinations/field.yaml").contains("round: 2\n"));
     commit("signoffs 2");
 
-    // 3 回目の直し：視野は 2 回確かめたので、今進めている戦術設計の承認にまとめられる
+    // 3 回目の直し：検査範囲は 2 回確かめたので、今進めている戦術設計の承認にまとめられる
     field(2);
     commit("field 2");
     // まとめられる間は、AI が戦術設計を書くことをフックが止めない
@@ -1738,7 +1738,7 @@ fn rounds_fold_and_restart() {
     assert!(out.contains("■ まとめて確認する前の工程") && out.contains("field（これまで 2 回確認した"), "{out}");
     assert!(out.contains("[目安を超えた] 1 回の確認に入る工程：3 工程（field・strategy・model"), "{out}");
     assert!(out.contains("sdh restart field --reason"), "{out}");
-    assert!(out.contains("前回の確認からの差分：") && out.contains("根幹の要素（コンテキスト・集約・流れ）の追加・削除：0%"), "{out}");
+    assert!(out.contains("前回の確認からの差分：") && out.contains("主要な要素（コンテキスト・集約・流れ）の追加・削除：0%"), "{out}");
     let f = read("spec/examinations/field.yaml");
     assert!(f.contains("by: rev@example.com") && f.contains("round: 2\n") && f.contains("via: model"), "{f}");
     assert!(read("spec/approvals/model.yaml").contains("round: 1\n"));
@@ -1746,7 +1746,7 @@ fn rounds_fold_and_restart() {
     assert!(out.contains("field                  審査：有効　確認した回数：見直しの後 2 回") && out.contains("model                  承認：有効"), "{out}");
     commit("folded");
 
-    // 目安は強制ではない：視野を 3 回目として確かめることもできる（提案は出す）
+    // 目安は強制ではない：検査範囲を 3 回目として確かめることもできる（提案は出す）
     git(root, &["config", "user.email", "dev@example.com"]);
     field(3);
     commit("field 3");
@@ -1754,10 +1754,10 @@ fn rounds_fold_and_restart() {
     assert!(code != 0 && out.contains("[目安を超えた] field を確認するのは、見直しの後 3 回目（目安 2 回まで）"), "{out}");
 
     // 見直す：直しの起点（field）から。その工程から後の回数は 0 に戻り、まとめられなくなる
-    let (code, out) = sdh("y\n", &["restart", "--root", r, "--reason", "視野の前提が崩れた"]);
+    let (code, out) = sdh("y\n", &["restart", "--root", r, "--reason", "検査範囲の前提が崩れた"]);
     assert_eq!(code, 0, "{out}");
     assert!(out.contains("工程を field から一から見直します") && out.contains("field：これまで 2 回 → 0 回にする"), "{out}");
-    assert!(read("spec/restarts.yaml").contains("from: field\n      reason: 視野の前提が崩れた\n"));
+    assert!(read("spec/restarts.yaml").contains("from: field\n      reason: 検査範囲の前提が崩れた\n"));
     let (_, out) = sdh("", &["status", "--root", r]);
     assert!(out.contains("確認した回数：見直しの後 0 回") && !out.contains("まとめられます"), "{out}");
     let (_, out) = sdh("", &["check", "--root", r]);
@@ -1776,7 +1776,7 @@ fn rounds_fold_and_restart() {
 }
 
 // 作業が終わった後（verify を確かめた後）に始めた作業では、すべての工程の回数を 0 から数える。
-// 機能を足すために視野を直したとき、視野の審査は 2 回目ではなく 1 回目になる。
+// 機能を足すために検査範囲を直したとき、検査範囲の審査は 2 回目ではなく 1 回目になる。
 #[test]
 fn rounds_reset_after_completion() {
     let _l = lock();
@@ -1794,7 +1794,7 @@ fn rounds_reset_after_completion() {
         git(root, &["add", "."]);
         git(root, &["commit", "-q", "-m", m]);
     };
-    // 前の作業：視野を 1 回確かめ、verify の承認で作業が終わった（記録の日時だけを前の日に置く）
+    // 前の作業：検査範囲を 1 回確かめ、verify の承認で作業が終わった（記録の日時だけを前の日に置く）
     let f = read("spec/examinations/field.yaml");
     assert!(f.contains("round: 1\n"), "{f}");
     let at = f.lines().find(|l| l.starts_with("at: ")).unwrap().to_string();
@@ -1806,7 +1806,7 @@ fn rounds_reset_after_completion() {
     );
     commit("前の作業が終わった");
 
-    // 機能を足すために視野を直す：前の作業の回数は持ち越さない
+    // 機能を足すために検査範囲を直す：前の作業の回数は持ち越さない
     w(root, "spec/field.yaml", "format: sdh/field@1\ncontexts: [a]\nlaws: [builtin/*]\n# 機能を足す\n");
     commit("field");
     let (_, out) = sdh("", &["status", "--root", r]);
@@ -1923,7 +1923,7 @@ fn delegate_and_panel() {
     assert!(!root.join("spec/examinations/strategy.yaml").exists());
     let p = std::fs::read_to_string(root.join("spec/panels/strategy.yaml")).unwrap();
     assert!(p.contains("result: rejected") && p.contains("round: 1"), "{p}");
-    // 顔ぶれが違う票は数えない
+    // 構成が違う票は数えない
     w(root, ".sdh/log/bad.yaml", &votes(5).replace("stance: skeptic", "stance: advocate"));
     let (code, out) = sdh("", &["panel", "--root", r, "--from", s(&root.join(".sdh/log/bad.yaml")), "strategy"]);
     assert!(code != 0 && out.contains("advocate"), "{out}");
@@ -2048,7 +2048,7 @@ fn ac_test_matches_ids_with_keywords() {
     assert!(out.contains("仕様に無い受入基準 AC-0009-01 "), "仕様に無い受入基準を指すテストを見逃しました: {out}");
 }
 
-/// 総点検（0.9.15）の土台：Go の案件を dir に作る。
+/// 総点検（0.9.15）の準備：Go の案件を dir に作る。
 fn audit_project(dir: &Path) {
     let w = |rel: &str, text: &str| {
         let p = dir.join(rel);

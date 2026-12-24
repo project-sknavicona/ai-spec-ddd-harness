@@ -16,7 +16,7 @@
       "degree": 1,
       "strength": "visual",
       "message": "ドメイン層の src/ordering/domain/Order.cs が、infrastructure 層の src/ordering/infrastructure/OrderDao.cs に依存しています",
-      "question": "ドメイン層がこのモジュールに頼る理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか",
+      "question": "ドメイン層がこのモジュールに依存する理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか",
       "facts": [
         "F-298720d72cc0d888"
       ],

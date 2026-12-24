@@ -1,6 +1,6 @@
 //! 確かめの回数・まとめた確かめ・見直し（04 の「確かめの回数と見直し」）。
 //!
-//! 工程（視野・戦略設計・戦術設計・機能仕様・実装と検証）ごとに、人が確かめた回数を記録に残す。
+//! 工程（検査範囲・戦略設計・戦術設計・機能仕様・実装と検証）ごとに、人が確かめた回数を記録に残す。
 //! 前の工程の誤りが見つかったとき、その工程を確かめた回数が目安（既定 2 回）に達していれば、
 //! 前の工程の直しを、今の工程の確かめにまとめる（まとめた記録は、前の工程の回数を増やさない）。
 //! 回数が目安を超えるときや、1 回の確かめが重すぎるときは、工程を一から見直すこと（sdh restart）を人に提案する。
@@ -29,7 +29,7 @@ pub const DEFAULT_ROUNDS: i64 = 2;
 pub const DEFAULT_MAX_STAGES: i64 = 3;
 /// 差分の行の割合（百分率）の目安の既定値。
 pub const DEFAULT_DIFF_PERCENT: i64 = 20;
-/// 根幹の要素（コンテキスト・集約・流れ）の追加・削除の割合（百分率）の目安の既定値。
+/// 主要な要素（コンテキスト・集約・流れ）の追加・削除の割合（百分率）の目安の既定値。
 pub const DEFAULT_ROOT_PERCENT: i64 = 10;
 /// 影響を受ける機能仕様の割合（百分率）の目安の既定値。
 pub const DEFAULT_FEATURE_PERCENT: i64 = 50;
@@ -198,16 +198,16 @@ pub struct Weight {
     pub changed_lines: usize,
     /// 今の行の数と消した行の数の和（すべて書き換えれば、changed_lines と同じになる）
     pub total_lines: usize,
-    /// 足したか消した根幹の要素（コンテキスト・集約・流れ）
+    /// 足したか消した主要な要素（コンテキスト・集約・流れ）
     pub root_changed: Vec<String>,
-    /// 前回と今の根幹の要素を合わせた数
+    /// 前回と今の主要な要素を合わせた数
     pub root_total: usize,
     /// 変わったファイルに触れる機能仕様
     pub features_hit: Vec<String>,
     pub features_total: usize,
 }
 
-/// 根幹の要素の名前の集まりを、ファイルの中身から作る。
+/// 主要な要素の名前の集まりを、ファイルの中身から作る。
 fn root_elements(path: &str, text: &str) -> BTreeSet<String> {
     let mut out = BTreeSet::new();
     if path == "spec/strategic/context-map.yaml" {
@@ -366,7 +366,7 @@ pub fn propose(s: &Spec, bundle: &str, fold: &[String]) -> Proposal {
             &mut p,
             reached(w.root_changed.len(), w.root_total, l.root_percent),
             format!(
-                "根幹の要素（コンテキスト・集約・流れ）の追加・削除：{}%（{} / {}。目安 {}%）{list}",
+                "主要な要素（コンテキスト・集約・流れ）の追加・削除：{}%（{} / {}。目安 {}%）{list}",
                 percent(w.root_changed.len(), w.root_total),
                 w.root_changed.len(),
                 w.root_total,
@@ -442,7 +442,7 @@ mod tests {
 
     #[test]
     fn restarts_round_trip() {
-        let src = "format: sdh/restarts@1\nrestarts:\n    - from: field\n      reason: 視野が足りない\n      by: a@example.com\n      at: \"2026-12-15T10:00:00+09:00\"\n";
+        let src = "format: sdh/restarts@1\nrestarts:\n    - from: field\n      reason: 検査範囲が足りない\n      by: a@example.com\n      at: \"2026-12-15T10:00:00+09:00\"\n";
         let r: Restarts = crate::yaml::from_str(src).unwrap();
         assert_eq!(r.restarts.len(), 1);
         assert_eq!(crate::yaml::emit(&r.to_yaml()), src);

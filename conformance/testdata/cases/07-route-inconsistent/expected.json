@@ -17,8 +17,8 @@
       "severity": "error",
       "degree": 5,
       "strength": "verified",
-      "message": "ordering から settlement への Money は、通る道によって結果が変わります（ordering→payment→settlement で 100、ordering→settlement で 101）",
-      "question": "settlement が Money の値を受け取る道は、どれが正しいですか。道ごとに結果が違ってよい理由はありますか",
+      "message": "ordering から settlement への Money は、経由する経路によって結果が変わります（ordering→payment→settlement で 100、ordering→settlement で 101）",
+      "question": "settlement が Money の値を受け取る経路は、どれが正しいですか。経路ごとに結果が違ってよい理由はありますか",
       "counterexample": {
         "lines": [
           100.5

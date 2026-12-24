@@ -222,7 +222,7 @@ pub fn story_figure(s: &Spec, stories: &[String], results: &BTreeMap<String, Str
         ],
         bar: String::new(),
         stage: format!("<div class=\"sfig\">{col1}{col2}{col3}</div>"),
-        hint: "箱に<b>マウスを載せる</b>と、関連する箱が光り、ここに説明が出ます。<b>押す</b>と、説明が出たままになります。「▶ 順に見せる」を押すと、左から順に説明します。".into(),
+        hint: "箱に<b>マウスを載せる</b>と、関連する箱が強調表示され、ここに説明が出ます。<b>押す</b>と、説明が出たままになります。「▶ 順に見せる」を押すと、左から順に説明します。".into(),
         tpls,
         tail: String::new(),
         caption: "左から、要望、できるようになったこと、担当する部分です。".into(),

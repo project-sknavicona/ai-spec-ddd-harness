@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 道具 sdh の入口。実行している OS・CPU に合う実行ファイル（libexec/）を選んで動かす。
+# 道具 sdh の起動スクリプト。実行している OS・CPU に合う実行ファイル（libexec/）を選んで動かす。
 # フック（hooks/hooks.json）と skill は、どれもこのスクリプトを通して sdh を呼ぶ。
 #
 # 選ぶ順：

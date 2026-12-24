@@ -72,7 +72,7 @@ impl World<'_> {
     }
 }
 
-/// 既定の範囲に、視野と流れの search を重ねる（06 の Q6）。
+/// 既定の範囲に、検査範囲と流れの search を重ねる（06 の Q6）。
 fn range_for(s: &Spec, local: Option<&FlowSearch>) -> flow::Range {
     let mut r = flow::DEFAULT_RANGE;
     if let Some(f) = &s.field {
@@ -186,7 +186,7 @@ impl Law for FlowThrough {
                     degree: o.max_dev.float(),
                     strength: report::STRENGTH_VERIFIED.into(),
                     message: format!(
-                        "{} の通しの約束 {}（ずれ {} 以内）が破れます。{} が {}、{} が {} です",
+                        "{} の通しの約束 {}（ずれ {} 以内）が成り立ちません。{} が {}、{} が {} です",
                         fl.id,
                         e.id,
                         flow::from_float(e.tolerance),
@@ -315,11 +315,11 @@ impl Law for RouteConsistent {
                     if rs.len() < 2 {
                         continue;
                     }
-                    let what = format!("{a} から {b} への {v} の道（ROUTE-CONSISTENT）");
+                    let what = format!("{a} から {b} への {v} の経路（ROUTE-CONSISTENT）");
                     if rs.len() > MAX_ROUTES {
                         res.unobserved.push(Unobserved {
                             what,
-                            reason: format!("道が {MAX_ROUTES} 本を超える"),
+                            reason: format!("経路が {MAX_ROUTES} 本を超える"),
                         });
                         continue;
                     }
@@ -356,7 +356,7 @@ impl Law for RouteConsistent {
                     });
                     let Some(counter) = &o.counter else {
                         res.assumptions.push(format!(
-                            "{a} から {b} への {v} の {} 本の道（ROUTE-CONSISTENT）は、境目の値 {nb} 組と、{} で試し、反例なし",
+                            "{a} から {b} への {v} の {} 本の経路（ROUTE-CONSISTENT）は、境目の値 {nb} 組と、{} で試し、反例なし",
                             rs.len(),
                             rng.describe()
                         ));
@@ -392,8 +392,8 @@ impl Law for RouteConsistent {
                         severity: report::SEVERITY_ERROR.into(),
                         degree: o.max_dev.float(),
                         strength: report::STRENGTH_VERIFIED.into(),
-                        message: format!("{a} から {b} への {v} は、通る道によって結果が変わります（{}）", labels.join("、")),
-                        question: format!("{b} が {v} の値を受け取る道は、どれが正しいですか。道ごとに結果が違ってよい理由はありますか"),
+                        message: format!("{a} から {b} への {v} は、経由する経路によって結果が変わります（{}）", labels.join("、")),
+                        question: format!("{b} が {v} の値を受け取る経路は、どれが正しいですか。経路ごとに結果が違ってよい理由はありますか"),
                         counterexample: Some(Value::map(vec![("lines".to_string(), floats(counter)), ("paths".to_string(), Value::Arr(paths))])),
                         facts: w.facts(&subjects),
                         trace: traces(&tr),

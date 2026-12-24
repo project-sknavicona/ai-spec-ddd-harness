@@ -12,7 +12,7 @@
   "unobserved": [
     {
       "what": "ordering の集約・値オブジェクトとコードの名前の照らし合わせ（MODEL-CODE-NAME）",
-      "reason": "ordering のコードに、型の宣言がまだ無い（書く前の骨組み）"
+      "reason": "ordering のコードに、型の宣言がまだ無い（型を書く前）"
     },
     {
       "what": "稼働中の仕様の変更（SPEC-LIVE-CHANGE）",

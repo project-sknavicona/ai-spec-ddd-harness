@@ -1,5 +1,5 @@
 # 外部のシステムの約束の写しを取り直す CI。案件のリポジトリの .github/workflows/sdh-external.yml に写して使う。
-# sdh はネットワークに出ないので、写しの取得はここで行う。取り直した写しが仕様の前提（context-map.yaml の external.digest）と
+# sdh はネットワークに接続しないので、写しの取得はここで行う。取り直した写しが仕様の前提（context-map.yaml の external.digest）と
 # 違えば、写しを入れ替えた PR を作る。相手の何が変わったかを確かめ、仕様を直すのは人（02 の「外部のシステムとの約束」）。
 #
 # 取得するのは、external.source が http:// か https:// で始まるものだけ。それ以外（社内の共有フォルダーなど）は、

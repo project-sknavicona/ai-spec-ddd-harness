@@ -1,4 +1,4 @@
-# sdh の CI（最後の砦）。案件のリポジトリの .github/workflows/sdh.yml に写して使う。
+# sdh の CI（最後の検査）。案件のリポジトリの .github/workflows/sdh.yml に写して使う。
 # 判定はすべて sdh が行い、このファイルには判定を書かない。ほかの CI へ移すときは、下の 3 つの sdh のコマンドを呼ぶだけでよい（04 の「CI とホスティング」）。
 name: sdh
 
@@ -33,7 +33,7 @@ jobs:
       - name: 検査（sdh check）
         run: sdh check --today "$(date -u +%F)"
 
-      # 同じ結果を SARIF で書き、PR の差分の横に指摘を出す（04 の「SARIF での出力」）。判定は上の sdh check で済んでいるので、ここでは落とさない
+      # 同じ結果を SARIF で書き、PR の差分の横に指摘を出す（04 の「SARIF での出力」）。判定は上の sdh check で済んでいるので、ここでは失敗にしない
       - name: 指摘を SARIF で書く
         if: always()
         run: sdh check --today "$(date -u +%F)" --format sarif > sdh.sarif || true

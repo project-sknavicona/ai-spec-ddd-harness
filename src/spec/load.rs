@@ -88,7 +88,7 @@ pub fn load(root: &Path) -> Result<(Spec, Vec<Problem>), NoSpec> {
     Ok((s, l.problems))
 }
 
-/// 外部のシステムの約束の写しを読み、指紋を求める。写しが ほかの案件の model.yaml なら、公開するイベントも読む。
+/// 外部のシステムの約束の写しを読み、ハッシュ値を求める。写しが ほかの案件の model.yaml なら、公開するイベントも読む。
 #[allow(clippy::type_complexity)]
 fn snapshots(root: &Path, cm: Option<&Doc<ContextMap>>) -> (BTreeMap<String, Option<String>>, BTreeMap<String, Vec<crate::published::Event>>) {
     let mut out = BTreeMap::new();
@@ -99,7 +99,7 @@ fn snapshots(root: &Path, cm: Option<&Doc<ContextMap>>) -> (BTreeMap<String, Opt
             continue;
         }
         let bytes = std::fs::read(join(root, &e.snapshot)).ok();
-        // 写しが ほかの案件の model.yaml なら、指紋は公開するイベントの部分だけから求める
+        // 写しが ほかの案件の model.yaml なら、ハッシュ値は公開するイベントの部分だけから求める
         let digest = match bytes.as_deref().and_then(crate::published::parse_model) {
             Some(evs) => {
                 let d = crate::published::digest(&evs);

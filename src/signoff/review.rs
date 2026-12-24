@@ -1,6 +1,6 @@
 //! AI レビューの記録（spec/reviews/*.yaml）。sdh review が書く（04 の「AI レビューの記録」）。
 //! 一人で通す（承認の代わりに、書いた本人が審査する）ときは、書いた人以外の目の代わりに、AI レビュアーの結果を証拠として残す。
-//! 記録は、レビューした時点の中身の指紋を持つ。中身が変われば、レビューし直す。
+//! 記録は、レビューした時点の中身のハッシュ値を持つ。中身が変われば、レビューし直す。
 
 use std::path::Path;
 
@@ -14,7 +14,7 @@ use crate::yaml::Out;
 
 pub const REVIEW_FORMAT: &str = "sdh/review@1";
 pub const REVIEWS_DIR: &str = "spec/reviews";
-/// 視野のコード全体の指紋を入れる、記録の上の名前（verify のレビューは、コードも見るため）。
+/// 検査範囲のコード全体のハッシュ値を入れる、記録の上の名前（verify のレビューは、コードも見るため）。
 pub const CODE_ENTRY: &str = "code#field";
 
 pub const RESOLUTION_OPEN: &str = "open";
@@ -49,7 +49,7 @@ pub struct ReviewFinding {
     pub summary: String,
     /// 指摘の位置（あれば）
     pub at: String,
-    /// open（まだ片付けていない）・declined（意図どおりなので直さない）・false_positive（指摘の誤り）
+    /// open（まだ対応していない）・declined（意図どおりなので直さない）・false_positive（指摘の誤り）
     pub resolution: String,
     /// 直さない理由（open 以外は必須）
     pub reason: String,
@@ -111,7 +111,7 @@ impl Review {
         ])
     }
 
-    /// 片付けていない指摘の数。
+    /// 未対応の指摘の数。
     pub fn open(&self) -> usize {
         self.reviews.iter().flat_map(|r| &r.findings).filter(|f| f.resolution == RESOLUTION_OPEN).count()
     }
@@ -145,7 +145,7 @@ pub fn load_review(root: &Path, bundle: &str) -> Result<Option<Review>, String> 
     Ok(Some(r))
 }
 
-/// レビューした中身の指紋。工程成果物のファイルに加えて、verify では視野のコード全体の指紋も入れる。
+/// レビューした中身のハッシュ値。工程成果物のファイルに加えて、verify では検査範囲のコード全体のハッシュ値も入れる。
 pub fn review_snapshot(s: &Spec, bundle: &str) -> Result<Vec<FileBlob>, String> {
     let mut out = snapshot(s, bundle)?;
     if bundle == "verify"
@@ -197,7 +197,7 @@ fn validate_input(stage: &str, input: &ReviewInput) -> Result<(), String> {
     Ok(())
 }
 
-/// レビュアーの結果を、今の中身の指紋と一緒に記録する。置き場所と記録を返す。
+/// レビュアーの結果を、今の中身のハッシュ値と一緒に記録する。置き場所と記録を返す。
 pub fn record_review(s: &Spec, bundle: &str, input: ReviewInput, tool_version: &str, at: &str) -> Result<(String, Review), String> {
     let (st, _) = parse(bundle)?;
     validate_input(st.name, &input)?;
@@ -255,7 +255,7 @@ pub fn review_problems(s: &Spec, bundle: &str) -> Vec<String> {
     }
     let open = rec.open();
     if open > 0 {
-        out.push(format!("片付けていない AI レビューの指摘が {open} 件あります"));
+        out.push(format!("対処していない AI レビューの指摘が {open} 件あります"));
     }
     out
 }

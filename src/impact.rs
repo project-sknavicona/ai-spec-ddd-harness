@@ -52,7 +52,7 @@ impl Step {
 }
 
 pub const STEPS: &[Step] = &[
-    Step { number: 1, title: "視野を決める", bundle: "field" },
+    Step { number: 1, title: "検査範囲を決める", bundle: "field" },
     Step { number: 2, title: "戦略設計", bundle: "strategy" },
     Step { number: 3, title: "戦術設計", bundle: "model" },
     Step { number: 4, title: "機能仕様", bundle: "feature" },
@@ -189,7 +189,7 @@ impl ToJson for Rework {
 #[derive(Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Retest {
     pub acceptance: String,
-    /// テストの名前（望遠鏡が読んだもの。受領証を作るときに照らし合わせる名前と同じ）
+    /// テストの名前（コード解析が読んだもの。受領証を作るときに照らし合わせる名前と同じ）
     pub test: String,
     pub file: String,
 }
@@ -205,7 +205,7 @@ impl ToJson for Retest {
 }
 
 /// 原因の種類が correction（初期の要求定義の不備の訂正）の変更要求の集計。
-/// 同じ工程・同じ要素に溜まっていれば、要求の決め方が合わなくなっている兆しとして読む（判断は人がする）。
+/// 同じ工程・同じ要素に集中していれば、要求の決め方が合わなくなっている兆しとして読む（判断は人がする）。
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Corrections {
     /// correction の変更要求の ID
@@ -601,7 +601,7 @@ pub fn compute(s: &Spec, facts: &[Fact], unobserved: &[Unobserved], origin: Orig
 
     if let Some(fd) = &s.field {
         for o in &fd.value.out_of_field {
-            res.untraceable.push(format!("{}（視野外）", o.item));
+            res.untraceable.push(format!("{}（検査対象外）", o.item));
         }
     }
     for u in unobserved {
@@ -615,7 +615,7 @@ pub fn compute(s: &Spec, facts: &[Fact], unobserved: &[Unobserved], origin: Orig
     res.untraceable.sort();
     res.non_claims = vec![
         "影響範囲は予測ではなく、今の仕様と観測事実の関連からたどった結果です".into(),
-        "たどれない部分に、影響が無いとは言いません".into(),
+        "たどれない部分に、影響が無いとは判定していません".into(),
         "見直し始める工程と確認し直す工程成果物は、起点の要素がある場所だけから決めています（変更の内容は見ていません）".into(),
     ];
     Ok(res)
@@ -633,7 +633,7 @@ pub fn observe_and_compute(s: &Spec, tool_version: &str, origin: Origin) -> Resu
 
 fn origin_text(f: &Fact) -> &'static str {
     match f.content.evidence.origin.as_str() {
-        fact::ORIGIN_TELESCOPE => "望遠鏡",
+        fact::ORIGIN_TELESCOPE => "コード解析",
         fact::ORIGIN_VISUAL => "目視",
         _ => "仕様",
     }
@@ -682,7 +682,7 @@ mod tests {
         let r = compute(&s, &facts, &un, Origin::Id("CHG-0001")).unwrap();
         assert_eq!(r.origin, vec!["Order"]);
         assert_eq!(r.spec, vec!["AC-0001-01", "FEAT-0001", "REQ-0001", "a.Order", "コンテキスト a"]);
-        assert_eq!(r.code, vec!["src/a（望遠鏡）"]);
+        assert_eq!(r.code, vec!["src/a（コード解析）"]);
         assert_eq!(r.tests, vec!["src/a/order_test.go"]);
         // 影響ありの受入基準と、それに結び付いたテストだけを、再実行するテストとして出す（影響の無い FEAT-0002 のテストは出さない）
         assert_eq!(r.acceptance, vec!["AC-0001-01"]);
@@ -697,7 +697,7 @@ mod tests {
         // 目標を起点にすると、その目標だけ（目標から先へはたどらない）
         let m = compute(&s, &facts, &un, Origin::Id("OPS-0002")).unwrap();
         assert_eq!((m.spec.len(), m.monitoring), (0, vec!["OPS-0002（運用の項目）".to_string()]));
-        assert_eq!(r.untraceable, vec!["src/a/x.cob（読めない）", "外部（視野外）"]);
+        assert_eq!(r.untraceable, vec!["src/a/x.cob（読めない）", "外部（検査対象外）"]);
         assert_eq!(compute(&s, &facts, &un, Origin::Id("NOPE")).unwrap_err(), "起点 NOPE が、仕様にも変更要求にもありません");
         let _ = std::fs::remove_dir_all(&root);
     }
@@ -743,7 +743,7 @@ mod tests {
         assert_eq!(r.basis, vec!["INV-0001（law：消費税法 第 29 条）", "REQ-0001-01（law：消費税法 第 30 条）"]);
         // 根拠を書いていない REQ-0001-02 とその受入基準・テスト、機能仕様 FEAT-0001 には広げない。
         assert_eq!(r.spec, vec!["AC-0001-01", "INV-0001", "REQ-0001-01", "a.Order", "コンテキスト a"]);
-        assert_eq!(r.code, vec!["src/a（望遠鏡）"]);
+        assert_eq!(r.code, vec!["src/a（コード解析）"]);
         assert_eq!(r.tests, vec!["src/a/order_test.go"]);
 
         // 変換の根拠から引く：関係と、下流のコンテキストのコードに及ぶ。
@@ -751,7 +751,7 @@ mod tests {
         assert_eq!(r.origin, vec!["TR-0001"]);
         assert_eq!(r.basis, vec!["TR-0001（contract：精算先との契約 第 5 条）"]);
         assert_eq!(r.spec, vec!["REL-0001", "TR-0001", "コンテキスト b"]);
-        assert_eq!(r.code, vec!["src/b（望遠鏡）"]);
+        assert_eq!(r.code, vec!["src/b（コード解析）"]);
 
         // 方針の根拠から引く。
         let r = compute(&s, &facts, &[], Origin::Basis("JIS X 0401")).unwrap();
@@ -839,7 +839,7 @@ mod tests {
         assert_eq!(r.bundles[0].kind, "審査");
         assert_eq!(r.bundles[1].kind, "承認");
 
-        // 機能仕様の要素だけ：機能仕様（機能全部）へ戻り、視野・戦略設計・戦術設計は確認し直さない
+        // 機能仕様の要素だけ：機能仕様（機能全部）へ戻り、検査範囲・戦略設計・戦術設計は確認し直さない
         let r = compute(&s, &[], &[], Origin::Id("REQ-0001-01")).unwrap().rework;
         assert_eq!(r.step.map(|st| st.number), Some(4));
         assert_eq!(bundles(&r), vec![("feature", REASON_DIRECT), ("verify", REASON_DIRECT)]);

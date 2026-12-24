@@ -54,7 +54,7 @@ pub struct Interference {
     pub shared_facts: Vec<String>,
 }
 
-/// 視野の情報。
+/// 検査範囲の情報。
 #[derive(Debug, Clone, Default)]
 pub struct FieldInfo {
     pub examined: bool,

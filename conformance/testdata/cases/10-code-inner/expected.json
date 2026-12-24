@@ -76,7 +76,7 @@
       "degree": 1,
       "strength": "verified",
       "message": "ドメイン層の src/ordering/domain が、infrastructure 層の src/ordering/infrastructure に依存しています",
-      "question": "ドメイン層がこのモジュールに頼る理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか",
+      "question": "ドメイン層がこのモジュールに依存する理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか",
       "facts": [
         "F-84bf7a887cbd83a9"
       ],
@@ -103,8 +103,8 @@
       "severity": "error",
       "degree": 1,
       "strength": "verified",
-      "message": "北極星（aggregate）の src/ordering/domain/order.go が LAYER-DIRECTION に違反しています：ドメイン層の src/ordering/domain が、infrastructure 層の src/ordering/infrastructure に依存しています",
-      "question": "このコードを手本として真似させてよいですか。北極星を直しますか、それとも登録を解除しますか",
+      "message": "手本コード（aggregate）の src/ordering/domain/order.go が LAYER-DIRECTION に違反しています：ドメイン層の src/ordering/domain が、infrastructure 層の src/ordering/infrastructure に依存しています",
+      "question": "このコードを手本として真似させてよいですか。手本コードを直しますか、それとも登録を解除しますか",
       "facts": [
         "F-84bf7a887cbd83a9"
       ],
@@ -118,8 +118,8 @@
       "severity": "error",
       "degree": 1,
       "strength": "verified",
-      "message": "北極星（aggregate）の src/ordering/domain/order.go が CONTEXT-BOUNDARY に違反しています：src/ordering/domain（ordering）が src/payment/domain（payment）に依存していますが、ordering から payment への関係が宣言されていません",
-      "question": "このコードを手本として真似させてよいですか。北極星を直しますか、それとも登録を解除しますか",
+      "message": "手本コード（aggregate）の src/ordering/domain/order.go が CONTEXT-BOUNDARY に違反しています：src/ordering/domain（ordering）が src/payment/domain（payment）に依存していますが、ordering から payment への関係が宣言されていません",
+      "question": "このコードを手本として真似させてよいですか。手本コードを直しますか、それとも登録を解除しますか",
       "facts": [
         "F-e4b7c02120717fb4"
       ],

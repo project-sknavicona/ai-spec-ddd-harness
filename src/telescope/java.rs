@@ -1,4 +1,4 @@
-//! Java の望遠鏡。字句解析で、法則に要る観測事実だけを読む。
+//! Java のコード解析。字句解析で、法則に要る観測事実だけを読む。
 //! 部品はパッケージのフォルダー。import と、継承・実装（extends・implements）を依存として読む。
 
 use std::collections::{BTreeSet, HashMap};
@@ -30,7 +30,7 @@ struct Imp {
     line: usize,
 }
 
-/// 視野の Java のファイルを読む。
+/// 検査範囲の Java のファイルを読む。
 pub fn observe(sc: &Scope, rd: &spec::Reader, tool_version: &str) -> (Vec<Fact>, Vec<Unread>) {
     let mut e = Emitter::new(sc, "java", tool_version);
     let mut files: Vec<Parsed> = vec![];

@@ -2,7 +2,7 @@
 //!
 //! コードのファイルを書く前に、そのファイルが守る約束を、仕様だけから集めて出す：
 //! 属するコンテキストと層、依存してよい先、案件の法則、集約・値オブジェクト・不変条件・方針、
-//! 関係の変換、通る流れと通しの約束、触れる受入基準、北極星、設計判断（選ばなかった案）。
+//! 関係の変換、通る流れと通しの約束、触れる受入基準、手本コード、設計判断（選ばなかった案）。
 //! 判定はしない（判定は sdh check）。書く前に知らせて、違反を書いてから直す往復を減らすためのもの。
 //! コードは読まないので、仕様が同じなら同じ結果になり、フックから呼んでも速い。
 
@@ -20,7 +20,7 @@ use crate::telescope::{any_match, match_path};
 pub struct Contract {
     /// 根からの相対パス（/ 区切り）
     pub file: String,
-    /// 視野（field.yaml の code の include・exclude）に入るか
+    /// 検査範囲（field.yaml の code の include・exclude）に入るか
     pub in_field: bool,
     /// 属するコンテキストと層（code.contexts の最初に当てはまったもの）。無ければ空。
     pub context: String,
@@ -75,7 +75,7 @@ pub struct ValueObject {
     pub convention: BTreeMap<String, String>,
 }
 
-/// ID と文の組（不変条件・方針・北極星など）。
+/// ID と文の組（不変条件・方針・手本コードなど）。
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Item {
     pub id: String,
@@ -109,7 +109,7 @@ pub struct Requirement {
     pub acceptance: Vec<Item>,
 }
 
-/// 視野に入るか（include に当てはまり、exclude に当てはまらない）。
+/// 検査範囲に入るか（include に当てはまり、exclude に当てはまらない）。
 pub fn in_field(code: &FieldCode, rel: &str) -> bool {
     any_match(&code.include, rel) && !any_match(&code.exclude, rel)
 }
@@ -302,9 +302,9 @@ pub fn to_text(c: &Contract) -> String {
     let mut b = String::new();
     if c.context.is_empty() {
         if c.in_field {
-            let _ = writeln!(b, "{}：視野のコードですが、field.yaml の code.contexts のどれにも当てはまりません（コンテキストと層が決まらないので、法則で判定されません）", c.file);
+            let _ = writeln!(b, "{}：検査範囲のコードですが、field.yaml の code.contexts のどれにも当てはまりません（コンテキストと層が決まらないので、法則で判定されません）", c.file);
         } else {
-            let _ = writeln!(b, "{}：視野（field.yaml の code）の外です。sdh の法則では判定されません", c.file);
+            let _ = writeln!(b, "{}：検査範囲（field.yaml の code）の外です。sdh の法則では判定されません", c.file);
         }
         return b;
     }
@@ -312,7 +312,7 @@ pub fn to_text(c: &Contract) -> String {
     let role = if c.role.is_empty() { String::new() } else { format!("・役割 {}", c.role) };
     let _ = writeln!(b, "{}：コンテキスト {}{}・層 {}{}", c.file, c.context, title, c.layer, role);
     if !c.in_field {
-        let _ = writeln!(b, "  （注意：視野の include・exclude の外なので、sdh check はこのファイルを読みません）");
+        let _ = writeln!(b, "  （注意：検査範囲の include・exclude の外なので、sdh check はこのファイルを読みません）");
     }
 
     let _ = writeln!(b, "\n依存してよい先：");
@@ -371,7 +371,7 @@ pub fn to_text(c: &Contract) -> String {
         }
     }
     if !c.flows.is_empty() {
-        let _ = writeln!(b, "\n通る流れ：");
+        let _ = writeln!(b, "\nこのコンテキストを含む流れ：");
         for f in &c.flows {
             let _ = writeln!(b, "  - {} {}（運ぶ値 {}）", f.id, f.title, f.carries);
             for e in &f.end_to_end {
@@ -389,7 +389,7 @@ pub fn to_text(c: &Contract) -> String {
         }
     }
     if !c.polestars.is_empty() {
-        let _ = writeln!(b, "\n北極星（同じコンテキスト・層の手本）：");
+        let _ = writeln!(b, "\n手本コード（同じコンテキスト・層の手本）：");
         for p in &c.polestars {
             let _ = writeln!(b, "  - {}：{}", p.id, p.text);
         }

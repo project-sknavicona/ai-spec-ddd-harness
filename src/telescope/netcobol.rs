@@ -1,4 +1,4 @@
-//! Linux 向けの NetCOBOL の望遠鏡。字句解析で、法則に要る観測事実だけを読む。
+//! Linux 向けの NetCOBOL のコード解析。字句解析で、法則に要る観測事実だけを読む。
 //! 部品はプログラムのファイル。読むものは、PROGRAM-ID、定数で名前を書いた CALL、COPY（登録集）、
 //! 埋め込み SQL（EXEC SQL … END-EXEC）の表の名前と操作。
 
@@ -150,7 +150,7 @@ struct Program {
     toks: Vec<Token>,
 }
 
-/// 視野の NetCOBOL のファイルを読む。
+/// 検査範囲の NetCOBOL のファイルを読む。
 pub fn observe(sc: &Scope, rd: &spec::Reader, tool_version: &str) -> (Vec<Fact>, Vec<Unread>) {
     let mut e = Emitter::new(sc, "netcobol", tool_version);
     let format = if rd.format.is_empty() { "fixed" } else { rd.format.as_str() };

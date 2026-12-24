@@ -280,7 +280,7 @@ fn num(x: f64) -> String {
 // 閉じた語彙の意味（docs/02）。
 fn reader_by(by: &str) -> &str {
     match by {
-        "telescope" => "sdh コマンドが構文を解析して読む（望遠鏡）",
+        "telescope" => "sdh コマンドが構文を解析する（コード解析）",
         "visual" => "AI が読み、結果をファイルに残す（目視）",
         _ => by,
     }
@@ -574,7 +574,7 @@ pub fn detail_parts(s: &Spec, v: &View) -> Vec<(String, String)> {
     let main = main_prefixes(kind);
     let has_prev = !main.is_empty() && v.files.iter().any(|(p, _)| !main.iter().any(|k| p.starts_with(k)));
     let prev_label = match kind {
-        "model" => "前の工程の再掲（視野と戦略設計）",
+        "model" => "前の工程の再掲（検査範囲と戦略設計）",
         _ => "前の工程の再掲（関わる流れと戦術設計）",
     };
     let mut out: Vec<(String, String)> = match kind {
@@ -829,7 +829,7 @@ pub fn render(s: &Spec, v: &View, ex: Option<&Explain>) -> Rendered {
         "<!doctype html><html lang=\"ja\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\
 <title>{no}要判断事項の一覧</title><style>{CSS}{FIG_CSS}</style></head><body{}><div class=\"layout\"><nav class=\"toc\"><div class=\"tt\">目次</div><ol>{toc}</ol></nav><main>{}\
 <h1 id=\"page-top\">{b}<span class=\"sub\">{}（{how}）</span></h1>{amount}{body}\
-<footer>sdh が YAML と記録から機械的に作成。表示の指紋 {}</footer></main></div>{player}<script>{OPEN_JS}{FIG_JS}</script></body></html>\n",
+<footer>sdh が YAML と記録から機械的に作成。表示のハッシュ値 {}</footer></main></div>{player}<script>{OPEN_JS}{FIG_JS}</script></body></html>\n",
         if ex.is_some() { " class=\"has-player\"" } else { "" },
         gnav(&v.bundle, Here::Sheet),
         purpose(&v.bundle),
@@ -1045,7 +1045,7 @@ fn visual_what(axis: &str, pred: &str) -> String {
     };
     let p = match pred {
         "calls" => "呼ぶ",
-        "depends_on" => "頼る",
+        "depends_on" => "依存する",
         "requires" => "求める",
         "provides" => "用意する",
         "reads" => "読む",
@@ -1085,7 +1085,7 @@ fn design_anchor(t: &str) -> String {
 }
 
 /// 要約。工程成果物の中身を、件数と、個別に決めたものの数で 1 表にまとめる。
-/// design（概要）では、図と同じ中身を繰り返す表（関係・流れ・コンテキスト・機能ごとの件数、機能とコンテキストの地図）は出さない。
+/// design（概要）では、図と同じ中身を繰り返す表（関係・流れ・コンテキスト・機能ごとの件数、機能とコンテキストの対応表）は出さない。
 /// その中身は、図にマウスを載せると図の横に出る（図と表を行き来させない）。
 fn summary(w: &mut W, s: &Spec, v: &View, kind: &str, common: Option<&str>, design: bool) {
     // 共通の理由と違う理由で決めた要素の数（要判断事項の一覧の「決めること」で、1 件ずつ問うもの）
@@ -1161,17 +1161,17 @@ fn summary(w: &mut W, s: &Spec, v: &View, kind: &str, common: Option<&str>, desi
             if fold {
                 w.p("</details>");
             }
-            // 機能とコンテキストの対応（全体の地図）。どの機能が、どのコンテキストの規則に関わるかを、要求の数で示す
+            // 機能とコンテキストの対応（全体図）。どの機能が、どのコンテキストの規則に関わるかを、要求の数で示す
             let ctxs: Vec<String> = s.context_map.as_ref().map(|d| d.value.contexts.iter().map(|c| c.name.clone()).collect()).unwrap_or_default();
             // いちばん大きい機能（全体の中心の目安）
             if let Some(big) = s.features.iter().filter(|d| has(&d.path)).max_by_key(|d| d.value.requirements.len()) {
                 w.p(&format!("<p class=\"lead2\">要求がいちばん多いのは {} {}（要求 {} 件）です。</p>", esc(&big.value.id), esc(&big.value.title), big.value.requirements.len()));
             }
-            // 実装と検証では、地図は機能仕様の承認で見たものなので出さない
+            // 実装と検証では、対応の表は機能仕様の承認で見たものなので出さない
             if !ctxs.is_empty() && kind == "feature" && !design {
-                // 機能とコンテキストの対応の地図
+                // 機能とコンテキストの対応の表
                 w.h3("sheet-map", "機能とコンテキストの対応（要求の数）");
-                w.p("<details class=\"map\"><summary>表を開く（どの機能が、どのコンテキストの規則で動くかの地図）</summary><p class=\"lead2\">行が機能仕様、列がコンテキストです。数は、そのコンテキストに関わる要求の数です。</p>");
+                w.p("<details class=\"map\"><summary>表を開く（どの機能が、どのコンテキストの規則で動くかの対応表）</summary><p class=\"lead2\">行が機能仕様、列がコンテキストです。数は、そのコンテキストに関わる要求の数です。</p>");
                 let mut cols = vec!["機能仕様".to_string()];
                 cols.extend(ctxs.iter().map(|c| super::ctx_label(s, c)));
                 let col_refs: Vec<&str> = cols.iter().map(String::as_str).collect();
@@ -1238,7 +1238,7 @@ fn summary(w: &mut W, s: &Spec, v: &View, kind: &str, common: Option<&str>, desi
                 ));
             }
             contract_summary(w, "sheet-public", "外部に公開しているもの（公開契約）", "使う人・使うもの", "外部に公開しているものはありません（仕様に明記）。", "strategy", super::contracts::public(s));
-            // コンテキストどうしの関係（どこからどこへ、何を渡すか）。全体の地図として、流れより先に置く
+            // コンテキストどうしの関係（どこからどこへ、何を渡すか）。全体図として、流れより先に置く
             if let Some(d) = &s.context_map
                 && !d.value.relations.is_empty()
             {
@@ -1263,7 +1263,7 @@ fn summary(w: &mut W, s: &Spec, v: &View, kind: &str, common: Option<&str>, desi
             }
             // 関係が 1 つも無くても、流れがあれば見出しを置く（要判断事項の「見る」の行き先）
             if !s.flows.is_empty() || s.context_map.as_ref().is_some_and(|d| !d.value.relations.is_empty()) {
-                w.h3("sheet-flows", "流れ（コンテキストをまたいで値が進む道筋）");
+                w.h3("sheet-flows", "流れ（コンテキストの間で値が受け渡される順序）");
             }
             if !s.flows.is_empty() {
                 // 全部の約束の許容差が同じなら、列にせず 1 文で言う（同じ値の列は読む手がかりにならない）
@@ -1271,7 +1271,7 @@ fn summary(w: &mut W, s: &Spec, v: &View, kind: &str, common: Option<&str>, desi
                 if all_tols.len() == 1 {
                     w.p(&format!("<p class=\"lead2\">どの流れの通しの約束も、許容差は {} です。{}</p>", esc(all_tols.iter().next().map(String::as_str).unwrap_or("")), super::DRIFT_NOTE));
                 }
-                let mut cols = vec!["流れ", "道筋", "通しの約束"];
+                let mut cols = vec!["流れ", "経路", "通しの約束"];
                 if all_tols.len() > 1 {
                     cols.push("許容差");
                 }
@@ -1295,7 +1295,7 @@ fn summary(w: &mut W, s: &Spec, v: &View, kind: &str, common: Option<&str>, desi
                 w.p("</details>");
                 if design {
                     w.o.truncate(save);
-                    w.p("<p class=\"lead2\">流れごとの道筋は、上の図の「流れを再生」で、値がやり取りされる順番として見られます。</p>");
+                    w.p("<p class=\"lead2\">流れごとの経路は、上の図の「流れを再生」で、値がやり取りされる順番として見られます。</p>");
                 }
             }
         }
@@ -1305,7 +1305,7 @@ fn summary(w: &mut W, s: &Spec, v: &View, kind: &str, common: Option<&str>, desi
                 let c = f.code.clone().unwrap_or_default();
                 let readers: Vec<String> = c.readers.iter().map(|r| format!("{}（{}）", r.lang, if r.by == "telescope" { "sdh コマンドが読む" } else { "AI が読む" })).collect();
                 w.p(&format!(
-                    "<table class=\"kv\"><tr><th>検査するコンテキスト</th><td>{} つ（{}）</td></tr><tr><th>検査するフォルダー</th><td>{}</td></tr><tr><th>層（コードを役割で分けたもの）</th><td>{}</td></tr><tr><th>読み方</th><td>{}</td></tr><tr><th>検査しないもの（視野外）</th><td>{} 件</td></tr></table>",
+                    "<table class=\"kv\"><tr><th>検査するコンテキスト</th><td>{} つ（{}）</td></tr><tr><th>検査するフォルダー</th><td>{}</td></tr><tr><th>層（コードを役割で分けたもの）</th><td>{}</td></tr><tr><th>読み方</th><td>{}</td></tr><tr><th>検査しないもの（検査対象外）</th><td>{} 件</td></tr></table>",
                     f.contexts.len(),
                     esc(&f.contexts.iter().map(|c| super::ctx_label(s, c)).collect::<Vec<_>>().join("、")),
                     codes(&c.include),
@@ -1369,7 +1369,7 @@ fn summary(w: &mut W, s: &Spec, v: &View, kind: &str, common: Option<&str>, desi
 
 /// 詳細のページ（工程成果物の全文の一部）。part は detail_parts の鍵。"*" はすべて。
 pub fn render_detail(s: &Spec, v: &View, part: &str) -> Rendered {
-    // 同じ中身（指紋）と同じコンテキストなら、作った結果を使い回す（要判断事項の一覧・一覧・書き出しで、同じ詳細を何度も作らないように）
+    // 同じ中身（ハッシュ値）と同じコンテキストなら、作った結果を使い回す（要判断事項の一覧・一覧・書き出しで、同じ詳細を何度も作らないように）
     let key = format!("{}\n{}\n{}\n{}", s.root.display(), v.bundle, fingerprint(v), part);
     if let Some(r) = DETAIL_CACHE.with(|c| c.borrow().get(&key).cloned()) {
         return r;
@@ -1481,7 +1481,7 @@ fn render_detail_uncached(s: &Spec, v: &View, part: &str) -> Rendered {
 <title>{}詳細：{}</title><style>{CSS}{FIG_CSS}</style></head><body><div class=\"layout\"><nav class=\"toc\"><div class=\"tt\">目次</div><ol>{toc}</ol></nav><main>\
 {gnav}<div class=\"nav dnav\">{nav}</div>\
 <h1>{}<span class=\"sub\">全文：{}</span></h1>{}{head}{body}\
-<footer>sdh が YAML から機械的に作成。表示の指紋 {}</footer></main></div><script>{OPEN_JS}{FIG_JS}</script></body></html>\n",
+<footer>sdh が YAML から機械的に作成。表示のハッシュ値 {}</footer></main></div><script>{OPEN_JS}{FIG_JS}</script></body></html>\n",
         esc(&no),
         esc(&label),
         esc(&bundle_name(&v.bundle)),
@@ -1514,7 +1514,7 @@ pub fn render_adr(s: &Spec, id: &str) -> String {
     solo_page(&format!("{id} 設計判断の記録"), &format!("{}{body}", gnav("", Here::Other("設計判断の記録"))))
 }
 
-/// AI の目視の結果のページ（.sdh/visual/ の記録を、出典つきで並べる）。視野の要判断事項の一覧の「判断の材料」から開く。
+/// AI の目視の結果のページ（.sdh/visual/ の記録を、出典つきで並べる）。検査範囲の要判断事項の一覧の「判断の材料」から開く。
 pub fn render_visual(root: &std::path::Path) -> String {
     let mut body = format!("{}<h1>AI の目視の結果<span class=\"sub\">.sdh/visual/</span></h1><p class=\"lead2\">sdh コマンドが読めない言語のファイルを、AI が読んで記録したものです。1 行が 1 つの記録で、「出典」が元のファイルの場所です。全部を照らす必要はありません。気になる元のファイルを 1〜2 件選び、記録と元のファイルが合っているかを見ます。</p>", gnav("", Here::Other("AI の目視の結果")));
     let mut files: Vec<std::path::PathBuf> = std::fs::read_dir(root.join(".sdh/visual")).map(|it| it.filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "ndjson")).collect()).unwrap_or_default();
@@ -1723,9 +1723,9 @@ const CODE_LAWS: &[(&str, &str)] = &[
     ("MODEL-CODE-NAME", "仕様の集約・値オブジェクトの名前と、コードの型の名前が合う"),
     ("GLOSSARY-CODE-NAME", "用語集の code_name と、コードの型の名前が合う"),
     ("AC-TEST", "受入基準ごとに、それを名前に持つテストがある"),
-    ("STATE-UNREACHABLE", "集約の状態の遷移に、着けない状態や出口の無い状態が無い"),
+    ("STATE-UNREACHABLE", "集約の状態の遷移に、到達できない状態や、遷移先の無い状態が無い"),
     ("FLOW-THROUGH", "流れに沿って値をやり取りしても、通しの約束が成り立つ"),
-    ("POLESTAR-CLEAN", "北極星（手本のコード）が、これらの法則に違反していない"),
+    ("POLESTAR-CLEAN", "手本コードが、これらの法則に違反していない"),
 ];
 
 /// 集約などのコードの名前に、業務の用語（その名前をコードの名前に持つ言葉）を添える。
@@ -1755,7 +1755,7 @@ fn carries_text(s: &Spec, carries: &[String]) -> String {
 fn reprint_head(w: &mut W, s: &Spec, v: &View, kind: &str) {
     let prev = crate::signoff::previous_bundle(&v.bundle);
     let what = match kind {
-        "model" => "視野と戦略設計",
+        "model" => "検査範囲と戦略設計",
         _ => "関わる流れと戦術設計",
     };
     let st = crate::signoff::evaluate(s, &prev, crate::cli::VERSION);
@@ -1823,20 +1823,20 @@ fn link_ids(html: &str, targets: &[(String, String)]) -> String {
 const TERMS: &[(&str, &str)] = &[
     ("コンテキスト", "業務を分けた範囲。範囲ごとに、使う用語と規則を決める（同じ用語でも、コンテキストが違えば意味が違ってよい）"),
     ("層", "コードを役割ごとに分けたもの（業務の規則・手順・外とのやり取り・表示など）"),
-    ("望遠鏡", "sdh コマンドがコードを機械で読むこと。同じコードなら必ず同じ結果になる"),
+    ("コード解析", "sdh コマンドがコードを機械で読むこと。同じコードなら必ず同じ結果になる"),
     ("目視", "AI がコードを読むこと。結果は出典付きのファイルに固定してから使う"),
-    ("未観測", "まだ検査していない・検査できなかったこと。安全ともエラーとも言わない"),
-    ("視野外", "このシステムの動作に関わるのに、sdh コマンドが検査できないもの"),
+    ("未観測", "まだ検査していない・検査できなかったこと。安全とも、エラーとも判定しない"),
+    ("検査対象外", "このシステムの動作に関わるのに、sdh コマンドが検査できないもの"),
     ("法則", "コードを読んだ結果から、違反を見つける判定の規則"),
     ("流れ", "業務の値が、どのコンテキストからどのコンテキストへ、どの順でやり取りされるか"),
-    ("通しの約束", "流れの端から端まで通して守る約束"),
+    ("通しの約束", "流れの始めから終わりまで守る約束"),
     ("許容差", "流れの始めの値と終わりの値の違い（ずれ）を、どこまで認めるかの上限。0 は、必ず一致させる"),
     ("変換", "値を別のコンテキストへやり取りするときに、書き方（単位・丸めなど）を変える規則"),
     ("集約", "一緒に更新しないと不変条件を満たさなくなるデータと処理を、1 つにまとめた単位"),
     ("不変条件", "集約がいつも守るルール"),
     ("方針", "手順のルール（どの順に、何をするか）"),
     ("値オブジェクト", "業務の値の型（書き方の規約を持つ）"),
-    ("北極星", "真似てよいコードの手本"),
+    ("手本コード", "真似てよいコードの手本"),
     ("要求", "システムがしなければならないこと（ID は REQ-…）"),
     ("受入基準", "要求が合格になる条件。前提・操作・結果の組で、自動のテストで確認する（ID は AC-…）"),
     ("受領証", "テストを実行した結果を、受入基準ごとの合否として記録したもの"),
@@ -1888,7 +1888,7 @@ fn marked(s: &str) -> String {
 pub fn bundle_name(bundle: &str) -> String {
     let (kind, id) = bundle.split_once(':').unwrap_or((bundle, ""));
     let name = match kind {
-        "field" => "視野",
+        "field" => "検査範囲",
         "strategy" => "戦略設計",
         "model" => "戦術設計",
         "feature" => "機能仕様",
@@ -1907,7 +1907,7 @@ fn signoff_word(bundle: &str) -> &'static str {
     }
 }
 
-// ---------------------------------------------------------------- 視野
+// ---------------------------------------------------------------- 検査範囲
 
 fn field(w: &mut W, s: &Spec, src: &Src) {
     let Some(d) = &s.field else { return };
@@ -2029,8 +2029,8 @@ fn field(w: &mut W, s: &Spec, src: &Src) {
 
     contract_section(w, "field-uses", "使っている外部の公開契約", USES_LEAD, "外部の公開契約は使っていません（仕様に明記）。", super::contracts::used(s));
 
-    // 視野外（sdh コマンドの検査の対象外と明記するもの）
-    w.h2("field-out", &format!("sdh コマンドが検査しないもの（視野外。{} 件）", f.out_of_field.len()));
+    // 検査対象外（sdh コマンドの検査の対象外と明記するもの）
+    w.h2("field-out", &format!("sdh コマンドが検査しないもの（検査対象外。{} 件）", f.out_of_field.len()));
     w.p("<p class=\"lead2\">このシステムの動作に関わるが、sdh コマンドが検査できないものです。sdh コマンドの結果に問題が無くても、ここに書いたものは検査していません。理由の欄で、なぜ検査できないかと、代わりにどこで確認するかを見てください。</p>");
     w.p(&notes_html(&src.key_notes(&["out_of_field"])));
     if f.out_of_field.is_empty() {
@@ -2045,7 +2045,7 @@ fn field(w: &mut W, s: &Spec, src: &Src) {
     }
 }
 
-/// 視野の法則と流れの書き方の意味（`builtin/*` など）。
+/// 検査範囲の法則と流れの書き方の意味（`builtin/*` など）。
 fn pattern_meaning(p: &str) -> String {
     match p.split_once('/') {
         Some(("builtin", "*")) => "sdh に組み込みの法則すべて".into(),
@@ -2151,7 +2151,7 @@ pub fn why_box(s: &Spec, open: bool) -> String {
     let (p, b) = s.context_map.as_ref().map(|d| (d.value.purpose.trim().to_string(), d.value.background.trim().to_string())).unwrap_or_default();
     let purpose = if p.is_empty() { "<span class=\"whymiss\">目的が書かれていません（戦略設計の context-map.yaml の purpose）</span>".to_string() } else { format!("<b>{}</b>", txt(&p)) };
     let back = if b.is_empty() {
-        "<p class=\"whymiss\">なぜ作るのか（背景）が書かれていません（context-map.yaml の background）。何のためのシステムかが残らないと、あとで機能を追加する・やめるときの拠りどころがありません。</p>".to_string()
+        "<p class=\"whymiss\">なぜ作るのか（背景）が書かれていません（context-map.yaml の background）。何のためのシステムかが残らないと、あとで機能を追加する・やめるときの判断の根拠がありません。</p>".to_string()
     } else {
         format!("<div class=\"whyb\">{}</div>", txt(&b))
     };
@@ -2202,7 +2202,7 @@ fn contract_summary(w: &mut W, id: &str, title: &str, who: &str, none: &str, bun
     }
 }
 
-const PUBLIC_LEAD: &str = "公開契約とは、このシステムの外にいる人やプログラムが、そのまま使えると当てにしているものです（コマンド・設定ファイル・API など）。変えると外が困るので、変えるときの約束も書いています。";
+const PUBLIC_LEAD: &str = "公開契約とは、このシステムの外にいる人やプログラムが、そのまま使えることを前提にしているものです（コマンド・設定ファイル・API など）。変えると外が困るので、変えるときの約束も書いています。";
 const USES_LEAD: &str = "このシステムが動くために使っている、外部の API・サービス・OS の機能と、そのうち使っている操作です。提供元が変えると、このシステムが動かなくなるおそれがあります。提供元の内部の動きは、下の「検査しないもの」にあります。";
 
 fn context_map(w: &mut W, s: &Spec, src: &Src) {
@@ -2245,7 +2245,7 @@ fn context_map(w: &mut W, s: &Spec, src: &Src) {
     if cm.relations.is_empty() {
         w.p("<p class=\"dim\">ありません。</p>");
     } else {
-        w.table_head(&["ID", "上流 → 下流", "型", "通る値", "状態"]);
+        w.table_head(&["ID", "上流 → 下流", "型", "やり取りする値", "状態"]);
         for (i, r) in cm.relations.iter().enumerate() {
             let ns = src.item_notes(&["relations"], i);
             let pt = pattern_text(&r.pattern);
@@ -2409,7 +2409,7 @@ fn flow(w: &mut W, s: &Spec, fl: &crate::spec::Flow, src: &Src) {
     w.h2(&format!("flow-{}", fl.id), &format!("流れ {}：{}", fl.id, fl.title));
     w.p(&notes_html(&src.key_notes(&["steps"])));
     w.p(&format!("<p class=\"lead2\">流れがやり取りする値：{}　状態：{}</p>", code(&fl.carries), status_text(&fl.status)));
-    // 道筋の図。段と段の間に、関係と変換（変わる項目）を書く。
+    // 経路の図。段と段の間に、関係と変換（変わる項目）を書く。
     let rels: BTreeMap<&str, &crate::spec::Relation> = s.context_map.as_ref().map(|c| c.value.relations.iter().map(|r| (r.id.as_str(), r)).collect()).unwrap_or_default();
     // 4 段ごとに折り返す（横に長いまま縮めると、文字が読めなくなる）
     let n = fl.steps.len().max(1);
@@ -2486,7 +2486,7 @@ fn flow(w: &mut W, s: &Spec, fl: &crate::spec::Flow, src: &Src) {
     }
     // 運ぶ値が、コンテキストを渡るたびにどの規約の姿になるか（オブジェクト図）
     w.p(&super::point::object_diagram(s, fl));
-    w.h3(&format!("sec-e2e-{}", fl.id), "通しの約束（端から端まで守る約束）");
+    w.h3(&format!("sec-e2e-{}", fl.id), "通しの約束（始めから終わりまで守る約束）");
     w.p(&notes_html(&src.key_notes(&["end_to_end"])));
     if fl.end_to_end.is_empty() {
         w.p("<p class=\"dim\">ありません。</p>");
@@ -2666,10 +2666,10 @@ fn laws(w: &mut W, s: &Spec) {
 
 fn polestars(w: &mut W, s: &Spec) {
     let Some(d) = &s.polestars else { return };
-    w.h2("sec-polestars", "北極星（真似てよいコード）");
+    w.h2("sec-polestars", "手本コード（真似てよいコード）");
     w.table_head(&["型", "コード"]);
     for (i, p) in d.value.polestars.iter().enumerate() {
-        w.tr(&format!("polestar-{}", i + 1), &format!("北極星 {}", p.pattern), &[esc(&p.pattern), code(&p.path)]);
+        w.tr(&format!("polestar-{}", i + 1), &format!("手本コード {}", p.pattern), &[esc(&p.pattern), code(&p.path)]);
     }
     w.table_end();
 }
@@ -2824,7 +2824,7 @@ fn feature_verified(w: &mut W, f: &crate::spec::Feature) {
     }
 }
 
-/// ファイル（リポジトリの根からの相対）が属するコンテキスト（視野の code.contexts で決める。無ければ空）。
+/// ファイル（リポジトリの根からの相対）が属するコンテキスト（検査範囲の code.contexts で決める。無ければ空）。
 pub(super) fn ctx_of_file(s: &Spec, file: &str) -> String {
     s.field
         .as_ref()
@@ -2855,7 +2855,7 @@ fn quality_full(w: &mut W, s: &Spec) {
     w.h2("q-evidence", "合格の根拠（テストが記録した実際の値）");
     let (with, all) = evidence_count(s, &rc);
     w.p(&format!("<p>受入基準 {all} 件のうち、テストが確認した実際の値を出力し、受領証に残っているものは <b>{with} 件</b>です。{}</p>", if with < all { "残りは、合格・不合格の結果だけで、何を確認して合格としたかを辿れません。" } else { "" }));
-    w.h2("q-coverage", "カバレッジ（テストで通ったコードの割合）");
+    w.h2("q-coverage", "カバレッジ（テストで実行されたコードの割合）");
     match &rc.coverage {
         None => w.p("<p class=\"whymiss\">カバレッジを記録していません。sdh attest に --coverage でカバレッジのファイルを渡すと、ここに出ます。</p>"),
         Some(c) => {
@@ -2869,7 +2869,7 @@ fn quality_full(w: &mut W, s: &Spec) {
                 e.1 += y;
             }
             w.h3("q-coverage-ctx", "コンテキストごと");
-            w.table_head(&["コンテキスト", "割合", "通った数 / 全体"]);
+            w.table_head(&["コンテキスト", "割合", "実行された数 / 全体"]);
             for (cx, (x, y)) in &by {
                 let name = if cx.is_empty() { "（どのコンテキストにも割り当てていないファイル）".to_string() } else { super::ctx_label(s, cx) };
                 w.tr(&format!("q-cov-{}", if cx.is_empty() { "none" } else { cx }), &format!("カバレッジ {name}"), &[esc(&name), format!("{:.1}%", pct_of(*x, *y)), format!("{x} / {y}")]);
@@ -2878,7 +2878,7 @@ fn quality_full(w: &mut W, s: &Spec) {
             w.h3("q-coverage-files", "ファイルごと（割合の低い順）");
             let mut fs: Vec<(&String, &(u64, u64))> = c.files.iter().collect();
             fs.sort_by(|a, b| pct_of(a.1.0, a.1.1).partial_cmp(&pct_of(b.1.0, b.1.1)).unwrap_or(std::cmp::Ordering::Equal).then(a.0.cmp(b.0)));
-            w.table_head(&["ファイル", "コンテキスト", "割合", "通った数 / 全体"]);
+            w.table_head(&["ファイル", "コンテキスト", "割合", "実行された数 / 全体"]);
             for (i, (f, (x, y))) in fs.iter().enumerate() {
                 let cx = ctx_of_file(s, f);
                 w.tr(&format!("q-file-{}", i + 1), &format!("カバレッジ {f}"), &[code(f), if cx.is_empty() { "―".into() } else { esc(&super::ctx_label(s, &cx)) }, format!("{:.1}%", pct_of(*x, *y)), format!("{x} / {y}")]);
@@ -2893,7 +2893,7 @@ fn quality_full(w: &mut W, s: &Spec) {
             let n = |lv: &str| l.findings.iter().filter(|f| f.level == lv).count();
             w.p(&format!("<p>実行したツール：{}。指摘 <b>{} 件</b>（error {}・warning {}・note {}）。</p>", esc(&l.tools.join("・")), l.findings.len(), n("error"), n("warning"), n("note")));
             if !l.findings.is_empty() {
-                w.table_head(&["重さ", "場所", "コンテキスト", "規則", "指摘"]);
+                w.table_head(&["重大度", "場所", "コンテキスト", "規則", "指摘"]);
                 let mut fs = l.findings.clone();
                 let rank = |lv: &str| match lv {
                     "error" => 0,
@@ -3173,7 +3173,7 @@ fn verify_review(w: &mut W, vi: &super::VerifyInfo) {
         rv.open()
     ));
     if left > 0 {
-        w.table_head(&["レビュアー", "指摘", "片付け方", "直さない理由"]);
+        w.table_head(&["レビュアー", "指摘", "対処", "直さない理由"]);
         let mut n = 0;
         for r in &rv.reviews {
             for f in &r.findings {
@@ -3504,7 +3504,7 @@ pub fn signoff_tag(how: &str, status: &str) -> String {
 
 /// 確かめ方と状態の言葉の説明（一覧の下に出す）。
 const INDEX_LEGEND: &str = "<ul class=\"legend\">\
-<li><b>審査</b>：書いた人も含めて人が確認し、次の工程へ進めてよいと記録すること（視野・戦略設計）。<b>承認</b>：原則として書いた人以外が確認して記録すること（戦術設計から後）。</li>\
+<li><b>審査</b>：書いた人も含めて人が確認し、次の工程へ進めてよいと記録すること（検査範囲・戦略設計）。<b>承認</b>：原則として書いた人以外が確認して記録すること（戦術設計から後）。</li>\
 <li><span class=\"sg valid\">✓ 審査済み</span> <span class=\"sg valid\">✓ 承認済み</span>：記録した後に、内容が変わっていない（有効）。<br><span class=\"sg stale\">！ 再審査が必要</span> <span class=\"sg stale\">！ 再承認が必要</span>：記録した後に内容が変わったか、前の工程の確認が済んでいない（失効）。要判断事項の一覧の「前回から変わったもの」を確認して、記録し直す。<br><span class=\"sg none\">○ 未審査</span> <span class=\"sg none\">○ 未承認</span>：まだ記録が無い。</li>\
 <li>下の表の上の行から順に進めます（前の工程が、後の工程の前提になるため）。工程成果物の名前を押すと、決まっている内容（概要）が開きます。「人が決めること」の件数を押すと、その工程の要判断事項が開きます。字数は、その要判断事項を読む量です。</li>\
 </ul>";
@@ -3554,7 +3554,7 @@ pub fn index_page(rows: &[IndexRow], info: &IndexInfo) -> String {
     let flow = super::workflow::figure(rows, info.tested);
     let mut body = format!(
         "{}<h1>仕様の全体像</h1>{facts}{sys}<p class=\"lead2\">仕様は、いくつかの部分に分けて、部分ごとに人が内容を確認して記録します（審査・承認。下の説明を参照）。この部分を「工程成果物」と呼びます。</p>{flow}\
-{INDEX_LEGEND}<p class=\"lead2\">資料は 2 つに分かれています。<b>要判断事項の一覧</b>は、審査・承認で人が決めることだけを、全工程で 1 つにまとめた資料です（<a href=\"/j/\">要判断事項の一覧を開く</a>）。<b>設計資料</b>（概要・全文・原文）は、工程ごとに、決まっていることを書いた資料です。どの資料で何が見られるかは、<a href=\"/m/\">資料の地図</a>にまとめています。</p>\
+{INDEX_LEGEND}<p class=\"lead2\">資料は 2 つに分かれています。<b>要判断事項の一覧</b>は、審査・承認で人が決めることだけを、全工程で 1 つにまとめた資料です（<a href=\"/j/\">要判断事項の一覧を開く</a>）。<b>設計資料</b>（概要・全文・原文）は、工程ごとに、決まっていることを書いた資料です。どの資料で何が見られるかは、<a href=\"/m/\">資料の案内</a>にまとめています。</p>\
 <div class=\"scroll\"><table class=\"idx\"><thead><tr><th>工程成果物</th><th>内容</th><th>審査・承認</th><th>次にすること</th><th>人が決めること</th></tr></thead><tbody>",
         gnav("", Here::Index)
     );
@@ -3649,16 +3649,16 @@ pub(super) enum Here<'a> {
     Other(&'a str),
 }
 
-const STAGES: [(&str, &str); 5] = [("field", "視野"), ("strategy", "戦略設計"), ("model", "戦術設計"), ("feature", "機能仕様"), ("verify", "実装と検証")];
+const STAGES: [(&str, &str); 5] = [("field", "検査範囲"), ("strategy", "戦略設計"), ("model", "戦術設計"), ("feature", "機能仕様"), ("verify", "実装と検証")];
 
 /// 全部のページの上に置く案内。1 行目は今いる場所（パンくず）、2 行目は工程の切り替えと、同じ工程の資料の種類の切り替え。
-/// どこに行けば何が見られるかは「資料の地図」（/m/）にまとめる。
+/// どこに行けば何が見られるかは「資料の案内」（/m/）にまとめる。
 pub(super) fn gnav(bundle: &str, here: Here) -> String {
     let stage = if bundle.is_empty() { "" } else { kind_of(bundle) };
     let change = bundle.starts_with("change:");
     let kind_label = match here {
         Here::Index => "",
-        Here::Map => "資料の地図",
+        Here::Map => "資料の案内",
         Here::Sheet => if change { "変更の解説" } else { "要判断事項の一覧" },
         Here::Design => "概要（決まっていること）",
         Here::Detail(_) => "全文",
@@ -3705,7 +3705,7 @@ pub(super) fn gnav(bundle: &str, here: Here) -> String {
         kinds = format!("<div class=\"gkinds\" aria-label=\"この工程の資料\">{kinds}</div>");
     }
     format!(
-        "<nav class=\"gnav\" aria-label=\"資料の中の位置\"><div class=\"gtop\"><span class=\"gcrumb\">{crumb}</span><span class=\"gdocs\">{}<a class=\"gdoc{}\" href=\"{}\">要判断事項の一覧</a><a class=\"gmap{}\" href=\"/m/\">資料の地図</a></span></div><div class=\"gstages\" aria-label=\"工程\">{stages}</div>{kinds}</nav>",
+        "<nav class=\"gnav\" aria-label=\"資料の中の位置\"><div class=\"gtop\"><span class=\"gcrumb\">{crumb}</span><span class=\"gdocs\">{}<a class=\"gdoc{}\" href=\"{}\">要判断事項の一覧</a><a class=\"gmap{}\" href=\"/m/\">資料の案内</a></span></div><div class=\"gstages\" aria-label=\"工程\">{stages}</div>{kinds}</nav>",
         super::search::search_box(),
         if matches!(here, Here::Sheet) && !change { " on" } else { "" },
         if bundle.is_empty() || change { "/j/".to_string() } else { format!("/b/{}", pct(bundle)) },
@@ -3713,11 +3713,11 @@ pub(super) fn gnav(bundle: &str, here: Here) -> String {
     )
 }
 
-/// 資料の地図。どの資料で何が分かるか（種類ごと）、工程ごとの行き先、やりたいことからの行き先を 1 枚にまとめる。
+/// 資料の案内。どの資料で何が分かるか（種類ごと）、工程ごとの行き先、やりたいことからの行き先を 1 枚にまとめる。
 pub fn render_map(s: &Spec) -> String {
     let bundles = crate::signoff::all_bundles(s);
     let mut body = gnav("", Here::Map);
-    body.push_str("<h1>資料の地図<span class=\"sub\">どこに行けば、何が見られるか</span></h1>");
+    body.push_str("<h1>資料の案内<span class=\"sub\">どこに行けば、何が見られるか</span></h1>");
     // 1. 資料の種類と、読む順
     body.push_str("<h2 id=\"map-kinds\">資料の種類と、読む順</h2><p class=\"lead2\">設計資料は、左から順に、広い所から細かい所へ進みます。審査・承認で決めることは、別の資料の要判断事項の一覧にまとめています。</p>");
     body.push_str("<div class=\"mkinds\">");
@@ -3767,7 +3767,7 @@ pub fn render_map(s: &Spec) -> String {
         .collect();
     body.push_str(&format!("<h2 id=\"map-tasks\">やりたいことから探す</h2><ul class=\"mtasks\">{li}</ul>"));
     // 3. 工程ごとの行き先
-    body.push_str("<h2 id=\"map-stages\">工程ごとの行き先</h2><p class=\"lead2\">行が工程、列が資料の種類です。全文は、ページが分かれている所を全部並べています。</p><div class=\"scroll\"><table class=\"mstages\"><thead><tr><th>工程</th><th>人が決めること</th><th>概要（決まっていること・図）</th><th>全文</th><th>原文</th></tr></thead><tbody>");
+    body.push_str("<h2 id=\"map-stages\">工程ごとのページ一覧</h2><p class=\"lead2\">行が工程、列が資料の種類です。全文は、ページが分かれている所を全部並べています。</p><div class=\"scroll\"><table class=\"mstages\"><thead><tr><th>工程</th><th>人が決めること</th><th>概要（決まっていること・図）</th><th>全文</th><th>原文</th></tr></thead><tbody>");
     for b in &bundles {
         let Ok(v) = super::build(s, b) else { continue };
         let p = pct(b);
@@ -3786,7 +3786,7 @@ pub fn render_map(s: &Spec) -> String {
     }
     body.push_str("</tbody></table></div>");
     body.push_str("<h2 id=\"map-other\">そのほか</h2><ul><li><a href=\"/v/\">AI の目視の結果</a>：sdh コマンドが読めない言語のファイルを、AI が読んで記録したもの</li><li>設計判断の記録（ADR）：本文の中の ADR- の番号から開きます</li></ul>");
-    solo_page("資料の地図", &body)
+    solo_page("資料の案内", &body)
 }
 
 /// 要判断事項の一覧（全工程を 1 つにまとめたもの）。工程ごとの要判断事項の一覧のページ（sections：工程と、そのページの HTML）から、本文と解説の台本を取り出して並べる。

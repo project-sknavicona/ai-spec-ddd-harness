@@ -95,7 +95,7 @@ pub struct Spec {
     /// 設計判断（ADR）のうち、先頭に YAML のあるもの。YAML の無い ADR は、sdh コマンドは読まない。
     /// Doc の bytes は ADR のファイル全体で、YAML の行番号はファイルの行番号に揃えてある。
     pub decisions: Vec<Doc<Decision>>,
-    /// 外部のシステムの約束の写し（context-map.yaml の external.snapshot）の、今の指紋（sha256:<16 進>）。
+    /// 外部のシステムの約束の写し（context-map.yaml の external.snapshot）の、今のハッシュ値（sha256:<16 進>）。
     /// キーは写しのパス。読めない（無い）写しは None。置き場所の誤ったパスは読まない（SPEC-SCHEMA が指摘する）。
     pub snapshots: BTreeMap<String, Option<String>>,
     /// 外部の写しのうち、ほかの案件の model.yaml のものから読んだ、公開するイベント。キーは写しのパス。

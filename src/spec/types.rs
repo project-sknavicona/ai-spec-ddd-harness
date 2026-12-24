@@ -98,7 +98,7 @@ spec_struct!(
 );
 
 spec_struct!(
-    /// spec/field.yaml（視野）。
+    /// spec/field.yaml（検査範囲）。
     Field("field") {
         format: String = "format" required,
         contexts: Vec<String> = "contexts" required,
@@ -205,8 +205,8 @@ spec_struct!(Context("context") {
 });
 
 spec_struct!(
-    /// 外部のシステム（視野の外にあり、ソースを観測できない相手）との約束。
-    /// 相手の仕様書の写し（snapshot）をリポジトリに置き、仕様が前提にする版と写しの指紋（digest）を固定する。
+    /// 外部のシステム（検査範囲の外にあり、ソースを観測できない相手）との約束。
+    /// 相手の仕様書の写し（snapshot）をリポジトリに置き、仕様が前提にする版と写しのハッシュ値（digest）を固定する。
     /// 写しが変わったのに仕様が追従していなければ、EXTERNAL-SNAPSHOT が指摘する。
     External("external") {
         provider: String = "provider" required,
@@ -445,7 +445,7 @@ spec_struct!(LawForbid("lawforbid") {
 });
 
 spec_struct!(
-    /// spec/polestars.yaml（北極星）。
+    /// spec/polestars.yaml（手本コード）。
     Polestars("polestars") {
         format: String = "format" required,
         polestars: Vec<Polestar> = "polestars" optional,

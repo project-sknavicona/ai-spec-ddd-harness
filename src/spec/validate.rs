@@ -261,7 +261,7 @@ impl Validator<'_> {
         out
     }
 
-    /// 外部のシステムの約束の、写しの置き場所と指紋の形を見る。写しの中身と指紋が合うかは、EXTERNAL-SNAPSHOT が見る。
+    /// 外部のシステムの約束の、写しの置き場所とハッシュ値の形を見る。写しの中身とハッシュ値が合うかは、EXTERNAL-SNAPSHOT が見る。
     fn external(&mut self, p: &Pos, name: &str, e: &External) {
         if !e.snapshot.is_empty() && !external_snapshot_path_ok(&e.snapshot) {
             self.add(
@@ -327,7 +327,7 @@ impl Validator<'_> {
         for r in &code.readers {
             self.enumv(&p, "readers の by", &r.by, READER_BY);
             if r.by == "telescope" {
-                self.enumv(&p, "望遠鏡で読む言語", &r.lang, TELESCOPE_LANGS);
+                self.enumv(&p, "コード解析で読む言語", &r.lang, TELESCOPE_LANGS);
             }
             self.enumv(&p, "encoding", &r.encoding, ENCODINGS);
             if r.by == "visual" && r.extensions.is_empty() {
@@ -590,7 +590,7 @@ impl Validator<'_> {
                 continue;
             }
             if !join(&self.s.root, &p.path).exists() {
-                self.add("SPEC-ID", &Pos { file: ps.path.clone(), line: 0 }, format!("北極星のファイル {} がありません", q(&p.path)));
+                self.add("SPEC-ID", &Pos { file: ps.path.clone(), line: 0 }, format!("手本コードのファイル {} がありません", q(&p.path)));
             }
         }
     }

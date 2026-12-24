@@ -295,6 +295,36 @@ mod tests {
         assert!(found("テストが通る。キャッシュが効く。第 2 版。回帰テスト。").is_empty(), "{:?}", found("テストが通る。キャッシュが効く。第 2 版。回帰テスト。"));
     }
 
+    // 比喩は見つけ、文字どおりの語・定着した用語は残す
+    #[test]
+    fn scan_finds_metaphors() {
+        let d = builtin();
+        let found = |t: &str| scan(&d, t).into_iter().map(|h| h.found).collect::<Vec<_>>();
+        assert_eq!(found("業務の境界が溶ける。言葉が揺れる。用語の揺れ。仕様がピンぼけ。"), vec!["溶け", "揺れる", "の揺れ", "ピンぼけ"]);
+        assert!(found("腐敗防止層。地震の揺れ。").is_empty(), "{:?}", found("腐敗防止層。地震の揺れ。"));
+    }
+
+    // sdh の文書・skill・エージェント・プログラムの文に、やめた比喩の用語が戻っていないこと（辞書とその説明は除く）
+    #[test]
+    fn no_retired_metaphors() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let mut files = vec!["README.md".to_string()];
+        for d in ["docs", "skills", "agents", "src", "templates"] {
+            let mut v = vec![];
+            crate::util::walk_files(&root.join(d), &|_| false, &mut v);
+            files.extend(v.into_iter().map(|f| format!("{d}/{f}")));
+        }
+        assert!(files.len() > 50, "{}", files.len());
+        for f in files.iter().filter(|f| !["docs/07-wording.md", "src/wording.yaml", "src/wording.rs"].contains(&f.as_str())) {
+            let Ok(s) = std::fs::read_to_string(root.join(f)) else { continue };
+            // 使わない言い方の例を挙げる行は除く
+            let s: String = s.lines().filter(|l| !l.starts_with("- 比喩は使わず、")).collect::<Vec<_>>().join("\n");
+            for w in ["溶け", "揺れ", "揺ら", "ピンぼけ", "北極星", "望遠鏡", "視野", "物差し", "土台", "指紋", "楽な道"] {
+                assert!(!s.contains(w), "{f} に比喩の「{w}」があります");
+            }
+        }
+    }
+
     // コードは、文字列（HTML なら本文）だけを見る。コメント・テストのファイルは見ない。行の番号は変えない。
     #[test]
     fn code_strings_only() {

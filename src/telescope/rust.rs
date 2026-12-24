@@ -1,11 +1,11 @@
-//! Rust の望遠鏡。字句解析と、項目（item）の並びだけを見る小さな構文解析で、法則に要る観測事実だけを読む。
+//! Rust のコード解析。字句解析と、項目（item）の並びだけを見る小さな構文解析で、法則に要る観測事実だけを読む。
 //!
 //! - 部品はファイル（TypeScript・Python と同じ）。名前は、クレートの名前から始まるモジュールのパス（例：shop::ordering::domain）。
 //! - クレートの根は、ファイルから上にたどって最初の Cargo.toml で決める。src/lib.rs（無ければ src/main.rs）が根で、
 //!   src/main.rs・src/bin/*.rs・tests/*.rs・benches/*.rs・examples/*.rs・build.rs は、それぞれが別のクレートの根。
 //! - `mod x;` は、親のモジュールが子のファイルを組み込む宣言で、Rust では必ず書くので、依存にしない
 //!   （依存にすると、lib.rs・mod.rs が必ずほかの層やコンテキストに依存することになる）。読み込む先のファイルが
-//!   視野に無ければ、未観測にする。
+//!   検査範囲に無ければ、未観測にする。
 //! - 依存は、`use crate::…`・`use super::…`・`use self::…`・同じモジュールで宣言した
 //!   モジュールから始まる use（via=use）、式の中の `crate::a::f()` などのパス（via=path）を、行き先のファイル
 //!   （a.rs・a/mod.rs・a/b.rs のうち、いちばん長く当てはまるもの）に直して記録する。src/main.rs などからの
@@ -735,7 +735,7 @@ fn is_test_path(f: &str) -> bool {
     format!("/{f}").contains("/tests/") || base(f) == "tests.rs"
 }
 
-/// 視野の Rust のファイルを読む。
+/// 検査範囲の Rust のファイルを読む。
 pub fn observe(sc: &Scope, rd: &spec::Reader, tool_version: &str) -> (Vec<Fact>, Vec<Unread>) {
     let mut e = Emitter::new(sc, "rust", tool_version);
     let exists: HashSet<&str> = sc.files.iter().map(|s| s.as_str()).collect();
@@ -826,7 +826,7 @@ fn relations(e: &mut Emitter, exists: &HashSet<&str>, f: &str, digest: &str, p: 
         }
         // mod x; は組み込みの宣言なので依存にしない。読み込む先が無いときだけ未観測にする
         if mod_target(exists, cx, f, md).is_none() {
-            e.unread_add(&format!("{f}:{} の mod {}", md.line, md.name), "読み込む先のファイルが視野に無い");
+            e.unread_add(&format!("{f}:{} の mod {}", md.line, md.name), "読み込む先のファイルが検査範囲に無い");
         }
     }
     let mut no_crate = false;
@@ -1025,7 +1025,7 @@ mod inline {
         tt::has(&lines, &["tested_by", "AC-0001-02", "test=ordering::domain::tests::ac_0001_02_rounds"]);
         tt::has(&lines, &["tested_by", "AC-0001-03", "test=api_works", "file=tests/api.rs"]);
         let un = tt::unread(&unread).join("\n");
-        assert!(un.contains("src/lib.rs:3 の mod missing：読み込む先のファイルが視野に無い"), "{un}");
+        assert!(un.contains("src/lib.rs:3 の mod missing：読み込む先のファイルが検査範囲に無い"), "{un}");
         assert_eq!(unread.len(), 1, "{un}");
         // 式の中のパス（crate::infra::make()）は、use と同じ行き先なので、先に読んだ use の依存にまとまる
         let dom: Vec<&String> = lines.iter().filter(|l| l.starts_with("depends_on src/ordering/domain.rs ")).collect();
