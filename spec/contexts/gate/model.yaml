@@ -1,0 +1,38 @@
+format: sdh/model@1
+context: gate
+value_objects:
+  - name: BundleName
+    convention: { form: "<工程>[:<変更要求の ID>]" }
+  - name: AcceptanceId
+    convention: { form: "AC-<機能の番号>-<番号>[-<キーワード>]" }
+aggregates:
+  - name: HookDecision
+    root: HookDecision
+    invariants:
+      - id: INV-0701-DENY-REASON
+        statement: "拒否するときは必ず理由を返す。フック自身の故障と、入力を読めないときは拒否しない"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。AI が次に何をすればよいかを分かるようにし、故障で作業が中断されるのを防ぐ"
+      - id: INV-0702-RECORDS
+        statement: "sdh だけが書く記録への AI の書き込みと、人だけが使うコマンドの実行を拒否する。実行前に分からない Bash の書き込みと削除は、実行後に見つけて元に戻させる。sdh の attest・review・resolve・panel が書いたものと、最後のコミットと同じ内容に戻したものは対象にしない"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。AI が確認の記録を作るのを防ぐ"
+      - id: INV-0703-STAGE
+        statement: "前の工程の確認が無いのに次の工程の成果物を書くことを拒否する。ただし context-map.yaml は検査範囲の審査の前でも書け、前の工程が失効していても、確認したことがあり回数が目安に達していれば書ける。検査範囲のコードは、機能仕様があり、その承認（条件を満たすなら一人の審査）が有効か、同じ目安に達しているときだけ書ける。実行前に分からない Bash の書き込みは、実行後に同じ規則で調べ、元に戻させる"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。確認していない仕様から、コードが作られるのを防ぐ"
+      - id: INV-0704-STOP-ONCE
+        statement: "作業の終わりに、最後のコミットに無いエラーがあれば 1 回だけ差し戻し、2 回目は差し戻さない"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。AI が作業を終えられなくなるのを防ぐ"
+  - name: FileContract
+    root: FileContract
+    invariants:
+      - id: INV-0705-FROM-SPEC
+        statement: "仕様に書いてあることだけを集め、新しい規則を追加しない"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。判定（sdh check）と違う規則を AI に渡さないため"
+policies:
+  - id: POL-0701-ONCE-PER-SESSION
+    name: OncePerSession
+    statement: "同じセッションで、同じファイルに同じ約束は 1 回だけ渡し、本文は 6,000 文字までにする。セッションの ID が無いか、渡したことを記録できないときは、毎回渡す"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。AI が一度に扱える文の量を、約束で使い切らないため"
+  - id: POL-0702-STATUS-READS
+    name: StatusReads
+    statement: "工程の状態は記録と仕様から毎回求め、別に保存しない"
+    rationale: "AI が決めた：保存した状態と記録が食い違うのを防ぐ"

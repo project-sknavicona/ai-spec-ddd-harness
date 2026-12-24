@@ -1,0 +1,23 @@
+format: sdh/model@1
+context: foundation
+policies:
+  - id: POL-0101-NO-RULE
+    name: NoBusinessRule
+    statement: "業務の規則（法則・工程・記録の意味）を置かず、YAML・JSON・ハッシュ値・git・ファイル操作・GitHub に固有の処理だけを提供する"
+    rationale: "AI が決めた：8 つのコンテキストの上流なので、業務の規則が入ると、その変更がすべてのコンテキストに影響する"
+  - id: POL-0102-SAME-BYTES
+    name: SameBytes
+    statement: "同じ値から出力する JSON と YAML は、項目の順・数の書き方・文字の書き方・改行まで、0.9.19 と同じバイト列になる"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。観測事実の ID と記録のハッシュ値は、出力したバイト列から求める"
+  - id: POL-0103-LINE-NUMBER
+    name: KeepLineNumber
+    statement: "YAML を読むときは、すべての要素の行番号を残し、別名（*）は値に展開しない"
+    rationale: "AI が決めた：指摘の位置を行で示すため。別名は、仕様の形の検査が誤りとして扱う"
+  - id: POL-0104-GIT-OPTIONAL
+    name: GitOptional
+    statement: "git が無いか、git のリポジトリでないときは、エラーで終了せず、確認できないことを呼び出し元に返す"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。git が無い環境でも、検査とハッシュ値の計算は動く"
+  - id: POL-0105-NO-NETWORK
+    name: NoNetwork
+    statement: "ネットワークに接続しない。GitHub の情報は、GitHub Actions が渡す環境変数とイベントのファイルだけから読む"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。検査の結果が、接続先の状態で変わらないようにする"

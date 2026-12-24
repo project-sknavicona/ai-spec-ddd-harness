@@ -1,0 +1,128 @@
+format: sdh/model@1
+context: confirmation
+value_objects:
+  - name: ContentDigest
+    convention: { algorithm: "git-blob-sha1", newline: "git-autocrlf" }
+  - name: CodeDigest
+    convention: { algorithm: "sha1", newline: "git-autocrlf", source: "検査範囲のコード（.gitignore の対象を除く）を、パスの順に、パスとブロブ ID で並べたもの" }
+  - name: BundleName
+    convention: { form: "<工程>[:<変更要求の ID>]" }
+  - name: AcceptanceId
+    convention: { form: "AC-<機能の番号>-<番号>[-<キーワード>]" }
+  - name: ResolutionKey
+    convention: { form: "<規則>:<場所>" }
+  - name: WaiverKey
+    convention: { form: "<法則>+<先頭の位置（行番号があれば含む）>+<メッセージ>" }
+aggregates:
+  - name: Signoff
+    root: Signoff
+    states: [missing, valid, stale]
+    invariants:
+      - id: INV-0601-SAME-CONTENT
+        statement: "有効なのは、入るファイルの組とハッシュ値が記録と同じで、前の工程も有効なときだけである。同じ内容でも、記録した sdh が min_tool_version より古いとき、一人で通した審査が条件を満たさなくなったとき、記録を読めないときは失効する。承認の工程（model・feature・verify・change）で、一人で通す条件（review.solo）の記載が無いときは、審査の記録を使わず、承認の記録だけで決める（無ければ「まだ」になる）"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。確認していない変更が、先の工程へ進むのを防ぐ"
+      - id: INV-0602-NOT-SELF
+        statement: "人の承認は、入るファイルを最後に書いた人にはできず、コミットしていない変更があってもできない。一人で通す条件（review.solo）を満たし、信頼する作者で、AI レビューの記録に問題が無いときだけ、本人の審査で代えられる。AI の合議の記録では、書いた人かを調べない"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。書いた本人だけの確認で通るのを防ぐ"
+      - id: INV-0603-HUMAN-TERMINAL
+        statement: "人の審査・承認・受容・見直し・取り消し・委任は、人の端末でだけ記録する"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。AI が、人の確認を代わりに記録するのを防ぐ"
+      - id: INV-0604-RECEIPT
+        statement: "実装と検証は、一人で通す審査・承認・合議のどれでも、コミットしていない変更の無い受領証で、すべての受入基準が pass のときだけ記録する。変更要求では、影響範囲の受入基準について同じことを確認し、影響範囲をたどれないか受入基準が無ければ、受領証を調べずに通す"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。不備を残したまま承認されるのを防ぐ"
+      - id: INV-0605-UNDO
+        statement: "取り消しは、記録した本人（合議の記録は、AI に任せた人）が、いちばん新しい確認から 1 つずつ行い、git の履歴にある 1 つ前の記録に戻す。前の記録が無ければ記録を削除する。一緒にまとめて確認した前の工程の記録も、同時に戻す。履歴の前の記録を確認できなければ取り消さない"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。間違えた確認だけを、ほかの記録を変えずに戻せるようにする"
+      - id: INV-0606-NO-ERROR
+        statement: "その工程成果物に関わるエラーが残っている間は、審査・承認・合議のどれも記録しない。実装と検証では、すべてのエラーを対象にする"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。違反を残したまま、次の工程へ進むのを防ぐ"
+      - id: INV-0607-NO-REPEAT
+        statement: "有効な確認は、同じ種類（審査か承認）でもう一度記録できない。人が違う種類で確認するときは記録できる。合議は、有効なら種類に関係なく記録できない"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。同じ内容の確認で、確認の回数が増えるのを防ぐ"
+      - id: INV-0608-REASON-EACH
+        statement: "人の審査・承認では、残っている要判断事項ごとに理由を求める。前にそのままでよいとした項目は聞き直さず、直したのにまた出た項目は聞く"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。人が同じ問いに何度も答えずに済み、直っていない項目は見落とさない"
+    commands:
+      - { name: record, from: [missing, stale], to: valid }
+      - { name: recordOtherKind, from: [valid], to: valid }
+      - { name: changeContent, from: [valid], to: stale }
+      - { name: restoreContent, from: [stale], to: valid }
+      - { name: undoToValid, from: [valid, stale], to: valid }
+      - { name: undoToStale, from: [valid, stale], to: stale }
+      - { name: undoFirst, from: [valid, stale], to: missing }
+      - { name: removeSolo, from: [valid, stale], to: missing }
+      - { name: removeSoloToStale, from: [valid], to: stale }
+      - { name: restoreSoloValid, from: [missing], to: valid }
+      - { name: restoreSoloStale, from: [missing], to: stale }
+  - name: Delegation
+    root: Delegation
+    states: [active, used, revoked]
+    terminal: [revoked]
+    invariants:
+      - id: INV-0609-ONE-CYCLE
+        statement: "1 回の作業だけに使え、実装と検証（変更要求の作業なら、そのストーリーの番号が最大の変更要求）を確認すると使い終わる。使い終わったかは保存せず、確認の記録の日時から毎回求める。使えるかはいちばん新しい委任だけで決め、新しい委任を記録した後は、前の委任が使える状態に戻ることはない。任せている間は、新しい委任を受け付けない"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。人が任せた範囲を超えて、AI が確認するのを防ぐ"
+      - id: INV-0610-COMMITTED-BY-OWNER
+        statement: "任せた人と、委任の記録をコミットした人は同じでなければならない。CI が記録を検査するときに調べる"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。AI が委任を書き加えて、自分に任せるのを防ぐ"
+    commands:
+      - { name: finish, from: [active], to: used }
+      - { name: undoFinish, from: [used], to: active }
+      - { name: addChange, from: [used], to: active }
+      - { name: revoke, from: [active], to: revoked }
+  - name: Panel
+    root: Panel
+    invariants:
+      - id: INV-0611-FIVE-VOTES
+        statement: "票は賛成派 2・中立 1・反対派 2 の 5 票で、それぞれ別の名前と理由を持つ"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。偏った構成や、同じ AI の重複した票で通るのを防ぐ"
+      - id: INV-0612-MAJORITY
+        statement: "3 票以上の賛成で通り、残る要判断事項のうち、前にそのままでよいとしたもの以外のすべてに理由があるときだけ審査・承認を記録する"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。理由の分からないまま項目が認められるのを防ぐ"
+      - id: INV-0613-STOP-AT-THREE
+        statement: "同じ工程成果物で 3 回続けて通らなければ、次の合議を受け付けず、人の確認を求める。人が確認しても、委任し直しても、続けて通らなかった回数は 0 に戻らない"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。AI だけで直し続けるのを防ぐ"
+  - name: Waiver
+    root: Waiver
+    invariants:
+      - id: INV-0614-REASON
+        statement: "理由を必ず持ち、期限を書くなら、暦にある、今日以後の日付にする。同じ警告の受容は、新しいもので置き換える"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。受け容れた理由と、見直す時期を後から確認できるようにする"
+  - name: Resolution
+    root: Resolution
+    invariants:
+      - id: INV-0615-APPEND-ONLY
+        statement: "対処を追加するだけで、前の対処を書き換えない。確認を取り消したときは、その確認で人が残した対処だけを削除し、合議が残した対処は残す"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。同じ項目がまた出たときに、前の対処を示すため"
+  - name: Review
+    root: Review
+    invariants:
+      - id: INV-0616-ALL-REVIEWERS
+        statement: "工程ごとに決まったレビュアーの結果がすべて出そろい、直さない指摘には理由がある。未対応の指摘が残っていれば通さない。記録が必要なのは、一人で通すときと、model・feature・verify・change の合議のとき"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。レビューの抜けと、理由の無い見送りを防ぐ"
+      - id: INV-0617-CURRENT
+        statement: "レビューの後に内容（実装と検証では、検査範囲のコードも）が変われば、その記録は今の内容のレビューとして扱わない"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。レビューしていないコードが通るのを防ぐ"
+  - name: Restart
+    root: Restart
+    invariants:
+      - id: INV-0618-RESET
+        statement: "見直しは、その工程から後の確認の回数を 0 から数え直す。実装と検証を確認した後は、すべての工程を 0 から数え直す。まとめた確認と変更要求は数えない"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。見直した後の確認を、前の回数に含めないため"
+policies:
+  - id: POL-0601-ONE-COLLECTOR
+    name: OneCollector
+    statement: "仕様・観測事実・確認の状態を集めて判定を呼ぶ処理は、application 層に 1 つだけ置く。工程の制御と資料も、これを通して判定を使う"
+    rationale: "AI が決めた：集め方が 2 か所にあると、画面とコマンドで判定が食い違う（ADR-0003-JUDGE-INPUT）"
+  - id: POL-0602-FOLD
+    name: FoldEarlier
+    statement: "有効でない前の工程のうち、いちばん前のものを確認した回数が目安に達していれば、有効でない前の工程をすべて、今の工程の確認にまとめる。達していないか、目安が 0 なら、先にその工程を確認する。一人で通す確認では、まとめる前の工程に承認が必要なものがあれば、確認を拒否する。合議では、前の工程が有効でなければ拒否する"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。人が同じ確認を何度も繰り返すのを減らす"
+  - id: POL-0603-CI-RECORDS
+    name: CiRecords
+    statement: "CI は、範囲の中で追加・変更した審査・承認の記録について、今も有効か、記録をコミットした人が by と同じか、承認した人が最後に書いた人と違うか、一人で通した記録は、条件を満たすか・信頼する作者か・AI レビューの記録に問題が無いか・同じ人が同じ範囲で harness.yaml を変えていないか、合議の記録を委任と票から求め直せるかを検査する。取り消しで前に戻した記録は検査しない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。ローカルの検査を通さずに書いた記録が、main に入るのを防ぐ"
+  - id: POL-0604-SAME-PERSON
+    name: SamePerson
+    statement: "人が同じかは、git のコミットの作者のメールアドレスを、大文字と小文字を区別せずに比較して決める"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。今の記録の by と比較できるようにする"

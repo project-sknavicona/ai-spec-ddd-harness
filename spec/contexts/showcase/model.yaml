@@ -1,0 +1,46 @@
+format: sdh/model@1
+context: showcase
+value_objects:
+  - name: ResolutionKey
+    convention: { form: "<規則>:<場所>" }
+  - name: BundleName
+    convention: { form: "<工程>[:<変更要求の ID>]" }
+  - name: AcceptanceId
+    convention: { form: "AC-<機能の番号>-<番号>[-<キーワード>]" }
+  - name: ContentDigest
+    convention: { algorithm: "git-blob-sha1", newline: "git-autocrlf" }
+aggregates:
+  - name: DemoScript
+    root: DemoScript
+    invariants:
+      - id: INV-0801-MATCH-HTML
+        statement: "デモの HTML は、台本・from で指した台本・音声の有無・ストーリーの題から作る。台本か from で指した台本を変えた後の古い HTML は、確認のコマンドが見つける。音声が無いことも、--no-voice を付けたとき以外は見つける"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。台本と違うデモを、人に見せないため"
+      - id: INV-0802-CREDIT
+        statement: "使ってよいと確認した声のクレジットだけを受け付け、ページに必ず表示する"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。声の利用規約に従うため"
+      - id: INV-0803-KEEP-INITIAL
+        statement: "ストーリーのデモを初めて書き直すとき、最後のコミットの内容を初期版として残し、初期版は書き直さない。改行だけの違いは書き直しとみなさず、--no-initial を付けたときは残さない"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。頼んだときの姿と、今の姿を比較できるようにする"
+      - id: INV-0804-NO-AUDIO-IN-GIT
+        statement: "音声は git に入れず、音声の無いスライドは字幕だけで進む"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。リポジトリの容量を増やさず、音声が無くても見られるようにする"
+  - name: WordingDictionary
+    root: WordingDictionary
+    invariants:
+      - id: INV-0805-SUGGEST-ONLY
+        statement: "言い換えの候補を示すだけで、文を書き換えず、見つかっても終了コードは 0 にする"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。正しい使い方の語まで、機械で書き換えないため"
+policies:
+  - id: POL-0801-NO-JUDGE
+    name: ShowOnly
+    statement: "資料と音声は、判定・審査・承認の結果を変えない。資料は、要求のたびに今の仕様を読んで作る"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。見るだけの操作で、記録が変わるのを防ぐ"
+  - id: POL-0802-OWN-ENGINE
+    name: StopOwnEngine
+    statement: "sdh が停止する VOICEVOX は、sdh が起動したものだけにする"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。人が使っている VOICEVOX を停止させないため"
+  - id: POL-0803-OFFLINE-ZIP
+    name: OfflineZip
+    statement: "出力した zip の資料は、サーバーと VOICEVOX が無くても、ブラウザーだけで読める"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。別の PC で資料を見る人のため"

@@ -1,0 +1,67 @@
+format: sdh/review@1
+bundle: model
+round: 1
+at: "2026-12-24T16:12:16Z"
+tool_version: 0.9.19
+files:
+    - path: spec/contexts/attestation/model.yaml
+      blob: 966e57cbe8b85ccbc47a0d348833c6a4c7589859
+    - path: spec/contexts/confirmation/model.yaml
+      blob: 8b8d0ba6f464b53fb070aec39b5729fa218ceb57
+    - path: spec/contexts/foundation/model.yaml
+      blob: 96ce44f1f59bd4068c80509d4f3bd0c3473fab8f
+    - path: spec/contexts/gate/model.yaml
+      blob: d585400f7530b63591da8ce31df05559b1ab718d
+    - path: spec/contexts/observation/model.yaml
+      blob: 88c3e0c2c6575691b86c047c4a593189a511a506
+    - path: spec/contexts/procedure/model.yaml
+      blob: 935e3132e2555a1c23cbe936e1cfadbc8d806374
+    - path: spec/contexts/showcase/model.yaml
+      blob: 0a509386279654bd95bb2b824ac1b15cbf9cfa4b
+    - path: spec/contexts/specification/model.yaml
+      blob: 4ad504c42157fb8e9934814ace7fc89ab6b08ae5
+    - path: spec/contexts/verdict/model.yaml
+      blob: 13cee312feeab966909c1d4b408f4da9bd049eca
+    - path: spec/field.yaml
+      blob: 0c79f9de73646a778b7dc3e551b632f1baf60895
+    - path: spec/flows/FLOW-0001-CONTENT-DIGEST.yaml
+      blob: 9d303643cccfe352ac2c009d92671a626067692f
+    - path: spec/flows/FLOW-0002-ACCEPTANCE-RESULT.yaml
+      blob: 6420486bd2c9a7d52f2097feaea650df4c34a798
+    - path: spec/flows/FLOW-0003-RESOLUTION-KEY.yaml
+      blob: 14d1c1bfb0aa277e9c6af85a7acf5be7959d663a
+    - path: spec/flows/FLOW-0004-FACT-ID.yaml
+      blob: 20b593c0ca94b0cadffed240eb433628eb09c7a0
+    - path: spec/flows/FLOW-0005-WAIVER-KEY.yaml
+      blob: 4c18a82e753e4c5374e00b3ff8dc2ab47f2f5d05
+    - path: spec/flows/FLOW-0006-CODE-DIGEST.yaml
+      blob: 100c2298c7265b4a75ecdaa85488aacc51dabc3e
+    - path: spec/flows/FLOW-0007-BUNDLE-NAME.yaml
+      blob: 65f29dd1e18cc1bf64287eb86461a39b8183b3b2
+    - path: spec/flows/FLOW-0008-CHANGE-ACCEPTANCE.yaml
+      blob: 83efb94fc31f0077347b88de74b62d947e91882b
+    - path: spec/flows/FLOW-0009-SNAPSHOT-DIGEST.yaml
+      blob: 23f143a627d349752eab12e221fcf5ee80406155
+    - path: spec/flows/FLOW-0010-TEST-LINK.yaml
+      blob: 8fe1fbaf0b3ffe83a900d593fd92caafebda5e42
+    - path: spec/flows/FLOW-0011-DETAIL-DIGEST.yaml
+      blob: 0124130c6d754cad66623964a9a205e149f0b1e4
+    - path: spec/strategic/context-map.yaml
+      blob: 96857ed72532b746e09a347eaba25a15e58c7937
+    - path: spec/strategic/glossary.yaml
+      blob: 65cb8df934f0e21640ef9b40f55e320f6cc701fe
+reviews:
+    - reviewer: spec-reviewer
+      findings:
+          - summary: showcase の INV-0802-CREDIT は、理由に声の利用規約を挙げているのに、根拠（basis）が無い
+            at: spec/contexts/showcase/model.yaml
+            resolution: declined
+            reason: 人が規約の文書と箇所を答えていないので、推測で書かない。動きは 0.9.19 と同じで、規約の説明は NOTICE.md にある
+    - reviewer: domain-reviewer
+      findings:
+          - summary: review.solo の記載を元に戻したとき、stale から valid に戻る遷移が restoreSoloValid に無い（任意）
+            at: spec/contexts/confirmation/model.yaml
+            resolution: declined
+            reason: stale から valid への遷移は restoreContent にあり、状態の決め方は INV-0601 の文で分かるので、誤った実装にはならない。レビューの上限の 4 回に達したので、直さずに合議の判断に回す
+    - reviewer: flow-reviewer
+      findings: []

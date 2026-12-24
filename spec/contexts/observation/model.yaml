@@ -1,0 +1,51 @@
+format: sdh/model@1
+context: observation
+value_objects:
+  - name: FactId
+    convention: { form: "F-<sha256 の先頭 16 桁>", source: "出どころ・種類・観点・主語・述語・値" }
+  - name: AcceptanceId
+    convention: { form: "AC-<機能の番号>-<番号>" }
+  - name: CodeDigest
+    convention: { algorithm: "sha1", newline: "git-autocrlf", source: "検査範囲のコード（.gitignore の対象を除く）を、パスの順に、パスとブロブ ID で並べたもの" }
+  - name: SourceDigest
+    convention: { form: "sha256:<16 進 64 桁>", newline: "そのまま" }
+aggregates:
+  - name: Fact
+    root: Fact
+    invariants:
+      - id: INV-0301-EVIDENCE
+        statement: "出どころ・位置・観測したものを必ず持つ"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。根拠をたどれない事実で判定しないため"
+      - id: INV-0302-STABLE-ID
+        statement: "出どころ・種類・観点・主語・述語・値が同じなら ID も同じで、位置が動いても変わらない。AI の目視の事実は、コンテキストと層を値に追加した後で ID を求める"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。行を追加しただけで ID が変わると、基点との比較で同じ事実が別のものになる"
+      - id: INV-0303-SORTED
+        statement: "観測事実は決まった順に並べ、同じ入力からは同じ出力になる"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。結果の差分が、実際の変更だけを表すようにする"
+  - name: VisualEntry
+    root: VisualEntry
+    states: [fresh, stale, invalid]
+    invariants:
+      - id: INV-0304-CHECKED
+        statement: "形・出典の場所・ハッシュ値を検査し、有効なものだけを観測事実として使う。状態は保存せず、読むたびに求める。古いものと誤りのあるものは、理由と一緒に判定に渡す"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。AI が読んだ内容が今のソースのものかを、機械で確認するため"
+    commands:
+      - { name: sourceChanged, from: [fresh], to: stale }
+      - { name: observeAgain, from: [stale], to: fresh }
+      - { name: restoreSource, from: [stale, invalid], to: fresh }
+      - { name: breakEntry, from: [fresh, stale], to: invalid }
+      - { name: fixEntry, from: [invalid], to: fresh }
+      - { name: fixButOutdated, from: [invalid], to: stale }
+policies:
+  - id: POL-0301-NEVER-SILENT
+    name: NeverSilent
+    statement: "読めない言語・ファイル・書き方は、読まずに終わらせず、理由と一緒に未観測として返す"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。検査していないことを、問題が無いことと取り違えないため"
+  - id: POL-0302-NO-JUDGE
+    name: NoJudgement
+    statement: "観測は事実を集めるだけで、違反かどうかを決めない"
+    rationale: "AI が決めた：判定の規則を変えても、観測を直さずに済むようにする"
+  - id: POL-0303-AC-READ
+    name: AcceptanceReading
+    statement: "テストと受入基準の結び付きは、番号の部分だけの ID で返す（tested_by の主語）。仕様から作る accepts の主語は、仕様に書いた ID のままにする。テストを読むコード解析を実行したかも返す。読み取れる書き方は言語ごとに 0.9.19 と同じにする"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。今の案件のテストの書き方を変えずに使えるようにする"

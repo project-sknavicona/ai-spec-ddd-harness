@@ -1,0 +1,71 @@
+format: sdh/model@1
+context: verdict
+value_objects:
+  - name: ContentDigest
+    convention: { algorithm: "git-blob-sha1", newline: "git-autocrlf" }
+  - name: BundleName
+    convention: { form: "<工程>[:<変更要求の ID>]" }
+  - name: FactId
+    convention: { form: "F-<sha256 の先頭 16 桁>", source: "出どころ・種類・観点・主語・述語・値" }
+  - name: AcceptanceId
+    convention: { form: "AC-<機能の番号>-<番号>[-<キーワード>]" }
+  - name: SnapshotDigest
+    convention: { form: "sha256:<16 進 64 桁>", newline: "そのまま", source: "コピーのファイル全体。内容が sdh/model なら、公開するイベントを決まった順と形の JSON にしたもの" }
+  - name: ResolutionKey
+    convention: { form: "<規則>:<場所>" }
+  - name: WaiverKey
+    convention: { form: "<法則>+<先頭の位置（行番号があれば含む）>+<メッセージ>" }
+  - name: ComparisonKey
+    convention: { form: "<法則>+<メッセージ>+<すべての位置のファイル（行番号を除く）>" }
+aggregates:
+  - name: Report
+    root: Report
+    invariants:
+      - id: INV-0501-THREE-VERDICTS
+        statement: "エラーが 1 件でもあれば不合格になる。エラーが無く、未観測か仮定があるか、仮定か AI の目視を根拠にした指摘があれば、条件付きの合格になる。どちらでもなければ合格で、警告だけでは合格のまま変わらない"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。検査した範囲だけの合格を、すべての合格と取り違えないため"
+      - id: INV-0502-SHOW-UNOBSERVED
+        statement: "未観測・仮定・検査対象外は、合格のときも JSON に必ず含める。文字の出力では、未観測と仮定の件数を出す"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。検査していないことを、合格と取り違えないため"
+      - id: INV-0503-WAIVER-WARNING-ONLY
+        statement: "受容済みにできるのは警告だけで、エラーは受容済みにならない。受容した警告も結果から削除しない"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。エラーを残したまま先へ進めないようにし、受容した事実も見えるようにする"
+      - id: INV-0504-WAIVER-UNTIL
+        statement: "受容の期限の日までは受容済みで、次の日から警告に戻る。今日の日付を受け取らないときは、期限を確認していないことを未観測として出す。同じ警告の受容が重なれば、期限の遅いほうを使い、期限の無いものを最も遅いとみなす。位置の無い警告は受容できない"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。今の案件の受容の記録を、同じ意味で使えるようにする"
+  - name: DecisionPoint
+    root: DecisionPoint
+    invariants:
+      - id: INV-0505-KEY
+        statement: "鍵は規則と場所だけで作り、鍵を作るのは判定だけにする。直して一覧に出なくなった項目だけは、利用者が書いた鍵の形を確認して、そのまま記録に使う"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。鍵が変わると、前に対処した項目がもう一度人に出る"
+      - id: INV-0506-NOT-DECIDED
+        statement: "要判断事項は問いと根拠を示すだけで、答えを決めない"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。決めるのは人か、人が任せた合議である"
+  - name: Impact
+    root: Impact
+    invariants:
+      - id: INV-0507-UNTRACED
+        statement: "関係をたどれない部分は、影響が無いことにせず、たどれない部分として出す"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。「変更すると別の所が壊れる」ことに気づけるようにする"
+policies:
+  - id: POL-0501-PURE
+    name: PureJudgement
+    statement: "判定は、ADR-0003-JUDGE-INPUT の表の入力だけで決め、ファイル・git・時刻・ネットワークを読まない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。同じ入力なら同じ結果になる。今日の日付も、呼び出し元から受け取る"
+  - id: POL-0502-INPUT-FROM-LATER
+    name: InputFromLater
+    statement: "審査・承認の状態、確認の方法、受容、AI レビューで残した指摘は、判定が決めた入力の型で受け取る。審査・承認のコードを使わない"
+    rationale: "AI が決めた：ADR-0001-ONE-WAY のとおり、循環を作らないため"
+  - id: POL-0503-ALWAYS-ON
+    name: AlwaysOnLaws
+    statement: "SPEC-SCHEMA・SPEC-ID・SPEC-RATIONALE・SIGNOFF-STALE・EXTERNAL-SNAPSHOT・EXTERNAL-ACL-FIELDS・EXTERNAL-PUBLISHED・EXTERNAL-REFRESH は、検査範囲が選んでいなくても必ず実行する"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。選び忘れて検査されないのを防ぐ"
+  - id: POL-0504-NEW-ONLY
+    name: NewOnly
+    statement: "新しい指摘だけを求められたときの合否は、基点に無い指摘だけで決める"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。前からある違反で、今の変更が不合格にならないようにする"
+  - id: POL-0505-INTERFERENCE
+    name: Interference
+    statement: "解消した違反と新たに生じた別の法則の違反が、同じ観測事実を根拠に含むときは、干渉の候補として出す"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。ある所を直したことで、別の違反が生じたことに気づけるようにする"
