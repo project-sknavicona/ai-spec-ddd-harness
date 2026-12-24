@@ -13,7 +13,7 @@ requirements:
       contracts: ["OS のコマンドと機能"]
   - id: REQ-0019-02-HTTP
     ears: "サーバーが要求を受けたとき、システムは GET と HEAD だけに答え、公開すると決めた URL だけを返さなければならない。"
-    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。LAN の端末から認証なしで見えるので、決めた範囲の外のファイルを返すと、見せてはいけないものが漏れる。"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。LAN の端末から認証なしで見えるので、決めた範囲の外のファイルを返すと、見せてはいけないものが漏れる。ただし、demo/ と音声のフォルダーの中のシンボリックリンクの先は、0.9.19 と同じく調べない（詳細 FEAT-0024-COMPAT）"
     touches:
       context: showcase
       elements: [POL-0801-NO-JUDGE, BundleName]
