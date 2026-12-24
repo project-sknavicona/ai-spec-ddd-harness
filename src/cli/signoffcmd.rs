@@ -976,23 +976,9 @@ pub fn cmd_status(args: &[String], io: &mut Io) -> i32 {
             let _ = writeln!(io.stdout, "  原因の種類（cause）が無い変更要求 {} 件は、数えていません", cor.without_cause);
         }
     }
-    let scripts = show::script_gaps(&s);
-    if !scripts.is_empty() {
-        let _ = writeln!(io.stdout, "解説の台本を書く・書き直す必要があるもの（AI に /sdh:sdh-run で頼むと書く。sdh explain --check <工程成果物> で詳しく見られる）：");
-        for (b, why) in &scripts {
-            let _ = writeln!(io.stdout, "  {b}：{why}（{}）", show::script_path(&s.root, b).display());
-        }
-    }
     let audio = show::tracked_audio(&s.root);
     if let Some(first) = audio.first() {
-        let _ = writeln!(io.stdout, "git に入っている音声：{} 件（{first} など）。音声は台本から作り直せるので、git に入れません（git rm --cached で外す。手元のファイルは残る）", audio.len());
-    }
-    let loose = show::untracked_scripts(&s.root);
-    if !loose.is_empty() {
-        let _ = writeln!(io.stdout, "git に入っていない解説の台本（台本はコミットして残す）：");
-        for (p, why) in &loose {
-            let _ = writeln!(io.stdout, "  {p}：{why}");
-        }
+        let _ = writeln!(io.stdout, "git に入っている音声：{} 件（{first} など）。音声は sdh で作り直せるので、git に入れません（git rm --cached で外す。手元のファイルは残る）", audio.len());
     }
     let unclaimed = unclaimed_observations(&s);
     if !unclaimed.is_empty() {
@@ -1452,7 +1438,7 @@ pub fn cmd_attest(args: &[String], io: &mut Io) -> i32 {
     }
     let srcs = attest::sources(&refs, &tests);
     let commit = gitx::head(&root);
-    // 記録・解説・デモの変更はテストの結果を変えないので数えない（find_receipt と同じ決まり。sdh attest を 2 回実行したときの、1 回目の受領証も）
+    // 記録・デモの変更はテストの結果を変えないので数えない（find_receipt と同じ決まり。sdh attest を 2 回実行したときの、1 回目の受領証も）
     let uncommitted: Vec<String> = gitx::uncommitted(&root).into_iter().filter(|f| !attest::record_path(f)).collect();
     let dirty = !uncommitted.is_empty();
     let rec = attest::Receipt {

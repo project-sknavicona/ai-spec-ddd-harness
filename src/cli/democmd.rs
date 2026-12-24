@@ -209,7 +209,7 @@ pub struct Scene {
     pub seconds: i64,
     /// 箇条で出す要点（任意）
     pub points: Vec<String>,
-    /// 変更の解説で、前と後を並べるときの「前」の画面（任意）
+    /// 変更点のデモで、前と後を並べるときの「前」の画面（任意）
     pub before: Option<Screen>,
     pub screen: Option<Screen>,
     /// 気分（読み上げの感情。voice::MOODS。省くと normal）

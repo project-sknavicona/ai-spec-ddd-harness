@@ -171,16 +171,6 @@ fn runtime_commands_do_not_hang() {
     assert_eq!(err, "oops");
 }
 
-/// 字幕に、本文の英字の語の読みをカタカナで書いたものがあれば警告する（英字のまま書いてあれば言わない）。
-#[test]
-fn finds_kana_written_in_subtitles() {
-    let rd = vec![(".koya".to_string(), "ド'ットコ/ヤ".to_string()), ("rm".to_string(), "アールエ'ム".to_string()), ("go".to_string(), "ゴ'ー".to_string())];
-    let w = kana_leaks(&rd, &[(0, "ドットコヤを探します".to_string()), (1, ".koya を探します（ドットコヤ）".to_string()), (2, "アールエムで消します".to_string()), (3, "ゴーで書きます".to_string())]);
-    assert_eq!(w.len(), 2, "{w:?}");
-    assert!(w[0].starts_with("steps の 1 番目") && w[0].contains("「.koya」"));
-    assert!(w[1].starts_with("steps の 3 番目") && w[1].contains("「rm」"));
-}
-
 // 読み上げる前に、日本語と英数字の間の空白を除く（英数字どうしの空白は残す）。
 #[test]
 fn tidy_say_drops_spaces_next_to_japanese() {

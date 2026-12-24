@@ -1,8 +1,8 @@
-//! sdh explain のサーバー。ブラウザーで、最初のページ（仕様の全体像）の一覧から選んで、中身（本文）と解説の再生を見る。
+//! sdh explain のサーバー。ブラウザーで、最初のページ（仕様の全体像）の一覧から選んで、中身（本文と図）を見る。図の読み上げの音声も作る。
 //!
-//! - 本文と一覧は、要求のたびに spec/ と台本を読み直して作る（直したら、ブラウザーを読み込み直せば映る）。
+//! - 本文と一覧は、要求のたびに spec/ を読み直して作る（直したら、ブラウザーを読み込み直せば映る）。
 //! - 音声は、ブラウザーが求めたときに VOICEVOX で作り、`.sdh/explain/audio/` に取っておく（コミットしない）。
-//!   起動したときにも、台本のある音声をまとめて作り始める。VOICEVOX が動いていなければ、voice::ensure が起動する。
+//!   VOICEVOX が動いていなければ、voice::ensure が起動する。
 //!   起動したコンテナは、まとめて作り終えたとき、または音声を IDLE の間作らなかったときに止める（人が動かしていた VOICEVOX は止めない）。
 //! - すべてのアドレスで待ち受ける（LAN 内のほかの PC からも、指定なしで見られる。認証は無い）。
 //!
@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::{Duration, Instant};
 
-use crate::show::{self, IndexRow, ScriptState, VoiceJob};
+use crate::show::{self, IndexRow, VoiceJob};
 use crate::signoff;
 use crate::spec;
 use crate::util::join;
@@ -41,7 +41,7 @@ struct State {
     cfg: Config,
     /// VOICEVOX に届くか（届いたときは、その場所。届かなかったときは、時刻と理由。30 秒は試し直さない）
     vv: Mutex<Option<Result<voice::Url, (Instant, String)>>>,
-    /// 音声の名前 → 作り方（台本を読んだときに覚える）
+    /// 音声の名前 → 作り方（ページを返したときに覚える）
     jobs: Mutex<BTreeMap<String, VoiceJob>>,
     /// 音声を作るのは 1 つずつ。VOICEVOX を止めるのも、作っていないときだけ
     making: Mutex<()>,
@@ -53,7 +53,7 @@ struct State {
     log: mpsc::Sender<String>,
 }
 
-/// 台本と音声の置き場所。
+/// 音声と、読みの表の置き場所。
 fn explain_dir(root: &Path) -> PathBuf {
     join(root, show::EXPLAIN_DIR)
 }
@@ -70,8 +70,8 @@ pub fn listen(port: u16) -> std::io::Result<TcpListener> {
     Err(last.unwrap_or_else(|| std::io::Error::other("待ち受けられません")))
 }
 
-/// 要求に答え続ける（戻らない）。prefetch なら、台本のある音声をまとめて作り始める。記録は log に書く。
-pub fn run(cfg: Config, l: TcpListener, prefetch: bool, log: &mut dyn Write) {
+/// 要求に答え続ける（戻らない）。記録は log に書く。
+pub fn run(cfg: Config, l: TcpListener, log: &mut dyn Write) {
     let (tx, rx) = mpsc::channel();
     let st = Arc::new(State { cfg, vv: Mutex::new(None), jobs: Mutex::new(BTreeMap::new()), making: Mutex::new(()),
         started: Mutex::new(None),
@@ -80,10 +80,6 @@ pub fn run(cfg: Config, l: TcpListener, prefetch: bool, log: &mut dyn Write) {
     });
     let st0 = Arc::clone(&st);
     std::thread::spawn(move || stop_when_idle(&st0));
-    if prefetch {
-        let st2 = Arc::clone(&st);
-        std::thread::spawn(move || prefetch_all(&st2));
-    }
     let st3 = Arc::clone(&st);
     std::thread::spawn(move || {
         for conn in l.incoming() {
@@ -103,14 +99,6 @@ pub fn run(cfg: Config, l: TcpListener, prefetch: bool, log: &mut dyn Write) {
 
 fn say(st: &State, msg: impl Into<String>) {
     let _ = st.log.send(msg.into());
-}
-
-/// VOICEVOX に届かなかったときの理由（届いた・まだ試していないときは None）。
-fn vv_error(g: &Option<Result<voice::Url, (Instant, String)>>) -> Option<String> {
-    match g {
-        Some(Err((_, why))) => Some(why.clone()),
-        _ => None,
-    }
 }
 
 /// 書かれた行を、溜めずに 1 行ずつ記録（端末）に送る。VOICEVOX の起動のように長くかかる処理の途中経過やエラーを、その場で見せるため。
@@ -207,7 +195,7 @@ fn ignore_audio(dir: &Path) {
     let p = dir.join(".gitignore");
     if !p.exists() {
         let _ = std::fs::create_dir_all(dir);
-        let _ = std::fs::write(p, "# sdh が置く。台本（*.yaml）はコミットし、ローカルで作る音声は除外する\naudio/\n");
+        let _ = std::fs::write(p, "# sdh が置く。読みの表（readings.yaml）はコミットし、ローカルで作る音声は除外する\naudio/\n");
     }
 }
 
@@ -218,45 +206,7 @@ fn remember(st: &State, jobs: &[VoiceJob]) {
     }
 }
 
-fn prefetch_all(st: &State) {
-    let s = match spec::load(&st.cfg.root) {
-        Ok((s, _)) => s,
-        Err(e) => {
-            say(st, format!("エラー：仕様を読めないので、音声をまとめて作れません：{e}"));
-            return;
-        }
-    };
-    let mut jobs = vec![];
-    for b in signoff::all_bundles(&s) {
-        if let ScriptState::Ok(e) = show::script_state(&s, &b) {
-            jobs.extend(show::voice_jobs(&e));
-        }
-    }
-    remember(st, &jobs);
-    let dir = explain_dir(&st.cfg.root);
-    let missing: Vec<VoiceJob> = jobs.into_iter().filter(|j| !dir.join(&j.audio).is_file()).collect();
-    if missing.is_empty() {
-        return;
-    }
-    let _g = st.making.lock().unwrap_or_else(|e| e.into_inner());
-    let Ok(url) = ensure_vv(st) else { return };
-    ignore_audio(&dir);
-    say(st, format!("音声を {} 件作ります", missing.len()));
-    let fail = voice::make_missing(&url, &missing, &dir, &mut LogLines::new(st));
-    say(st, format!("音声を作り終えました（失敗 {fail} 件）"));
-    stop_vv(st);
-}
-
-/// 審査・承認が済んだ工程の解説のページ（要判断事項の一覧からは外れるので、別のページで聞けるようにする）。台本が無ければ出さない。
-fn listen_page(st: &State, s: &spec::Spec, bundle: &str) -> Option<String> {
-    let done = !bundle.contains(':') && signoff::all_bundles(s).iter().any(|b| b == bundle) && signoff::evaluate(s, bundle, &st.cfg.version).status == signoff::VALID;
-    if !done || !matches!(show::script_state(s, bundle), ScriptState::Ok(_)) {
-        return None;
-    }
-    Some(show::with_notice(&bundle_page(st, bundle).1, "この工程の審査・承認は済んでいます。このページは、解説を聞くためのものです。"))
-}
-
-/// 要判断事項の一覧（全工程）。工程ごとの要判断事項の一覧を、前の工程から順に 1 つのページに並べる（変更要求の解説は別のページ）。
+/// 要判断事項の一覧（全工程）。工程ごとの要判断事項の一覧を、前の工程から順に 1 つのページに並べる（変更要求は別のページ）。
 fn sheets_page(st: &State) -> (u16, String) {
     let s = match spec::load(&st.cfg.root) {
         Ok((s, _)) => s,
@@ -374,12 +324,6 @@ fn handle(st: &State, mut c: TcpStream) -> std::io::Result<()> {
     } else if let Some(b) = path.strip_prefix("/b/") {
         let (code, html) = bundle_page(st, b);
         (code, "text/html; charset=utf-8", html.into_bytes())
-    } else if let Some(b) = path.strip_prefix("/e/") {
-        let (code, html) = match loaded() {
-            Ok(s) => listen_page(st, &s, b).map_or_else(|| (404, error_page("この工程の解説のページはありません（台本が無いか、審査・承認がまだです。要判断事項の一覧を見てください）")), |h| (200, h)),
-            Err(e) => (200, error_page(&e.to_string())),
-        };
-        (code, "text/html; charset=utf-8", html.into_bytes())
     } else if let Some(b) = path.strip_prefix("/c/") {
         let (code, html) = checks_page(st, b);
         (code, "text/html; charset=utf-8", html.into_bytes())
@@ -417,15 +361,10 @@ fn handle(st: &State, mut c: TcpStream) -> std::io::Result<()> {
         match audio(st, name) {
             Ok(wav) => (200, "audio/wav", wav),
             Err((code, why)) => {
-                // ブラウザーは音声の失敗を字幕だけで進めて隠すので、理由は必ず端末に出す
+                // ブラウザーは音声の失敗の理由を出さないので、理由は必ず端末に出す
                 say(st, format!("エラー：音声 {name} を返せません（{code}）：{why}"));
                 (code, "text/plain; charset=utf-8", why.into_bytes())
             }
-        }
-    } else if let Some(rest) = path.strip_prefix("/img/") {
-        match image(st, rest) {
-            Some((ctype, b)) => (200, ctype, b),
-            None => (404, "text/plain; charset=utf-8", "ありません".as_bytes().to_vec()),
         }
     } else {
         (404, "text/plain; charset=utf-8", "ありません".as_bytes().to_vec())
@@ -492,32 +431,16 @@ fn index(st: &State) -> String {
         Ok((s, _)) => s,
         Err(e) => return error_page(&e.to_string()),
     };
-    let dir = explain_dir(&st.cfg.root);
     // 審査・承認を AI の合議に任せているか（sdh status と同じ見方）
     let delegated = signoff::active_delegation(&s).is_some();
     let rows: Vec<IndexRow> = signoff::all_bundles(&s)
         .into_iter()
         .map(|b| {
             let ev = signoff::evaluate(&s, &b, &st.cfg.version);
-            let mut seconds = None;
-            let (script, bad) = match show::script_state(&s, &b) {
-                ScriptState::None => ("なし".to_string(), false),
-                ScriptState::Ok(e) => {
-                    seconds = Some(script_seconds(&dir, &e));
-                    ("あり".to_string(), false)
-                }
-                ScriptState::Problems(ps) if ps.iter().any(|p| p.starts_with("台本が古い")) => ("古い（書き直しが要る）".to_string(), true),
-                ScriptState::Problems(_) => ("問題あり".to_string(), true),
-            };
             let view = show::build(&s, &b).ok();
             let checks = view.as_ref().and_then(|v| if v.no_rules { None } else { Some(v.questions.len()) });
             // 要判断事項の一覧の字数と、前回の記録から変わった要素の数
-            // 字数は、開いたときのページ（解説の再生の部分も含む）と同じに数える
-            let ex = match show::script_state(&s, &b) {
-                ScriptState::Ok(e) => Some(e),
-                _ => None,
-            };
-            let sheet = view.as_ref().and_then(|v| show::render_with_base(&s, v, ex.as_ref().map(|e| e.base.as_str()).unwrap_or(""), ex.as_ref()).ok());
+            let sheet = view.as_ref().and_then(|v| show::render_with_base(&s, v, "").ok());
             let chars = sheet.as_ref().map(|r| r.chars);
             // 畳みを開いたときに増える字数を、同じ HTML の上で数えて、表示の字数に足す
             let chars_all = sheet.as_ref().and_then(|r| {
@@ -537,12 +460,12 @@ fn index(st: &State) -> String {
                 signoff::STALE => format!("右の「決めること」を読んで、{how}し直す（{who}）"),
                 _ => format!("右の「決めること」を読んで{how}する（{who}）"),
             };
-            // 済んだ工程は、要判断事項の一覧から項目を外すので、決めることの数・字数を出さない（解説は別のページで聞ける）
+            // 済んだ工程は、要判断事項の一覧から項目を外すので、決めることの数・字数を出さない
             let done = ev.status == signoff::VALID && !b.contains(':');
             // 承認が済んだ変更要求も、決めることは残っていない
             let checks = if ev.status == signoff::VALID { None } else { checks };
             let (checks, chars, chars_all) = if done { (None, None, None) } else { (checks, chars, chars_all) };
-            IndexRow { how: how.to_string(), status: ev.status.clone(), bundle: b, script, script_bad: bad, checks, changed, seconds, chars, chars_all, next }
+            IndexRow { how: how.to_string(), status: ev.status.clone(), bundle: b, checks, changed, chars, chars_all, next }
         })
         .collect();
     show::index_page(&rows, &index_info(&st.cfg.root, &s))
@@ -563,46 +486,6 @@ fn index_info(root: &Path, s: &spec::Spec) -> show::IndexInfo {
     let overview = show::system_overview(s);
     let why = show::why_box(s, true);
     show::IndexInfo { tested: crate::attest::find_receipt(root, &|a: &[&str]| crate::gitx::run(root, a)).is_ok(), project, at: crate::util::now_rfc3339(), commit, branch: if branch == "HEAD" { String::new() } else { branch }, dirty, contexts, features, purpose, why, overview }
-}
-
-/// 解説を聞き終えるまでのおよその秒数。作ってある音声は長さを読み、無いものは字幕の長さから見積もる（再生の仕組みと同じ見積もり）。
-fn script_seconds(dir: &Path, e: &show::Explain) -> f64 {
-    e.steps
-        .iter()
-        .map(|st| {
-            // 長さは、WAV の先頭（fmt と data の見出し）だけで分かる
-            let made = if st.audio.is_empty() {
-                None
-            } else {
-                std::fs::File::open(dir.join(&st.audio)).ok().and_then(|f| {
-                    let mut head = Vec::with_capacity(4096);
-                    std::io::Read::take(f, 4096).read_to_end(&mut head).ok()?;
-                    wav_seconds(&head)
-                })
-            };
-            made.unwrap_or_else(|| (st.text.chars().count() as f64 * 0.13).max(2.5)) + 0.35
-        })
-        .sum()
-}
-
-/// WAV の長さ（秒）。fmt の 1 秒あたりのバイト数と、data の大きさから求める。
-pub(crate) fn wav_seconds(b: &[u8]) -> Option<f64> {
-    if b.len() < 12 || &b[0..4] != b"RIFF" || &b[8..12] != b"WAVE" {
-        return None;
-    }
-    let (mut i, mut rate, mut data) = (12usize, 0u32, 0u32);
-    while i + 8 <= b.len() {
-        let id = &b[i..i + 4];
-        let size = u32::from_le_bytes(b[i + 4..i + 8].try_into().ok()?);
-        if id == b"fmt " && i + 20 <= b.len() {
-            rate = u32::from_le_bytes(b[i + 16..i + 20].try_into().ok()?);
-        } else if id == b"data" {
-            data = size;
-            break;
-        }
-        i += 8 + size as usize + (size as usize & 1);
-    }
-    (rate > 0 && data > 0).then(|| data as f64 / rate as f64)
 }
 
 /// 隣のページへのリンクの文字。どの工程成果物のページかが分かるよう、工程成果物の名前を前に付ける（例「戦略設計の要チェック項目」）。
@@ -642,11 +525,7 @@ fn detail_page(st: &State, bundle: &str, part: &str) -> (u16, String) {
     if part != "*" && !show::detail_parts(&s, &v).iter().any(|(k, _)| k == part) {
         return (404, error_page(&format!("{bundle} に、詳細 {part} はありません")));
     }
-    let base = match show::script_state(&s, bundle) {
-        ScriptState::Ok(e) => e.base,
-        _ => String::new(),
-    };
-    match show::render_detail_with_base(&s, &v, part, &base) {
+    match show::render_detail_with_base(&s, &v, part, "") {
         Ok(r) => (200, r.html),
         Err(e) => (200, error_page(&e)),
     }
@@ -687,46 +566,9 @@ fn bundle_page(st: &State, bundle: &str) -> (u16, String) {
     };
     // 要チェック項目のページは、要判断事項の一覧の「決めること」と同じ中身なので、ここからは案内しない
     let back = &"<a href=\"/\">← 仕様の全体像</a>".to_string();
-    match show::script_state(&s, bundle) {
-        ScriptState::None => {
-            let html = match show::render_with_base(&s, &v, "", None) {
-                Ok(r) => r.html,
-                Err(err) => return (200, error_page(&err)),
-            };
-            (200, show::with_notice(&html, &format!("{back}　{}の解説の台本は、まだありません（AI に /sdh:sdh-run で頼むと書きます）。", show::html_escape(&show::bundle_name(bundle)))))
-        }
-        ScriptState::Problems(ps) => {
-            let html = match show::render_with_base(&s, &v, "", None) {
-                Ok(r) => r.html,
-                Err(err) => return (200, error_page(&err)),
-            };
-            let list: String = ps.iter().map(|p| format!("<li>{}</li>", show::html_escape(p))).collect();
-            (200, show::with_notice(&html, &format!("{back}　解説の台本に問題があるので、解説は再生できません（AI に /sdh:sdh-run で直すよう頼む）：<ul>{list}</ul>")))
-        }
-        ScriptState::Ok(e) => {
-            let jobs = show::voice_jobs(&e);
-            remember(st, &jobs);
-            let html = match show::render_with_base(&s, &v, &e.base, Some(&e)) {
-                Ok(r) => r.html,
-                Err(err) => return (200, error_page(&err)),
-            };
-            let mut note = back.to_string();
-            if !jobs.is_empty() {
-                // VOICEVOX の起動を待っている間（ロックを握られている間）も、ページは待たせずに返す
-                let why = match st.vv.try_lock() {
-                    Ok(g) => vv_error(&g),
-                    Err(std::sync::TryLockError::Poisoned(p)) => vv_error(&p.into_inner()),
-                    Err(std::sync::TryLockError::WouldBlock) => {
-                        note.push_str("　VOICEVOX を準備しています。音声は準備ができてから流れます（準備が終わるまでのセリフは、字幕だけで進むことがあります）。");
-                        None
-                    }
-                };
-                if let Some(why) = why {
-                    note.push_str(&format!("　音声を作れないので、字幕だけで進みます：{}", show::html_escape(&why)));
-                }
-            }
-            (200, show::with_notice(&html, &note))
-        }
+    match show::render_with_base(&s, &v, "") {
+        Ok(r) => (200, show::with_notice(&r.html, back)),
+        Err(err) => (200, error_page(&err)),
     }
 }
 
@@ -743,7 +585,7 @@ fn audio(st: &State, name: &str) -> Result<Vec<u8>, (u16, String)> {
         return Ok(b);
     }
     let job = st.jobs.lock().unwrap_or_else(|e| e.into_inner()).get(&rel).cloned();
-    let Some(job) = job else { return Err((404, "台本にない音声です（ページを読み込み直してください）".into())) };
+    let Some(job) = job else { return Err((404, "このページにない音声です（ページを読み込み直してください）".into())) };
     let _g = st.making.lock().unwrap_or_else(|e| e.into_inner());
     if !path.is_file() {
         let url = ensure_vv(st).map_err(|e| (503, e))?;
@@ -755,36 +597,13 @@ fn audio(st: &State, name: &str) -> Result<Vec<u8>, (u16, String)> {
     std::fs::read(&path).map_err(|e| (503, e.to_string()))
 }
 
-/// 立ち絵の画像を返す（`/img/<工程成果物>/<話す人>`）。台本の voices の image に書いたものだけ。
-fn image(st: &State, rest: &str) -> Option<(&'static str, Vec<u8>)> {
-    let (bundle, who) = rest.rsplit_once('/')?;
-    let s = spec::load(&st.cfg.root).ok()?.0;
-    let show::ScriptState::Ok(e) = show::script_state(&s, bundle) else { return None };
-    let img = &e.voices.get(who)?.image;
-    if img.is_empty() {
-        return None;
-    }
-    if let Some(svg) = show::mascot(img) {
-        return Some(("image/svg+xml", svg.as_bytes().to_vec()));
-    }
-    let ctype = match img.rsplit('.').next()?.to_ascii_lowercase().as_str() {
-        "png" => "image/png",
-        "jpg" | "jpeg" => "image/jpeg",
-        "webp" => "image/webp",
-        "gif" => "image/gif",
-        "svg" => "image/svg+xml",
-        _ => return None,
-    };
-    std::fs::read(join(&st.cfg.root, img)).ok().map(|b| (ctype, b))
-}
-
 #[cfg(test)]
 mod tests {
     /// 隣のページへのリンクは、どの工程成果物のページかが分かるよう、名前を前に付ける。
     #[test]
     fn page_label_names_the_bundle() {
         assert_eq!(super::page_label("strategy", "要チェック項目"), "戦略設計の要チェック項目");
-        assert_eq!(super::page_label("feature:FEAT-0001", "全体解説"), "機能仕様 FEAT-0001 の全体解説");
+        assert_eq!(super::page_label("feature:FEAT-0001", "要判断事項と要約"), "機能仕様 FEAT-0001 の要判断事項と要約");
     }
 
     use super::decode;

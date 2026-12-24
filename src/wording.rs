@@ -119,10 +119,10 @@ pub fn lines(file: &str, hits: &[Hit]) -> Vec<String> {
     hits.iter().map(|h| format!("{file}:{}: 「{}」→ {}{}", h.line, h.found, h.r#use, if h.note.is_empty() { String::new() } else { format!("（{}）", h.note) })).collect()
 }
 
-/// 既定で見るファイル：人が読む文を書くところ（ストーリー・仕様・AI の領域の文・デモの台本・解説の台本）。
+/// 既定で見るファイル：人が読む文を書くところ（ストーリー・仕様・AI の領域の文・デモの台本）。
 pub fn default_targets(root: &Path) -> Vec<String> {
     let mut out = vec![];
-    for pat in ["spec/stories/*.yaml", "spec/*.yaml", "spec/*/*.yaml", "spec/*/*/*.yaml", "spec/detail/*.md", "demo/*.yaml", ".sdh/explain/*.yaml"] {
+    for pat in ["spec/stories/*.yaml", "spec/*.yaml", "spec/*/*.yaml", "spec/*/*/*.yaml", "spec/detail/*.md", "demo/*.yaml"] {
         out.extend(glob(root, pat));
     }
     out.sort();

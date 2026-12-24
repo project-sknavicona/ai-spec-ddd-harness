@@ -9,7 +9,7 @@ pub fn cmd_wording(args: &[String], io: &mut Io) -> i32 {
     fs.string("root", ".", "リポジトリの根")
         .bool("list", "辞書の一覧を出す（探さない）")
         .bool("code", "製品のコードの文字列（画面・端末・通知に出る文）だけを探す（テスト・コメントは見ない）")
-        .bool("docs", "人が読む資料（ストーリー・仕様・デモと解説の台本）だけを探す");
+        .bool("docs", "人が読む資料（ストーリー・仕様・デモの台本）だけを探す");
     if !fs.parse(args, io.stderr) {
         return EXIT_USAGE;
     }

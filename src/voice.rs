@@ -1,4 +1,4 @@
-//! 解説の音声を、VOICEVOX ENGINE で作る（sdh explain のサーバーと --kana が使う）。
+//! 読み上げの音声を、VOICEVOX ENGINE で作る（sdh explain の図の読み上げと、sdh demo が使う）。
 //!
 //! 判定・要チェック項目・本文の HTML には関わらない（音声は理解の助けで、判断の対象ではない）。
 //! そのため、sdh の中でここだけが、入力の外にあるもの（VOICEVOX とコンテナの実行環境）を使う。
@@ -541,31 +541,6 @@ pub fn kana_list(u: &Url, jobs: &[VoiceJob], out: &mut dyn Write, log: &mut dyn 
         }
     }
     fail
-}
-
-/// 読み（カナ）から、アクセントと区切りの印を除く。
-fn plain_kana(k: &str) -> String {
-    k.chars().filter(|c| !matches!(c, '\'' | '/' | '_' | '、' | ' ' | '　')).collect()
-}
-
-/// 字幕に、英字の語の読みをカタカナで書いたもの（例：.koya を「コヤ」、rm を「アールエム」）が無いかを調べる。
-/// readings は（英字の語, その読み）、texts は（何番目のセリフか, 字幕）。字幕には英字の語のまま書き、読みは say に書く決まり。
-pub fn kana_leaks(readings: &[(String, String)], texts: &[(usize, String)]) -> Vec<String> {
-    let mut out = vec![];
-    for (i, t) in texts {
-        for (word, kana) in readings {
-            let k = plain_kana(kana);
-            if k.chars().count() >= 3 && t.contains(&k) && !t.contains(word.as_str()) {
-                out.push(format!("steps の {} 番目：字幕に「{k}」とあります。本文の「{word}」の読みなら、字幕は「{word}」と書き、読みは say に書きます", i + 1));
-            }
-        }
-    }
-    out
-}
-
-/// 英字の語の読みを、VOICEVOX から取る（字幕の読み仮名を見つけるため）。
-pub fn readings(u: &Url, speaker: &str, words: &[String]) -> Vec<(String, String)> {
-    words.iter().filter_map(|w| audio_query(u, speaker, w).ok().map(|q| (w.clone(), kana(&q)))).collect()
 }
 
 #[cfg(test)]

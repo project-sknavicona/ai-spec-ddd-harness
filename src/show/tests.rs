@@ -57,9 +57,9 @@ out_of_field:
     let html = render_raw(&v);
     assert!(html.contains("# 決まった置き場所"));
     assert!(html.contains("# 例外"));
-    // 要チェック項目は本文（全体解説）に出さず、別のページと審査・承認の端末に出す
+    // 要チェック項目は要約と設計の本文に混ぜず、別のページと審査・承認の端末に出す
     assert!(!html.contains("要チェック項目"));
-    // 要チェック項目のページは、各項目から全体解説の本文の場所へ移れる
+    // 要チェック項目のページは、各項目から要判断事項の一覧の場所へ移れる
     let cp = checks_page(&s, &v);
     assert!(with_notice(&cp, "N").contains("<main class=\"solo\"><div class=\"notice\">N</div>"));
     assert!(cp.contains("要チェック項目") && cp.contains("href=\"/b/field#"), "{cp}");
@@ -89,15 +89,13 @@ fn long_out_of_field_and_explained_placement() {
 #[test]
 fn review_fixes() {
     // 数でない言葉は、漢数字の数として扱わない
-    assert_eq!(super::explain::kanji_number_for_test("八百屋で買う"), None);
-    assert_eq!(super::explain::kanji_number_for_test("十三の機能"), Some("十三".to_string()));
     // 表の「共通の理由」の印は、数え方と同じ判定（書き出しの 1 文が同じときだけ略す）
     let (_d, s) = spec_with(&[("spec/field.yaml", "format: sdh/field@1\ncontexts: [a]\n"), ("spec/strategic/context-map.yaml", MAP), ("spec/contexts/a/model.yaml", MODEL_A)]);
     let v = build(&s, "model").unwrap();
     let html = render_detail(&s, &v, "main").html;
     assert!(!html.contains("共通の理由</span><span class=\"dim\">補足：</span>監査"), "{html}");
-    // 比べる前回が無くても、「前回から変わったもの」の場所はある（承認した後も台本が壊れないように）
-    let r = render_with_base(&s, &v, "", None).unwrap();
+    // 比べる前回が無くても、「前回から変わったもの」の場所はある
+    let r = render_with_base(&s, &v, "").unwrap();
     assert!(r.html.contains("id=\"diff\"") && r.targets.iter().any(|(id, _)| id == "diff"));
     // ハッシュ値は、前回の承認からの変化（M3）や手元の状態で変わらない
     let mut v2 = v.clone();
@@ -137,7 +135,7 @@ fn record_paths_outside_spec_are_not_written() {
     std::fs::write(d.path().join("spec/field.yaml"), "format: sdh/field@1\ncontexts: [a]\nout_of_field:\n  - { item: 端末, reason: 外 }\n").unwrap();
     let (s, _) = spec::load(d.path()).unwrap();
     let v = build(&s, "field").unwrap();
-    let _ = render_with_base(&s, &v, "", None).unwrap();
+    let _ = render_with_base(&s, &v, "").unwrap();
     assert!(!std::env::temp_dir().join("escaped.txt").exists());
 }
 
@@ -472,31 +470,10 @@ fn verify_shows_results() {
     let q = render_detail(&s, &v, "quality").html;
     assert!(q.contains("80.0%") && q.contains("printf") && q.contains("4 件のうち"), "{q}");
     assert!(super::render_design(&s, &v).contains("80.0"));
-    // 検証の結果が変われば、ハッシュ値も変わる（古い結果を語る台本を残さない）
+    // 検証の結果が変われば、ハッシュ値も変わる
     let fp = fingerprint(&v);
     v.verify.as_mut().unwrap().receipt.as_mut().unwrap().results.insert("AC-0001-04".into(), "pass".into());
     assert_ne!(fp, fingerprint(&v));
-}
-
-#[test]
-fn script_checks_numbers_and_verify_claims() {
-    let (_d, s) = feature_spec();
-    let v = build(&s, "verify").unwrap();
-    let ids: BTreeSet<String> = targets(&s, &v).into_iter().map(|x| x.0).collect();
-    let script = |text: &str, target: &str| format!("format: sdh/explain@1\nbundle: verify\nfingerprint: {}\nvoices:\n  z: {{ name: ミル }}\nsteps:\n  - {{ target: {target}, who: z, text: {text} }}\n", fingerprint(&v));
-    let errs = |t: &str, g: &str| parse_explain(&script(t, g), "verify", &fingerprint(&v), &ids).err().unwrap_or_default().join("\n");
-    assert!(errs("受入基準は四百二十四件です。", "sheet-point").contains("「四百二十四」"));
-    assert!(errs("十分に確かめました。", "sheet-point").is_empty());
-    assert!(errs("424 件がすべて合格です。", "sheet-decide").contains("合否・受領証の話は"));
-    assert!(errs("424 件がすべて合格です。", "verify-receipt").is_empty());
-    // 字幕の数は、指す場所の本文にあること（1 桁の数は問わない）
-    let ex = |text: &str, target: &str| parse_explain(&script(text, target), "verify", &fingerprint(&v), &ids).unwrap();
-    let html = page(&s, &v);
-    let texts = diff::element_texts(&html, &ids);
-    // 要約の表は概要に移したので、要判断事項の一覧の要点を指す（1 桁の数は問わない）
-    assert!(explain::number_problems(&ex("決めることは 1 件です。", "sheet-point"), &texts).is_empty());
-    let p = explain::number_problems(&ex("指摘は 23 件でした。", "sheet-point"), &texts);
-    assert!(p.len() == 1 && p[0].contains("「23」"), "{p:?}");
 }
 
 #[test]
@@ -514,7 +491,7 @@ fn stale_bundle_is_compared_with_the_last_record() {
     let (s, _) = spec::load(d.path()).unwrap();
     let v = build(&s, "field").unwrap();
     // 要判断事項の一覧には、変わった要素の一覧と、詳細へのリンク
-    let r = render_with_base(&s, &v, "", None).unwrap();
+    let r = render_with_base(&s, &v, "").unwrap();
     assert!(r.html.contains("前回から変わったもの（追加した 1・変えた 0・削除した 0）"), "{}", r.html);
     assert!(r.html.contains("前回の審査（2026-12-01T09:00:00+09:00）の記録からの違いです"), "{}", r.html);
     assert!(r.html.contains("href=\"/d/field/all#field-out-2\""), "{}", r.html);
@@ -522,8 +499,8 @@ fn stale_bundle_is_compared_with_the_last_record() {
     // 詳細のページには、変わった要素の印
     let d = render_detail_with_base(&s, &v, "all", "").unwrap();
     assert!(d.html.contains("<tr data-d=\"add\" id=\"field-out-2\">"), "{}", d.html);
-    // 台本も、変更の概要を指せる
-    assert!(targets_with_base(&s, &v, "").unwrap().iter().any(|(id, _)| id == "diff"));
+    // 変更の概要も、リンクで指せる
+    assert!(r.targets.iter().any(|(id, _)| id == "diff"));
 }
 
 #[test]
@@ -540,7 +517,7 @@ fn sheet_drops_the_items_of_a_stage_whose_record_is_valid() {
     let qn = build(&s, "field").unwrap().questions.len();
     assert!(qn > 0);
     assert!(before.contains("id=\"field--q-1\""), "{before}");
-    // 審査を記録すると、項目と解説を外し、済んだことと記録の場所だけを出す
+    // 審査を記録すると、項目を外し、済んだことと記録の場所だけを出す
     let files = signoff::snapshot(&s, "field").unwrap();
     let rec = signoff::Record { format: signoff::FORMAT.into(), kind: "examination".into(), bundle: "field".into(), by: "担当".into(), at: "2026-12-01T09:00:00+09:00".into(), files, round: 1, ..Default::default() };
     signoff::save(d.path(), &rec).unwrap();
@@ -549,7 +526,6 @@ fn sheet_drops_the_items_of_a_stage_whose_record_is_valid() {
     assert_eq!(signoff::evaluate(&s, "field", crate::cli::VERSION).status, signoff::VALID);
     let after = sheet(&s);
     assert!(!after.contains("id=\"field--q-1\""), "{after}");
-    assert!(!after.contains("この工程の解説を聞く"), "{after}");
     assert!(after.contains("この工程は審査が済んでいます（2026-12-01・担当）。決めたこと（"), "{after}");
     assert!(after.contains("spec/examinations/field.yaml"), "{after}");
     assert!(after.contains(&format!("全部で 0 件。審査・承認が済んだ工程の {qn} 件は除いています")), "{after}");
@@ -612,108 +588,40 @@ out_of_field:
     }
 }
 
+// 変更要求のページは、変更要求を git に初めて入れたコミットの 1 つ前と比べる（まだコミットしていなければ HEAD と比べる）。
 #[test]
-fn explain_is_checked_and_played() {
-    let (d, s) = spec_with(&[("spec/field.yaml", "format: sdh/field@1\ncontexts: [a]\nlaws: [builtin/*]\n"), ("spec/strategic/context-map.yaml", MAP)]);
-    let v = build(&s, "field").unwrap();
-    let ids: BTreeSet<String> = targets(&s, &v).into_iter().map(|(id, _)| id).collect();
-    let fp = fingerprint(&v);
-    let good = format!("format: sdh/explain@1\nbundle: field\nfingerprint: {fp}\nvoices:\n  z: {{ name: ずんだもん, speaker: 3, credit: \"VOICEVOX:ずんだもん\" }}\n  m: {{ name: 聞き手 }}\nsteps:\n  - {{ target: page-top, who: z, text: \"見る範囲です。</script>\" }}\n  - {{ target: sheet-decide, who: m, text: 検査範囲の外は？ }}\n");
-    let p = script_path(d.path(), "field");
-    assert!(p.ends_with(".sdh/explain/field.yaml"), "{}", p.display());
-    assert!(script_path(d.path(), "change:CHG-0001").ends_with(".sdh/explain/change-CHG-0001.yaml"));
-    std::fs::create_dir_all(p.parent().unwrap()).unwrap();
-    std::fs::write(&p, &good).unwrap();
-    let e = load_explain(&p, "field", &fp, &ids).unwrap();
-    assert_eq!(e.steps.len(), 2);
-    // 音声の名前は、話者・速さ・読み上げる文から決まる。話者の無い人は字幕だけ
-    assert_eq!(e.steps[0].audio, audio_name("3", 1.1, "見る範囲です。</script>"));
-    assert!(e.steps[1].audio.is_empty());
-    assert!(matches!(script_state(&s, "field"), ScriptState::Ok(_)));
-    assert!(matches!(script_state(&s, "strategy"), ScriptState::None));
-    let h = render(&s, &v, Some(&e)).html;
-    assert!(h.contains("VOICEVOX:ずんだもん"));
-    assert!(h.contains(&format!("/{}", e.steps[0].audio)));
-    // 台本の文字は、script を閉じられない
-    assert!(!h.contains("です。</script>"));
-
-    let bad = "format: sdh/explain@1\nbundle: strategy\nvoices:\n  z: { name: ずんだもん, speaker: 3, speed: 9 }\nsteps:\n  - { target: nowhere, who: m, text: \"\" }\n";
-    let errs = parse_explain(bad, "field", &fp, &ids).unwrap_err();
-    let all = errs.join("\n");
-    for want in ["fingerprint がありません", "工程成果物", "credit", "speed", "nowhere", "who m", "text は"] {
-        assert!(all.contains(want), "{want} がありません: {all}");
-    }
+fn change_page_is_compared_with_the_commit_before_the_change() {
+    let field = |xs: &str| format!("format: sdh/field@1\ncontexts: [a]\nout_of_field:\n  - {{ item: 外部, reason: ソースが無い }}\n{xs}");
+    let (d, _) = spec_with(&[("spec/field.yaml", &field("")), ("spec/strategic/context-map.yaml", MAP)]);
+    let git = |args: &[&str]| crate::gitx::run(d.path(), args).unwrap();
+    git(&["init", "-q"]);
+    let commit = || {
+        git(&["add", "-A"]);
+        git(&["-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "-m", "x"]);
+    };
+    commit();
+    let base = git(&["rev-parse", "HEAD"]).trim().to_string();
+    let put = |p: &str, t: &str| {
+        let p = d.path().join(p);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(p, t).unwrap();
+    };
+    put("spec/changes/CHG-0001.yaml", "format: sdh/change@1\nid: CHG-0001\ntitle: 端末を外す\nsources: [\"#1\"]\nkind: modify\naffects: [a]\nrationale: r\n");
+    let base_now = || change_base(&spec::load(d.path()).unwrap().0, "change:CHG-0001");
+    assert_eq!(base_now().as_deref(), Some(base.as_str()), "コミットする前は HEAD");
+    commit();
+    put("spec/field.yaml", &field("  - { item: 端末, reason: 外のソフト }\n"));
+    commit();
+    assert_eq!(base_now().as_deref(), Some(base.as_str()), "後からコミットを足しても、変える前のまま");
+    let (s, _) = spec::load(d.path()).unwrap();
+    let r = render_with_base(&s, &build(&s, "change:CHG-0001").unwrap(), "").unwrap();
+    assert!(r.changes.is_some_and(|(a, _, _)| a > 0) && r.html.contains(&base), "{}", r.html);
+    assert_eq!(change_base(&s, "field"), None);
 }
 
 #[test]
 fn json_escapes() {
     assert_eq!(explain::json_str("a\"b\\c\n<>&"), "\"a\\\"b\\\\c\\n\\u003c\\u003e\\u0026\"");
-}
-
-#[test]
-fn voice_jobs_use_say_and_merge_same_audio() {
-    let (_d, s) = spec_with(&[("spec/field.yaml", "format: sdh/field@1\ncontexts: [a]\nlaws: [builtin/*]\n"), ("spec/strategic/context-map.yaml", MAP)]);
-    let v = build(&s, "field").unwrap();
-    let ids: BTreeSet<String> = targets(&s, &v).into_iter().map(|(id, _)| id).collect();
-    let fp = fingerprint(&v);
-    let y = format!("format: sdh/explain@1\nbundle: field\nfingerprint: {fp}\nvoices:\n  z: {{ name: ずんだもん, speaker: 3, speed: 1.2, credit: \"VOICEVOX:ずんだもん\" }}\nsteps:\n  - {{ target: page-top, who: z, text: \"FLOW-0001 です。\", say: フロー、いちです。 }}\n  - {{ target: sheet-decide, who: z, text: \"FLOW-0001 です。\", say: フロー、いちです。 }}\n");
-    let e = parse_explain(&y, "field", &fp, &ids).unwrap();
-    let jobs = voice_jobs(&e);
-    assert_eq!(jobs.len(), 1, "同じ音声は 1 つにまとめる");
-    assert_eq!((jobs[0].speaker.as_str(), jobs[0].speed, jobs[0].say.as_str(), jobs[0].text.as_str()), ("3", 1.2, "フロー、いちです。", "FLOW-0001 です。"));
-}
-
-#[test]
-fn stale_script() {
-    let (d, s) = spec_with(&[("spec/field.yaml", "format: sdh/field@1\ncontexts: [a]\nlaws: [builtin/*]\n"), ("spec/strategic/context-map.yaml", MAP)]);
-    let v = build(&s, "field").unwrap();
-    let fp = fingerprint(&v);
-    let p = script_path(d.path(), "field");
-    std::fs::create_dir_all(p.parent().unwrap()).unwrap();
-    std::fs::write(&p, format!("format: sdh/explain@1\nbundle: field\nfingerprint: {fp}\nvoices:\n  z: {{ name: 説明 }}\nsteps:\n  - {{ target: page-top, who: z, text: 見る範囲です。 }}\n")).unwrap();
-    assert!(matches!(script_state(&s, "field"), ScriptState::Ok(_)));
-    // 本文（YAML）が変わると、ハッシュ値が変わり、台本は古い
-    std::fs::write(d.path().join("spec/field.yaml"), "format: sdh/field@1\ncontexts: [a, b]\nlaws: [builtin/*]\n").unwrap();
-    let (s2, _) = spec::load(d.path()).unwrap();
-    match script_state(&s2, "field") {
-        ScriptState::Problems(ps) => assert!(ps.iter().any(|p| p.starts_with("台本が古い")), "{ps:?}"),
-        other => panic!("古いと判定されない: {other:?}"),
-    }
-}
-
-#[test]
-fn images_and_mascots() {
-    let (d, s) = spec_with(&[("spec/field.yaml", "format: sdh/field@1\ncontexts: [a]\nlaws: [builtin/*]\n"), ("spec/strategic/context-map.yaml", MAP)]);
-    let v = build(&s, "field").unwrap();
-    let fp = fingerprint(&v);
-    let p = script_path(d.path(), "field");
-    std::fs::create_dir_all(p.parent().unwrap()).unwrap();
-    let write = |z: &str, m: &str| {
-        std::fs::write(&p, format!("format: sdh/explain@1\nbundle: field\nfingerprint: {fp}\nvoices:\n  z: {{ name: ミル, image: \"{z}\" }}\n  m: {{ name: トイ, image: \"{m}\" }}\nsteps:\n  - {{ target: page-top, who: m, text: 何ですか？ }}\n  - {{ target: page-top, who: z, text: 見る範囲です。 }}\n")).unwrap();
-    };
-    // 組み込みのマスコットは、ファイルが無くても使える
-    write("sdh:miru", "sdh:toi");
-    let ScriptState::Ok(e) = script_state(&s, "field") else { panic!("組み込みのマスコットを使えない") };
-    assert!(mascot("sdh:miru").unwrap().starts_with("<svg"));
-    let h = render(&s, &v, Some(&e)).html;
-    // 話す人は、台本に初めて出てくる順（m が先）
-    assert!(h.find("data-w=\"m\"").unwrap() < h.find("data-w=\"z\"").unwrap());
-    assert!(h.contains("/img/field/z"));
-    // 無いマスコット、無いファイル、根の外のパスは問題
-    write("sdh:nobody", "docs/none.png");
-    match script_state(&s, "field") {
-        ScriptState::Problems(ps) => {
-            let all = ps.join("\n");
-            assert!(all.contains("sdh:nobody"), "{all}");
-        }
-        other => panic!("{other:?}"),
-    }
-    write("sdh:miru", "docs/none.png");
-    let ScriptState::Problems(ps) = script_state(&s, "field") else { panic!("無いファイルを見逃した") };
-    assert!(ps.join("\n").contains("docs/none.png"));
-    write("../x.png", "sdh:toi");
-    let ScriptState::Problems(ps) = script_state(&s, "field") else { panic!("根の外のパスを見逃した") };
-    assert!(ps.join("\n").contains("相対パス"));
 }
 
 #[test]
@@ -746,7 +654,7 @@ fn bundles_are_shown_by_their_japanese_names() {
     assert_eq!(bundle_name("verify:FEAT-0001"), "実装と検証 FEAT-0001");
     assert_eq!(bundle_name("change:CHG-0003"), "変更要求 CHG-0003");
     let page = super::index_page(
-        &[super::IndexRow { bundle: "strategy".into(), how: "審査".into(), status: signoff::VALID.into(), script: "—".into(), script_bad: false, checks: Some(2), ..Default::default() }],
+        &[super::IndexRow { bundle: "strategy".into(), how: "審査".into(), status: signoff::VALID.into(), checks: Some(2), ..Default::default() }],
         &super::IndexInfo::default(),
     );
     assert!(page.contains("<td><a href=\"/s/strategy\">戦略設計</a></td>"), "{page}");
