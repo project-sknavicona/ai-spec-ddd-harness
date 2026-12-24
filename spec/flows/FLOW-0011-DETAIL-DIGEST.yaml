@@ -1,0 +1,13 @@
+format: sdh/flow@1
+id: FLOW-0011-DETAIL-DIGEST
+title: 詳細のもとになったファイルのハッシュ値
+carries: ContentDigest
+steps:
+  - context: specification
+  - context: verdict
+    via: REL-0011-SPEC-VERDICT
+end_to_end:
+  - id: E2E-0011-DETAIL-DIGEST
+    statement: "検査範囲が DETAIL-STALE を選び、詳細（spec/detail/）の先頭の YAML と、derives_from が指す決定のファイルを読めるとき、derives_from に書いたハッシュ値が、今のファイルから求めた値（改行を直した値か、直さない値のどちらか）と一致すれば DETAIL-STALE を出さず、どちらとも違えば必ず出す"
+    tolerance: 0
+    rationale: "ストーリー STORY-0001 から：人は「今の案件の記録をそのまま使えるようにする」と答えた。もとの決定が変わったのに詳細が古いまま残ると、前の決定のとおりにコードが書かれる。ファイルを読むのは仕様の読み込みで、判定は求めた値だけを受け取る"

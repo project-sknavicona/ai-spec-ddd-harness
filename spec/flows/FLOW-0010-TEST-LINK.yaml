@@ -1,0 +1,15 @@
+format: sdh/flow@1
+id: FLOW-0010-TEST-LINK
+title: 受入基準とテストの結び付き
+carries: AcceptanceId
+steps:
+  - context: specification
+  - context: observation
+    via: REL-0009-SPEC-OBSERVE
+  - context: verdict
+    via: REL-0016-OBSERVE-VERDICT
+end_to_end:
+  - id: E2E-0010-TEST-LINK
+    statement: "検査範囲が AC-TEST を選び、テストを読めるとき、キーワードを含む ID の受入基準も、番号の部分で指したテストがあれば、テストがあると判定する。仕様に無い番号をテストが指していれば、番号ごとに 1 件の警告を出す。sdh impact は、影響範囲の受入基準に結び付いたテストを、すべて再実行するテストに出す"
+    tolerance: 0
+    rationale: "ストーリー STORY-0001 から：番号から仕様の ID に直す処理が抜けると、テストがあるのに無いと出るか、変更で壊れるテストが影響範囲に出ない"

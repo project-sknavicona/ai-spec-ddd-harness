@@ -2,30 +2,34 @@ format: sdh/signoff@1
 kind: examination
 bundle: strategy
 by: ai-panel
-at: "2026-12-24T15:54:36Z"
+at: "2026-12-24T16:05:51Z"
 tool_version: 0.9.19
 files:
     - path: spec/flows/FLOW-0001-CONTENT-DIGEST.yaml
       blob: 9d303643cccfe352ac2c009d92671a626067692f
     - path: spec/flows/FLOW-0002-ACCEPTANCE-RESULT.yaml
-      blob: 0401f0a459d5331b6eedc466f1d18f2425a409b9
+      blob: 6420486bd2c9a7d52f2097feaea650df4c34a798
     - path: spec/flows/FLOW-0003-RESOLUTION-KEY.yaml
-      blob: 04b0d1eb27c2e8bf8d0df0454f1c68f4e9723422
+      blob: 14d1c1bfb0aa277e9c6af85a7acf5be7959d663a
     - path: spec/flows/FLOW-0004-FACT-ID.yaml
       blob: 20b593c0ca94b0cadffed240eb433628eb09c7a0
     - path: spec/flows/FLOW-0005-WAIVER-KEY.yaml
-      blob: 8c15fda323e72ff63a50e8a781c7ea6ef7a4b1ff
+      blob: 4c18a82e753e4c5374e00b3ff8dc2ab47f2f5d05
     - path: spec/flows/FLOW-0006-CODE-DIGEST.yaml
       blob: 100c2298c7265b4a75ecdaa85488aacc51dabc3e
     - path: spec/flows/FLOW-0007-BUNDLE-NAME.yaml
       blob: 65f29dd1e18cc1bf64287eb86461a39b8183b3b2
     - path: spec/flows/FLOW-0008-CHANGE-ACCEPTANCE.yaml
-      blob: 84ae45960feae365c908477164548de8a6e5d3fb
+      blob: 83efb94fc31f0077347b88de74b62d947e91882b
     - path: spec/flows/FLOW-0009-SNAPSHOT-DIGEST.yaml
-      blob: e9c32d5b453404f1fe61823df7b896615d709b4c
+      blob: 23f143a627d349752eab12e221fcf5ee80406155
+    - path: spec/flows/FLOW-0010-TEST-LINK.yaml
+      blob: 8fe1fbaf0b3ffe83a900d593fd92caafebda5e42
+    - path: spec/flows/FLOW-0011-DETAIL-DIGEST.yaml
+      blob: 0124130c6d754cad66623964a9a205e149f0b1e4
     - path: spec/strategic/context-map.yaml
-      blob: a88c8fde97ec6bc739c8b618cf062737dbdf4bdf
+      blob: 96857ed72532b746e09a347eaba25a15e58c7937
     - path: spec/strategic/glossary.yaml
-      blob: 43d69c2f0af51b0fcdb56d2c7b0ddfe6d321f62b
-round: 1
+      blob: 65cb8df934f0e21640ef9b40f55e320f6cc701fe
+round: 2
 epoch: 0

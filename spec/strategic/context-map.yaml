@@ -82,6 +82,13 @@ relations:
     pattern: customer-supplier
     rationale: "AI が決めた：検査範囲（読む場所・読み方・コンテキストの対応）と受入基準の ID の形を受け取り、仕様からも観測事実を作る"
     carries: [AcceptanceId]
+    translations:
+      - id: TR-0001-DROP-KEYWORD
+        value: AcceptanceId
+        source: upstream
+        from: { form: "AC-<機能の番号>-<番号>[-<キーワード>]" }
+        to: { form: "AC-<機能の番号>-<番号>" }
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。観測は、テストに書かれた ID を番号の部分だけにして返す（観測事実の tested_by）。仕様から作る観測事実（accepts）だけは、仕様に書いた ID のまま出す。番号だけにすると、観測事実の ID が 0.9.19 と変わる"
   - id: REL-0010-SPEC-ATTEST
     upstream: specification
     downstream: attestation
@@ -92,7 +99,7 @@ relations:
     upstream: specification
     downstream: verdict
     pattern: customer-supplier
-    rationale: "AI が決めた：仕様の要素・法則の選択・案件の法則と、工程成果物の一覧・入るファイル・前の工程を受け取り、判定と影響範囲の計算をする"
+    rationale: "AI が決めた：仕様の要素・法則の選択・案件の法則・詳細（spec/detail/）と、工程成果物の一覧・入るファイル・前の工程を受け取り、判定と影響範囲の計算をする"
     carries: [AcceptanceId, ContentDigest, BundleName, SnapshotDigest]
   - id: REL-0012-SPEC-CONFIRM
     upstream: specification
@@ -104,8 +111,8 @@ relations:
     upstream: specification
     downstream: gate
     pattern: customer-supplier
-    rationale: "AI が決めた：工程の順、直接書き換えてはいけない記録の保存先、ファイルごとの約束のもとになる仕様を受け取る"
-    carries: [BundleName]
+    rationale: "AI が決めた：工程の順、直接書き換えてはいけない記録の保存先、ファイルごとの約束のもとになる仕様と、テストに書く受入基準の ID を受け取る"
+    carries: [BundleName, AcceptanceId]
   - id: REL-0014-SPEC-SHOWCASE
     upstream: specification
     downstream: showcase
@@ -118,12 +125,26 @@ relations:
     pattern: customer-supplier
     rationale: "AI が決めた：テストと受入基準の結び付きを受け取り、受領証に残す"
     carries: [AcceptanceId]
+    translations:
+      - id: TR-0002-RESTORE-KEYWORD
+        value: AcceptanceId
+        source: upstream
+        from: { form: "AC-<機能の番号>-<番号>" }
+        to: { form: "AC-<機能の番号>-<番号>[-<キーワード>]" }
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。番号が同じ仕様の ID を探し、受領証にはキーワードを含む ID でテストの結果を残す。同じ番号の ID は 1 つしか無い（SPEC-ID が検査する）。番号に当たる ID が仕様に無ければ、受領証の結果に入れない"
   - id: REL-0016-OBSERVE-VERDICT
     upstream: observation
     downstream: verdict
     pattern: customer-supplier
     rationale: "AI が決めた：観測事実と未観測を受け取って法則を適用する。テストと受入基準の結び付きは、番号の部分だけの ID で受け取る"
     carries: [FactId, AcceptanceId]
+    translations:
+      - id: TR-0003-MATCH-NUMBER
+        value: AcceptanceId
+        source: upstream
+        from: { form: "AC-<機能の番号>-<番号>" }
+        to: { form: "AC-<機能の番号>-<番号>[-<キーワード>]" }
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。判定は、番号が同じ仕様の ID を探して、テストの有無と影響範囲を求める。番号に当たる ID が仕様に無ければ、AC-TEST の警告にする"
   - id: REL-0017-OBSERVE-CONFIRM
     upstream: observation
     downstream: confirmation
@@ -150,13 +171,13 @@ relations:
     upstream: attestation
     downstream: confirmation
     pattern: customer-supplier
-    rationale: "AI が決めた：受入基準ごとの合否を受け取り、実装と検証・変更要求を通してよいかを決める"
+    rationale: "AI が決めた：受入基準ごとのテストの結果を受け取り、実装と検証・変更要求を通してよいかを決める"
     carries: [AcceptanceId]
   - id: REL-0022-ATTEST-SHOWCASE
     upstream: attestation
     downstream: showcase
     pattern: customer-supplier
-    rationale: "AI が決めた：受入基準ごとの合否・合格の根拠・カバレッジを受け取って見せる"
+    rationale: "AI が決めた：受入基準ごとのテストの結果・合格の根拠・カバレッジを受け取って見せる"
     carries: [AcceptanceId]
   - id: REL-0023-VERDICT-CONFIRM
     upstream: verdict
@@ -174,7 +195,7 @@ relations:
     downstream: showcase
     pattern: customer-supplier
     rationale: "AI が決めた：要判断事項・影響範囲・観測した関係を受け取って見せる。要判断事項の場所の名前は判定が決め、画面はそれを HTML の id と URL に使う"
-    carries: [ResolutionKey]
+    carries: [ResolutionKey, AcceptanceId, BundleName]
   - id: REL-0026-CONFIRM-GATE
     upstream: confirmation
     downstream: gate
@@ -185,8 +206,8 @@ relations:
     upstream: confirmation
     downstream: showcase
     pattern: customer-supplier
-    rationale: "AI が決めた：審査・承認の状態と、前の対処を受け取って見せる。要判断事項は、審査・承認を通して判定に求める"
-    carries: [ResolutionKey, BundleName]
+    rationale: "AI が決めた：審査・承認の状態と、前の対処、前回の確認から変わった所を示すための記録のハッシュ値を受け取って見せる。要判断事項は、審査・承認を通して判定に求める"
+    carries: [ResolutionKey, BundleName, ContentDigest]
   - id: REL-0028-SHOWCASE-GATE
     upstream: showcase
     downstream: gate

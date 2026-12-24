@@ -31,11 +31,11 @@ terms:
   - term: 受容の鍵
     code_name: WaiverKey
     meanings:
-      - { context: verdict, definition: 受容した警告かを見分ける、法則・位置（行番号を含む）・メッセージの組 }
+      - { context: verdict, definition: 受容した警告かを見分ける、法則・先頭の位置（行番号があれば含む）・メッセージの組。位置の無い警告は受容できない }
   - term: 比較の鍵
     code_name: ComparisonKey
     meanings:
-      - { context: verdict, definition: 基点にもあった指摘かを見分ける、法則・メッセージ・ファイル（行番号を除く）の組。判定の中だけで使う }
+      - { context: verdict, definition: 基点にもあった指摘かを見分ける、法則・メッセージ・すべての位置のファイル（行番号を除く）の組。判定の中だけで使う }
   - term: 要判断事項の鍵
     code_name: ResolutionKey
     meanings:
@@ -60,6 +60,7 @@ terms:
     code_name: AcceptanceId
     meanings:
       - { context: specification, definition: 受入基準を指す識別子。番号の部分とキーワードから成る。テストは番号の部分だけで指し、受領証と承認は全体で照合する }
+      - { context: observation, definition: テストに書かれた ID の、番号の部分だけの形。どの受入基準を指すテストかを返すのに使う }
   - term: ファイルのハッシュ値
     code_name: ContentDigest
     meanings:
@@ -76,6 +77,10 @@ terms:
     code_name: SnapshotDigest
     meanings:
       - { context: specification, definition: 外部のシステムの仕様書のコピーから求めた、sha256 で始まる値。相手が sdh の案件なら、公開するイベントの部分だけから求める }
+  - term: AI の目視
+    code_name: VisualEntry
+    meanings:
+      - { context: observation, definition: コード解析で読めないコードの意味を、AI がソースを読んで出典と一緒に書いた記録 1 件 }
   - term: 検査範囲
     code_name: Field
     meanings:
