@@ -1,0 +1,88 @@
+:root{--bg:#f6f5f1;--fg:#1d1d1b;--mute:#6b6a64;--card:#fff;--line:#dedbd2;--accent:#2f6f5e;--accent2:#c2673a;--term:#1c1f24;--termfg:#d8dee9}
+@media (prefers-color-scheme:dark){:root{--bg:#16171a;--fg:#ecebe6;--mute:#a19f97;--card:#202226;--line:#34363b;--accent:#6cc2a6;--accent2:#e39a6f;--term:#0f1114}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif}
+body{display:flex;flex-direction:column}
+.stage{position:relative;flex:1;min-height:0;overflow:hidden}
+.slide{position:absolute;inset:0;padding:clamp(12px,2.4vw,30px) clamp(16px,3.4vw,44px);display:flex;flex-direction:column;gap:16px;opacity:0;transform:translateX(40px);transition:opacity .6s ease,transform .6s ease;pointer-events:none}
+.slide.on{opacity:1;transform:none;pointer-events:auto}
+.slide.off{transform:translateX(-40px)}
+.title-slide{justify-content:center;align-items:flex-start;max-width:900px;margin:0 auto}
+.kind{color:var(--accent);font-weight:700;letter-spacing:.08em;margin:0}
+h1{font-size:clamp(28px,5vw,52px);margin:.2em 0;line-height:1.25}
+.story{font-size:clamp(16px,2.2vw,22px);line-height:1.8;border-left:4px solid var(--accent2);padding:.2em 0 .2em 1em;margin:.4em 0}
+.summary{word-break:auto-phrase;color:var(--mute);font-size:clamp(15px,1.8vw,19px);line-height:1.8}
+.on .story,.on .summary,.on h1{animation:rise .8s ease both}
+.on .story{animation-delay:.6s}.on .summary{animation-delay:.3s}
+.title-slide .summary{color:var(--fg);font-size:clamp(17px,2.4vw,24px)}
+.title-slide .story{font-size:clamp(14px,1.7vw,17px);color:var(--mute)}
+.ask{display:block;font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--accent2);margin-bottom:2px}
+.chapter-slide{justify-content:center;align-items:flex-start;max-width:900px;margin:0 auto}
+.chapter-slide .kind{color:var(--accent2)}
+.ln.step{display:block;margin:.7em 0 .2em;padding:2px 8px;border-left:3px solid #7fb3e6;background:rgba(127,179,230,.14);color:#cfe3f7;font-weight:700}.ln.step:first-child{margin-top:0}
+.toc-slide{justify-content:center;align-items:flex-start;max-width:900px;margin:0 auto}.toc-slide .kind{color:var(--accent2)}
+.toc{list-style:none;padding:0;margin:.6em 0 0;display:grid;gap:14px;font-size:clamp(18px,2.6vw,26px)}.toc li{display:flex;align-items:center;gap:14px}.on .toc li{animation:rise .6s ease both}.on .toc li:nth-child(2){animation-delay:.2s}.on .toc li:nth-child(3){animation-delay:.4s}.on .toc li:nth-child(n+4){animation-delay:.6s}
+.problem{font-size:clamp(18px,2.6vw,26px);line-height:1.7;border-left:4px solid var(--accent2);padding:.2em 0 .2em 1em;margin:.4em 0}
+.more{color:var(--mute);font-size:14px}.more a{color:var(--accent)}
+.on .problem{animation:rise .8s ease both .3s}.on .more{animation:rise .8s ease both .7s}
+.chap{font-size:13px;font-weight:700;color:var(--accent2);border:1px solid var(--accent2);border-radius:12px;padding:1px 10px;flex:none}
+header{display:flex;align-items:center;gap:12px}
+.no{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;flex:none}
+h2{margin:0;font-size:clamp(20px,3vw,30px)}
+.body{flex:1;min-height:0;display:flex;gap:24px;align-items:stretch}
+.pair{flex:2;display:grid;grid-template-columns:1fr 1fr;gap:16px;min-height:0}
+.screen{flex:2;margin:0;display:flex;flex-direction:column;min-height:0;position:relative}
+.pair .screen{flex:none;height:100%}
+.tag{position:absolute;top:-10px;left:12px;z-index:2;background:var(--accent2);color:#fff;font-size:13px;font-weight:700;padding:2px 10px;border-radius:12px}
+.pair .screen:last-child .tag{background:var(--accent)}
+.win{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.12)}
+.on .win{animation:pop .7s cubic-bezier(.2,.8,.2,1) both .15s}
+.bar{height:28px;flex:none;display:flex;gap:6px;align-items:center;padding:0 10px;border-bottom:1px solid var(--line)}
+.bar i{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.win iframe{flex:1;width:100%;border:0;background:#fff}
+.term{background:var(--term);border-color:#000}
+.term .bar{border-color:#2a2e35}
+.term pre{flex:1;min-height:0;margin:0;padding:14px 16px;color:var(--termfg);font:clamp(14px,1.5vw,17px)/1.6 ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;overflow:auto;white-space:pre-wrap}
+.ln{display:block;opacity:0}
+.on .ln{animation:type .3s steps(12) both;animation-delay:calc(.2s + var(--i)*.05s)}
+.ln.cmd{color:#a3e6c8}
+figcaption{color:var(--mute);font-size:14px;margin-top:8px}
+.points{flex:0 0 clamp(200px,23%,290px);margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;justify-content:center;min-height:0;overflow-y:auto}
+.body:not(:has(.screen)) .points{flex:1}
+.points li{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:10px 14px;line-height:1.6;opacity:0}
+.on .points li{animation:rise .6s ease both;animation-delay:calc(.8s + var(--j)*.35s)}
+/* 字幕：今話しているセリフだけを出す。高さを決めておき、セリフが替わっても画面が動かないようにする */
+.talk{flex:none;background:#24262b;color:#fff;padding:10px clamp(14px,3vw,40px) 8px;display:flex;flex-direction:column;gap:6px;align-items:center}
+.cap{margin:0;width:100%;max-width:1000px;min-height:3.2em;display:flex;align-items:center;justify-content:center;text-align:center;text-wrap:balance;word-break:auto-phrase;font-size:clamp(17px,2.1vw,23px);line-height:1.6}
+.cap.in{animation:cue .25s ease both}
+.cues{display:flex;gap:6px;align-items:center;min-height:14px;color:#b9bdc6;font-size:12px}
+.cues button{width:22px;height:14px;padding:4px 0;border:0;background:none;cursor:pointer}
+.cues button::before{content:"";display:block;height:6px;border-radius:3px;background:#5a5e68}
+.cues button.past::before{background:#9aa0ab}.cues button.now::before{background:#ffb347}
+.sen{display:block}
+.sen,.toc li{transition:opacity .25s}.dim .sen,.toc.dim li{opacity:.4!important}.dim .sen.now,.toc.dim li.now{opacity:1!important}
+.term.dim .ln{opacity:.5!important;transition:opacity .25s}.term.dim .ln.now{opacity:1!important;background:rgba(255,179,71,.18);box-shadow:-3px 0 0 #ffb347}
+.spot{position:absolute;border:3px solid #e08a00;border-radius:8px;box-shadow:0 0 0 9999px rgba(20,22,26,.42);pointer-events:none;transition:all .3s ease}
+.shot{position:relative;flex:1;min-height:0;overflow:hidden;background:#fff}.shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transition:all .35s ease}
+.controls{flex:none;min-height:56px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 16px;border-top:1px solid var(--line);background:var(--card)}
+.controls button{font:inherit;font-size:14px;background:transparent;color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer}
+.controls button:hover{border-color:var(--accent)}
+.controls button:disabled{opacity:.4;cursor:default}
+#play{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700;min-width:8.5em}
+.controls button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.slide .points li,.slide .win{cursor:pointer}
+.slide .points li.hit{border-left-color:var(--accent2);background:var(--bg)}
+.progress{flex:1;min-width:60px;height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.progress div{height:100%;width:0;background:var(--accent);transition:width .4s ease}
+.pos{color:var(--mute);font-size:13px;min-width:54px;text-align:right}
+.credit{color:var(--mute);font-size:12px;white-space:nowrap}
+@media (max-width:760px){.credit{display:none}}
+@keyframes cue{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@keyframes type{from{opacity:0;clip-path:inset(0 100% 0 0)}to{opacity:1;clip-path:inset(0 0 0 0)}}
+/* 狭い画面：図の下に要点を並べる。スライドは縦にはみ出させず、図を枠に合わせて縮める */
+@media (max-width:760px){.slide{gap:10px}.body{flex-direction:column;gap:8px}.screen{flex:1 1 0}.pair{flex:1 1 0;grid-template-columns:1fr;grid-template-rows:1fr 1fr}.points{flex:none;gap:4px;overflow:visible}.points li{padding:4px 10px;font-size:13px}figcaption{margin-top:4px;font-size:12px}.controls .w{display:none}#play{min-width:7em}}
+@media (max-height:480px){.slide{gap:8px}.points li{padding:4px 10px;font-size:13px}.cap{min-height:1.6em;font-size:16px}.controls .w{display:none}figcaption{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.ln,.points li{opacity:1}}
+.pz{display:inline-block;width:.75em;height:.85em;border:solid currentColor;border-width:0 .25em;vertical-align:-.06em;margin-right:.15em}
