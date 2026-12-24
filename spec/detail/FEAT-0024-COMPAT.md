@@ -1,7 +1,7 @@
 ---
 format: sdh/detail@1
 derives_from:
-  - { id: FEAT-0024-COMPAT, blob: 760e12d41c46ad05c2161a75d9b3e926edd37afd }
+  - { id: FEAT-0024-COMPAT, blob: ab755d3acf457a849baa7f90b452a8932d8cf469 }
   - { id: ADR-0001-ONE-WAY, blob: 91e96958022678c1efdb925f865caa59bcbdfa0e }
 ---
 # 0.9.19 との互換の詳細

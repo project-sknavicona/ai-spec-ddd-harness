@@ -228,6 +228,6 @@ acceptance:
     then: "どちらも ROUTE-CONSISTENT の指摘は無く、what が「s から t への Money の経路（ROUTE-CONSISTENT）」の未観測が 1 件ある。reason は順に「m：端数処理 \"bankers\" は計算できない」「m の Money に規約（convention）が無い」である"
   - id: AC-0007-32-TEXT
     requirement: REQ-0007-11-TEXT
-    given: "spec/detail/FEAT-0007-FLOW.md の「指摘の値」に書いたメッセージごとに、その指摘が出る案件がある。FLOW-THROUGH の案件は、上流 a、下流 b の関係 REL-0001 に変換 TR-0001 があり、REL-0001 を via に書いた FLOW-0001 で、通しの約束が成り立たない"
+    given: "spec/detail/FEAT-0007-FLOW.md の「指摘の値」に書いたメッセージごとに、その指摘が出る案件がある。FLOW-THROUGH の案件は、上流 a、下流 b の関係 REL-0001 に変換 TR-0001 があり、REL-0001 を via に書いた FLOW-0001（手順は a と b の 2 つ、通しの約束は 1 つだけ）で、通しの約束が成り立たない。ROUTE-CONSISTENT の案件は、s から t への直接の経路と、m を通る経路の 2 本があり、結果が違う"
     when: "sdh check --format json を実行する"
-    then: "どれも、gap・severity・strength・degree・message・question・trace・facts は、<…> に実際の値を入れた詳細の内容と 1 文字も違わない。対応する案件が 1 つでも欠けていれば、テストは失敗する。FLOW-THROUGH の facts は、FLOW-0001 の carries_through と promises、a と b の has_convention の観測事実の ID の 4 つで、ID の文字の順に並ぶ。REL-0001 の depends_on と TR-0001 の translates の ID は入らない"
+    then: "どれも、gap・severity・strength・degree・message・question・trace・facts は、<…> に実際の値を入れた詳細の内容と 1 文字も違わない。対応する案件が 1 つでも欠けていれば、テストは失敗する。FLOW-THROUGH の facts は、FLOW-0001 の carries_through と promises、a と b の has_convention の観測事実の ID の 4 つで、ID の文字の順に並ぶ。REL-0001 の depends_on と TR-0001 の translates の ID は入らない。ROUTE-CONSISTENT の facts は、s・m・t の has_convention の観測事実の ID の 3 つである"

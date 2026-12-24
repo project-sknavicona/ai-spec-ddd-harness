@@ -1,7 +1,7 @@
 ---
 format: sdh/detail@1
 derives_from:
-  - { id: FEAT-0003-OBSERVE, blob: 82c4d5e0e4df8caeb4cd348e7ca2ce7fdbcfa856 }
+  - { id: FEAT-0003-OBSERVE, blob: 74617f58ae798f4f6cada845c732d7a1e3f57b8d }
 ---
 # FEAT-0003-OBSERVE の詳細
 

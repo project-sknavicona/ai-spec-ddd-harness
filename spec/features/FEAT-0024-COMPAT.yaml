@@ -276,9 +276,9 @@ acceptance:
     then: "呼んでいるのは src/confirmation/application/ の 1 つのファイルだけである"
   - id: AC-0024-36-SAME-RESULT
     requirement: REQ-0024-13-COLLECTOR
-    given: "指摘の無い仕様をコミットした後に、エラー 1 件と警告 1 件が生じる変更をして、コミットしていない案件がある"
-    when: "sdh check --format json、sdh hook stop、sdh explain の判定の一覧のページを、それぞれ実行する"
-    then: "3 つが示すエラーの法則・位置・メッセージは同じである。sdh check と資料が示す警告も同じである"
+    given: "指摘の無い仕様をコミットした後に、spec/field.yaml を先頭の位置に持つエラー 1 件が生じる変更をして、コミットしていない案件がある。field の審査の記録は無い"
+    when: "sdh check --format json、sdh hook stop、書いた本人の sdh examine field を、それぞれ実行する"
+    then: "3 つが示すエラーの法則・先頭の位置・メッセージは同じである（資料は sdh check の指摘を並べない。資料と端末の一致は、要判断事項で確かめる）"
   - id: AC-0024-37-NO-READ
     requirement: REQ-0024-14-PURE
     given: "src/verdict/domain/ と src/verdict/application/ の Rust のコードがある"

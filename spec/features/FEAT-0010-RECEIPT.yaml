@@ -120,7 +120,7 @@ acceptance:
   - id: AC-0010-04-NO-COMMIT
     requirement: REQ-0010-01-RUN
     given: "コミットが 1 件も無い案件が 2 つある。1 つは git init だけをして spec/ をコミットしていないもの、もう 1 つは git のリポジトリでないフォルダーのものである"
-    when: "それぞれで sdh attest -- true と、シグナルで終わるコマンドの sdh attest -- sh -c \"kill -9 $$\" を実行する"
+    when: "それぞれで sdh attest -- true と、シグナルで終わるコマンドの sdh attest -- sh -c 'kill -9 $$' を実行する"
     then: "どちらの案件でも .sdh/attest/no-commit.json ができる。true では sdh attest の終了コードも受領証の exit_code も 0、シグナルで終わるコマンドではどちらも 1 である。git init だけの案件は dirty が true で、標準出力の 1 行目が「[注意] コミットしていない変更があるので、」で始まる。git のリポジトリでない案件は dirty が false で、「[注意]」の行が無い"
   - id: AC-0010-05-JSON
     requirement: REQ-0010-02-FORMAT

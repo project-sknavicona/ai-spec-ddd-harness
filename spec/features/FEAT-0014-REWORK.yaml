@@ -346,7 +346,7 @@ acceptance:
     then: "末尾が数字の OBS-0003 を先に出し、キーワードの付いた OBS-0001-SLOW・OBS-0002-ERROR は、番号ではなく ID の文字の順で最後に出す"
   - id: AC-0014-55-FOLD
     requirement: REQ-0014-02-FOLD
-    given: "rounds の目安が 2。field を 2 回確認して失効し、strategy と model は書いてあるが記録が無い。要判断事項は無い"
+    given: "rounds の目安が 2。field を 2 回確認して失効し、strategy と model は書いてあるが記録が無い。理由を聞く要判断事項は無い（strategy の S7 など、必ず出る項目は、最後の対処が accepted の記録をテストで用意する）"
     when: "書いた人以外が sdh approve model を実行する"
     then: "空行、「■ まとめて確認する前の工程（確認した回数が目安に達しているので、この確認にまとめます）」「  - field（これまで 2 回確認した。まとめても回数は増えない）」「  - strategy（これまで 0 回確認した。まとめても回数は増えない）」を順に出す。最後の行は「記録しました：spec/examinations/field.yaml・spec/examinations/strategy.yaml・spec/approvals/model.yaml（この記録をコミットしてください。model は見直しの後 1 回目）」"
   - id: AC-0014-56-PROPOSE
