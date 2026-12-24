@@ -109,7 +109,9 @@ impl Validator<'_> {
     }
 
     fn name_pos(&self, kind: &str, name: &str, fallback: &str) -> Pos {
-        self.s.name_pos.get(&format!("{kind}:{name}")).cloned().unwrap_or(Pos { file: fallback.into(), line: 0 })
+        // 同じ名前がほかのファイルにもあるので、そのファイルの中の位置を先に見る
+        let key = format!("{kind}:{name}");
+        self.s.name_pos.get(&format!("{key}@{fallback}")).or_else(|| self.s.name_pos.get(&key)).cloned().unwrap_or(Pos { file: fallback.into(), line: 0 })
     }
 
     fn enumv(&mut self, p: &Pos, what: &str, val: &str, allowed: &[&str]) {
@@ -314,6 +316,12 @@ impl Validator<'_> {
         let p = Pos { file: f.path.clone(), line: 0 };
         for c in &f.value.contexts {
             self.need_context(ctx, c, &p);
+        }
+        for pat in &f.value.laws {
+            // project/* は、案件の法則がまだ無くても書いておける
+            if pat != "project/*" && crate::check::laws_matching(self.s, pat).is_empty() {
+                self.add("SPEC-ID", &p, format!("laws の {} に当たる法則がありません。組み込みの法則は builtin/<ID>、案件の法則（spec/laws.yaml）は project/<ID> で書きます（ID のキーワードも省かない。* も使えます）", q(pat)));
+            }
         }
         let Some(code) = &f.value.code else { return };
         for r in &code.readers {
@@ -535,7 +543,16 @@ impl Validator<'_> {
         if self.s.id_pos.contains_key(el) {
             return true;
         }
-        ["aggregate", "value_object", "event", "command", "context"].iter().any(|k| self.s.name_pos.contains_key(&format!("{k}:{el}")))
+        if ["aggregate", "value_object", "event", "command", "context"].iter().any(|k| self.s.name_pos.contains_key(&format!("{k}:{el}"))) {
+            return true;
+        }
+        // 方針の名前と、コンテキストを付けた名前（同じ名前が 2 つのコンテキストにあるとき、片方だけを指す）
+        self.s.models.iter().map(|m| &m.value).any(|m| {
+            m.policies.iter().any(|p| p.name == el)
+                || el.split_once('.').is_some_and(|(c, n)| {
+                    c == m.context && (m.aggregates.iter().any(|x| x.name == n) || m.value_objects.iter().any(|x| x.name == n) || m.events.iter().any(|x| x.name == n))
+                })
+        })
     }
 
     fn laws(&mut self, ctx: &BTreeMap<String, Context>) {

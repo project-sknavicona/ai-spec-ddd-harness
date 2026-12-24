@@ -125,6 +125,10 @@ impl Lexer<'_> {
                 let t = text(&self.src[start..start + end]);
                 self.advance(3 + end + 3);
                 out.push(Token::new(Kind::String, t, line));
+            } else if self.opt.regex && c == b'\'' && !self.closed_on_line(c) {
+                // JSX の文のアポストロフィ（<p>Don't</p>）。文字列として読むと、行の残りの括弧を読み落とす
+                out.push(Token::new(Kind::Punct, "'", self.line));
+                self.advance(1);
             } else if c == b'"' || c == b'\'' {
                 let t = self.quoted(c);
                 out.push(t);
@@ -170,6 +174,21 @@ impl Lexer<'_> {
             }
         }
         out
+    }
+
+    /// 今の位置の引用符 q が、同じ行で閉じているか（行の継続 \\ + 改行は閉じていなくてもよい）。
+    fn closed_on_line(&self, q: u8) -> bool {
+        let mut i = self.pos + 1;
+        while i < self.src.len() {
+            match self.src[i] {
+                b'\\' => i += 1,
+                b'\n' => return false,
+                c if c == q => return true,
+                _ => {}
+            }
+            i += 1;
+        }
+        false
     }
 
     fn quoted(&mut self, q: u8) -> Token {
@@ -268,7 +287,8 @@ fn regex_allowed(prev: &[Token]) -> bool {
                 );
             }
             Kind::Number | Kind::String | Kind::Template => return false,
-            Kind::Punct => return t.text != ")" && t.text != "]" && t.text != "}",
+            // < の後の / は、JSX の閉じるタグ（</p>）
+            Kind::Punct => return !matches!(t.text.as_str(), ")" | "]" | "}" | "<"),
         }
     }
     true

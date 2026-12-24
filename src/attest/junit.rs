@@ -19,6 +19,8 @@ struct Case {
     failure: bool,
     error: bool,
     skipped: bool,
+    /// テストが出力した文（system-out）
+    out: String,
 }
 
 #[derive(Default)]
@@ -30,6 +32,8 @@ struct Suite {
 enum Frame {
     Suite(Suite),
     Case(Case),
+    /// testcase の中の system-out
+    Out(String),
     Other,
 }
 
@@ -71,6 +75,7 @@ fn open(stack: &mut [Frame], e: &BytesStart, is_root: bool) -> Result<Frame, Str
                 "failure" => c.failure = true,
                 "error" => c.error = true,
                 "skipped" => c.skipped = true,
+                "system-out" => return Ok(Frame::Out(String::new())),
                 _ => {}
             }
             Ok(Frame::Other)
@@ -83,6 +88,12 @@ fn close(stack: &mut [Frame], f: Frame) {
     match (stack.last_mut(), f) {
         (Some(Frame::Suite(p)), Frame::Suite(s)) => p.suites.push(s),
         (Some(Frame::Suite(p)), Frame::Case(c)) => p.cases.push(c),
+        (Some(Frame::Case(c)), Frame::Out(t)) => {
+            if !c.out.is_empty() {
+                c.out.push('\n');
+            }
+            c.out.push_str(&t);
+        }
         _ => {}
     }
 }
@@ -133,7 +144,25 @@ fn parse(b: &[u8]) -> Result<Suite, String> {
                 }
                 break;
             }
-            _ => {}
+            // system-out の文字：地の文・CDATA・文字の参照（&lt; など）
+            e => {
+                let Some(Frame::Out(o)) = stack.last_mut() else { continue };
+                match e {
+                    Event::Text(t) => o.push_str(&t.decode().map_err(|e| e.to_string())?),
+                    Event::CData(t) => o.push_str(&t.decode().map_err(|e| e.to_string())?),
+                    Event::GeneralRef(r) => match r.resolve_char_ref() {
+                        Ok(Some(c)) => o.push(c),
+                        _ => {
+                            let name = r.decode().map_err(|e| e.to_string())?;
+                            match quick_xml::escape::resolve_predefined_entity(&name) {
+                                Some(x) => o.push_str(x),
+                                None => o.push_str(&format!("&{name};")),
+                            }
+                        }
+                    },
+                    _ => {}
+                }
+            }
         }
     }
     root.ok_or_else(|| "EOF".to_string())
@@ -153,9 +182,8 @@ pub fn junit_xml(b: &[u8], res: &mut BTreeMap<String, String>) -> Result<(), Str
                 "pass"
             };
             let key = format!("{}#{}", c.classname, c.name);
-            if res.get(&key).map(String::as_str) != Some("fail") {
-                res.insert(key, st.into());
-            }
+            let st = super::worse(res.get(&key).map_or(st, String::as_str), st).to_string();
+            res.insert(key, st);
         }
         for x in &s.suites {
             walk(x, res);
@@ -163,6 +191,27 @@ pub fn junit_xml(b: &[u8], res: &mut BTreeMap<String, String>) -> Result<(), Str
     }
     walk(&root, res);
     Ok(())
+}
+
+/// JUnit の XML から、テストごとの出力（testcase の中の system-out）を読む。名前は、合否（junit_xml）と同じ「クラス名#テスト名」。
+pub fn evidence_junit(b: &[u8]) -> BTreeMap<String, String> {
+    fn walk(s: &Suite, res: &mut BTreeMap<String, String>) {
+        for c in s.cases.iter().filter(|c| !c.out.trim().is_empty()) {
+            let e = res.entry(format!("{}#{}", c.classname, c.name)).or_default();
+            if !e.is_empty() {
+                e.push('\n');
+            }
+            e.push_str(&c.out);
+        }
+        for x in &s.suites {
+            walk(x, res);
+        }
+    }
+    let mut res = BTreeMap::new();
+    if let Ok(root) = parse(b) {
+        walk(&root, &mut res);
+    }
+    res.into_iter().map(|(k, v)| (k, super::quality::cap(&v))).collect()
 }
 
 /// パターン（リポジトリの根からの相対。** は使えない。filepath.Glob の形）に合う JUnit の XML を読む。
@@ -252,6 +301,20 @@ pub fn lookup_names(tests: &BTreeMap<String, String>, r: &TestRef) -> Vec<String
         let narrowed: Vec<&String> = if r.file.ends_with(".rs") {
             let m = rust_module(&r.file);
             if m.is_empty() { vec![] } else { hit.iter().copied().filter(|k| k.starts_with(&format!("{m}::"))).collect() }
+        } else if r.file.ends_with(".go") {
+            // 鍵の # の前はパッケージのパス。テストのファイルのフォルダーと、後ろからいちばん長く合うもの
+            let dir = r.file.rsplit_once('/').map_or("", |(d, _)| d);
+            let common = |k: &str| class_of(k).rsplit('/').zip(dir.rsplit('/')).take_while(|(a, b)| a == b).count();
+            let best = hit.iter().map(|k| common(k)).max().unwrap_or(0);
+            if best == 0 && !dir.is_empty() {
+                vec![]
+            } else if best == 0 {
+                // 根のパッケージ：パスがいちばん短い
+                let short = hit.iter().map(|k| class_of(k).len()).min().unwrap_or(0);
+                hit.iter().copied().filter(|k| class_of(k).len() == short).collect()
+            } else {
+                hit.iter().copied().filter(|k| common(k) == best).collect()
+            }
         } else {
             let b = base(&r.file);
             let stem = b.strip_suffix(ext(b)).unwrap_or(b);

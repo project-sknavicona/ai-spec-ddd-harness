@@ -417,7 +417,7 @@ impl Law for AcTest {
             if !input.spec.features.is_empty() {
                 res.unobserved.push(Unobserved {
                     what: "受入基準とテストの結び付き（AC-TEST）".into(),
-                    reason: "テストを読む望遠鏡が視野に無い（このバージョンで読めるのは Go のテスト）"
+                    reason: "テストを読む望遠鏡が視野に無い（読めるのは Go・Java・TypeScript・Python・Rust のテスト）"
                         .into(),
                 });
             }

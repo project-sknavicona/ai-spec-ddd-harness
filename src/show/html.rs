@@ -460,8 +460,6 @@ struct W {
     common: Option<String>,
     /// 実装と検証のとき：受入基準 → 結果
     results: Option<BTreeMap<String, String>>,
-    /// 実装と検証のとき：テストの名前 → 結果（受領証に記録したもの。合格の根拠として出す）
-    tests: Option<BTreeMap<String, String>>,
     /// 実装と検証のとき：受領証（合格の根拠・テストのファイル・カバレッジ・静的解析）
     receipt: Option<crate::attest::Receipt>,
     /// 受領証が今のコミットのものでない（いちばん新しい受領証の結果を見せている）
@@ -818,6 +816,9 @@ pub fn render(s: &Spec, v: &View, ex: Option<&Explain>) -> Rendered {
             "<li>この{how}の記録には、前の工程（{}まで）の今の内容も一緒に入ります（前の工程が変わったら、この記録も失効させるため）。前の工程の内容は、それぞれの審査・承認で確認したものとして扱います。ここで読み直す必要はなく、あなたが引き受けるのは、このページの「決めること」です。</li>",
             esc(&bundle_name(&prev))
         ));
+    }
+    if crate::signoff::active_delegation(s).is_some() {
+        steps.push_str("<li>今は、審査・承認を AI の合議に任せています（<code>sdh delegate</code>）。合議で過半数が賛成すれば記録されるので、人が打つコマンドはありません。人が自分で確認したいときは、次のとおりにします。</li>");
     }
     steps.push_str(&format!(
         "<li>このページの「決めること」を読んで決めます。よければ、端末で <code>sdh {cmd} {}</code> を打って記録します（AI のセッションの中では打てません）。よくなければ記録せず、直してほしい所を、項目の番号を添えて書いた人に伝えます。<details class=\"how2\"><summary>伝え方の型と、解説について</summary>伝える先は、書いた人（仕様を AI に書かせているなら、その AI のセッション）。型：「決めること 2：直してほしい（何を）」「決めること 3：質問（何を）」「決めること 1：よいが気になる（何が）」「決めること 4：保留（何があれば決められるか）」。下の「解説を聞く」は、AI が作った解説を、このページの場所を指しながら読み上げるもので、理解の助けです。判断の対象は本文です。</details></li>",
@@ -1259,6 +1260,9 @@ fn summary(w: &mut W, s: &Spec, v: &View, kind: &str, common: Option<&str>, desi
                     w.o.truncate(save);
                     w.p("<p class=\"lead2\">関係ごとに何を渡すかは、上の図の矢印にマウスを載せると、図の横に出ます。</p>");
                 }
+            }
+            // 関係が 1 つも無くても、流れがあれば見出しを置く（要判断事項の「見る」の行き先）
+            if !s.flows.is_empty() || s.context_map.as_ref().is_some_and(|d| !d.value.relations.is_empty()) {
                 w.h3("sheet-flows", "流れ（コンテキストをまたいで値が進む道筋）");
             }
             if !s.flows.is_empty() {
@@ -1395,12 +1399,17 @@ fn render_detail_uncached(s: &Spec, v: &View, part: &str) -> Rendered {
     let receipt = v.verify.as_ref().and_then(|vi| vi.receipt.clone().or_else(|| vi.latest.clone()));
     let old_receipt = v.verify.as_ref().is_some_and(|vi| vi.receipt.is_none()) && receipt.is_some();
     let results = v.verify.as_ref().map(|_| receipt.as_ref().map(|r| r.results.clone()).unwrap_or_default());
-    let tests = v.verify.as_ref().map(|_| receipt.as_ref().map(|r| r.tests.clone()).unwrap_or_default());
-    let mut w = W { common: common.clone(), results, tests, receipt, old_receipt, root: s.root.clone(), ..Default::default() };
+    let mut w = W { common: common.clone(), results, receipt, old_receipt, root: s.root.clone(), ..Default::default() };
     let files = part_files(s, v, part);
     let in_part = |p: &str| files.iter().any(|(f, _)| f == p);
     if part == "prev" || (part == "*" && detail_parts(s, v).iter().any(|(k, _)| k == "prev")) {
         reprint_head(&mut w, s, v, &kind);
+    } else if kind == "feature" {
+        // 前の工程の再掲のページが無ければ、最初のページに置く（要判断事項の R3 の「見る」の行き先）
+        let parts = detail_parts(s, v);
+        if !parts.iter().any(|(k, _)| k == "prev") && (part == "*" || parts.first().is_some_and(|(k, _)| k == part)) {
+            flows_coverage(&mut w, s, v);
+        }
     }
     let mut models_done = false;
     let rank = |p: &str| -> usize {
@@ -2718,6 +2727,7 @@ fn old_receipt_note(w: &W) -> String {
             code(&r.commit.chars().take(12).collect::<String>()),
             esc(&r.at.chars().take(16).collect::<String>())
         ),
+        Some(r) if r.dirty => "<p class=\"warnbox\">この受領証は、コミットしていない変更がある状態で作られています。下の結果が、今のコードのものとは限りません。</p>".into(),
         _ => String::new(),
     }
 }
@@ -2774,7 +2784,7 @@ fn feature_verified(w: &mut W, f: &crate::spec::Feature) {
         w.table_head(&["受入基準", "前提と操作", "期待する結果（どうあるべきか）", "実際の結果（テストの記録）", "判定と根拠"]);
         for a in acs {
             let res = w.results.as_ref().and_then(|r| r.get(&a.id)).map(String::as_str).unwrap_or("").to_string();
-            let tests = w.tests.as_ref().map(|t| ac_tests(&a.id, t)).unwrap_or_default();
+            let tests = rc.tests_of(&a.id);
             // 実際の結果：テストが出力した、確かめた値
             let mut actual = String::new();
             for (n, _) in &tests {
@@ -2796,7 +2806,7 @@ fn feature_verified(w: &mut W, f: &crate::spec::Feature) {
             // 判定と根拠：テストの名前と結果、テストのコード
             let mut why = result_badge(&res);
             if tests.is_empty() {
-                why.push_str("<div class=\"dim\">名前で結び付くテストが受領証にありません（根拠を辿れない）</div>");
+                why.push_str("<div class=\"dim\">結び付くテストが受領証にありません（根拠を辿れない）</div>");
             }
             for (n, st) in &tests {
                 why.push_str(&format!("<div class=\"vtest\">{} <code class=\"wrap\">{}</code></div>", result_mark(st), esc(n)));
@@ -2827,7 +2837,7 @@ pub(super) fn ctx_of_file(s: &Spec, file: &str) -> String {
 /// 受入基準のうち、合格の根拠（テストが出力した実際の値）が受領証にあるものの数と、全体の数。
 pub(super) fn evidence_count(s: &Spec, rc: &crate::attest::Receipt) -> (usize, usize) {
     let acs: Vec<&str> = s.features.iter().flat_map(|d| d.value.acceptance.iter().map(|a| a.id.as_str())).collect();
-    let with = acs.iter().filter(|ac| ac_tests(ac, &rc.tests).iter().any(|(n, _)| rc.evidence.contains_key(n))).count();
+    let with = acs.iter().filter(|ac| rc.has_evidence(ac)).count();
     (with, acs.len())
 }
 
@@ -2977,23 +2987,6 @@ fn change(w: &mut W, c: &crate::spec::Change) {
 // ---------------------------------------------------------------- 実装と検証（検証の結果）
 
 /// 受入基準の結果の印。
-/// 受入基準の ID を名前に含むテスト（区切りの記号は問わない：AC-0001-01・AC_0001_01・AC000101 など）。
-/// テストの名前が、受入基準の ID を含むか。
-pub fn ac_tests_match(ac: &str, name: &str) -> bool {
-    let key: String = crate::spec::id_core(ac).chars().filter(|c| c.is_ascii_alphanumeric()).collect::<String>().to_ascii_lowercase();
-    let flat: String = name.chars().filter(|c| c.is_ascii_alphanumeric()).collect::<String>().to_ascii_lowercase();
-    // AC000101 が AC0001010 のような別の ID の頭にならないよう、続く文字が数字なら数えない
-    flat.match_indices(&key).any(|(i, _)| !flat[i + key.len()..].starts_with(|c: char| c.is_ascii_digit()))
-}
-
-pub(super) fn ac_tests(ac: &str, tests: &BTreeMap<String, String>) -> Vec<(String, String)> {
-    tests
-        .iter()
-        .filter(|(n, _)| ac_tests_match(ac, n))
-        .map(|(n, st)| (n.clone(), st.clone()))
-        .collect()
-}
-
 fn result_mark(st: &str) -> &'static str {
     match st {
         "pass" => "<span class=\"mk ok\" title=\"合格\">✓</span>",
@@ -3090,7 +3083,7 @@ fn result_badge(r: &str) -> String {
 /// 検証の結果（テストの受領証と AI レビューの記録）。sdh attest・sdh review が残した記録から、機械的に起こす。
 fn verify_section(w: &mut W, s: &Spec, v: &View, vi: &super::VerifyInfo) {
     w.h2("verify-receipt", "検証の結果（テストの受領証）");
-    w.p("<p class=\"lead2\">受領証は、sdh attest がテストを実行した結果を、受入基準ごとの合否として記録したものです。下の表は、受領証から sdh コマンドが機械的に作りました。機能仕様ごとの合否は上の要約の表に、受入基準ごとの合否は詳細のページの「テスト」の列にあります。</p>");
+    w.p("<p class=\"lead2\">受領証は、sdh attest がテストを実行した結果を、受入基準ごとの合否として記録したものです。下の表は、受領証から sdh コマンドが機械的に作りました。機能仕様ごとの件数は<a href=\"/s/verify\">実装と検証の概要</a>に、受入基準ごとの合否は全文の表の「判定と根拠」の列にあります。</p>");
     let Some(r) = &vi.receipt else {
         w.p(&format!("<p class=\"warnbox\">受領証がありません：{}</p>", esc(&vi.missing)));
         verify_review(w, vi);
@@ -3134,26 +3127,29 @@ fn verify_section(w: &mut W, s: &Spec, v: &View, vi: &super::VerifyInfo) {
     ));
     // 機能仕様ごとの合否は、要約の表の「テスト合格」の列に出す（同じ表を 2 度出さない）
     let bad: Vec<String> = acs.iter().filter(|(_, a)| res(a) != "pass").map(|(fid, a)| format!("<li><a href=\"{}\">{}</a>：{}</li>", detail_href(&v.bundle, fid, &format!("ac-{a}")), esc(a), super::result_label(res(a)))).collect();
-    // 合格の根拠：受入基準ごとに、名前で結び付くテストが受領証にあるか
-    let linked: Vec<&(String, String)> = acs.iter().filter(|(_, a)| !ac_tests(a, &r.tests).is_empty()).collect();
-    let unlinked: Vec<String> = acs.iter().filter(|(_, a)| res(a) == "pass" && ac_tests(a, &r.tests).is_empty()).map(|(fid, a)| format!("<li><a href=\"{}\">{}</a></li>", detail_href(&v.bundle, fid, &format!("ac-{a}")), esc(a))).collect();
+    // 合格の根拠：受入基準ごとに、結び付くテストが受領証にあるか
+    let linked: Vec<&(String, String)> = acs.iter().filter(|(_, a)| !r.tests_of(a).is_empty()).collect();
+    let unlinked: Vec<String> = acs.iter().filter(|(_, a)| res(a) == "pass" && r.tests_of(a).is_empty()).map(|(fid, a)| format!("<li><a href=\"{}\">{}</a></li>", detail_href(&v.bundle, fid, &format!("ac-{a}")), esc(a))).collect();
     w.h3("verify-evidence", "合格の根拠（どのテストで確認したか）");
     w.p(&format!(
-        "<p>受領証 <code>.sdh/attest/{}.json</code> に、テスト {} 件の名前と結果が記録されています。受入基準 {} 件のうち、<b>名前で結び付くテストがあるもの {} 件</b>（受入基準の ID をテストの名前に含む。例：<code>{}</code>）。受入基準ごとのテストの名前と結果は、機能仕様ごとの全文の受入基準の表の「テスト」の欄にあります。</p>",
+        "<p>受領証 <code>.sdh/attest/{}.json</code> に、テスト {} 件の名前と結果が記録されています。受入基準 {} 件のうち、<b>結び付くテストがあるもの {} 件</b>（受入基準の ID を、テストの名前かコメントに書く。例：<code>{}</code>）。受入基準ごとのテストの名前と結果は、機能仕様ごとの全文の受入基準の表の「判定と根拠」の欄にあります。</p>",
         esc(&r.commit),
         r.tests.len(),
         acs.len(),
         linked.len(),
-        r.tests.keys().find(|n| acs.iter().any(|(_, a)| !ac_tests(a, &BTreeMap::from([((*n).clone(), String::new())])).is_empty())).map(|n| esc(n)).unwrap_or_else(|| "―".into())
+        acs.iter().find_map(|(_, a)| r.tests_of(a).into_iter().next()).map(|(n, _)| esc(&n)).unwrap_or_else(|| "―".into())
     ));
     if v.questions.iter().any(|q| q.rule == "V6") {
         w.p("<p class=\"warnbox\">ただし、テストのコマンドは別の所で作った結果のファイルも読み込んでいます。受領証は、どのテストの結果がそのファイルから来たかを区別していません（その分は、この受領証を作ったときに動かしたテストとは限らない）。</p>");
     }
-    w.p("<p class=\"lead2\">受領証に残るのは、テストの名前と結果（合格・不合格）までです。テストの出力（ログ）は残っていません。</p>");
+    w.p(&format!(
+        "<p class=\"lead2\">テストが確認した実際の値を出力し、受領証に残っている受入基準は {} 件です（実際の値は、上の表の「実際の結果」の欄にあります）。</p>",
+        acs.iter().filter(|(_, a)| r.has_evidence(a)).count()
+    ));
     if unlinked.is_empty() {
-        w.p("<p>合格した受入基準は、どれも名前で結び付くテストがあります。</p>");
+        w.p("<p>合格した受入基準は、どれも結び付くテストがあります。</p>");
     } else {
-        w.p(&format!("<p class=\"warnbox\">合格なのに、名前で結び付くテストが受領証に無い受入基準が {} 件あります（合格の根拠を辿れない）：</p><ul>{}</ul>", unlinked.len(), unlinked.concat()));
+        w.p(&format!("<p class=\"warnbox\">合格なのに、結び付くテストが受領証に無い受入基準が {} 件あります（合格の根拠を辿れない）：</p><ul>{}</ul>", unlinked.len(), unlinked.concat()));
     }
     w.h3("verify-notpass", &format!("合格していない受入基準（{} 件）", bad.len()));
     w.p(&if bad.is_empty() { "<p>ありません。すべての受入基準が合格しています。</p>".to_string() } else { format!("<ul>{}</ul>", bad.concat()) });
@@ -3614,7 +3610,9 @@ pub fn index_page(rows: &[IndexRow], info: &IndexInfo) -> String {
 }
 
 /// 要チェック項目のページ。sdh コマンドの規則が見つけた、審査・承認で人が決めること。各項目から、全体解説の本文の該当する場所へ移れる。
-pub fn checks_page(v: &View) -> String {
+pub fn checks_page(s: &Spec, v: &View) -> String {
+    // 済んだ工程の項目は、要判断事項の一覧に無いので、工程の見出しへ移る
+    let settled = crate::signoff::evaluate(s, &v.bundle, crate::cli::VERSION).status == crate::signoff::VALID;
     let _blocks = BlocksGuard::set(&v.files);
     let name = bundle_name(&v.bundle);
     let mut body = format!(
@@ -3629,8 +3627,9 @@ pub fn checks_page(v: &View) -> String {
         body.push_str("<p>要チェック項目はありません。</p>");
     } else {
         body.push_str("<ol class=\"checks\">");
-        for q in &v.questions {
-            body.push_str(&format!("<li>{} <a class=\"go\" href=\"/b/{}#q-{}\">要判断事項の一覧で見る</a>{}</li>", marked_txt(&q.title), pct(&v.bundle), v.questions.iter().position(|x| std::ptr::eq(x, q)).unwrap_or(0) + 1, question_body(q, signoff_word(&v.bundle), true)));
+        for (i, q) in v.questions.iter().enumerate() {
+            let at = if settled { String::new() } else { format!("#q-{}", i + 1) };
+            body.push_str(&format!("<li>{} <a class=\"go\" href=\"/b/{}{at}\">要判断事項の一覧で見る</a>{}</li>", marked_txt(&q.title), pct(&v.bundle), question_body(q, signoff_word(&v.bundle), true)));
         }
         body.push_str("</ol>");
     }
@@ -3758,7 +3757,7 @@ pub fn render_map(s: &Spec) -> String {
         tasks.push(("業務のまとまり（集約）の<b>状態を、自分で動かして</b>確認したい".into(), detail_href("model", "main", "")));
     }
     if bundles.iter().any(|b| b == "verify") {
-        tasks.push(("テストに<b>合格した証拠</b>を見たい".into(), "/b/verify#verify-evidence".into()));
+        tasks.push(("テストに<b>合格した証拠</b>を見たい".into(), "/s/verify".into()));
     }
     tasks.push(("審査・承認で、<b>自分が決めること</b>を知りたい".into(), "/#how".into()));
     tasks.push(("用語の<b>意味</b>を知りたい".into(), "どのページでも、点線の下線の付いた用語にマウスを載せると、意味が出ます".into()));
@@ -3773,10 +3772,11 @@ pub fn render_map(s: &Spec) -> String {
         let Ok(v) = super::build(s, b) else { continue };
         let p = pct(b);
         let change = b.starts_with("change:");
-        let qn = v.questions.len();
+        // 済んだ工程は、要判断事項の一覧から項目を除いているので、ここでも数えない
+        let decide = if crate::signoff::evaluate(s, b, crate::cli::VERSION).status == crate::signoff::VALID { "決め終えた記録を見る".to_string() } else { format!("決めること {} 件", v.questions.len()) };
         let parts: String = detail_parts(s, &v).iter().map(|(k, l)| format!("<a href=\"{}\">{}</a>", detail_href(b, k, ""), esc(&super::head_of(l, 26)))).collect::<Vec<_>>().join("<br>");
         body.push_str(&format!(
-            "<tr><th><a href=\"/{}/{p}\">{}</a><div class=\"dim\">{}</div></th><td><a href=\"/b/{p}\">決めること {qn} 件</a></td><td>{}</td><td class=\"mparts\">{parts}</td><td><a href=\"/r/{p}\">原文</a><div class=\"dim\">ファイル {} 件</div></td></tr>",
+            "<tr><th><a href=\"/{}/{p}\">{}</a><div class=\"dim\">{}</div></th><td><a href=\"/b/{p}\">{decide}</a></td><td>{}</td><td class=\"mparts\">{parts}</td><td><a href=\"/r/{p}\">原文</a><div class=\"dim\">ファイル {} 件</div></td></tr>",
             if change { "b" } else { "s" },
             esc(&bundle_name(b)),
             esc(purpose(b)),

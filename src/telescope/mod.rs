@@ -121,7 +121,8 @@ pub struct Unread {
 
 /// 受入基準の ID（コメントや文字列に書く形）。
 /// 後ろにキーワード（AC-0009-01-SOCKET）があっても読み、核（AC-0009-01）にして出す。
-pub static RE_AC: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\bAC-[0-9]{4,}-[0-9]{2,}(?:-[A-Z][A-Z0-9]*)*\b").unwrap());
+/// 語の境目は ASCII で見る（日本語の文字は語の文字に数えられるので、Unicode で見ると「AC-0001-01の確認」が読めない）。
+pub static RE_AC: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?-u:\b)AC-[0-9]{4,}-[0-9]{2,}(?:-[A-Z][A-Z0-9]*)*(?-u:\b)").unwrap());
 
 /// 名前に書く形（多くの言語で名前に - は使えないので _ で区切る。例：test_AC_0012_01、TestAC_0012_01）。
 /// Java・Python・Rust の関数名は小文字で書くのが普通なので、大文字と小文字を区別しない（例：ac_0012_01_rounds）。
@@ -135,7 +136,7 @@ pub fn ac_ids(name: &str, texts: &[&str]) -> Vec<String> {
             set.insert(crate::spec::id_core(m.as_str()).to_string());
         }
     }
-    if let Some(m) = RE_AC_NAME.captures(name) {
+    for m in RE_AC_NAME.captures_iter(name) {
         set.insert(format!("AC-{}-{}", &m[1], &m[2]));
     }
     set.into_iter().collect()

@@ -84,7 +84,9 @@ fn relink(html: &str, bundles: &[String], parts: &BTreeMap<String, Vec<String>>,
             }
         }
     }
-    h
+    // まだ作っていない工程などへのリンクは、zip の中に行き先が無いので、文字だけにする
+    static LEFT: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r#"(<a\b[^>]*?)\shref="/(?:s|b|r|d|c)/[^"]*""#).expect("正規表現"));
+    LEFT.replace_all(&h, "$1").into_owned()
 }
 
 /// 立ち絵を、ページに埋め込む（ファイルの拡張子が無いと、ブラウザーが画像として読まないことがあるため）。

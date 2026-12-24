@@ -107,7 +107,7 @@ pub fn pre_tool_use(root: &Path, input: &Input, tool_version: &str) -> Decision 
             if p.is_empty() {
                 p = input.input_str("notebook_path");
             }
-            let Some(rel) = rel_path(root, &p) else { return Decision::default() };
+            let Some(rel) = rel_path_from(root, &cwd_of(root, input), &p) else { return Decision::default() };
             let d = protected_path(&rel);
             if !d.deny.is_empty() {
                 return d;
@@ -120,7 +120,15 @@ pub fn pre_tool_use(root: &Path, input: &Input, tool_version: &str) -> Decision 
         }
         "Bash" => {
             let cmd = input.input_str("command");
+            // 相対パスは、AI の作業フォルダーから（コマンドの中の cd も追う）
+            let mut cwd = cwd_of(root, input);
             for c in split(&cmd) {
+                if c.args.first().is_some_and(|a| a == "cd" || a == "pushd")
+                    && let Some(to) = c.args[1..].iter().find(|a| !a.starts_with('-'))
+                {
+                    cwd = if to.starts_with('/') || Path::new(to).is_absolute() { clean(&slash(to)) } else { clean(&format!("{cwd}/{}", slash(to))) };
+                    continue;
+                }
                 if c.args.len() >= 2 && is_sdh(&c.args[0]) && HUMAN_ONLY.contains(&c.args[1].as_str()) {
                     return deny(format!(
                         "sdh {} は人の端末でしか実行できません。AI のセッションからは実行しないでください。人に、端末で実行するよう依頼してください",
@@ -129,7 +137,7 @@ pub fn pre_tool_use(root: &Path, input: &Input, tool_version: &str) -> Decision 
                 }
                 // 書き換えが語の上から分かるものは、Write・Edit と同じく、記録の保護と工程の順を確かめる
                 for w in write_targets(&c) {
-                    if let Some(rel) = rel_path(root, &w) {
+                    if let Some(rel) = rel_path_from(root, &cwd, &w) {
                         let d = protected_path(&rel);
                         if !d.deny.is_empty() {
                             return d;
@@ -182,6 +190,16 @@ fn clean(p: &str) -> String {
 
 fn slash(p: &str) -> String {
     if cfg!(windows) { p.replace('\\', "/") } else { p.to_string() }
+}
+
+/// AI の作業フォルダー。分からなければ（絶対パスでなければ）根。
+fn cwd_of(root: &Path, input: &Input) -> String {
+    if Path::new(&input.cwd).is_absolute() || input.cwd.starts_with('/') { clean(&slash(&input.cwd)) } else { clean(&slash(&root.to_string_lossy())) }
+}
+
+/// 作業フォルダー cwd から見たパス p の、根からの相対パス。
+fn rel_path_from(root: &Path, cwd: &str, p: &str) -> Option<String> {
+    if p.is_empty() || Path::new(p).is_absolute() || p.starts_with('/') { rel_path(root, p) } else { rel_path(root, &format!("{cwd}/{}", slash(p))) }
 }
 
 /// 根からの相対パス（/ 区切り）。根の外なら None。
@@ -336,6 +354,11 @@ fn mark_bash_start(root: &Path) {
         let rest = t[end..].to_string();
         t = if frac.is_empty() { format!("{}{rest}", &t[..dot]) } else { format!("{}.{frac}{rest}", &t[..dot]) };
     }
+    // 2 行目から：この時点でもう消えている記録（実行の後に、消した記録を見分けるため）
+    for f in deleted_records(root) {
+        t.push('\n');
+        t.push_str(&f);
+    }
     let _ = std::fs::write(&p, t);
 }
 
@@ -345,7 +368,8 @@ fn mark_bash_start(root: &Path) {
 /// 書き換わったかは、ファイルの更新の時刻が、実行の直前の印より後かで決める。
 pub fn bash_written(root: &Path, tool_version: &str) -> Vec<String> {
     let Ok(b) = std::fs::read_to_string(join(root, BASH_MARK)) else { return vec![] };
-    let Ok(start) = chrono::DateTime::parse_from_rfc3339(b.trim()) else { return vec![] };
+    let mut mark = b.lines();
+    let Ok(start) = chrono::DateTime::parse_from_rfc3339(mark.next().unwrap_or("").trim()) else { return vec![] };
     let start: SystemTime = start.into();
     let Ok((s, _)) = crate::spec::load(root) else { return vec![] };
     let mut cands: Vec<String> = vec![];
@@ -358,6 +382,13 @@ pub fn bash_written(root: &Path, tool_version: &str) -> Vec<String> {
         cands.extend(fs.into_iter().map(|f| format!("{dir}/{f}")));
     }
     let mut bad = vec![];
+    // 消した記録：ファイルが無いので時刻では分からない。実行の前には消えていなかったものだけを咎める（人が sdh undo で消したものは咎めない）
+    let before: std::collections::BTreeSet<&str> = mark.collect();
+    for rel in deleted_records(root) {
+        if !before.contains(rel.as_str()) {
+            bad.push(format!("{rel} は sdh コマンドだけが書く記録です。AI は消しません"));
+        }
+    }
     for rel in cands {
         let abs = join(root, &rel);
         let Ok(md) = std::fs::metadata(&abs) else { continue };
@@ -419,11 +450,17 @@ fn written_by_panel(s: &crate::spec::Spec, rel: &str) -> bool {
         && signoff::panel_record_problems(s, &rec, None).is_empty()
 }
 
+/// 最後のコミットにあって、手元で消えている記録（保護しているファイル）。
+fn deleted_records(root: &Path) -> Vec<String> {
+    let out = crate::gitx::run(root, &["diff", "--name-only", "--no-renames", "--relative", "-z", "--diff-filter=D", "HEAD", "--", "spec", ".sdh/attest"]).unwrap_or_default();
+    out.split('\0').filter(|f| !f.is_empty() && !protected_path(f).deny.is_empty()).map(str::to_string).collect()
+}
+
 /// ファイルの中身が、最後のコミットの中身と同じか。
 fn same_as_head(root: &Path, rel: &str, abs: &Path) -> bool {
-    let Ok(head) = crate::gitx::run(root, &["rev-parse", &format!("HEAD:{rel}")]) else { return false };
+    let Ok(head) = crate::gitx::run(root, &["rev-parse", &format!("HEAD:./{rel}")]) else { return false };
     let Ok(b) = std::fs::read(abs) else { return false };
-    signoff::blob_id(&b) == head.trim()
+    signoff::blob_id(&b) == head.trim() || signoff::file_blob_id(root, &b) == head.trim()
 }
 
 /// ツールの実行後の判定。

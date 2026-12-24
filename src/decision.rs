@@ -53,10 +53,9 @@ pub fn link(s: &Spec, facts: &[Fact], findings: &mut [Finding]) {
         at_pos.entry(p.to_string()).or_default().push(id.clone());
     }
     for (key, p) in &s.name_pos {
-        if key.contains('@') {
-            continue;
-        }
+        // 「種類:名前」と「種類:名前@ファイル」（同じ名前がほかのファイルにもあるとき、それぞれの位置）
         if let Some((_, name)) = key.split_once(':') {
+            let name = name.split_once('@').map_or(name, |(n, _)| n);
             at_pos.entry(p.to_string()).or_default().push(name.to_string());
         }
     }

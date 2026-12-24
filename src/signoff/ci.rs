@@ -27,13 +27,15 @@ pub struct Problem {
 pub fn check_records(s: &Spec, git: &dyn Fn(&[&str]) -> Result<String, String>, base: &str, head: &str, tool_version: &str) -> Vec<Problem> {
     let mut out = vec![];
     let rng = if base.is_empty() { head.to_string() } else { format!("{base}..{head}") };
-    let changed = match git(&["log", "--format=", "--name-only", &rng, "--", "spec/approvals", "spec/examinations"]) {
+    // -c：マージコミットの中で足した・直した記録（どの親とも違うもの）も受け取る。付けないと、マージコミットのファイルは 1 つも出ない
+    let changed = match git(&["log", "-c", "--format=", "--name-only", "-z", &rng, "--", "spec/approvals", "spec/examinations"]) {
         Ok(c) => c,
         Err(e) => return vec![Problem { file: String::new(), message: format!("git の履歴を読めません: {e}") }],
     };
     let mut seen = BTreeSet::new();
-    for f in changed.split('\n') {
-        let f = f.trim();
+    let pre = crate::gitx::prefix(git);
+    for f in changed.split(['\0', '\n']) {
+        let Some(f) = crate::gitx::under(&pre, f.trim()) else { continue };
         if f.is_empty() || seen.contains(f) || !f.ends_with(".yaml") {
             continue;
         }
@@ -130,7 +132,7 @@ fn restored(git: &dyn Fn(&[&str]) -> Result<String, String>, head: &str, f: &str
         .split('\n')
         .map(str::trim)
         .filter(|c| !c.is_empty())
-        .map(|c| git(&["rev-parse", "--verify", "-q", &format!("{c}:{f}")]).ok().map(|b| b.trim().to_string()).filter(|b| !b.is_empty()))
+        .map(|c| git(&["rev-parse", "--verify", "-q", &format!("{c}:./{f}")]).ok().map(|b| b.trim().to_string()).filter(|b| !b.is_empty()))
         .collect();
     let Some(Some(cur)) = blobs.first() else { return false };
     let mut other = false;

@@ -25,6 +25,8 @@ pub fn cmd_wording(args: &[String], io: &mut Io) -> i32 {
         return EXIT_OK;
     }
     let mut targets: Vec<String> = fs.args().iter().map(|a| a.trim_start_matches("./").replace('\\', "/")).collect();
+    let given = !targets.is_empty();
+    let mut unread = false;
     if targets.is_empty() {
         let (code, docs) = (fs.flag("code"), fs.flag("docs"));
         if docs || !code {
@@ -36,12 +38,26 @@ pub fn cmd_wording(args: &[String], io: &mut Io) -> i32 {
     }
     let mut total = 0;
     for rel in &targets {
-        let Ok(text) = std::fs::read_to_string(join(&root, rel)) else { continue };
+        // 引数で渡されたファイルが読めないときは、「見つかりませんでした」と言わずに、読めないと伝える
+        let abs = if std::path::Path::new(rel).is_absolute() { std::path::PathBuf::from(rel) } else { join(&root, rel) };
+        let text = match std::fs::read_to_string(&abs) {
+            Ok(t) => t,
+            Err(e) => {
+                if given {
+                    let _ = writeln!(io.stderr, "{rel} を読めません：{e}（UTF-8 のファイルを、リポジトリの根からのパスか絶対パスで指定してください）");
+                    unread = true;
+                }
+                continue;
+            }
+        };
         let hits = if is_code(rel) { scan(&d, &code_strings(rel, &text)) } else { scan(&d, &text) };
         total += hits.len();
         for l in lines(rel, &hits) {
             let _ = writeln!(io.stdout, "{l}");
         }
+    }
+    if unread {
+        return EXIT_USAGE;
     }
     let _ = writeln!(
         io.stdout,

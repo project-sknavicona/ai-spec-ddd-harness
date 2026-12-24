@@ -86,9 +86,9 @@ skill の中では、決まった判断を AI にさせません（constitution 
 | 時点 | 止めること |
 |---|---|
 | ツールの実行前（ファイルの書き込み） | 前の工程の審査・承認が無いのに、次の工程の成果物を書くこと。`spec/strategic/`・`spec/flows/` は field の審査（ただし `context-map.yaml` は、視野の工程でコンテキストの名前を登録するため、いつでも書ける。中身は strategy の審査で確認する）、`spec/contexts/`・`laws.yaml`・`polestars.yaml` は strategy の審査、`spec/features/` は model の承認、視野のコードは有効な承認のある機能仕様が 1 つ以上、が要る |
-| ツールの実行前（ファイルの書き込み） | `spec/examinations/`・`spec/approvals/`・`spec/reviews/`・`spec/acceptances.yaml`・`spec/delegations.yaml`・`spec/panels/`・`.sdh/attest/` を書き換えること（受領証と AI レビューの記録は、AI が `sdh attest`・`sdh review` を実行して作る） |
-| ツールの実行前（コマンド） | `sdh examine`・`sdh approve`・`sdh accept`・`sdh restart`・`sdh undo`・`sdh delegate` の実行と、シェルで、上の記録を書き換えることや、工程の順に反して成果物を書くこと（字句に分けて判定する。書き込みの行き先 `>`・`>>` と、`tee`・`sed -i`・`cp`・`mv`・`rm` などの引数を検査する） |
-| ツールの実行後（コマンド） | 語の上から分からない書き込み（`python -c` やスクリプト）で、工程の順に反して書き換わったファイルを、更新の時刻で見つけて、元に戻すよう AI に返す（中身が最後のコミットと同じに戻ったファイルは咎めない）。AI が実行してよい `sdh attest`・`sdh review`・`sdh resolve`・`sdh panel` が書いた記録は咎めない。`sdh panel` が書く `spec/panels/` と審査・承認の記録は、確かめた人が `ai-panel` で、委任（`spec/delegations.yaml`）と票から確かめ直せるもの（CI の `sdh ci signoffs` と同じ確かめ。git の履歴は見ない）に限る |
+| ツールの実行前（ファイルの書き込み） | `spec/examinations/`・`spec/approvals/`・`spec/reviews/`・`spec/acceptances.yaml`・`spec/resolutions/`・`spec/restarts.yaml`・`spec/delegations.yaml`・`spec/panels/`・`.sdh/attest/` を書き換えること（受領証と AI レビューの記録は、AI が `sdh attest`・`sdh review` を実行して作る） |
+| ツールの実行前（コマンド） | `sdh examine`・`sdh approve`・`sdh accept`・`sdh restart`・`sdh undo`・`sdh delegate` の実行と、シェルで、上の記録を書き換えることや、工程の順に反して成果物を書くこと（字句に分けて判定する。書き込みの行き先 `>`・`>>` と、`tee`・`sed -i`・`cp`・`mv`・`rm` などの引数を検査する。相対パスは AI の作業フォルダーから解き、コマンドの中の `cd` も追う） |
+| ツールの実行後（コマンド） | 語の上から分からない書き込み（`python -c` やスクリプト）で、工程の順に反して書き換わったファイルを、更新の時刻で見つけて、元に戻すよう AI に返す。上の記録を消したときも、実行の前後を比べて見つける（中身が最後のコミットと同じに戻ったファイルは咎めない）。AI が実行してよい `sdh attest`・`sdh review`・`sdh resolve`・`sdh panel` が書いた記録は咎めない。`sdh panel` が書く `spec/panels/` と審査・承認の記録は、確かめた人が `ai-panel` で、委任（`spec/delegations.yaml`）と票から確かめ直せるもの（CI の `sdh ci signoffs` と同じ確かめ。git の履歴は見ない）に限る |
 | 作業の終了時 | `sdh check --new-only` で、この作業で新たに生じたエラー（稼働中の仕様を変更要求なしに変えたことを含む）が残っていれば、終わらせずに戻す |
 | AI の目視の書き込み後 | `sdh visual verify` を実行し、形・出典・指紋の誤りを AI に返す |
 

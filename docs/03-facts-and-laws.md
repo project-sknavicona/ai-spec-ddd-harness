@@ -72,8 +72,8 @@
 |---|---|---|---|---|---|
 | Go | パッケージ（フォルダー）、型 | import（`go.mod` の module の下のパッケージは `depends_on`、それ以外（標準ライブラリ・外のモジュール）は `imports_external`。どちらもファイルごとに 1 つで、出典は import の行。テストのファイルの import は除く）。別のパッケージの型の参照（`パッケージ名.型名`。関数の中も含む）は `uses_type`（ファイルと型の組ごとに 1 つで、出典は最初に参照した行） | — | テスト関数の直前のコメントの受入基準の ID、または名前（`TestAC_0012_01_…` の形） | 型の名前 |
 | Java | パッケージ（フォルダー）、クラス・インターフェース・enum・record | import（static・* を含む）、継承・実装（extends・implements）に完全な名前で書いた型 | — | `@…Test` の注釈を持つメソッドの、名前・`@DisplayName` などの注釈の文字列・直前のコメントの受入基準の ID | クラスの名前 |
-| TypeScript | モジュール（ファイル。Vue の単一ファイル部品 `.vue` は `<script>` の中だけを読む）、クラス・インターフェース・型の別名・enum | import・export … from・require・文字列を渡した import(…)。相対パスと、`tsconfig.json` の baseUrl・paths（パスの別名）を解決する | — | `describe`・`it`・`test` の名前（最初の文字列）と直前のコメントの受入基準の ID。`describe` に書いた ID は中のテストすべてに付く | クラス・インターフェース・型の別名 |
-| Python | モジュール（ファイル）、クラス | import、from … import（相対の import と、サブモジュールの import を含む）、文字列を渡した `importlib.import_module` | — | `test` で始まる関数の、名前・docstring・直前のコメントの受入基準の ID | クラスの名前 |
+| TypeScript | モジュール（ファイル。Vue の単一ファイル部品 `.vue` は `<script>` の中だけを読む）、クラス・インターフェース・型の別名・enum | import・export … from・require・文字列を渡した import(…)。相対パスと、`tsconfig.json` の baseUrl・paths（パスの別名）を解決する | — | `describe`・`it`・`test`（`it.only`・`it.each(…)`・`test.describe` なども含む）の名前（最初の文字列）と直前のコメントの受入基準の ID。`describe` に書いた ID は中のテストすべてに付く | クラス・インターフェース・型の別名 |
+| Python | モジュール（ファイル）、クラス | import、from … import（相対の import と、サブモジュールの import を含む）、文字列を渡した `importlib.import_module` | — | `test` で始まる関数の、名前・docstring・直前のコメント（間にデコレーターがあってもよい）の受入基準の ID | クラスの名前 |
 | Rust | モジュール（ファイル。名前はクレートの名前から始まるモジュールのパス）、struct・enum・trait・union・型の別名（モジュールの直下だけ） | `mod x;`、`use`（`crate::`・`self::`・`super::` と、同じモジュールで宣言したモジュールの名前で始まるもの。src/main.rs や tests/ から自分のパッケージの名前で書いたものも含む）、式や型の中の `crate::…` のパス。クレートの根は、ファイルから上にたどって最初の `Cargo.toml` で決める | — | `#[test]` か `#[….::test]`（`#[tokio::test]` など）の付いた関数の、名前（`ac_0012_01_…`）・直前のコメント・関数の中のコメントと文字列の受入基準の ID。テストの名前は、クレートの根からのモジュールのパス（`cargo test` が出す名前。例：`tests::ac_0012_01_rounds`） | struct・enum・trait の名前 |
 | NetCOBOL | プログラム（ファイル。PROGRAM-ID を名前として読む）、登録集（COPY 句で取り込む部品） | 定数で名前を書いた CALL（呼び出す先が視野のプログラムのとき）、COPY | 埋め込み SQL（EXEC SQL）の表の名前と操作（SELECT・INSERT・UPDATE・DELETE）。登録集の中の SQL も、取り込んだプログラムの作用として読む | —（テストは Go で書き、Go の望遠鏡が読む。下の「NetCOBOL の注意」） | プログラムの名前（仕様の名前との対応は、命名の規則を `field.yaml` の `code.names` に書く） |
 | Cedar のスキーマ（`.cedarschema`） | ファイル、エンティティ型（entity。`,` で並べたものと enum を含む）・共通型（type） | —（スキーマには import が無い） | — | — | エンティティ型・共通型の名前 |
@@ -150,7 +150,7 @@ law(facts, field) → [ { law_id, degree, facts: [fact_id…], message, question
 | 仕様 | SPEC-SCHEMA | 仕様の形が形式どおりか |
 | 仕様 | SPEC-ID | ID の形、重複、再利用、消えた ID |
 | 仕様 | SPEC-RATIONALE | 要求・不変条件・方針・変換に理由があるか（根拠（02 の `basis`）は任意で、有無は見ない。書いてあれば、形を SPEC-SCHEMA が見る） |
-| 仕様 | SPEC-LIVE-CHANGE | 稼働中の仕様が、変更要求なしに変わっていないか（基点と比べるときだけ。要素ごとに比べ、変更要求の affects にその要素の ID か名前があれば変えてよい） |
+| 仕様 | SPEC-LIVE-CHANGE | 稼働中の仕様が、変更要求なしに変わっていないか（基点と比べるときだけ。要素ごとに比べ、変更要求の affects にその要素の ID か名前があれば変えてよい。要求・受入基準・通しの約束・不変条件・操作は 1 つずつ比べ、それを含む機能仕様・流れ・集約の ID か名前でもよい。受入基準は、その要求の ID でもよい） |
 | 仕様 | SPEC-BLUR | 仕様がピンぼけでないか（02 の「ピンぼけ」）。警告。順序の言葉は「前に」「後に」「してから」「より先」「の後」「before」「after」。検証できない語（要求の `ears` と受入基準の `then` で見る）は「適切に」「適切な」「速やかに」「すみやかに」「必要に応じて」「合理的な範囲」「原則として」「使いやすい」「法令を遵守」「法令遵守」 |
 | 部品内のずれ | LAYER-DIRECTION | 層の依存の向き（ドメイン層は他の層に依存しない。初版はこの向きだけを検査する） |
 | 部品内のずれ | CONTEXT-BOUNDARY | コンテキストの境界（関係を宣言していないコンテキストへの依存。コードの依存は、関係の下流から上流への向きだけを認める） |

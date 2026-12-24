@@ -190,7 +190,10 @@ pub fn mark(now: &str, base: &str, now_labels: &[(String, String)], base_labels:
             "li" => format!("<ul>{body}</ul>"),
             _ => body,
         };
-        gone.push_str(&format!("<div class=\"dgone\" id=\"del-{}\"><div class=\"dgl\">削除した：{}</div>{wrapped}</div>", super::html::escape(id), super::html::escape(label)));
+        // 写しの中に同じ id があれば、外枠には付けない（同じ id が 2 つあると、リンクの行き先が定まらない）
+        let own = format!("id=\"del-{}\"", super::html::escape(id));
+        let attr = if wrapped.contains(&own) || gone.contains(&own) { String::new() } else { format!(" {own}") };
+        gone.push_str(&format!("<div class=\"dgone\"{attr}><div class=\"dgl\">削除した：{}</div>{wrapped}</div>", super::html::escape(label)));
     }
     let summary = format!(
         "<h2 id=\"diff\">変更の概要</h2><p class=\"lead2\">{}からの違いです。追加した要素は緑、変えた要素は黄のマーカーで、変える前の内容を取り消し線で直前に並べています。</p>\

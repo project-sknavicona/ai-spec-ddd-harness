@@ -60,7 +60,7 @@ out_of_field:
     // 要チェック項目は本文（全体解説）に出さず、別のページと審査・承認の端末に出す
     assert!(!html.contains("要チェック項目"));
     // 要チェック項目のページは、各項目から全体解説の本文の場所へ移れる
-    let cp = checks_page(&v);
+    let cp = checks_page(&s, &v);
     assert!(with_notice(&cp, "N").contains("<main class=\"solo\"><div class=\"notice\">N</div>"));
     assert!(cp.contains("要チェック項目") && cp.contains("href=\"/b/field#"), "{cp}");
     let t = checks_text(&v);
@@ -213,7 +213,7 @@ terms:
     assert_eq!(v.questions[2].items, vec![("E2E-0001（許容差 0（ずれを許さない））：一致する".to_string(), "理由：請求と計上を揃える".to_string())]);
     assert_eq!(v.questions[2].target, "sec-e2e-FLOW-0001");
     // 要チェック項目のページは、種類を読む人の言葉で出す
-    assert!(checks_page(&v).contains("合否を決める物差し（基準）を決める・変える"));
+    assert!(checks_page(&s, &v).contains("合否を決める物差し（基準）を決める・変える"));
 }
 
 #[test]
@@ -284,7 +284,7 @@ fn change_rules() {
     let v = build(&s, "change:CHG-0001").unwrap();
     assert!(!v.no_rules && v.questions.is_empty(), "{:?}", rules(&v.questions));
     assert!(full(&s, &v).contains("<th>原因の種類</th><td>correction（初期の"));
-    assert!(checks_page(&v).contains("要チェック項目はありません"));
+    assert!(checks_page(&s, &v).contains("要チェック項目はありません"));
 
     // 縮小（shrink）は C3 だけ
     let (_d, s) = change_spec(
@@ -450,7 +450,7 @@ fn verify_shows_results() {
     assert!(html.contains("href=\"/d/verify/FEAT-0001#ac-AC-0001-03\""), "{html}");
     let detail = render_detail(&s, &v, "FEAT-0001").html;
     assert!(detail.contains("<th>期待する結果（どうあるべきか）</th>") && detail.contains("<th>実際の結果（テストの記録）</th>") && detail.contains("<span class=\"res ng\">不合格</span>"), "{detail}");
-    assert!(detail.contains("テストが、確かめた実際の値を出力していません") || detail.contains("結び付くテストがありません"), "{detail}");
+    assert!(detail.contains("テストが、確認した実際の値を出力していません") || detail.contains("結び付くテストがありません"), "{detail}");
     // 機能仕様の全文の受入基準は「どうあるべきか」だけ
     let fv = build(&s, "feature").unwrap();
     let fd = render_detail(&s, &fv, "FEAT-0001").html;
@@ -803,19 +803,22 @@ fn sentences_and_comments_helpers() {
 
 #[test]
 fn acceptance_is_linked_to_tests_by_name() {
-    let tests: std::collections::BTreeMap<String, String> = [
-        ("TestAC_0001_01_Usage".to_string(), "pass".to_string()),
-        ("TestAC_0001_010_Other".to_string(), "pass".to_string()),
-        ("test_ac_0002_03".to_string(), "fail".to_string()),
-    ]
-    .into_iter()
-    .collect();
-    // 区切りの記号と大文字・小文字は問わない。別の ID の頭（AC-0001-010）には結び付けない
-    assert_eq!(super::html::ac_tests("AC-0001-01", &tests), vec![("TestAC_0001_01_Usage".to_string(), "pass".to_string())]);
-    assert_eq!(super::html::ac_tests("AC-0002-03", &tests).len(), 1);
-    assert!(super::html::ac_tests("AC-0003-01", &tests).is_empty());
+    // 対応を残していない古い受領証は、名前で探す。区切りの記号と大文字・小文字は問わない。別の ID の頭（AC-0001-010）には結び付けない
+    let mut rc = crate::attest::Receipt::default();
+    for (n, st) in [("TestAC_0001_01_Usage", "pass"), ("TestAC_0001_010_Other", "pass"), ("test_ac_0002_03", "fail"), ("TestBoth", "pass")] {
+        rc.tests.insert(n.into(), st.into());
+    }
+    assert_eq!(rc.tests_of("AC-0001-01"), vec![("TestAC_0001_01_Usage".to_string(), "pass".to_string())]);
+    assert_eq!(rc.tests_of("AC-0002-03").len(), 1);
+    assert!(rc.tests_of("AC-0003-01").is_empty());
     // 受入基準の ID にキーワードがあっても、テストは核（AC-0001-01）で結ぶ
-    assert_eq!(super::html::ac_tests("AC-0001-01-USAGE", &tests).len(), 1);
+    assert_eq!(rc.tests_of("AC-0001-01-USAGE").len(), 1);
+    // 古い受領証も、コメントに ID を書いたテストの対応をコードから補う（#73）
+    let acs = vec!["AC-0001-01-USAGE".to_string(), "AC-0003-01-X".to_string()];
+    let refs = vec![crate::attest::TestRef { ac: "AC-0003-01-X".into(), test: "TestBoth".into(), file: "a_test.go".into() }];
+    crate::attest::fill_links(&mut rc, &acs, &refs);
+    assert_eq!(rc.tests_of("AC-0003-01-X").len(), 1);
+    assert_eq!(rc.tests_of("AC-0001-01-USAGE").len(), 1, "名前で結び付くものも残る");
 }
 
 #[test]

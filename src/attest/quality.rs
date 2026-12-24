@@ -15,7 +15,7 @@ use crate::gojson::{self, Value};
 /// テストの出力として残す長さの上限（字）。
 const MAX_EVIDENCE: usize = 3000;
 
-fn cap(s: &str) -> String {
+pub(super) fn cap(s: &str) -> String {
     let s = s.trim_end();
     if s.chars().count() <= MAX_EVIDENCE {
         return s.to_string();
@@ -28,6 +28,7 @@ fn cap(s: &str) -> String {
 /// go test -json の出力から、テストごとの出力（t.Log などの行）を読む。サブテスト（TestX/case）の出力は親に入れる。
 /// 「=== RUN」などの進み具合の行は除く。
 pub fn evidence_go(out: &[u8]) -> BTreeMap<String, String> {
+    let shared = super::go_shared_names(out);
     let mut res: BTreeMap<String, String> = BTreeMap::new();
     for line in out.split(|&c| c == b'\n') {
         let line = String::from_utf8_lossy(line);
@@ -41,8 +42,9 @@ pub fn evidence_go(out: &[u8]) -> BTreeMap<String, String> {
         if t.starts_with("=== ") || t.starts_with("--- ") || t.starts_with("PASS") || t.starts_with("FAIL") || t.starts_with("coverage:") {
             continue;
         }
-        let parent = test.split('/').next().unwrap_or(test).to_string();
-        res.entry(parent).or_default().push_str(output);
+        let parent = test.split('/').next().unwrap_or(test);
+        let pkg = v.get("Package").and_then(Value::as_str).unwrap_or("");
+        res.entry(super::go_key(&shared, pkg, parent)).or_default().push_str(output);
     }
     res.into_iter().map(|(k, v)| (k, cap(&v))).filter(|(_, v)| !v.is_empty()).collect()
 }
@@ -69,35 +71,6 @@ pub fn evidence_cargo(out: &[u8]) -> BTreeMap<String, String> {
         }
     }
     res.into_iter().map(|(k, v)| (k, cap(&v))).filter(|(_, v)| !v.is_empty()).collect()
-}
-
-/// JUnit の XML から、テストごとの出力（testcase の中の system-out）を読む。名前は「クラス名#テスト名」。
-pub fn evidence_junit(b: &[u8]) -> BTreeMap<String, String> {
-    let text = String::from_utf8_lossy(b);
-    let re_case = regex::Regex::new(r#"(?s)<testcase\b([^>]*?)(?:/>|>(.*?)</testcase>)"#).expect("正規表現");
-    let re_attr = regex::Regex::new(r#"\b(name|classname)="([^"]*)""#).expect("正規表現");
-    let re_out = regex::Regex::new(r#"(?s)<system-out>(.*?)</system-out>"#).expect("正規表現");
-    let mut res = BTreeMap::new();
-    for c in re_case.captures_iter(&text) {
-        let (mut name, mut class) = (String::new(), String::new());
-        for a in re_attr.captures_iter(&c[1]) {
-            if &a[1] == "name" {
-                name = unescape_xml(&a[2]);
-            } else {
-                class = unescape_xml(&a[2]);
-            }
-        }
-        let Some(body) = c.get(2) else { continue };
-        let out: String = re_out.captures_iter(body.as_str()).map(|o| unescape_xml(o[1].trim_start_matches("<![CDATA[").trim_end_matches("]]>"))).collect::<Vec<_>>().join("\n");
-        if !out.trim().is_empty() {
-            res.insert(format!("{class}#{name}"), cap(&out));
-        }
-    }
-    res
-}
-
-fn unescape_xml(s: &str) -> String {
-    s.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&apos;", "'").replace("&amp;", "&")
 }
 
 // ---------------------------------------------------------------- カバレッジ
@@ -497,9 +470,16 @@ mod tests {
         let cargo = b"running 2 tests\ntest tests::ac_0001_01 ... ok\n\nsuccesses:\n\n---- tests::ac_0001_01 stdout ----\n\xe5\xae\x9f\xe9\x9a\x9b: 3\n\n\nsuccesses:\n    tests::ac_0001_01\n\ntest result: ok. 1 passed\n";
         assert_eq!(evidence_cargo(cargo)["tests::ac_0001_01"], "実際: 3");
         let junit = r#"<testsuite><testcase classname="a.B" name="ac_0001_01"><system-out><![CDATA[実際: <ok>]]></system-out></testcase><testcase classname="a.B" name="x"/></testsuite>"#;
-        let j = evidence_junit(junit.as_bytes());
+        let j = crate::attest::evidence_junit(junit.as_bytes());
         assert_eq!(j.len(), 1);
         assert_eq!(j["a.B#ac_0001_01"], "実際: <ok>");
+        // 名前に > や文字の参照があっても、合否と同じ名前になる
+        let x = r#"<testsuite><testcase classname="P" name="a > b &#38; c"><system-out>x &lt; 1&#10;y</system-out></testcase></testsuite>"#;
+        let mut t = BTreeMap::new();
+        crate::attest::junit_xml(x.as_bytes(), &mut t).unwrap();
+        let e = crate::attest::evidence_junit(x.as_bytes());
+        assert_eq!(e.keys().collect::<Vec<_>>(), t.keys().collect::<Vec<_>>());
+        assert_eq!(e["P#a > b & c"], "x < 1\ny");
     }
 
     #[test]

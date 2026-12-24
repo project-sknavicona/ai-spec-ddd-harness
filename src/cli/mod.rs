@@ -707,17 +707,12 @@ fn cmd_hook(args: &[String], io: &mut Io) -> i32 {
     EXIT_OK
 }
 
-/// dir から上にたどって、spec/ のあるフォルダーを探す。
+/// dir から上にたどって、案件の根を探す。sdh の仕様（spec/harness.yaml か spec/field.yaml）のあるフォルダーを先に探し、
+/// 無ければ spec/ のあるフォルダーにする（spec/ はテストの置き場などにも使う名前なので、途中の別の spec/ を根と間違えないため）。
 fn find_root(dir: &str) -> Option<PathBuf> {
-    let mut d = if dir.is_empty() { std::env::current_dir().ok()? } else { PathBuf::from(dir) };
-    loop {
-        if d.join("spec").is_dir() {
-            return Some(d);
-        }
-        if !d.pop() {
-            return None;
-        }
-    }
+    let d = if dir.is_empty() { std::env::current_dir().ok()? } else { PathBuf::from(dir) };
+    let up = |ok: &dyn Fn(&Path) -> bool| d.ancestors().find(|p| ok(p)).map(Path::to_path_buf);
+    up(&|p| p.join("spec/harness.yaml").is_file() || p.join("spec/field.yaml").is_file()).or_else(|| up(&|p| p.join("spec").is_dir()))
 }
 
 /// sdh impact：変更要求か仕様の ID、または根拠（basis）の参照先から、影響範囲を求める。

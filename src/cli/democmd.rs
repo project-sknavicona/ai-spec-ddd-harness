@@ -1003,7 +1003,7 @@ pub fn cmd_demo(args: &[String], io: &mut Io) -> i32 {
 
 /// HEAD にあるファイルの中身（無ければ・git が無ければ None）。
 fn head_bytes(root: &Path, rel: &str) -> Option<Vec<u8>> {
-    let out = std::process::Command::new("git").arg("-C").arg(root).args(["show", &format!("HEAD:{rel}")]).output().ok()?;
+    let out = std::process::Command::new("git").arg("-C").arg(root).args(["show", &format!("HEAD:./{rel}")]).output().ok()?;
     out.status.success().then_some(out.stdout)
 }
 
@@ -1023,7 +1023,7 @@ fn snapshot_initial(root: &Path, rel: &str, story: &str, now: &[u8]) -> Result<O
         return Ok(None);
     }
     let Some(old) = head_bytes(root, rel) else { return Ok(None) };
-    if old == now {
+    if crate::gitx::same_text(&old, now) {
         return Ok(None);
     }
     let text = String::from_utf8(old).map_err(|_| format!("HEAD の {rel} が UTF-8 ではありません"))?;
