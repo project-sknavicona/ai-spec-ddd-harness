@@ -230,7 +230,7 @@ pub fn links(acs: &[String], refs: &[TestRef], tests: &BTreeMap<String, String>)
     out
 }
 
-/// 望遠鏡が読んだ、テストと受入基準の結び付き。acs は仕様の受入基準の ID。
+/// コード解析が読んだ、テストと受入基準の結び付き。acs は仕様の受入基準の ID。
 /// テストは番号だけ（AC-0009-01）で指すので、仕様の ID（キーワード付きなら AC-0009-01-SOCKET）に戻す。
 pub fn test_refs(facts: &[crate::fact::Fact], acs: &[String]) -> Vec<TestRef> {
     facts

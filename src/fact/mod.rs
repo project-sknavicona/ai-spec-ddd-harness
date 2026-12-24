@@ -11,7 +11,7 @@ pub const ORIGIN_SPEC: &str = "spec";
 pub const ORIGIN_TELESCOPE: &str = "telescope";
 pub const ORIGIN_VISUAL: &str = "visual";
 
-/// 観測事実。5 つの項目（種類・軸・主語・述語・内容）を持つ。
+/// 観測事実。5 つの項目（種類・観点・主語・述語・内容）を持つ。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Fact {
     pub id: String,

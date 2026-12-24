@@ -34,7 +34,7 @@
       "severity": "error",
       "degree": 4,
       "strength": "verified",
-      "message": "FLOW-0001 の通しの約束 E2E-0001（ずれ 0 以内）が破れます。ordering が 200、settlement が 201 です",
+      "message": "FLOW-0001 の通しの約束 E2E-0001（ずれ 0 以内）が成り立ちません。ordering が 200、settlement が 201 です",
       "question": "settlement の端数処理を ordering と一致させない理由はありますか。一致させないなら、通しの約束の許容差を見直しますか",
       "counterexample": {
         "lines": [

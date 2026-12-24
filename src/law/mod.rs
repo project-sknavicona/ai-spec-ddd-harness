@@ -28,7 +28,7 @@ pub struct Input<'a> {
     pub facts: &'a [Fact],
     /// 読み込みと形の検査で見つかった問題
     pub problems: &'a [Problem],
-    /// テストを読む望遠鏡が走ったか。走っていなければ、受入基準とテストの結び付きは未観測。
+    /// テストを読むコード解析を実行したか。実行していなければ、受入基準とテストの結び付きは未観測。
     pub tests_read: bool,
     /// 目視のファイルの各行を確かめた結果。
     pub visual: &'a [visual::Entry],
@@ -91,7 +91,7 @@ pub fn builtin_title(id: &str) -> Option<&'static str> {
         "SPEC-ID" => "ID の形・重複・再利用と、参照先があるか",
         "SPEC-RATIONALE" => "要求・不変条件・方針・変換に理由があるか",
         "SPEC-LIVE-CHANGE" => "稼働中の仕様が、変更要求なしに変わっていないか",
-        "SPEC-BLUR" => "仕様がピンぼけでないか（順序の言葉・検証できない語）",
+        "SPEC-BLUR" => "仕様が曖昧でないか（順序の言葉・検証できない語）",
         "LAYER-DIRECTION" => "層の依存の向き（ドメイン層は他の層に依存しない）",
         "CONTEXT-BOUNDARY" => "関係を宣言していないコンテキストへの依存が無いか",
         "MODEL-CODE-NAME" => "仕様の集約・値オブジェクトの名前と、コードの型の名前が一致するか",
@@ -99,22 +99,22 @@ pub fn builtin_title(id: &str) -> Option<&'static str> {
         "GLOSSARY-CODE-NAME" => "用語集の code_name と、コードの型の名前が一致するか",
         "AC-TEST" => "受入基準ごとに、それを名前に持つテストがあるか",
         "CONTRACT-VERSION" => "公開するイベントの内容が変わったのに、バージョンが上がっていないか",
-        "EXTERNAL-SNAPSHOT" => "外部のシステムの約束のコピーが、仕様が前提にしている指紋と一致するか",
+        "EXTERNAL-SNAPSHOT" => "外部のシステムの約束のコピーが、仕様が前提にしているハッシュ値と一致するか",
         "EXTERNAL-ACL-FIELDS" => "外部のシステムの約束の項目を、翻訳する層の型が持っているか",
         "EXTERNAL-PUBLISHED" => "外部のシステムの約束（uses）が、ほかの案件の model.yaml の公開するイベントと合っているか",
         "EXTERNAL-REFRESH" => "外部のコピーを取り直す手立て（取得元と、取り直すワークフロー）があるか",
         "STATE-UNDECLARED" => "遷移と終端の状態が、宣言した状態だけを指しているか",
-        "STATE-UNREACHABLE" => "最初の状態から着けない状態が無いか",
+        "STATE-UNREACHABLE" => "最初の状態から到達できない状態が無いか",
         "STATE-DEAD-END" => "終端でないのに、出る遷移の無い状態が無いか",
         "FLOW-PAIR" => "変換の from・to が、両側のモデルの規約と一致しているか",
         "FLOW-THROUGH" => "流れに沿って変換を接続し、通しの約束が成り立つか",
         "FLOW-UNTRANSLATED" => "流れが運ぶ値の規約が、変換の宣言なしに変わっていないか",
-        "ROUTE-CONSISTENT" => "同じ 2 つのコンテキストを結ぶ道ごとの変換の結果が一致するか",
+        "ROUTE-CONSISTENT" => "同じ 2 つのコンテキストを結ぶ経路ごとの変換の結果が一致するか",
         "ROUTE-DECL" => "同じ関係に、互いに矛盾する変換が宣言されていないか",
-        "POLESTAR-CLEAN" => "北極星のコードが、ほかの法則に違反していないか",
-        "VISUAL-STALE" => "AI の目視の指紋が今のソースと一致するか",
+        "POLESTAR-CLEAN" => "手本コードが、ほかの法則に違反していないか",
+        "VISUAL-STALE" => "AI の目視のハッシュ値が今のソースと一致するか",
         "DETAIL-REF" => "AI の領域の derives_from が、人の領域にある要素を指しているか",
-        "DETAIL-STALE" => "AI の領域の derives_from の指紋が、今の人の領域と一致するか",
+        "DETAIL-STALE" => "AI の領域の derives_from のハッシュ値が、今の人の領域と一致するか",
         "SIGNOFF-STALE" => "記録のある審査・承認が失効していないか",
         "THRESHOLD-CHANGE" => "目標のしきい値を外れた観測記録に、変更要求があるか",
         _ => return None,
@@ -208,7 +208,7 @@ impl Law for ProblemLaw {
 }
 
 /// 目視のファイルを確かめる（VISUAL-STALE）。
-/// 形や出典の誤りはエラー。指紋が今のソースと違う（古い）目視は、判定に使わず、未観測として出す（安全とも違反とも扱わない）。
+/// 形や出典の誤りはエラー。ハッシュ値が今のソースと違う（古い）目視は、判定に使わず、未観測として出す（安全とも違反とも扱わない）。
 struct VisualStale;
 
 impl Law for VisualStale {

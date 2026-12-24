@@ -4,7 +4,7 @@
 //! 外部のシステムの約束の写し（spec/external/）にする。提供する側は、仕様を直してコミットするだけでよい
 //! （書き出しなどの追加の手順は要らない）。
 //! 写しが model.yaml なら、公開するイベント（published: true）だけを取り出し、
-//!   - 指紋は、公開するイベントの部分だけから求める（公開しない集約などを直しても、写しが変わったとはしない）
+//!   - ハッシュ値は、公開するイベントの部分だけから求める（公開しない集約などを直しても、写しが変わったとはしない）
 //!   - EXTERNAL-PUBLISHED が、利用する側の uses と照合する
 
 use crate::gojson::{self, Value};
@@ -52,7 +52,7 @@ pub fn parse_model(bytes: &[u8]) -> Option<Vec<Event>> {
     Some(out)
 }
 
-/// 公開するイベントの部分の指紋（sha256:<16 進>）。イベントを決まった形の JSON にしてから求める。
+/// 公開するイベントの部分のハッシュ値（sha256:<16 進>）。イベントを決まった形の JSON にしてから求める。
 pub fn digest(events: &[Event]) -> String {
     let evs = events
         .iter()
@@ -88,10 +88,10 @@ mod tests {
     #[test]
     fn digest_ignores_parts_that_are_not_published() {
         let base = digest(&parse_model(MODEL.as_bytes()).unwrap());
-        // 公開しない集約・イベントを直しても、指紋は変わらない
+        // 公開しない集約・イベントを直しても、ハッシュ値は変わらない
         let internal = MODEL.replace("  - name: Order\n", "  - name: Order\n    states: [draft, done]\n").replace("  - name: Internal\n", "  - name: Internal2\n");
         assert_eq!(digest(&parse_model(internal.as_bytes()).unwrap()), base);
-        // 公開するイベントの項目を変えれば、指紋が変わる
+        // 公開するイベントの項目を変えれば、ハッシュ値が変わる
         let changed = MODEL.replace("order_id, type: string", "order_id, type: integer");
         assert_ne!(digest(&parse_model(changed.as_bytes()).unwrap()), base);
     }

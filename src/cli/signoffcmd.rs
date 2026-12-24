@@ -175,7 +175,7 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
         }
     }
 
-    // 承認は、書いた人以外しかできない。手元で分かる範囲で止める（最後の砦は CI）。
+    // 承認は、書いた人以外しかできない。手元で分かる範囲で止める（最後の検査は CI）。
     if kind == signoff::KIND_APPROVAL {
         for f in &files {
             if gitx::dirty(&root, f) {
@@ -205,7 +205,7 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
     };
 
     // 変更要求の承認の前に、影響範囲に入る受入基準が、受領証ですべて通っていることを確かめる（変更の後の再検証）。
-    // 影響範囲に受入基準が無ければ、受領証は求めない（視野・戦略設計だけの変更など）。承認のときに、そのことを示す。
+    // 影響範囲に受入基準が無ければ、受領証は求めない（検査範囲・戦略設計だけの変更など）。承認のときに、そのことを示す。
     // affects の要素から何もたどれないとき（関係もコードも無いコンテキスト、法則など。sdh impact は、その要素を「たどれない部分」に出す）も同じ。
     let mut receipt_unchecked = String::new();
     if st.name == "change" {
@@ -302,7 +302,7 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
     }
     let proposal = signoff::propose(&s, &bundle, &fold);
     if !proposal.lines.is_empty() {
-        let _ = writeln!(io.stdout, "\n■ 確認の回数と重さ");
+        let _ = writeln!(io.stdout, "\n■ 確認の回数と変更の量");
         for l in &proposal.lines {
             let _ = writeln!(io.stdout, "  {l}");
         }
@@ -338,7 +338,7 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
         prev_rec = signoff::load(&root, other, &bundle).ok().flatten();
     }
     if prev_rec.is_none() && st.name == "model" {
-        // model の承認では、視野と戦略設計の審査の時点からの差分を示す（04）
+        // model の承認では、検査範囲と戦略設計の審査の時点からの差分を示す（04）
         prev_rec = merge_records(&root, &["field", "strategy"]);
     }
     // まとめて確かめるときは、前の工程の中身も示す。差分は、それぞれの工程の前回の記録から
@@ -485,7 +485,7 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
 
 /// 変更要求の承認の前に、影響範囲に入る受入基準が、受領証ですべて通っていることを確かめる（変更の後の再検証）。
 /// 通っていなければ Err（人に示す文）。受領証を検査しなかったときは、その理由を Ok で返す（検査したなら空）。
-/// 影響範囲に受入基準が無ければ、受領証は求めない（視野・戦略設計だけの変更など）。
+/// 影響範囲に受入基準が無ければ、受領証は求めない（検査範囲・戦略設計だけの変更など）。
 /// affects の要素から何もたどれないとき（関係もコードも無いコンテキスト、法則など。sdh impact は、その要素を「たどれない部分」に出す）も同じ。
 fn change_receipt(root: &Path, s: &Spec, bundle: &str, r: &report::Result) -> Result<String, String> {
     let id = signoff::parse(bundle).map(|(_, id)| id).unwrap_or_default();
@@ -943,7 +943,7 @@ pub fn cmd_status(args: &[String], io: &mut Io) -> i32 {
         // 影響範囲に受入基準があれば、承認の前に受領証で通っていることを確かめるので、実装とテストの後になる
         let _ = writeln!(
             io.stdout,
-            "工程の順と別に、いつでもできること（変更要求の承認。一人で通せるものは審査。仕様が固まってから打つと、やり直しが少ない。影響範囲に受入基準があれば、テストの受領証で通ってから）："
+            "工程の順と別に、いつでもできること（変更要求の承認。一人で通せるものは審査。仕様が確定してから打つと、やり直しが少ない。影響範囲に受入基準があれば、テストの受領証で通ってから）："
         );
         for a in &anytime {
             let _ = writeln!(io.stdout, "  {a}");
@@ -971,7 +971,7 @@ pub fn cmd_status(args: &[String], io: &mut Io) -> i32 {
             let _ = writeln!(io.stdout, "  うち、不備の訂正（cause: correction）の変更要求が出ているもの：{} 件{list}", corrected.len());
         }
     }
-    // 不備の訂正（cause: correction）の溜まり。数えるだけで、兆しかどうかは人が決める（sdh-observe が観測記録にまとめる）
+    // 不備の訂正（cause: correction）の集中。数えるだけで、兆しかどうかは人が決める（sdh-observe が観測記録にまとめる）
     let cor = crate::impact::corrections(&s);
     if !cor.changes.is_empty() {
         let _ = writeln!(io.stdout, "不備の訂正（cause: correction）の変更要求：{} 件（{}）", cor.changes.len(), cor.changes.join("・"));
@@ -1149,7 +1149,7 @@ fn unclaimed_observations(s: &Spec) -> Vec<String> {
     rows.into_iter().map(|r| r.3).collect()
 }
 
-/// sdh review [--from <結果のファイル>] <工程成果物>：AI レビュアーの結果を、今の中身の指紋と一緒に記録する。
+/// sdh review [--from <結果のファイル>] <工程成果物>：AI レビュアーの結果を、今の中身のハッシュ値と一緒に記録する。
 /// --from を付けなければ、今の記録が、一人で通す条件を満たしているかを出す。AI のセッションから実行してよい（受領証と同じ）。
 /// sdh resolve：要判断事項に、直して対処したことを残す（spec/resolutions/<工程成果物>.yaml）。
 /// 項目を指定しなければ、今の項目と、その鍵・前の対処を出す。そのままでよいと決めたことは、人が審査・承認のときに残す。

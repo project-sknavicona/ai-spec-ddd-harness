@@ -1,4 +1,4 @@
-//! Python の望遠鏡。字句解析で、法則に要る観測事実だけを読む。
+//! Python のコード解析。字句解析で、法則に要る観測事実だけを読む。
 //! 部品はファイル（モジュール）。import と from … import（相対の import を含む）を依存として読む。
 
 use std::collections::HashSet;
@@ -132,7 +132,7 @@ fn is_ident_part(s: &[u8]) -> bool {
     r == '_' || is_letter(r) || is_digit(r)
 }
 
-/// 視野の Python のファイルを読む。
+/// 検査範囲の Python のファイルを読む。
 pub fn observe(sc: &Scope, rd: &spec::Reader, tool_version: &str) -> (Vec<Fact>, Vec<Unread>) {
     let mut e = Emitter::new(sc, "python", tool_version);
     let exists: HashSet<&str> = sc.files.iter().map(|s| s.as_str()).collect();

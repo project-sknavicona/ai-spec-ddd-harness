@@ -254,7 +254,7 @@ fn go_atoi(s: &str) -> Option<i64> {
 #[derive(Debug, Clone, PartialEq)]
 pub struct PlanItem {
     pub file: String,
-    /// 目視の evidence.digest に写す、今の指紋
+    /// 目視の evidence.digest に写す、今のハッシュ値
     pub digest: String,
     /// no_visual（目視が無い）/ stale（目視が古い）
     pub reason: String,

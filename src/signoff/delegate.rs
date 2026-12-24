@@ -32,7 +32,7 @@ pub const CYCLE_CHANGE: &str = "change";
 pub const STANCE_ADVOCATE: &str = "advocate";
 pub const STANCE_NEUTRAL: &str = "neutral";
 pub const STANCE_SKEPTIC: &str = "skeptic";
-/// 合議の顔ぶれ（立場と人数）。
+/// 合議の構成（立場と人数）。
 pub const PANEL_MEMBERS: &[(&str, usize)] = &[(STANCE_ADVOCATE, 2), (STANCE_NEUTRAL, 1), (STANCE_SKEPTIC, 2)];
 pub const VOTE_APPROVE: &str = "approve";
 pub const VOTE_REJECT: &str = "reject";
@@ -434,7 +434,7 @@ mod tests {
         assert!(!majority(n));
     }
 
-    // 顔ぶれが違う票（反対派が 1 体だけなど）は、数えずに誤りにする。
+    // 構成が違う票（反対派が 1 体だけなど）は、数えずに誤りにする。
     #[test]
     fn members_must_match() {
         let mut vs = five(["approve"; 5]);

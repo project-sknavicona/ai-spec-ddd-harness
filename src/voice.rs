@@ -93,7 +93,7 @@ struct Response {
 
 /// 1 回の HTTP の要求。
 fn request(u: &Url, method: &str, path: &str, body: &[u8], timeout: Duration) -> Result<Response, String> {
-    let addrs: Vec<_> = (u.host.as_str(), u.port).to_socket_addrs().map_err(|e| format!("{u} の名前を引けません：{e}"))?.collect();
+    let addrs: Vec<_> = (u.host.as_str(), u.port).to_socket_addrs().map_err(|e| format!("{u} のホスト名を解決できません：{e}"))?.collect();
     let mut last = String::from("宛先がありません");
     let mut stream = None;
     for a in addrs {
@@ -395,10 +395,10 @@ pub fn ensure(u: &Url, auto: bool, runtime: &str, wait: Duration, log: &mut dyn 
     }
     let tried = cands.iter().map(|c| c.to_string()).collect::<Vec<_>>().join("・");
     if !u.is_local() {
-        return Err(format!("VOICEVOX に届きません（{u}）。この PC の外なので、起動できません。{u} の VOICEVOX を起動してください"));
+        return Err(format!("VOICEVOX に接続できません（{u}）。この PC の外なので、起動できません。{u} の VOICEVOX を起動してください"));
     }
     let rts = pick_runtimes(runtime);
-    let _ = writeln!(log, "VOICEVOX に届かないので（{tried}）、起動します");
+    let _ = writeln!(log, "VOICEVOX に接続できないので（{tried}）、起動します");
     // 実行環境を順に試す。ある実行環境で起動できなければ、片付けてから次を試す
     let mut errs = vec![];
     if rts.is_empty() {

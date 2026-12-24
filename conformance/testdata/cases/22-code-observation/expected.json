@@ -93,8 +93,8 @@
       "severity": "error",
       "degree": 1,
       "strength": "verified",
-      "message": "北極星（application-service）の src/payment/application/runner.go が LAW-0001 に違反しています：LAW-0001「application 層はプロセスを起動しない」に反しています：src/payment/application → os/exec（コード）",
-      "question": "このコードを手本として真似させてよいですか。北極星を直しますか、それとも登録を解除しますか",
+      "message": "手本コード（application-service）の src/payment/application/runner.go が LAW-0001 に違反しています：LAW-0001「application 層はプロセスを起動しない」に反しています：src/payment/application → os/exec（コード）",
+      "question": "このコードを手本として真似させてよいですか。手本コードを直しますか、それとも登録を解除しますか",
       "facts": [
         "F-5d00ec04684c59e3"
       ],
@@ -120,7 +120,7 @@
   "unobserved": [
     {
       "what": "言葉 配送 の code_name Shipment とコードの名前の照らし合わせ（GLOSSARY-CODE-NAME）",
-      "reason": "その言葉を使うコンテキストのコードに、型の宣言が無い（視野に無い、または書く前）"
+      "reason": "その言葉を使うコンテキストのコードに、型の宣言が無い（検査範囲に無い、または書く前）"
     },
     {
       "what": "稼働中の仕様の変更（SPEC-LIVE-CHANGE）",

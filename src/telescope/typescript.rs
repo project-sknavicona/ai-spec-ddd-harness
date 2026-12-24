@@ -1,4 +1,4 @@
-//! TypeScript の望遠鏡。字句解析で、法則に要る観測事実だけを読む。
+//! TypeScript のコード解析。字句解析で、法則に要る観測事実だけを読む。
 //! 部品はファイル（モジュール）。import・export … from・require・import(…) を依存として読み、
 //! tsconfig.json の baseUrl と paths（パスの別名）を解決する。
 
@@ -16,7 +16,7 @@ use crate::util::{base, join};
 
 const EXTS: &[&str] = &[".ts", ".tsx", ".mts", ".cts"];
 
-/// 視野の TypeScript のファイルを読む。
+/// 検査範囲の TypeScript のファイルを読む。
 pub fn observe(sc: &Scope, rd: &spec::Reader, tool_version: &str) -> (Vec<Fact>, Vec<Unread>) {
     let mut e = Emitter::new(sc, "typescript", tool_version);
     let mut all: Vec<&str> = EXTS.to_vec();
@@ -216,7 +216,7 @@ impl Resolver {
             if !f.is_empty() {
                 return (f, String::new());
             }
-            return (String::new(), "読み込む先のファイルが視野に無い".into());
+            return (String::new(), "読み込む先のファイルが検査範囲に無い".into());
         }
         if let Some(cfg) = &self.cfg {
             for (pat, targets) in &cfg.paths {

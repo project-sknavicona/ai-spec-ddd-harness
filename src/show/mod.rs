@@ -46,7 +46,7 @@ pub use html::{escape as html_escape, pct as url_path};
 pub const P7_OUTSIDE: &str = "正解が仕様とコードの外にある";
 pub const P7_CHOICE: &str = "正しい案が複数あって、選ぶ";
 pub const P7_UNOBSERVED: &str = "sdh コマンドが検査していない部分を、人が判断する";
-pub const P7_RULER: &str = "物差しそのものを変える";
+pub const P7_RULER: &str = "判定の基準そのものを変える";
 
 /// 人に決めてもらう問い。
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -74,13 +74,13 @@ pub struct Question {
 /// 規則が見つけたことを、決めずに放っておくと何が起きるか（要判断事項の一覧に出す。人が、なぜそれを決めるのかをつかめるように）。
 pub fn impact(rule: &str) -> &'static str {
     match rule {
-        "F1" => "そのフォルダーのコードは検査されません。違反があっても、sdh コマンドは何も言いません。",
+        "F1" => "そのフォルダーのコードは検査されません。違反があっても、sdh コマンドは何も報告しません。",
         "F2" => "そのコンテキストのコードは検査されないか、検査の結果に出てきません。",
         "F3" => "意図と違うコンテキスト・層のコードとして検査され、違反を見逃すか、違反でないものが違反と出ます。",
         "F4" => "AI の読み取りに誤りがあっても、sdh コマンドでは見つかりません。",
         "F5" => "sdh に組み込みの法則（層の向きなど）での検査が行われません。",
-        "F6" => "これらに問題があっても、sdh コマンドは何も言いません。代わりの確認方法が無ければ、誰も確認しません。",
-        "F7" => "視野外の欄に書いたルールは、仕様のルールとして検索できず、変えたときにも sdh コマンドは通知しません。",
+        "F6" => "これらに問題があっても、sdh コマンドは何も報告しません。代わりの確認方法が無ければ、誰も確認しません。",
+        "F7" => "検査対象外の欄に書いたルールは、仕様のルールとして検索できず、変えたときにも sdh コマンドは通知しません。",
         "S1" | "S2" => "コンテキストをまたぐ値のずれを、sdh コマンドが検査できません。",
         "S3" => "値の書き方が変わる所で、端数や単位のずれが起きても、その理由が正しいかを誰も確認していません。",
         "S4" => "約束が業務の事情と違っていても、その約束どおりに作られ、テストも通ってしまいます。",
@@ -92,7 +92,7 @@ pub fn impact(rule: &str) -> &'static str {
         "M4" | "R6" => "共通の理由が誤っていると、それで決めた要素が、まとめて誤ったまま残ります。",
         "F8" => "外部の API が変わったときに、このシステムのどこが動かなくなるかを調べられません。",
         "S9" => "公開しているものと知らずに変えて、使っている人やプログラムを止めてしまうおそれがあります。",
-        "S8" | "R9" => "何のために作ったかが残らないので、あとで機能を追加する・変える・やめるときに、判断の拠りどころがありません。目的と合わなくなった機能が残り続け、仕様が陳腐化します。",
+        "S8" | "R9" => "何のために作ったかが残らないので、あとで機能を追加する・変える・やめるときに、判断の根拠がありません。目的と合わなくなった機能が残り続け、仕様が陳腐化します。",
         "S7" => "コンテキストの分け方や関係の向きが業務と合っていないと、用語の意味が混ざったまま、それに合わせたコードが検査を通ります。",
         "M5" | "R8" => "共通の理由でまとめて決めた要素の補足に書かれた別の決定は、1 件ずつ確認しないと、誰も確認しないまま承認されます。",
         "R7" => "広い権限や秘密の扱いを含む要求が、まとめて決めた要求の中にあるため、1 件ずつ確認しないと、誰も見ないまま承認されます。",
@@ -104,14 +104,14 @@ pub fn impact(rule: &str) -> &'static str {
         "V2" | "V5" => "どのコードでテストしたかが定まらず、合否を信用できません。",
         "V3" => "合格していない受入基準の振る舞いは、要求どおりかが分かりません。",
         "V4" => "直さない理由が誤っていると、仕様とコードの食い違いが残ります。",
-        "V7" => "テストがコードのどこを通り、どこを通っていないかが分からないので、テストの足りない所を見つけられません。",
+        "V7" => "テストでコードのどこが実行され、どこが実行されていないかが分からないので、テストの足りない所を見つけられません。",
         "V8" => "コードを読めば分かる誤り（使っていない値・確認していないエラー・危うい書き方）が、誰も見ないまま残ります。",
         "V9" => "指摘された書き方が、そのまま本番のコードに残ります。",
         "V10" => "何を確認して合格としたかが残らないので、テストが受入基準どおりに確認しているかを、人が確認できません。",
         "C1" => "これまでの合否が変わります。見直す工程を確認しないと、古い前提が残ります。",
         "C2" => "影響が無いとは言えない部分が、確認しないまま残ります。",
         "C3" => "いま使っている利用者やほかのシステムが、動かなくなるおそれがあります。",
-        "C4" => "なぜ変えるのかが分類されず、仕様を決める方法を見直す手がかりが失われます。",
+        "C4" => "なぜ変えるのかが分類されず、仕様を決める方法を見直すための情報が残りません。",
         _ => "",
     }
 }
@@ -119,7 +119,7 @@ pub fn impact(rule: &str) -> &'static str {
 /// 要チェック項目に出す、P7 の種類の読み方（読む人に向けた言い方。01 の P7 の名前とは別に、何を決めるのかが分かるようにする）。
 pub fn kind_label(kind: &str) -> &str {
     match kind {
-        P7_RULER => "合否を決める物差し（基準）を決める・変える",
+        P7_RULER => "合否の判定基準を決める・変える",
         k => k,
     }
 }
@@ -170,10 +170,10 @@ pub fn result_label(r: &str) -> &'static str {
     }
 }
 
-/// AI レビューの指摘の片付け方の読み方。
+/// AI レビューの指摘への対応の読み方。
 pub fn resolution_label(r: &str) -> &str {
     match r {
-        signoff::RESOLUTION_OPEN => "まだ片付けていない",
+        signoff::RESOLUTION_OPEN => "まだ対処していない",
         signoff::RESOLUTION_DECLINED => "意図どおりなので直さない",
         signoff::RESOLUTION_FALSE_POSITIVE => "指摘の誤り",
         x => x,
@@ -405,7 +405,7 @@ pub(crate) fn adr_titles(s: &Spec) -> BTreeMap<String, String> {
     s.decisions.iter().map(|d| (d.value.id.clone(), format!("{}：{}（{}）", d.value.id, d.value.title, d.path))).collect()
 }
 
-/// AI の目視の結果のファイル（.sdh/visual/。名前と、記録の数）。視野の F4 で、人が開いて確かめる先として示す。
+/// AI の目視の結果のファイル（.sdh/visual/。名前と、記録の数）。検査範囲の F4 で、人が開いて確かめる先として示す。
 fn visual_files(root: &std::path::Path) -> Vec<(String, String)> {
     let dir = root.join(".sdh/visual");
     let mut out: Vec<(String, String)> = std::fs::read_dir(&dir)
@@ -551,7 +551,7 @@ pub fn tolerance_text(x: f64) -> String {
     if x == 0.0 { "0（ずれを許さない）".into() } else { num(x) }
 }
 
-// ---------------------------------------------------------------- 視野の規則
+// ---------------------------------------------------------------- 検査範囲の規則
 
 fn rules_field(s: &Spec) -> Vec<Question> {
     let Some(d) = &s.field else { return vec![] };
@@ -572,7 +572,7 @@ fn rules_field(s: &Spec) -> Vec<Question> {
                 rule: "F1",
                 kind: P7_UNOBSERVED,
                 title: format!("検査の対象に含めたフォルダー `{inc}` は、どのコンテキストにも割り当てていないので、未観測になります。"),
-                advice: "意図どおりなら、視野外（out_of_field）に理由を書く。sdh コマンドに検査させるなら、コンテキストへの割り当て（code.contexts）を追加する。".into(),
+                advice: "意図どおりなら、検査対象外（out_of_field）に理由を書く。sdh コマンドに検査させるなら、コンテキストへの割り当て（code.contexts）を追加する。".into(),
                 evidence: vec![("含める".into(), inc.clone()), ("対応".into(), "なし".into())],
                 place: "code.include".into(),
                 target: "field-scope".into(),
@@ -693,7 +693,7 @@ fn rules_field(s: &Spec) -> Vec<Question> {
         });
     }
 
-    // F6：視野外。sdh コマンドは確かめず、エラーも警告も出さないので、まとめて引き受けてもらう
+    // F6：検査対象外。sdh コマンドは確かめず、エラーも警告も出さないので、まとめて引き受けてもらう
     if !f.out_of_field.is_empty() {
         qs.push(Question {
             rule: "F6",
@@ -707,7 +707,7 @@ fn rules_field(s: &Spec) -> Vec<Question> {
                 .enumerate()
                 .map(|(i, o)| {
                     if o.item.chars().count() > OUT_OF_FIELD_MAX {
-                        (format!("{}（{} 字。長すぎるので、別の項目「視野外の {} 件目」で問う）", first_sentence(&o.item), o.item.chars().count(), i + 1), format!("代わりの確認方法：{}", first_sentence(&o.reason)))
+                        (format!("{}（{} 字。長すぎるので、別の項目「検査対象外の {} 件目」で問う）", first_sentence(&o.item), o.item.chars().count(), i + 1), format!("代わりの確認方法：{}", first_sentence(&o.reason)))
                     } else {
                         (o.item.clone(), format!("代わりの確認方法：{}", o.reason))
                     }
@@ -719,15 +719,15 @@ fn rules_field(s: &Spec) -> Vec<Question> {
         });
     }
 
-    // F7：視野外の項目が長い（検査しない理由のほかに、別の決まりを書き込んでいることが多い）
+    // F7：検査対象外の項目が長い（検査しない理由のほかに、別の決まりを書き込んでいることが多い）
     for (i, o) in f.out_of_field.iter().enumerate() {
         let len = o.item.chars().count();
         if len > OUT_OF_FIELD_MAX {
             qs.push(Question {
                 rule: "F7",
                 kind: P7_UNOBSERVED,
-                title: format!("視野外の {} 件目は {len} 字あります。検査しないものの説明のほかに、別のルールが入っていませんか。", i + 1),
-                advice: "視野外には、何を・なぜ検査しないか・どこで確認するかだけを書く。ほかのルール（手順や条件）は、設計判断の記録（ADR）か機能仕様に移す。".into(),
+                title: format!("検査対象外の {} 件目は {len} 字あります。検査しないものの説明のほかに、別のルールが入っていませんか。", i + 1),
+                advice: "検査対象外には、何を・なぜ検査しないか・どこで確認するかだけを書く。ほかのルール（手順や条件）は、設計判断の記録（ADR）か機能仕様に移す。".into(),
                 // 判断する本文そのものなので、畳まず、文ごとに改行して全文を出す
                 evidence: vec![("本文（全文）".into(), split_sentences(&o.item).join("\n"))],
                 place: "out_of_field".into(),
@@ -751,7 +751,7 @@ fn rules_field(s: &Spec) -> Vec<Question> {
     qs
 }
 
-/// 視野外の 1 件の長さの目安（字）。超えると F7 で問う。
+/// 検査対象外の 1 件の長さの目安（字）。超えると F7 で問う。
 pub const OUT_OF_FIELD_MAX: usize = 200;
 
 /// パターンの最上位のフォルダー。
@@ -822,7 +822,7 @@ fn rules_strategy(s: &Spec) -> Vec<Question> {
             rule: "S7",
             kind: P7_OUTSIDE,
             title: format!("業務を {} つのコンテキストに分け、コンテキストどうしの関係を {} 件にしています。このコンテキストの分け方と関係の向きは、業務の実態どおりですか。", ctxs.len(), rels.len()),
-            advice: "コンテキストごとに、そこだけで使う用語と規則があるかを見る（同じ用語を別の意味で使う所が、コンテキストの境目になる）。関係の矢印は値を渡す向き。sdh コマンドは、コードがこの関係の向きにしか依存しないかを検査するが、コンテキストの分け方と向きそのものが正しいかは、人が決める。".into(),
+            advice: "コンテキストごとに、そこだけで使う用語と規則があるかを見る（同じ用語を別の意味で使う所が、コンテキストの境界になる）。関係の矢印は値を渡す向き。sdh コマンドは、コードがこの関係の向きにしか依存しないかを検査するが、コンテキストの分け方と向きそのものが正しいかは、人が決める。".into(),
             evidence: {
                 let mut e = vec![
                     ("コンテキスト".to_string(), ctxs.iter().map(|c| ctx_label(s, &c.name)).collect::<Vec<_>>().join("・")),
@@ -874,7 +874,7 @@ fn rules_strategy(s: &Spec) -> Vec<Question> {
             rule: "S1",
             kind: P7_CHOICE,
             title: format!("{} つのコンテキストの間に、関係が 1 つもありません。互いに独立でよいですか。", ctxs.len()),
-            advice: "独立でないなら、関係（上流・下流・型・通る値）を書く。関係が無いと、コンテキストをまたぐずれを sdh コマンドが検査できない。".into(),
+            advice: "独立でないなら、関係（上流・下流・型・やり取りする値）を書く。関係が無いと、コンテキストをまたぐずれを sdh コマンドが検査できない。".into(),
             evidence: vec![("コンテキスト".into(), ctxs.iter().map(|c| c.name.as_str()).collect::<Vec<_>>().join(", "))],
             place: "relations".into(),
             target: "cm-map".into(),
@@ -926,7 +926,7 @@ fn rules_strategy(s: &Spec) -> Vec<Question> {
         }
     }
 
-    // S4：流れの通しの約束（物差し）。共通の理由で決めた約束は、すべての流れをまとめて 1 問にし、
+    // S4：流れの通しの約束（基準）。共通の理由で決めた約束は、すべての流れをまとめて 1 問にし、
     // 個別の理由を持つ約束だけを、流れごとに問う（同じ形の問いが続くと読み飛ばされるため）
     let all: Vec<(&crate::spec::Doc<crate::spec::Flow>, &crate::spec::EndToEnd)> = s.flows.iter().flat_map(|d| d.value.end_to_end.iter().map(move |p| (d, p))).collect();
     let common = common_rationale(all.iter().map(|(_, p)| p.rationale.as_str()));
@@ -981,7 +981,7 @@ fn rules_strategy(s: &Spec) -> Vec<Question> {
             kind: P7_RULER,
             title: format!("流れ {}（{}）の通しの約束 {} 件は、この内容でよいですか。", fl.id, fl.title, own.len()),
             advice: "約束ごとに、許容差と理由が業務の約束として正しいかを確認する。許容差は、流れの始めと終わりの値の違い（ずれ）を、どこまで認めるかの上限。0 は、必ず一致させることを表す。".into(),
-            evidence: vec![("道筋".into(), fl.steps.iter().map(|s| s.context.as_str()).collect::<Vec<_>>().join(" → "))],
+            evidence: vec![("経路".into(), fl.steps.iter().map(|s| s.context.as_str()).collect::<Vec<_>>().join(" → "))],
             items: own.iter().map(|p| (format!("{}（許容差 {}）：{}", p.id, tolerance_text(p.tolerance), p.statement), format!("理由：{}", or_none(&p.rationale)))).collect(),
             place: d.path.clone(),
             target: format!("sec-e2e-{}", fl.id),
@@ -989,19 +989,19 @@ fn rules_strategy(s: &Spec) -> Vec<Question> {
         });
     }
 
-    // S5：1 つのコンテキストの中だけを通る流れ（流れは、コンテキストをまたいで値が進む道筋のはず）
+    // S5：1 つのコンテキストの中だけを通る流れ（流れは、コンテキストの間で値が受け渡される順序のはず）
     let single: Vec<(String, String)> = s
         .flows
         .iter()
         .filter(|d| d.value.steps.iter().map(|st| st.context.as_str()).collect::<BTreeSet<_>>().len() <= 1)
-        .map(|d| (format!("{}：{}", d.value.id, d.value.title), format!("通るコンテキスト：{}", d.value.steps.first().map(|st| ctx_label(s, &st.context)).unwrap_or_default())))
+        .map(|d| (format!("{}：{}", d.value.id, d.value.title), format!("経由するコンテキスト：{}", d.value.steps.first().map(|st| ctx_label(s, &st.context)).unwrap_or_default())))
         .collect();
     if !single.is_empty() {
         qs.push(Question {
             rule: "S5",
             kind: P7_CHOICE,
-            title: format!("{} 本の流れは、1 つのコンテキストの中だけを通ります。流れとして書いてよいですか。", single.len()),
-            advice: "流れは、コンテキストをまたいで値が進む道筋。またがないなら、通しの約束をそのコンテキストの不変条件や方針として書けないかを見る。値が実際にはほかのコンテキストも通るなら、道筋に追加してもらう。".into(),
+            title: format!("{} 本の流れは、1 つのコンテキストの中で完結しています。流れとして書いてよいですか。", single.len()),
+            advice: "流れは、コンテキストの間で値が受け渡される順序。またがないなら、通しの約束をそのコンテキストの不変条件や方針として書けないかを見る。値が実際にはほかのコンテキストも経由するなら、経路に追加してもらう。".into(),
             items: single,
             place: "spec/flows/".into(),
             target: "sheet-flows".into(),
@@ -1153,7 +1153,7 @@ fn uncommon_reasons(rule: &'static str, els: &[(&'static str, String, String)], 
         rule,
         kind: P7_OUTSIDE,
         title,
-        advice: "共通の理由と違う所が、なぜ違うのかを、理由の文（と、理由が挙げる設計判断の記録）で確認する。業務の事情として正しければよい。補足との違い：共通の理由の文はそのままで、後ろに別の文を追加したものは「補足」として共通の理由の側に数える。ここに出すのは、共通の理由の文そのものを変えたもの（設計判断の記録を 1 つ追加しただけでも、別の判断を拠りどころにしているので、ここで問う）。".into(),
+        advice: "共通の理由と違う所が、なぜ違うのかを、理由の文（と、理由が挙げる設計判断の記録）で確認する。業務の事情として正しければよい。補足との違い：共通の理由の文はそのままで、後ろに別の文を追加したものは「補足」として共通の理由の側に数える。ここに出すのは、共通の理由の文そのものを変えたもの（設計判断の記録を 1 つ追加しただけでも、別の判断を根拠にしているので、ここで問う）。".into(),
         evidence: vec![("比較する相手（共通の理由）".into(), common.clone())],
         items: odd
             .into_iter()
@@ -1202,7 +1202,7 @@ fn rules_model(s: &Spec) -> Vec<Question> {
             ..Default::default()
         });
     }
-    // M3：北極星（真似てよいコード）が、前回の審査・承認から変わった（これから書くコードの手本が変わる）
+    // M3：手本コード（真似てよいコード）が、前回の審査・承認から変わった（これから書くコードの手本が変わる）
     let st = signoff::evaluate(s, "model", crate::cli::VERSION);
     if st.changed.iter().any(|p| p == "spec/polestars.yaml")
         && let Some(d) = &s.polestars
@@ -1210,8 +1210,8 @@ fn rules_model(s: &Spec) -> Vec<Question> {
         qs.push(Question {
             rule: "M3",
             kind: P7_CHOICE,
-            title: "北極星（真似てよいコード）が、前回の承認から変わりました。この手本でよいですか。".into(),
-            advice: "これから書くコードは北極星の形と同じになる。手本にする型とコードが、意図したものかを確認する。".into(),
+            title: "手本コード（真似てよいコード）が、前回の承認から変わりました。この手本でよいですか。".into(),
+            advice: "これから書くコードは手本コードの形と同じになる。手本にする型とコードが、意図したものかを確認する。".into(),
             items: d.value.polestars.iter().map(|p| (p.pattern.clone(), p.path.clone())).collect(),
             place: d.path.clone(),
             target: "sec-polestars".into(),
@@ -1305,7 +1305,7 @@ fn rules_feature(s: &Spec) -> Vec<Question> {
         .filter(|d| !touched.contains(d.value.id.as_str()))
         .map(|d| {
             let route = d.value.steps.iter().map(|st| ctx_label(s, &st.context)).collect::<Vec<_>>().join(" → ");
-            // 道筋のコンテキストに関わる要求を持つ機能（関わっていそうな機能。書き漏れかを判断する手がかり）
+            // 経路のコンテキストに関わる要求を持つ機能（関わっていそうな機能。書き漏れかを判断する手がかり）
             let ctxs: BTreeSet<&str> = d.value.steps.iter().map(|st| st.context.as_str()).collect();
             let mut cands: Vec<(usize, String)> = s
                 .features
@@ -1318,7 +1318,7 @@ fn rules_feature(s: &Spec) -> Vec<Question> {
             cands.sort_by(|a, b| b.0.cmp(&a.0));
             let more = cands.len().saturating_sub(3);
             let cand = if cands.is_empty() {
-                "道筋のコンテキストに関わる機能はありません".to_string()
+                "経路のコンテキストに関わる機能はありません".to_string()
             } else {
                 format!(
                     "照らす候補の機能（コンテキストに関わる要求の多い順）：{}{}",
@@ -1328,7 +1328,7 @@ fn rules_feature(s: &Spec) -> Vec<Question> {
             };
             let e2e = d.value.end_to_end.iter().map(|p| format!("{}：{}", p.id, p.statement)).collect::<Vec<_>>().join("\n");
             // 照らす候補の機能を先に置く（項目の説明の 1 行目が、畳んだときの見出しになるため）
-            (format!("{}：{}", d.value.id, d.value.title), format!("{cand}\n道筋：{route}{}", if e2e.is_empty() { String::new() } else { format!("\n通しの約束：\n{e2e}") }))
+            (format!("{}：{}", d.value.id, d.value.title), format!("{cand}\n経路：{route}{}", if e2e.is_empty() { String::new() } else { format!("\n通しの約束：\n{e2e}") }))
         })
         .collect();
     if !untouched.is_empty() {
@@ -1336,7 +1336,7 @@ fn rules_feature(s: &Spec) -> Vec<Question> {
             rule: "R3",
             kind: P7_CHOICE,
             title: format!("どの要求も関わらない流れが {} 本あります。機能が関わらない流れでよいですか。", untouched.len()),
-            advice: "候補の機能は、流れの道筋のコンテキストに関わる要求の多い順に挙げている（そのコンテキストに関わる要求でも、この流れの値を作る・やり取りする・読むとは限らない）。挙げた機能が、その流れの値を作る・やり取りする・読むなら書き漏れなので、その機能の要求の「関わるもの」に流れを書いてもらう。どれもしないなら、このままでよい。".into(),
+            advice: "候補の機能は、流れの経路のコンテキストに関わる要求の多い順に挙げている（そのコンテキストに関わる要求でも、この流れの値を作る・やり取りする・読むとは限らない）。挙げた機能が、その流れの値を作る・やり取りする・読むなら書き漏れなので、その機能の要求の「関わるもの」に流れを書いてもらう。どれもしないなら、このままでよい。".into(),
             items: untouched,
             place: "requirements の touches".into(),
             target: "feat-flows".into(),
@@ -1529,7 +1529,7 @@ fn rules_verify(s: &Spec, vi: &VerifyInfo) -> Vec<Question> {
             qs.push(Question {
                 rule: "V7",
                 kind: P7_UNOBSERVED,
-                title: "カバレッジを記録していません。テストがコードのどこを通ったかが分かりません。".into(),
+                title: "カバレッジを記録していません。テストでコードのどこが実行されたかが分かりません。".into(),
                 advice: "sdh attest に --coverage でカバレッジのファイル（Go の coverprofile・LCOV・Cobertura・JaCoCo）を渡して、テストをやり直す。".into(),
                 place: ".sdh/attest".into(),
                 target: "verify-receipt".into(),
@@ -1624,7 +1624,7 @@ pub(crate) fn cause_label(cause: &str) -> String {
     }
 }
 
-/// 要素が物差し（通しの約束・法則・コンテキスト）なら、その種類を返す。
+/// 要素が基準（通しの約束・法則・コンテキスト）なら、その種類を返す。
 fn ruler_kind(s: &Spec, el: &str) -> Option<&'static str> {
     if s.flows.iter().any(|f| f.value.end_to_end.iter().any(|e| e.id == el)) {
         return Some("通しの約束");
@@ -1646,14 +1646,14 @@ fn rules_change(s: &Spec, id: &str) -> Result<Vec<Question>, String> {
     let target = format!("chg-{}", c.id);
     let mut qs = vec![];
 
-    // C1：影響する要素に、物差し（通しの約束・法則・コンテキスト）がある
+    // C1：影響する要素に、基準（通しの約束・法則・コンテキスト）がある
     let rulers: Vec<(String, String)> = c.affects.iter().filter_map(|a| ruler_kind(s, a).map(|k| (a.clone(), k.to_string()))).collect();
     if !rulers.is_empty() {
         qs.push(Question {
             rule: "C1",
             kind: P7_RULER,
-            title: format!("この変更は、判定の物差し（通しの約束・法則・コンテキスト）を {} 件変えます。", rulers.len()),
-            advice: "物差しを変えると、これまでの合否が変わる。変える理由が出典にあるかを確認し、`sdh impact` が出す見直し始める工程から確認し直す。".into(),
+            title: format!("この変更は、判定の基準（通しの約束・法則・コンテキスト）を {} 件変えます。", rulers.len()),
+            advice: "基準を変えると、これまでの合否が変わる。変える理由が出典にあるかを確認し、`sdh impact` が出す見直し始める工程から確認し直す。".into(),
             items: rulers,
             place: "affects".into(),
             target: target.clone(),
@@ -1721,9 +1721,9 @@ fn num(x: f64) -> String {
 
 // ---------------------------------------------------------------- 要チェック項目（端末に出す形）
 
-/// 要チェック項目の見出しの行（指紋に使う。形を変えると、台本の指紋がすべて変わる）。
+/// 要チェック項目の見出しの行（ハッシュ値に使う。形を変えると、台本のハッシュ値がすべて変わる）。
 fn text(v: &View) -> String {
-    // 指紋には、審査・承認の状態や手元の状態で変わるもの（M3：前回の承認から北極星が変わった、V5：コミットしていない変更、
+    // ハッシュ値には、審査・承認の状態や手元の状態で変わるもの（M3：前回の承認から手本コードが変わった、V5：コミットしていない変更、
     // F4 の根拠：目視の記録の数）を入れない。承認した直後や、作業ツリーの違いで、台本が古くならないように
     let mut stable = v.clone();
     stable.questions.retain(|q| !matches!(q.rule, "M3" | "V5"));
@@ -1754,7 +1754,7 @@ pub fn checks_text(v: &View) -> String {
     o
 }
 
-/// 表示の指紋（問いと、工程成果物のファイルの中身から作る）。
+/// 表示のハッシュ値（問いと、工程成果物のファイルの中身から作る）。
 pub fn fingerprint(v: &View) -> String {
     let mut b = text(v);
     for (p, t) in &v.files {
@@ -1773,7 +1773,7 @@ pub fn fingerprint(v: &View) -> String {
             for (k, x) in &r.results {
                 b.push_str(&format!("{k}={x}\n"));
             }
-            // 合格の根拠と品質の指標（記録したときだけ。古い受領証の指紋は変えない）
+            // 合格の根拠と品質の指標（記録したときだけ。古い受領証のハッシュ値は変えない）
             if !r.evidence.is_empty() {
                 b.push_str(&format!("evidence {}\n", r.evidence.len()));
             }
@@ -1844,7 +1844,7 @@ mod tests;
 pub enum ScriptState {
     /// 台本が無い
     None,
-    /// 台本があり、形も指紋も合っている
+    /// 台本があり、形もハッシュ値も合っている
     Ok(Explain),
     /// 台本に問題がある（古い、指す場所が無い、など）
     Problems(Vec<String>),

@@ -1,4 +1,4 @@
-//! 案件だけの法則（laws.yaml）と、北極星の法則（POLESTAR-CLEAN）。
+//! 案件だけの法則（laws.yaml）と、手本コードの法則（POLESTAR-CLEAN）。
 
 use std::collections::BTreeMap;
 
@@ -8,7 +8,7 @@ use crate::report::{self, Finding};
 use crate::spec::Spec;
 
 /// laws.yaml の案件だけの法則を判定する（02 の「法則：laws.yaml」）。
-/// selected は、走らせる法則の ID（視野の laws の project/… から決まる）。
+/// selected は、走らせる法則の ID（検査範囲の laws の project/… から決まる）。
 pub fn project_laws(input: &Input, selected: &dyn Fn(&str) -> bool) -> Result {
     let mut res = Result::default();
     let Some(laws) = &input.spec.laws else {
@@ -160,7 +160,7 @@ fn origin_text(f: &Fact) -> &'static str {
     }
 }
 
-/// 北極星のファイルに、部品内のずれの指摘が無いかを見る（POLESTAR-CLEAN）。
+/// 手本コードのファイルに、部品内のずれの指摘が無いかを見る（POLESTAR-CLEAN）。
 /// 他の法則の結果を読むので、ほかの法則の後に走らせる。
 pub fn polestar_clean(s: &Spec, findings: &[Finding]) -> Vec<Finding> {
     let Some(ps_doc) = &s.polestars else {
@@ -181,8 +181,8 @@ pub fn polestar_clean(s: &Spec, findings: &[Finding]) -> Vec<Finding> {
                 severity: report::SEVERITY_ERROR.into(),
                 degree: 1.0,
                 strength: f.strength.clone(),
-                message: format!("北極星（{}）の {} が {} に違反しています：{}", ps.pattern, ps.path, f.law, f.message),
-                question: "このコードを手本として真似させてよいですか。北極星を直しますか、それとも登録を解除しますか".into(),
+                message: format!("手本コード（{}）の {} が {} に違反しています：{}", ps.pattern, ps.path, f.law, f.message),
+                question: "このコードを手本として真似させてよいですか。手本コードを直しますか、それとも登録を解除しますか".into(),
                 facts: f.facts.clone(),
                 trace: f.trace.clone(),
                 ..Default::default()

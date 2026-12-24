@@ -189,7 +189,7 @@ impl Law for StateUnreachable {
                 facts.extend(m.transitions.iter().filter(|t| str_of(t, "to") == *s));
                 res.findings.push(finding(
                     "STATE-UNREACHABLE",
-                    format!("集約 {subject} の状態 {s} に、最初の状態 {first} から遷移をたどって着けません"),
+                    format!("集約 {subject} の状態 {s} に、最初の状態 {first} から遷移をたどって到達できません"),
                     "この状態には、どの状態から、どの操作で移りますか。使わない状態なら、states から削除しますか",
                     &facts,
                 ));
@@ -434,8 +434,8 @@ mod tests {
         assert_eq!(
             messages(&r),
             vec![
-                "集約 ordering.Order の状態 cancelled に、最初の状態 draft から遷移をたどって着けません",
-                "集約 ordering.Order の状態 archived に、最初の状態 draft から遷移をたどって着けません",
+                "集約 ordering.Order の状態 cancelled に、最初の状態 draft から遷移をたどって到達できません",
+                "集約 ordering.Order の状態 archived に、最初の状態 draft から遷移をたどって到達できません",
             ]
         );
         assert_eq!(r.findings[0].facts.len(), 1);

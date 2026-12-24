@@ -25,9 +25,9 @@ pub const NON_CLAIMS: &[&str] = &[
     "AI の領域が人の領域と意味の上で食い違っていないこと",
 ];
 
-/// 視野の laws に関係なく必ず走らせる法則。仕様の形が崩れていると、ほかの判定の前提が成り立たず、審査・承認の失効は視野で外せないため。
+/// 検査範囲の laws に関係なく必ず走らせる法則。仕様の形が崩れていると、ほかの判定の前提が成り立たず、審査・承認の失効は検査範囲で外せないため。
 /// 外部のシステムの法則（EXTERNAL-*）も必ず走らせる。context-map.yaml に external を書いたこと自体が検査の求めであり、
-/// 視野の laws に足し忘れると、相手の変更の検査が黙って止まるため（external が無ければ何も出さない）。
+/// 検査範囲の laws に足し忘れると、相手の変更の検査が黙って止まるため（external が無ければ何も出さない）。
 const ALWAYS_ON: &[&str] = &[
     "SPEC-SCHEMA",
     "SPEC-ID",
@@ -152,13 +152,13 @@ pub fn run_with(root: &Path, tool_version: &str, base_spec: Option<&Spec>, today
     Ok(r)
 }
 
-/// 視野の laws（builtin/* ・project/* ・法則の ID）から、走らせる法則を決める。
+/// 検査範囲の laws（builtin/* ・project/* ・法則の ID）から、走らせる法則を決める。
 fn select_laws(s: &Spec) -> BTreeSet<String> {
     let Some(f) = &s.field else { return BTreeSet::new() };
     f.value.laws.iter().flat_map(|pat| laws_matching(s, pat)).collect()
 }
 
-/// 視野の laws の 1 つに当たる法則（組み込みは法則の ID、案件の法則は project/<ID>）。* は、builtin/・project/ の後ろでも使える。
+/// 検査範囲の laws の 1 つに当たる法則（組み込みは法則の ID、案件の法則は project/<ID>）。* は、builtin/・project/ の後ろでも使える。
 /// 1 つも当たらない書き方（綴りの違いなど）は、SPEC-ID のエラーにする（黙って動かない法則を作らないため）。
 pub(crate) fn laws_matching(s: &Spec, pat: &str) -> Vec<String> {
     if let Some(p) = pat.strip_prefix("project/") {
@@ -176,19 +176,19 @@ fn field_info(s: &Spec, r: &mut Report, states: &[signoff::State]) {
     for st in states {
         match st.bundle.as_str() {
             "field" => r.field.examined = st.status == signoff::VALID,
-            // 視野は、戦術設計の承認で確かめ直される（04）
+            // 検査範囲は、戦術設計の承認で確かめ直される（04）
             "model" => r.field.approved = st.status == signoff::VALID,
             _ => {}
         }
     }
     for o in &f.value.out_of_field {
-        r.non_claims.push(format!("視野外：{}（{}）", o.item, o.reason));
+        r.non_claims.push(format!("検査対象外：{}（{}）", o.item, o.reason));
     }
 }
 
 type Observer = fn(&Scope, &Reader, &str) -> (Vec<Fact>, Vec<Unread>);
 
-/// 言語ごとの望遠鏡。
+/// 言語ごとのコード解析。
 fn observer(lang: &str) -> Option<Observer> {
     use crate::telescope::{cedar, golang, java, netcobol, python, rust, typescript};
     Some(match lang {
@@ -211,7 +211,7 @@ struct CodeResult {
     visual: Vec<visual::Entry>,
 }
 
-/// 視野の読み方（readers）に従ってコードを望遠鏡で読み、AI の目視を読み込む。読めない言語・読み方は、未観測として出す。
+/// 検査範囲の読み方（readers）に従ってコードを解析し、AI の目視を読み込む。読めない言語・読み方は、未観測として出す。
 fn observe_code(s: &Spec, tool_version: &str) -> CodeResult {
     let mut out = CodeResult { visual: visual::load(&s.root), ..Default::default() };
     let code = s.field.as_ref().and_then(|f| f.value.code.as_ref());
@@ -248,7 +248,7 @@ fn observe_code(s: &Spec, tool_version: &str) -> CodeResult {
             }
             None => out.unobserved.push(Unobserved {
                 what: format!("{} のコード", rd.lang),
-                reason: format!("{} の望遠鏡は、このバージョンの sdh（{tool_version}）では未実装", rd.lang),
+                reason: format!("{} のコード解析は、このバージョンの sdh（{tool_version}）では未実装", rd.lang),
             }),
         }
     }

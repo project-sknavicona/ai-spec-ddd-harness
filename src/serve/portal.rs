@@ -2,7 +2,7 @@
 //!
 //! - `/`：3 つの入口。
 //! - `/st/`：ストーリーの一覧。`/st/<STORY-…>`：ストーリーごとに、どう解決したか（機能・要求・受入基準と受領証の結果、変更要求、デモ、つながりの木）。
-//! - `/spec/`：設計資料（今までの「仕様の全体像」の一覧。視野・戦略設計・戦術設計・機能仕様・実装と検証・変更要求）。
+//! - `/spec/`：設計資料（今までの「仕様の全体像」の一覧。検査範囲・戦略設計・戦術設計・機能仕様・実装と検証・変更要求）。
 //! - `/demo/`：デモの一覧と再生。`/demo/<ファイル>` は、案件の `demo/` の中のファイル（sdh demo が作った HTML・音声・画像）をそのまま返す。
 //! - 設計資料のページ（今までのページ）は、上に入口へ戻る帯を付け、「← 仕様の全体像」を設計資料の一覧へ向ける（decorate）。
 //!
@@ -409,7 +409,7 @@ pub fn top_page(s: &Spec) -> String {
 <p class=\"lead\">初めての方は、<b>① デモ → ② 要望 → ③ 設計資料</b> の順に読んでください。</p><div class=\"cards\">\
 <a class=\"card\" href=\"/demo/\" style=\"--c:var(--d)\"><div class=\"n\">①</div><h2>デモ（まずここから）</h2><p>{} を実際に動かして見せる、音声付きのスライドです{len}。</p></a>\
 <a class=\"card\" href=\"/st/\" style=\"--c:var(--s)\"><div class=\"n\">②</div><h2>要望</h2><p>なぜ作ったのか。使う人が何に困っていて、何ができるようになったかを、まとめています。</p></a>\
-<a class=\"card\" href=\"/spec/\" style=\"--c:var(--h)\"><div class=\"n\">③</div><h2>設計資料</h2><p>作り方の設計図です。開発者や、設計をレビューする人向けです。</p></a></div></div>",
+<a class=\"card\" href=\"/spec/\" style=\"--c:var(--h)\"><div class=\"n\">③</div><h2>設計資料</h2><p>作り方を書いた設計の資料です。開発者や、設計をレビューする人向けです。</p></a></div></div>",
         esc(&title),
         lead_html,
         esc(&who)
@@ -448,7 +448,7 @@ pub fn stories_page(s: &Spec) -> String {
     body += "</div>";
     if !s.stories.is_empty() {
         let ids: Vec<String> = s.stories.iter().map(|x| x.value.id.clone()).collect();
-        body += "<h2>要望と、できるようになったことのつながり</h2>";
+        body += "<h2>要望と、できるようになったことの対応</h2>";
         body += &crate::show::story_figure(s, &ids, &results);
     }
     let loose: Vec<String> = s.features.iter().filter(|f| f.value.stories.is_empty()).map(|f| f.value.title.clone()).collect();

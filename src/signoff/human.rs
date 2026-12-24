@@ -7,7 +7,7 @@ pub const ERR_NOT_HUMAN: &str = "審査・承認・受容は、人の端末か�
 const CLAUDE_ENV: &[&str] = &["CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT"];
 
 /// 人の端末から動いているかを確かめる。誤りは ERR_NOT_HUMAN。
-/// 善意の AI のうっかりを止めるためのもので、回避はできる。最後の砦は CI。
+/// 善意の AI のうっかりを止めるためのもので、回避はできる。最後の検査は CI。
 pub fn check_human() -> Result<(), String> {
     for k in CLAUDE_ENV {
         if std::env::var_os(k).is_some_and(|v| !v.is_empty()) {

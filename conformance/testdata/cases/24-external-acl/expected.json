@@ -32,8 +32,8 @@
       "severity": "warning",
       "degree": 1,
       "strength": "verified",
-      "message": "外部 payment-gateway の refund の項目をやり取りする型 RefundRequest が、視野のコードに見つかりません。項目を照合していません",
-      "question": "型をまだ書いていませんか。型の名前を変えたなら、uses の type を直しますか。望遠鏡で読めない言語なら、受け容れますか（sdh accept）",
+      "message": "外部 payment-gateway の refund の項目をやり取りする型 RefundRequest が、検査範囲のコードに見つかりません。項目を照合していません",
+      "question": "型をまだ書いていませんか。型の名前を変えたなら、uses の type を直しますか。コード解析で読めない言語なら、受け容れますか（sdh accept）",
       "facts": [],
       "trace": [
         "spec/strategic/context-map.yaml:5"

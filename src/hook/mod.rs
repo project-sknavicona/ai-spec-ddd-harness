@@ -233,8 +233,8 @@ fn protected_path(rel: &str) -> Decision {
     Decision::default()
 }
 
-/// 視野のコードを書く前に、そのファイルの約束（sdh contract）を文脈として返す。
-/// コンテキストの対応が無いファイル・視野の外のファイルには返さない。
+/// 検査範囲のコードを書く前に、そのファイルの約束（sdh contract）を文脈として返す。
+/// コンテキストの対応が無いファイル・検査範囲の外のファイルには返さない。
 /// 同じセッションで、同じファイルに同じ約束を渡したことがあれば、もう渡さない（文脈を食い潰さないため）。
 fn contract_context(root: &Path, rel: &str, session: &str) -> String {
     let Ok((s, _)) = crate::spec::load(root) else { return String::new() };
@@ -277,7 +277,7 @@ fn first_time(root: &Path, session: &str, rel: &str, text: &str) -> bool {
 fn stage_gate(root: &Path, rel: &str, tool_version: &str) -> Decision {
     let Ok((s, _)) = crate::spec::load(root) else { return Decision::default() };
     let need = if rel == "spec/strategic/context-map.yaml" {
-        // 視野はコンテキストの名前を context-map から引くので、視野の工程で名前を登録できるようにする。
+        // 検査範囲はコンテキストの名前を context-map から引くので、検査範囲の工程で名前を登録できるようにする。
         // 中身（関係・変換）は strategy の審査で確かめる
         return Decision::default();
     } else if rel.starts_with("spec/strategic/") || rel.starts_with("spec/flows/") {
@@ -304,14 +304,14 @@ fn stage_gate(root: &Path, rel: &str, tool_version: &str) -> Decision {
         if !in_field {
             return Decision::default();
         }
-        // 視野のコードは、機能仕様（機能全部）の承認が有効なときだけ書く。
+        // 検査範囲のコードは、機能仕様（機能全部）の承認が有効なときだけ書く。
         // 失効していても、確かめた回数が目安に達していて、実装と検証の確かめにまとめられるなら書ける（04 の「確かめの回数と見直し」）
         if !s.features.is_empty()
             && (signoff::evaluate(&s, "feature", tool_version).status == signoff::VALID || folds_into(&s, "verify", tool_version))
         {
             return Decision::default();
         }
-        return deny(format!("{rel} は視野のコードですが、承認の有効な機能仕様がありません。先に機能仕様の承認を受けてください（sdh status）"));
+        return deny(format!("{rel} は検査範囲のコードですが、承認の有効な機能仕様がありません。先に機能仕様の承認を受けてください（sdh status）"));
     };
     let st = signoff::evaluate(&s, need, tool_version);
     if st.status == signoff::VALID {
@@ -465,7 +465,7 @@ fn same_as_head(root: &Path, rel: &str, abs: &Path) -> bool {
 
 /// ツールの実行後の判定。
 ///   - Bash：実行の間に、工程の順に反して書き換わったファイルがあれば、元に戻すよう AI に返す
-///   - Write・Edit：AI の目視を書いた後に、形・出典・指紋の誤りを AI に返す
+///   - Write・Edit：AI の目視を書いた後に、形・出典・ハッシュ値の誤りを AI に返す
 pub fn post_tool_use(root: &Path, input: &Input, tool_version: &str) -> Decision {
     if input.tool_name == "Bash" {
         let mut bad = bash_written(root, tool_version);
@@ -536,7 +536,7 @@ mod tests {
         assert_eq!(contract_context(&root, "src/a/x.go", "S1"), "", "同じセッションには、同じ約束を 2 回渡しません");
         assert_eq!(contract_context(&root, "src/a/x.go", "S2"), first, "別のセッションには渡します");
         assert_eq!(contract_context(&root, "src/b/y.go", "S1"), "", "コンテキストの対応が無いファイルには渡しません");
-        assert_eq!(contract_context(&root, "README.md", "S1"), "", "視野の外には渡しません");
+        assert_eq!(contract_context(&root, "README.md", "S1"), "", "検査範囲の外には渡しません");
         let _ = std::fs::remove_dir_all(&root);
     }
 
@@ -558,11 +558,11 @@ mod tests {
             ("委任の記録を直接書く", tool("Write", &[("file_path", "spec/delegations.yaml")]), true),
             ("合議の記録を直接書く", tool("Edit", &[("file_path", "spec/panels/field.yaml")]), true),
             ("ストーリーはいつでも書ける", tool("Write", &[("file_path", "spec/stories/STORY-0001.yaml")]), false),
-            ("視野の審査が無いのに戦略設計を書く", tool("Write", &[("file_path", "spec/strategic/glossary.yaml")]), true),
-            ("視野の審査の前でも context-map にコンテキストの名前を登録できる", tool("Write", &[("file_path", "spec/strategic/context-map.yaml")]), false),
-            ("視野は書ける", tool("Write", &[("file_path", "spec/field.yaml")]), false),
-            ("承認された機能仕様が無いのに視野のコードを書く", tool("Write", &[("file_path", "src/a/x.go")]), true),
-            ("視野の外のファイルは書ける", tool("Write", &[("file_path", "README.md")]), false),
+            ("検査範囲の審査が無いのに戦略設計を書く", tool("Write", &[("file_path", "spec/strategic/glossary.yaml")]), true),
+            ("検査範囲の審査の前でも context-map にコンテキストの名前を登録できる", tool("Write", &[("file_path", "spec/strategic/context-map.yaml")]), false),
+            ("検査範囲は書ける", tool("Write", &[("file_path", "spec/field.yaml")]), false),
+            ("承認された機能仕様が無いのに検査範囲のコードを書く", tool("Write", &[("file_path", "src/a/x.go")]), true),
+            ("検査範囲の外のファイルは書ける", tool("Write", &[("file_path", "README.md")]), false),
             ("根の外は見ない", tool("Write", &[("file_path", "../x/spec/approvals/a.yaml")]), false),
         ];
         for (name, input, want) in cases {
@@ -575,7 +575,7 @@ mod tests {
     }
 
     /// Bash の書き込み：語の上から分かるもの（> ・tee・sed -i・cp など）は実行の前に、
-    /// 分からないもの（python -c など）は実行の後に、承認の有効な機能仕様が無いのに書いた視野のコードを見つける。
+    /// 分からないもの（python -c など）は実行の後に、承認の有効な機能仕様が無いのに書いた検査範囲のコードを見つける。
     #[test]
     fn bash_writes() {
         let root = setup("bash"); // 機能仕様が無い（承認の有効な機能仕様が無い）
@@ -589,16 +589,16 @@ mod tests {
             ("mv src/old.go /tmp/", true), // 元の場所から消える
             ("rm -f src/a.go", true),
             ("sed 's/a/b/' src/a.go", false),      // -i が無ければ読むだけ
-            ("cp src/a.go /tmp/a.go", false),      // 視野の外へ写すだけ
+            ("cp src/a.go /tmp/a.go", false),      // 検査範囲の外へ写すだけ
             ("echo x > /tmp/out.txt", false),      // 根の外
-            ("grep -rn x src > notes.txt", false), // 視野の外のファイル
+            ("grep -rn x src > notes.txt", false), // 検査範囲の外のファイル
             ("go test ./... 2>&1 | tail", false),
         ] {
             let d = pre_tool_use(&root, &tool("Bash", &[("command", cmd)]), "0.1.0");
             assert_eq!(!d.deny.is_empty(), want, "{cmd:?}: deny={:?}", d.deny);
         }
 
-        // 実行の後：印の後に書き換わった視野のコードを見つける。印の前のものは見ない
+        // 実行の後：印の後に書き換わった検査範囲のコードを見つける。印の前のものは見ない
         std::fs::write(root.join("src/before.go"), "package a\n").unwrap();
         let f = std::fs::File::options().write(true).open(root.join("src/before.go")).unwrap();
         f.set_modified(SystemTime::now() - Duration::from_secs(60)).unwrap();

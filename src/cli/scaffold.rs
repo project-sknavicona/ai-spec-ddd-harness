@@ -157,12 +157,12 @@ requirements:
     rationale: （なぜ要るかを書く）
     # basis:                   # 理由が法令・契約・規格・内部の規則によるときだけ、出典を書く（任意）
     #   - {{ kind: law, ref: … }}   # kind は law / contract / standard / internal-rule
-    # touches:                 # 触れる要素を書くと、ピンぼけ（SPEC-BLUR）の警告が消える
+    # touches:                 # 触れる要素を書くと、曖昧な仕様（SPEC-BLUR）の警告が消える
     #   context: …
     #   elements: […]
     #   flows: […]
 acceptance:
-  - id: AC-{num}-01           # 要求と同じキーワードを付ける（例：AC-{num}-01-SOCKET）。テストは核（AC-{num}-01）で指してよい
+  - id: AC-{num}-01           # 要求と同じキーワードを付ける（例：AC-{num}-01-SOCKET）。テストは、キーワードを除いた番号（AC-{num}-01）で指してよい
     requirement: REQ-{num}-01
     given: （前提を書く）
     when: （操作を書く）
@@ -248,7 +248,7 @@ steps:
             )
         }
         other => {
-            let _ = writeln!(io.stderr, "知らない種類です: {other}（story・feature・flow・change・observation・adr）");
+            let _ = writeln!(io.stderr, "不明な種類です: {other}（story・feature・flow・change・observation・adr）");
             return EXIT_USAGE;
         }
     };
@@ -266,7 +266,7 @@ fn yaml_scalar(v: &str) -> String {
     format!("\"{}\"", v.replace('\\', "\\\\").replace('"', "\\\""))
 }
 
-/// sdh why：指摘の根拠の鎖（観測事実 → ソースの位置、仕様の位置）を出す。
+/// sdh why：指摘の根拠の経路（観測事実 → ソースの位置、仕様の位置）を出す。
 pub fn cmd_why(args: &[String], io: &mut Io) -> i32 {
     let mut fs = Flags::new("why");
     fs.string("root", ".", "リポジトリの根").string("law", "", "法則の ID").string("at", "", "指摘の位置（sdh check の結果の位置）");

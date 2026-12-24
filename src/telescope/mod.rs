@@ -1,4 +1,4 @@
-//! 望遠鏡（sdh コマンドに組み込んだ、コードを機械で読む読み取り器）の共通部分（03 の「望遠鏡が読む言語」）。
+//! コード解析（sdh コマンドに組み込んだ、コードを機械で読む仕組み）の共通部分（03 の「コード解析が読む言語」）。
 
 pub mod cedar;
 pub mod clex;
@@ -58,17 +58,17 @@ pub struct Place {
     pub layer: String,
 }
 
-/// 視野に入るコードの一覧と、場所とコンテキストの対応。
+/// 検査範囲に入るコードの一覧と、場所とコンテキストの対応。
 #[derive(Debug, Clone, Default)]
 pub struct Scope {
     pub root: PathBuf,
-    /// 視野に入るファイル（根からの相対パス、/ 区切り、並べ替え済み）
+    /// 検査範囲に入るファイル（根からの相対パス、/ 区切り、並べ替え済み）
     pub files: Vec<String>,
     contexts: Vec<CodeContext>,
 }
 
 impl Scope {
-    /// field.yaml の code の include・exclude から、視野に入るファイルを集める。
+    /// field.yaml の code の include・exclude から、検査範囲に入るファイルを集める。
     pub fn new(root: &Path, code: Option<&FieldCode>) -> Scope {
         let mut s = Scope { root: root.to_path_buf(), ..Default::default() };
         let Some(code) = code else { return s };
@@ -94,12 +94,12 @@ pub fn any_match(patterns: &[String], p: &str) -> bool {
     patterns.iter().any(|pat| match_path(pat, p))
 }
 
-/// ファイルの中身の指紋。
+/// ファイルの中身のハッシュ値。
 pub fn digest(b: &[u8]) -> String {
     format!("sha256:{}", sha256_hex(b))
 }
 
-/// 型の項目の観測事実を作る（Go の望遠鏡は Emitter を使わないので、ここに分けて置く）。
+/// 型の項目の観測事実を作る（Go のコード解析は Emitter を使わないので、ここに分けて置く）。
 #[allow(clippy::too_many_arguments)]
 pub fn type_field_facts(lang: &str, unit: &str, name: &str, src: &str, line: usize, file: &str, digest: &str, observer: &str) -> Vec<Fact> {
     let Some(fs) = fields::read(lang, src, name, line) else { return vec![] };
@@ -112,7 +112,7 @@ pub fn type_field_facts(lang: &str, unit: &str, name: &str, src: &str, line: usi
     out
 }
 
-/// 望遠鏡が読まなかった（読めなかった）範囲。未観測として出す。
+/// コード解析が読まなかった（読めなかった）範囲。未観測として出す。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Unread {
     pub what: String,
@@ -149,7 +149,7 @@ struct PendingRel {
     extra: Vec<(String, Value)>,
 }
 
-/// 望遠鏡が観測事実を作るときの共通の部分。
+/// コード解析が観測事実を作るときの共通の部分。
 /// 部品（unit）は言語ごとに決める：Java はパッケージのフォルダー、TypeScript・Python はファイル、NetCOBOL はプログラムのファイル、Rust はファイル。
 pub struct Emitter<'a> {
     pub lang: String,
@@ -180,12 +180,12 @@ impl<'a> Emitter<'a> {
         self.sc
     }
 
-    /// 視野のファイルのうち、拡張子が exts のどれかのもの。
+    /// 検査範囲のファイルのうち、拡張子が exts のどれかのもの。
     pub fn files(&self, exts: &[&str]) -> Vec<String> {
         self.sc.files.iter().filter(|f| exts.iter().any(|x| f.to_lowercase().ends_with(x))).cloned().collect()
     }
 
-    /// ファイルを読んで UTF-8 にし、指紋と一緒に返す。読めなければ未観測に記録して None を返す。
+    /// ファイルを読んで UTF-8 にし、ハッシュ値と一緒に返す。読めなければ未観測に記録して None を返す。
     pub fn read(&mut self, rel: &str, enc: &str) -> Option<(String, String)> {
         let Ok(b) = std::fs::read(join(&self.sc.root, rel)) else {
             self.unread_add(rel, "読めない");

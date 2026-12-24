@@ -45,7 +45,7 @@
       "degree": 1,
       "strength": "verified",
       "message": "ドメイン層の src/ordering/domain.rs が、infrastructure 層の src/ordering/infrastructure.rs に依存しています",
-      "question": "ドメイン層がこのモジュールに頼る理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか",
+      "question": "ドメイン層がこのモジュールに依存する理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか",
       "facts": [
         "F-1b7f10450dac4a11"
       ],
@@ -57,7 +57,7 @@
   "unobserved": [
     {
       "what": "src/billing/mod.rs:5 の mod missing",
-      "reason": "読み込む先のファイルが視野に無い"
+      "reason": "読み込む先のファイルが検査範囲に無い"
     },
     {
       "what": "src の rust のコード（1 ファイル）",

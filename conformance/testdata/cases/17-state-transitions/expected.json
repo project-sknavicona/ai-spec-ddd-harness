@@ -97,7 +97,7 @@
       "severity": "error",
       "degree": 1,
       "strength": "verified",
-      "message": "集約 ordering.Order の状態 shipped に、最初の状態 draft から遷移をたどって着けません",
+      "message": "集約 ordering.Order の状態 shipped に、最初の状態 draft から遷移をたどって到達できません",
       "question": "この状態には、どの状態から、どの操作で移りますか。使わない状態なら、states から削除しますか",
       "facts": [
         "F-5c0e6bad720cdf36"
@@ -112,7 +112,7 @@
       "severity": "error",
       "degree": 1,
       "strength": "verified",
-      "message": "集約 ordering.Order の状態 archived に、最初の状態 draft から遷移をたどって着けません",
+      "message": "集約 ordering.Order の状態 archived に、最初の状態 draft から遷移をたどって到達できません",
       "question": "この状態には、どの状態から、どの操作で移りますか。使わない状態なら、states から削除しますか",
       "facts": [
         "F-5c0e6bad720cdf36",

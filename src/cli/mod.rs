@@ -95,7 +95,7 @@ pub fn run(args: &[String], io: &mut Io) -> i32 {
             EXIT_OK
         }
         other => {
-            let _ = writeln!(io.stderr, "知らないコマンドです: {other}");
+            let _ = writeln!(io.stderr, "不明なコマンドです: {other}");
             usage(io.stderr);
             EXIT_USAGE
         }
@@ -110,23 +110,23 @@ fn usage(w: &mut dyn Write) {
   init      spec/ のひな型を作る（作った直後に check が通る）
   new story|feature|flow|change|observation|adr   ひな型を、次の ID で作る（story は --as・--want・--so-that で、人の言葉をそのまま書ける）
   story [list|tree [<STORY-…>]] [--depth <n>] [--format text|mermaid]   ストーリーの一覧と、ストーリーから機能・要求・受入基準・コンテキスト・流れ・変更要求への関連を木にして出す
-  why --law <法則> [--at <位置>]   指摘の根拠の鎖を出す
+  why --law <法則> [--at <位置>]   指摘の根拠の経路を出す
   contract <ファイル>...   ファイルを書くときに守る約束（コンテキスト・層・依存してよい先・法則・規則・受入基準・設計判断）を、仕様から出す
   check     観測 → 判定 → 報告 を行う（--base <基点> で基点と比較する。--new-only で新たな指摘だけ。--today <日付> で受容の見直しの期限を確認する。--format text|json|sarif）
   observe   観測事実を集めて出す（判定はしない）
-  visual verify   AI の目視の形・出典・指紋を確認し、古いものを一覧にする
-  visual plan     目視が無い・古い部分を、今の指紋と一緒に一覧にする
+  visual verify   AI の目視の形・出典・ハッシュ値を確認し、古いものを一覧にする
+  visual plan     目視が無い・古い部分を、今のハッシュ値と一緒に一覧にする
   impact <CHG または ID>   影響範囲と、見直し始める工程・確認し直す工程成果物を求める（--basis <根拠の参照先> で、法令・契約などの根拠から引く）
-  external list [--format text|json]   外部のシステムの約束のコピーと、取得元・指紋の状態（ok・changed・missing）を一覧にする（sdh は取得しない。CI が読んでコピーを取り直す）
+  external list [--format text|json]   外部のシステムの約束のコピーと、取得元・ハッシュ値の状態（ok・changed・missing）を一覧にする（sdh は取得しない。CI が読んでコピーを取り直す）
   status    工程のどこにいるか、審査・承認の状態と回数、次にすること、見直しの提案、どの変更要求の出典にもなっていない観測記録
-  explain   サーバーを立て、ブラウザーで、工程成果物の内容と解説（音声付き）を見る。--targets|--check|--kana <工程成果物> は台本を書くため
+  explain   サーバーを起動し、ブラウザーで、工程成果物の内容と解説（音声付き）を見る。--targets|--check|--kana <工程成果物> は台本を書くため
   examine <工程成果物>   審査する（人の端末だけ。書いた本人でもできる。承認の工程は、一人で通す条件を満たすときだけ。-y で確認を飛ばす）
   approve <工程成果物>   承認する（人の端末だけ。書いた人以外。-y で確認を飛ばす）
   delegate --story <STORY-…> [--change] [-y]   この作業（1 サイクル）の審査・承認を、AI の合議に任せる（人の端末だけ。--revoke でやめる）
   panel --from <票のファイル> <工程成果物>   AI の合議（賛成派 2・中立 1・反対派 2）の票を検査し、過半数が賛成なら審査・承認を記録する（任されている間だけ）
   demo [--check] [--no-voice] [<デモの台本>...]   デモの台本（demo/*.yaml）から、HTML と CSS だけのデモ（demo/*.html）と、VOICEVOX の読み上げの音声（demo/audio/。既定の声は四国めたん）を作る。ストーリーのデモを初めて書き直したときは、前のバージョン（HEAD）を初期版（demo/story-<STORY>-initial.yaml）として残す。--check は、台本の形・HTML が台本と合っているか・音声が揃っているかだけを確認する
   wording [--list] [<ファイル>...]   無理に和語にした言い方（「写す」「版」など、技術用語として一般的な表記があるもの）を、言い換えの辞書で探す（既定はストーリー・仕様・デモと解説の台本）。--list は辞書の一覧。案件の語は .sdh/wording.yaml
-  review [--from <結果のファイル>] <工程成果物>   AI レビュアーの結果を、内容の指紋と一緒に記録する（一人で通すときの証拠）
+  review [--from <結果のファイル>] <工程成果物>   AI レビュアーの結果を、内容のハッシュ値と一緒に記録する（一人で通すときの証拠）
   resolve [--note <直したこと>] <工程成果物> [<番号|鍵>]   要判断事項を直して対処したことを残す（項目を省くと、項目と前の対処の一覧）
   accept --law <法則> --at <位置> --reason <理由> [--until <日付>]   警告を受け容れる（人の端末だけ。--until は見直しの期限）
   restart [<工程>] --reason <理由>   工程を一から見直す（人の端末だけ。工程を省くと直しの起点から。その工程から後の確認の回数を 0 にする）
@@ -188,9 +188,9 @@ fn cmd_explain(args: &[String], io: &mut Io) -> i32 {
         .string("url", &url_default, "VOICEVOX ENGINE の URL（環境変数 VOICEVOX_URL でも指定できる）。既定は、この PC（http://127.0.0.1:50021）と、開発コンテナの中からホストを指す名前（host.containers.internal・host.docker.internal）を探す")
         .string("runtime", "", "VOICEVOX を起動するコンテナの実行環境（docker・podman・nerdctl）。既定は、動いているものを順に探す")
         .int("wait", 180, "VOICEVOX の起動を待つ秒数（イメージの取得の時間は含まない）")
-        .bool("targets", "台本を書くために、本文の指紋と、台本が指せる本文の場所（id と見出し）を出す（工程成果物を指定）")
+        .bool("targets", "台本を書くために、本文のハッシュ値と、台本が指せる本文の場所（id と見出し）を出す（工程成果物を指定）")
         .string("base", "", "--targets で、変える前と比較する基点（git のコミット・枝・タグ）。変更の解説を書くときに使う")
-        .bool("check", "台本の形と指紋を確認する（工程成果物を指定）")
+        .bool("check", "台本の形とハッシュ値を確認する（工程成果物を指定）")
         .bool("kana", "台本の読み（カナ）を出す。読み違いを探す（工程成果物を指定。VOICEVOX を使う）")
         .bool("stop", "sdh コマンドが起動した VOICEVOX（コンテナ、またはこの PC に入れたもの）を停止する")
         .bool("export", "全部の工程成果物の全体解説・要チェック項目を、音声ごと 1 つの zip に出力する（持ち出して、サーバー無しで読める）")
@@ -199,7 +199,7 @@ fn cmd_explain(args: &[String], io: &mut Io) -> i32 {
     if !fs.parse(args, io.stderr) {
         return EXIT_USAGE;
     }
-    let usage = "使い方: sdh explain（サーバーを立てる）| sdh explain --export | sdh explain --targets|--check|--kana <工程成果物> | sdh explain --stop";
+    let usage = "使い方: sdh explain（サーバーを起動する）| sdh explain --export | sdh explain --targets|--check|--kana <工程成果物> | sdh explain --stop";
     if fs.flag("stop") {
         if voice::stop(&fs.str("runtime")) {
             let _ = writeln!(io.stderr, "停止しました：{}", voice::CONTAINER);
@@ -370,7 +370,7 @@ fn cmd_explain(args: &[String], io: &mut Io) -> i32 {
         }
     };
     if fs.flag("check") {
-        let _ = writeln!(io.stdout, "台本の形と指紋は合っています：{}（{} セリフ）", path.display(), e.steps.len());
+        let _ = writeln!(io.stdout, "台本の形とハッシュ値は合っています：{}（{} セリフ）", path.display(), e.steps.len());
         // 無理に和語にした言い方（警告。判定は変えない）
         if let Ok(d) = crate::wording::load(&root) {
             for (n, st) in e.steps.iter().enumerate() {
@@ -642,7 +642,7 @@ fn cmd_hook(args: &[String], io: &mut Io) -> i32 {
         Ok(v) => hook::Input::from_value(&v),
         Err(e) => {
             let _ = writeln!(io.stderr, "フックの入力を読めません: {e}");
-            // 読めないときは止めない（フックの故障で作業を止めないため）。最後の砦は CI
+            // 読めないときは止めない（フックの故障で作業を止めないため）。最後の検査は CI
             return EXIT_OK;
         }
     };

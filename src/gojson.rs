@@ -399,7 +399,7 @@ impl Parser<'_> {
                             }
                             out.push(char::from_u32(cp).unwrap_or('\u{FFFD}'));
                         }
-                        _ => return self.err("読めない逃がし文字です"),
+                        _ => return self.err("読めないエスケープ文字です"),
                     }
                 }
                 _ => {

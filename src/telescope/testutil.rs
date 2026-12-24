@@ -1,4 +1,4 @@
-//! 言語ごとの読み取り（望遠鏡）の単体テストの共通部分。
+//! 言語ごとの読み取り（コード解析）の単体テストの共通部分。
 //! 小さなソースを一時フォルダーに書き、読み取りの結果を、比べやすい 1 行ずつの文字列にする。
 
 use std::path::{Path, PathBuf};
@@ -52,7 +52,7 @@ pub fn write_bytes(files: &[(&str, &[u8])]) -> TempDir {
     root
 }
 
-/// include と、コードの場所とコンテキスト・層の対応（"パターン=コンテキスト/層"）から視野を作る。
+/// include と、コードの場所とコンテキスト・層の対応（"パターン=コンテキスト/層"）から検査範囲を作る。
 pub fn scope(root: &Path, include: &[&str], places: &[&str]) -> Scope {
     let mut code = FieldCode { include: include.iter().map(|s| s.to_string()).collect(), ..Default::default() };
     for p in places {

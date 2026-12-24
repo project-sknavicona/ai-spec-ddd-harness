@@ -42,7 +42,7 @@
       "severity": "error",
       "degree": 1,
       "strength": "verified",
-      "message": "ファイルの先頭：知らない項目 \"colour\" です",
+      "message": "ファイルの先頭：不明な項目 \"colour\" があります",
       "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか",
       "facts": [],
       "trace": [

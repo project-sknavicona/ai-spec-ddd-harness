@@ -3,7 +3,7 @@
 //! 台本は AI が書き、HTML は sdh が台本から機械的に作る。動画のファイル（mp4 など）は作らない。
 //! git で管理できるよう、1 つの HTML に収め、画面の写しは HTML の断片・端末の出力・画像（demo/ の下）のどれかで書く。
 //! 読み上げの音声は、VOICEVOX でスライドごとに作り、MP3 にして demo/audio/<台本の名前>/ に置く。音声はコミットしない
-//! （demo/.gitignore で外す。履歴が太るため）。台本と HTML はコミットする。音声の無い手元では、sdh demo で作り直す。
+//! （demo/.gitignore で外す。リポジトリの容量が増えるため）。台本と HTML はコミットする。音声の無い手元では、sdh demo で作り直す。
 //! 声の既定は四国めたん（クレジット「VOICEVOX:四国めたん」を、ページに常に出す）。音声が無いスライドは、字幕だけで進む。
 //! 1 枚のスライドには、セリフ（lines）をいくつでも書ける。字幕と音声はセリフごとに分かれ、今話しているセリフだけを出す。
 //! セリフごとに、画面のどこを話しているか（focus）を強調できる。lines を書かなければ、narration を 1 文ずつのセリフに分ける。
@@ -716,7 +716,7 @@ pub struct Loaded {
     pub demo: Demo,
     /// 台本そのものの中身
     pub raw: Vec<u8>,
-    /// HTML に埋め込む指紋（台本と、from で指したストーリーのデモの台本から作る。指した先が変わっても古くなる）
+    /// HTML に埋め込むハッシュ値（台本と、from で指したストーリーのデモの台本から作る。指した先が変わっても古くなる）
     pub digest: String,
 }
 
@@ -776,12 +776,12 @@ pub fn load_demo(root: &Path, rel: &str) -> Result<Loaded, String> {
     Ok(Loaded { demo, digest: digest(&all), raw })
 }
 
-/// 台本の指紋（HTML に埋め込み、台本と HTML が合っているかを確かめる）。
+/// 台本のハッシュ値（HTML に埋め込み、台本と HTML が合っているかを確かめる）。
 fn digest(b: &[u8]) -> String {
     sha256_hex(b)[..16].to_string()
 }
 
-/// HTML に埋め込まれた台本の指紋。
+/// HTML に埋め込まれた台本のハッシュ値。
 fn embedded_digest(html: &str) -> Option<String> {
     let k = "<meta name=\"sdh-demo-digest\" content=\"";
     let i = html.find(k)? + k.len();
@@ -1451,7 +1451,7 @@ mod tests {
         assert_eq!((sc.title.as_str(), sc.narration.as_str(), sc.story.as_str(), sc.mood.as_str(), sc.points.len()), ("二", "次", "STORY-0001", "bright", 1));
         assert!(validate(&s, "demo/product.yaml", &l.demo).is_empty());
         std::fs::write(td.path().join("demo/story-STORY-0001.yaml"), story.replace("narration: 次", "narration: 次の")).unwrap();
-        assert_ne!(load_demo(td.path(), "demo/product.yaml").unwrap().digest, l.digest, "指した先が変われば指紋も変わる");
+        assert_ne!(load_demo(td.path(), "demo/product.yaml").unwrap().digest, l.digest, "指した先が変わればハッシュ値も変わる");
         std::fs::write(td.path().join("demo/product.yaml"), product.replace("scene: 2", "scene: 3")).unwrap();
         assert!(load_demo(td.path(), "demo/product.yaml").err().unwrap().contains("スライド 3 はありません"));
         std::fs::write(td.path().join("demo/product.yaml"), product.replace("mood: bright", "narration: x")).unwrap();

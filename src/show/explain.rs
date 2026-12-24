@@ -5,7 +5,7 @@
 //! ```yaml
 //! format: sdh/explain@1
 //! bundle: field
-//! fingerprint: 0123456789abcdef  # 台本を書いたときの本文の指紋（sdh explain --targets）。本文が変わったら台本は古い
+//! fingerprint: 0123456789abcdef  # 台本を書いたときの本文のハッシュ値（sdh explain --targets）。本文が変わったら台本は古い
 //! voices:                        # 話す人。credit は音声の利用規約が求める表記
 //!   z: { name: ミル, speaker: 2, credit: "VOICEVOX:四国めたん", image: "sdh:miru" }
 //! steps:                         # 上から順に読み上げる
@@ -14,7 +14,7 @@
 //!
 //! - `base` は任意。変える前と比べる基点（git のコミット）。書くと、本文に「足した・変えた・消した」の印が付き、
 //!   台本はその印（変更の概要 diff、変える前 old-…、消した del-…）も指せる。変更の解説（change:<ID>）で書く。
-//! - `fingerprint` が今の本文の指紋と違えば、台本は古いのでエラー（YAML を直したら、台本も書き直す）。
+//! - `fingerprint` が今の本文のハッシュ値と違えば、台本は古いのでエラー（YAML を直したら、台本も書き直す）。
 //! - `target` は、`sdh explain --targets` が出す本文の場所の id。本文に無い id はエラー。
 //! - `say` は任意。読み上げる文を字幕と変えるとき（読み違いを避けるとき）に書く。字幕（text）は本文と同じ表記で書き、
 //!   漢数字の数（「四百二十四」など）はエラー（読み方は say に書く）。
@@ -89,7 +89,7 @@ fn s(n: &Node, key: &str) -> String {
     n.get(key).filter(|v| v.kind == Kind::Scalar).map(|v| v.value.clone()).unwrap_or_default()
 }
 
-/// 台本を読み、形を確かめる。fingerprint は今の本文の指紋、targets は本文の場所の id。問題はすべて集めて返す。
+/// 台本を読み、形を確かめる。fingerprint は今の本文のハッシュ値、targets は本文の場所の id。問題はすべて集めて返す。
 pub fn load_explain(path: &Path, bundle: &str, fingerprint: &str, targets: &BTreeSet<String>) -> Result<Explain, Vec<String>> {
     let text = std::fs::read_to_string(path).map_err(|e| vec![format!("{} を読めません: {e}", path.display())])?;
     parse_explain(&text, bundle, fingerprint, targets)
@@ -120,9 +120,9 @@ pub fn parse_explain(text: &str, bundle: &str, fingerprint: &str, targets: &BTre
     }
     let fp = s(&root, "fingerprint");
     if fp.is_empty() {
-        errs.push(format!("fingerprint がありません（今の本文の指紋は {fingerprint}。sdh explain --targets で出せる）"));
+        errs.push(format!("fingerprint がありません（今の本文のハッシュ値は {fingerprint}。sdh explain --targets で出せる）"));
     } else if fp != fingerprint {
-        errs.push(format!("台本が古い：台本を書いた後に本文（YAML）が変わりました（台本の指紋 {fp}、今の本文 {fingerprint}）。台本を書き直し、fingerprint を {fingerprint} にしてください"));
+        errs.push(format!("台本が古い：台本を書いた後に本文（YAML）が変わりました（台本のハッシュ値 {fp}、今の本文 {fingerprint}）。台本を書き直し、fingerprint を {fingerprint} にしてください"));
     }
     let mut voices = BTreeMap::new();
     if let Some(vs) = root.get("voices").filter(|v| v.kind == Kind::Map) {

@@ -1,7 +1,7 @@
 //! sdh explain --export。サーバーで見るのと同じページ（仕様の全体像・全体解説・要チェック項目）を、
 //! 音声ごと 1 つの zip にまとめる。展開して index.html を開けば、サーバーも VOICEVOX も無しで読める（別の PC へ持ち出せる）。
 //!
-//! - 中身：`sdh-explain/index.html`（一覧）・`decisions.html`（要判断事項の一覧）・`map.html`（資料の地図）・`visual.html`（AI の目視）・
+//! - 中身：`sdh-explain/index.html`（一覧）・`decisions.html`（要判断事項の一覧）・`map.html`（資料の案内）・`visual.html`（AI の目視）・
 //!   `design/<工程成果物>.html`（概要）・`fulltext/<工程成果物>--<鍵>.html`（全文）・`source/<工程成果物>.html`（原文）・
 //!   `changes/<変更要求>.html`（変更要求の解説）・`checks/<工程成果物>.html`（要チェック項目）・`adr/<ID>.html`（設計判断の記録）・
 //!   `audio/*.mp3`（音声。sdh の中で MP3 にする。できなかったものだけ `audio/*.wav`）・`はじめに.txt`。立ち絵はページに埋め込む。
@@ -29,13 +29,13 @@ fn folder(kind: &str) -> &'static str {
         "r" => "source",   // 原文
         "s" => "design",   // 概要
         "a" => "adr",      // 設計判断の記録
-        _ => unreachable!("知らない場所の頭：{kind}"),
+        _ => unreachable!("不明なパスの接頭辞：{kind}"),
     }
 }
 
 /// zip の中の一番上に置くページのファイル名。
 const DECISIONS: &str = "decisions.html"; // 要判断事項の一覧（全工程で 1 つ）
-const MAP: &str = "map.html"; // 資料の地図
+const MAP: &str = "map.html"; // 資料の案内
 const VISUAL: &str = "visual.html"; // AI の目視の結果
 const SPEC: &str = "spec.html"; // 設計資料の一覧（今までの「仕様の全体像」）
 const DEMO: &str = "demo.html"; // デモの一覧と再生
@@ -64,7 +64,7 @@ fn relink(html: &str, bundles: &[String], parts: &BTreeMap<String, Vec<String>>,
     h = regex::Regex::new(r#"href="/st/([^"/]+)""#).expect("正規表現").replace_all(&h, format!("href=\"{up}stories/$1.html\"").as_str()).into_owned();
     h = h.replace("href=\"/\"", &format!("href=\"{up}index.html\"")).replace("\"/audio/", &format!("\"{up}audio/"));
     h = h.replace("data-idx=\"/search.js\"", &format!("data-idx=\"{up}search.js\""));
-    // AI の目視の結果・資料の地図・要判断事項の一覧（一番上のファイル）
+    // AI の目視の結果・資料の案内・要判断事項の一覧（一番上のファイル）
     h = h.replace("href=\"/v/\"", &format!("href=\"{up}{VISUAL}\"")).replace("href=\"/m/\"", &format!("href=\"{up}{MAP}\"")).replace("href=\"/j/\"", &format!("href=\"{up}{DECISIONS}\"")).replace("href=\"/j/#", &format!("href=\"{up}{DECISIONS}#")).replace("href=\"/#", &format!("href=\"{up}index.html#"));
     // 全文の入口（/s/<工程>#design-full）と、図の要素を指す行き先（#k=…）は、下の置き換えで s/<工程>.html#… になる
     h = regex::Regex::new(r#"href="/a/(ADR-[0-9]+(?:-[A-Z][A-Z0-9]*)*)""#).expect("正規表現").replace_all(&h, format!("href=\"{up}{}/$1.html\"", folder("a")).as_str()).into_owned();
@@ -207,7 +207,7 @@ pub fn export(cfg: Config, no_voice: bool, out: &Path, log: &mut dyn Write) -> R
         }
     }
     // 音声の名前（audio/<16 桁>.wav）は、ページの中で、属性（"/audio/…"・"audio/…"）にも、台本の JSON（\"/audio/…\"）にも出る。
-    // 名前は中身の指紋で重ならないので、前後を見ずに置き換える
+    // 名前は中身のハッシュ値で重ならないので、前後を見ずに置き換える
     let rename = |h: String| -> String { renamed.iter().fold(h, |h, (w, m)| h.replace(w.as_str(), m)) };
     let mut files: Vec<(String, Vec<u8>)> = vec![];
     // 最初のページ（ストーリー・設計資料・デモ）、ストーリー、デモ

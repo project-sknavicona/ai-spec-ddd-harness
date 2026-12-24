@@ -50,7 +50,7 @@ out_of_field:
     assert!(v.questions[0].title.contains("`test/**`"));
     assert!(v.questions[1].title.contains("`c`"));
     assert!(v.questions[2].title.contains("`src/b/schema/**`"));
-    // 視野外の全文は本文の表にあるので、要チェック項目では書き出しだけを並べる
+    // 検査対象外の全文は本文の表にあるので、要チェック項目では書き出しだけを並べる
     assert_eq!(v.questions[5].items, vec![("外部の振る舞い".to_string(), "代わりの確認方法：ソースが無い".to_string())]);
 
     // 全体には、YAML のコメントがそのまま出る
@@ -81,9 +81,9 @@ fn long_out_of_field_and_explained_placement() {
     assert!(v.questions[0].evidence.iter().any(|(k, x)| k == "書いてある理由" && x.contains("振り分けるだけ")), "{:?}", v.questions[0]);
     assert!(v.questions[0].advice.contains("理由が書いてある"));
     assert_eq!(v.questions[2].target, "field-out-1");
-    // タイトルは「視野の審査」（名前と「の」の間を空けない）
-    assert!(page(&s, &v).contains("<title>視野の要判断事項の一覧</title>"));
-    assert!(render_detail(&s, &v, "all").html.contains("<title>視野の詳細：本文</title>"));
+    // タイトルは「検査範囲の審査」（名前と「の」の間を空けない）
+    assert!(page(&s, &v).contains("<title>検査範囲の要判断事項の一覧</title>"));
+    assert!(render_detail(&s, &v, "all").html.contains("<title>検査範囲の詳細：本文</title>"));
 }
 
 #[test]
@@ -99,9 +99,9 @@ fn review_fixes() {
     // 比べる前回が無くても、「前回から変わったもの」の場所はある（承認した後も台本が壊れないように）
     let r = render_with_base(&s, &v, "", None).unwrap();
     assert!(r.html.contains("id=\"diff\"") && r.targets.iter().any(|(id, _)| id == "diff"));
-    // 指紋は、前回の承認からの変化（M3）や手元の状態で変わらない
+    // ハッシュ値は、前回の承認からの変化（M3）や手元の状態で変わらない
     let mut v2 = v.clone();
-    v2.questions.push(Question { rule: "M3", title: "北極星".into(), ..Default::default() });
+    v2.questions.push(Question { rule: "M3", title: "手本コード".into(), ..Default::default() });
     assert_eq!(fingerprint(&v), fingerprint(&v2));
 }
 
@@ -213,7 +213,7 @@ terms:
     assert_eq!(v.questions[2].items, vec![("E2E-0001（許容差 0（ずれを許さない））：一致する".to_string(), "理由：請求と計上を揃える".to_string())]);
     assert_eq!(v.questions[2].target, "sec-e2e-FLOW-0001");
     // 要チェック項目のページは、種類を読む人の言葉で出す
-    assert!(checks_page(&s, &v).contains("合否を決める物差し（基準）を決める・変える"));
+    assert!(checks_page(&s, &v).contains("合否の判定基準を決める・変える"));
 }
 
 #[test]
@@ -252,7 +252,7 @@ fn change_spec(field: &str, change: &str) -> (TempDir, Spec) {
 
 #[test]
 fn change_rules() {
-    // 物差し（通しの約束・法則・コンテキスト）を変え、たどれない部分（視野外）があり、削除で、原因の種類が無い：C1〜C4 がすべて出る
+    // 基準（通しの約束・法則・コンテキスト）を変え、たどれない部分（検査対象外）があり、削除で、原因の種類が無い：C1〜C4 がすべて出る
     let (_d, s) = change_spec(
         "format: sdh/field@1\ncontexts: [a, b]\nout_of_field:\n  - { item: 外部の決済, reason: ソースが無い }\n",
         "format: sdh/change@1\nid: CHG-0001\ntitle: t\nsources: [\"#12\"]\nkind: remove\naffects: [E2E-0001, LAW-0001, a, Order]\nrationale: r\n",
@@ -266,7 +266,7 @@ fn change_rules() {
     );
     assert_eq!(v.questions[0].kind, P7_RULER);
     let un: Vec<&str> = v.questions[1].items.iter().map(|(i, _)| i.as_str()).collect();
-    assert!(un.contains(&"外部の決済（視野外）") && un.iter().any(|u| u.starts_with("LAW-0001（")), "{un:?}");
+    assert!(un.contains(&"外部の決済（検査対象外）") && un.iter().any(|u| u.starts_with("LAW-0001（")), "{un:?}");
     assert!(v.questions[2].title.contains("削除") && v.questions[2].title.contains("kind: remove"));
     assert!(v.questions[3].title.contains("cause"));
     // どの項目も、本文の変更要求の場所を指す。本文には原因の種類の行がある
@@ -274,9 +274,9 @@ fn change_rules() {
     assert!(v.questions.iter().all(|q| ids.contains(&q.target)), "{ids:?}");
     assert!(full(&s, &v).contains("<th>原因の種類</th><td>―</td>"));
     let t = checks_text(&v);
-    assert!(t.contains("- LAW-0001") && t.contains("- 外部の決済（視野外）"), "{t}");
+    assert!(t.contains("- LAW-0001") && t.contains("- 外部の決済（検査対象外）"), "{t}");
 
-    // 物差しでない要素だけを変え、たどれない部分が無く、変更（modify）で、原因の種類がある：1 件も出ない
+    // 基準でない要素だけを変え、たどれない部分が無く、変更（modify）で、原因の種類がある：1 件も出ない
     let (_d, s) = change_spec(
         "format: sdh/field@1\ncontexts: [a, b]\n",
         "format: sdh/change@1\nid: CHG-0001\ntitle: t\nsources: [\"#12\"]\nkind: modify\ncause: correction\naffects: [Order]\nrationale: r\n",
@@ -340,7 +340,7 @@ fn model_rules_and_common_rationale() {
     assert!(page(&s, &v).contains("<dfn class=\"t\" title=\"集約がいつも守るルール\">不変条件</dfn>"));
     // 前の工程の再掲は、別のページにする
     assert_eq!(detail_parts(&s, &v).into_iter().map(|x| x.0).collect::<Vec<_>>(), ["main", "prev"]);
-    assert!(render_detail(&s, &v, "prev").html.contains("このページは、前の工程の再掲です（視野と戦略設計）"));
+    assert!(render_detail(&s, &v, "prev").html.contains("このページは、前の工程の再掲です（検査範囲と戦略設計）"));
     assert!(!html.contains("field-scope"));
     // 要判断事項と要約：決めることと、要約。共通の理由で決めた要素は件数だけ
     let sheet = page(&s, &v);
@@ -400,10 +400,10 @@ fn feature_rules_and_flow_coverage() {
     // 無い区切り（prev）は返さない
     let keys: Vec<String> = detail_parts(&s, &v).into_iter().map(|x| x.0).collect();
     assert!(keys.contains(&part_of(&s, &v, "sheet-summary")) && keys.contains(&part_of(&s, &v, "nowhere")));
-    // 触れない流れには、道筋と、道筋のコンテキストに触れる機能を添える
+    // 触れない流れには、経路と、経路のコンテキストに触れる機能を添える
     assert_eq!(
         v.questions[2].items,
-        vec![("FLOW-0002：流れ FLOW-0002".to_string(), "照らす候補の機能（コンテキストに関わる要求の多い順）：FEAT-0001（入口。そのコンテキストに関わる要求 1 件）\n道筋：A（a） → B（b）".to_string())]
+        vec![("FLOW-0002：流れ FLOW-0002".to_string(), "照らす候補の機能（コンテキストに関わる要求の多い順）：FEAT-0001（入口。そのコンテキストに関わる要求 1 件）\n経路：A（a） → B（b）".to_string())]
     );
     assert_eq!(v.questions[3].items.len(), 4);
     assert_eq!(v.questions[5].items[0].0, "REQ-0001-04　要求：e4");
@@ -472,7 +472,7 @@ fn verify_shows_results() {
     let q = render_detail(&s, &v, "quality").html;
     assert!(q.contains("80.0%") && q.contains("printf") && q.contains("4 件のうち"), "{q}");
     assert!(super::render_design(&s, &v).contains("80.0"));
-    // 検証の結果が変われば、指紋も変わる（古い結果を語る台本を残さない）
+    // 検証の結果が変われば、ハッシュ値も変わる（古い結果を語る台本を残さない）
     let fp = fingerprint(&v);
     v.verify.as_mut().unwrap().receipt.as_mut().unwrap().results.insert("AC-0001-04".into(), "pass".into());
     assert_ne!(fp, fingerprint(&v));
@@ -509,7 +509,7 @@ fn stale_bundle_is_compared_with_the_last_record() {
     let rec = signoff::Record { format: signoff::FORMAT.into(), kind: "examination".into(), bundle: "field".into(), at: "2026-12-01T09:00:00+09:00".into(), files, round: 1, ..Default::default() };
     signoff::save(d.path(), &rec).unwrap();
     git(&["add", "-A"]);
-    // 記録の後に、視野外を 1 件足す
+    // 記録の後に、検査対象外を 1 件足す
     std::fs::write(d.path().join("spec/field.yaml"), "format: sdh/field@1\ncontexts: [a]\nout_of_field:\n  - { item: 外部, reason: ソースが無い }\n  - { item: 端末, reason: 外のソフト }\n").unwrap();
     let (s, _) = spec::load(d.path()).unwrap();
     let v = build(&s, "field").unwrap();
@@ -603,7 +603,7 @@ out_of_field:
     let (_d, s) = spec_with(&[("spec/field.yaml", field), ("spec/strategic/context-map.yaml", MAP)]);
     let v = build(&s, "field").unwrap();
     let h = full(&s, &v).replace("<wbr>", "");
-    for want in ["src/a/domain/**", "src/b/domain/**", "src/legacy/**", "tsconfig.json", "sdh コマンドが構文を解析して読む", "外部の振る舞い", "ソースが無い", "先頭の注記", "b の注記", "builtin/*", "<svg"] {
+    for want in ["src/a/domain/**", "src/b/domain/**", "src/legacy/**", "tsconfig.json", "sdh コマンドが構文を解析する", "外部の振る舞い", "ソースが無い", "先頭の注記", "b の注記", "builtin/*", "<svg"] {
         assert!(h.contains(want), "{want} がありません");
     }
     let ids: Vec<String> = render_detail(&s, &v, "*").targets.into_iter().map(|(id, _)| id).collect();
@@ -618,7 +618,7 @@ fn explain_is_checked_and_played() {
     let v = build(&s, "field").unwrap();
     let ids: BTreeSet<String> = targets(&s, &v).into_iter().map(|(id, _)| id).collect();
     let fp = fingerprint(&v);
-    let good = format!("format: sdh/explain@1\nbundle: field\nfingerprint: {fp}\nvoices:\n  z: {{ name: ずんだもん, speaker: 3, credit: \"VOICEVOX:ずんだもん\" }}\n  m: {{ name: 聞き手 }}\nsteps:\n  - {{ target: page-top, who: z, text: \"見る範囲です。</script>\" }}\n  - {{ target: sheet-decide, who: m, text: 視野の外は？ }}\n");
+    let good = format!("format: sdh/explain@1\nbundle: field\nfingerprint: {fp}\nvoices:\n  z: {{ name: ずんだもん, speaker: 3, credit: \"VOICEVOX:ずんだもん\" }}\n  m: {{ name: 聞き手 }}\nsteps:\n  - {{ target: page-top, who: z, text: \"見る範囲です。</script>\" }}\n  - {{ target: sheet-decide, who: m, text: 検査範囲の外は？ }}\n");
     let p = script_path(d.path(), "field");
     assert!(p.ends_with(".sdh/explain/field.yaml"), "{}", p.display());
     assert!(script_path(d.path(), "change:CHG-0001").ends_with(".sdh/explain/change-CHG-0001.yaml"));
@@ -672,7 +672,7 @@ fn stale_script() {
     std::fs::create_dir_all(p.parent().unwrap()).unwrap();
     std::fs::write(&p, format!("format: sdh/explain@1\nbundle: field\nfingerprint: {fp}\nvoices:\n  z: {{ name: 説明 }}\nsteps:\n  - {{ target: page-top, who: z, text: 見る範囲です。 }}\n")).unwrap();
     assert!(matches!(script_state(&s, "field"), ScriptState::Ok(_)));
-    // 本文（YAML）が変わると、指紋が変わり、台本は古い
+    // 本文（YAML）が変わると、ハッシュ値が変わり、台本は古い
     std::fs::write(d.path().join("spec/field.yaml"), "format: sdh/field@1\ncontexts: [a, b]\nlaws: [builtin/*]\n").unwrap();
     let (s2, _) = spec::load(d.path()).unwrap();
     match script_state(&s2, "field") {
@@ -740,7 +740,7 @@ fn diff_marks_added_changed_removed() {
 #[test]
 fn bundles_are_shown_by_their_japanese_names() {
     use super::html::bundle_name;
-    assert_eq!(bundle_name("field"), "視野");
+    assert_eq!(bundle_name("field"), "検査範囲");
     assert_eq!(bundle_name("model"), "戦術設計");
     assert_eq!(bundle_name("feature:FEAT-0001"), "機能仕様 FEAT-0001");
     assert_eq!(bundle_name("verify:FEAT-0001"), "実装と検証 FEAT-0001");
@@ -863,7 +863,7 @@ fn every_page_says_where_it_is_and_the_map_lists_destinations() {
     let design = super::render_design(&s, &v);
     assert!(design.contains("class=\"gnav\"") && design.contains("href=\"/m/\"") && design.contains("gk on"), "{design}");
     let map = super::render_map(&s);
-    assert!(map.contains("資料の地図") && map.contains("やりたいことから探す") && map.contains("href=\"/b/feature\"") && map.contains("href=\"/s/feature\""), "{map}");
+    assert!(map.contains("資料の案内") && map.contains("やりたいことから探す") && map.contains("href=\"/b/feature\"") && map.contains("href=\"/s/feature\""), "{map}");
 }
 
 #[test]
@@ -906,7 +906,7 @@ fn layered_figures_start_with_everything() {
     assert!(!fig(vec![]).contains("すべて"));
 }
 
-// 公開契約：書いた項目が、戦略設計と視野の概要・全文に出る。書いていなければ問い、[] なら「無い」と出す。
+// 公開契約：書いた項目が、戦略設計と検査範囲の概要・全文に出る。書いていなければ問い、[] なら「無い」と出す。
 #[test]
 fn contracts_are_shown_and_asked_for() {
     let map = |x: &str| format!("format: sdh/context-map@1\nname: 店\npurpose: 注文を受ける\nbackground: 手作業だった\ncontexts:\n  - {{ name: a, title: 注文 }}\n{x}");

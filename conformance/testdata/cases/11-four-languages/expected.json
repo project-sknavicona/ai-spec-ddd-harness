@@ -19,7 +19,7 @@
       "degree": 1,
       "strength": "verified",
       "message": "ドメイン層の src/cobol/BIL001.cbl が、infrastructure 層の src/cobol/BIL900.cbl に依存しています",
-      "question": "ドメイン層がこのモジュールに頼る理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか",
+      "question": "ドメイン層がこのモジュールに依存する理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか",
       "facts": [
         "F-77cb40386e9cfa70"
       ],
@@ -34,7 +34,7 @@
       "degree": 1,
       "strength": "verified",
       "message": "ドメイン層の src/java/com/shop/ordering/domain が、infrastructure 層の src/java/com/shop/ordering/infrastructure に依存しています",
-      "question": "ドメイン層がこのモジュールに頼る理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか",
+      "question": "ドメイン層がこのモジュールに依存する理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか",
       "facts": [
         "F-11f20e6050894481"
       ],
@@ -49,7 +49,7 @@
       "degree": 1,
       "strength": "verified",
       "message": "ドメイン層の src/py/settlement/domain/settlement.py が、infrastructure 層の src/py/settlement/infrastructure/ledger.py に依存しています",
-      "question": "ドメイン層がこのモジュールに頼る理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか",
+      "question": "ドメイン層がこのモジュールに依存する理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか",
       "facts": [
         "F-884bd1bb5a53b316"
       ],
@@ -64,7 +64,7 @@
       "degree": 1,
       "strength": "verified",
       "message": "ドメイン層の src/ts/payment/domain/payment.ts が、infrastructure 層の src/ts/payment/infrastructure/gateway.ts に依存しています",
-      "question": "ドメイン層がこのモジュールに頼る理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか",
+      "question": "ドメイン層がこのモジュールに依存する理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか",
       "facts": [
         "F-cdd9ad6e5353f801"
       ],

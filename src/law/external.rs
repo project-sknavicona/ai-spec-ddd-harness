@@ -1,7 +1,7 @@
 //! 外部のシステムとの約束の法則：EXTERNAL-SNAPSHOT。
 //!
-//! 外部のシステムはソースを観測できない（視野の外）。代わりに相手の仕様書の写しを spec/external/ に置き、
-//! 仕様（context-map.yaml の external）に、前提にする版と写しの指紋を書く。
+//! 外部のシステムはソースを観測できない（検査範囲の外）。代わりに相手の仕様書の写しを spec/external/ に置き、
+//! 仕様（context-map.yaml の external）に、前提にする版と写しのハッシュ値を書く。
 //! 写しを取り直して中身が変わったのに、仕様が追従していなければ指摘する。相手の約束を解釈するのは人（01 の P7）。
 
 use super::{Input, Law, Result};
@@ -113,8 +113,8 @@ impl Law for ExternalAclFields {
                         severity: report::SEVERITY_WARNING.into(),
                         degree: 1.0,
                         strength: report::STRENGTH_VERIFIED.into(),
-                        message: format!("外部 {} の {} の項目をやり取りする型 {} が、視野のコードに見つかりません。項目を照合していません", c.name, u.name, u.r#type),
-                        question: "型をまだ書いていませんか。型の名前を変えたなら、uses の type を直しますか。望遠鏡で読めない言語なら、受け容れますか（sdh accept）".into(),
+                        message: format!("外部 {} の {} の項目をやり取りする型 {} が、検査範囲のコードに見つかりません。項目を照合していません", c.name, u.name, u.r#type),
+                        question: "型をまだ書いていませんか。型の名前を変えたなら、uses の type を直しますか。コード解析で読めない言語なら、受け容れますか（sdh accept）".into(),
                         trace: vec![pos.clone()],
                         ..Default::default()
                     });

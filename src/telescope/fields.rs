@@ -21,7 +21,7 @@ pub struct FieldDecl {
 }
 
 /// 型の項目を読む。項目を持つ形の型（構造体・クラス・インターフェース・レコードなど）でなければ None。
-/// lang は望遠鏡の言語（go・java・typescript・python・rust）。line は型の名前がある行。
+/// lang はコード解析の言語（go・java・typescript・python・rust）。line は型の名前がある行。
 pub fn read(lang: &str, src: &str, name: &str, line: usize) -> Option<Vec<FieldDecl>> {
     match lang {
         "python" => python(src, line),
