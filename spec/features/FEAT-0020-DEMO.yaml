@@ -320,7 +320,7 @@ acceptance:
     requirement: REQ-0020-02-CREDIT
     given: "sdh demo --no-voice が作った HTML がある"
     when: "HTML の要素のうちクレジットを含むものと、HTML の中の CSS（幅 760px 以下の @media の中も含む）を調べる"
-    then: "クレジットの要素「音声：VOICEVOX:四国めたん」が HTML に 1 つある。幅が 760px を超える画面では見え、幅 760px 以下の @media には .credit{display:none} があり、クレジットは見えない（0.9.19 と同じ動き）"
+    then: "クレジットの要素「音声：VOICEVOX:四国めたん」が HTML に 1 つある。幅 760px 以下の @media には .credit{display:none} があり、ページの表示幅が 760px 以下のときは見えない。ほかに、クレジットの要素とその親を隠す指定（display:none・visibility:hidden・opacity:0・hidden 属性）は無い（0.9.19 と同じ動き）"
   - id: AC-0020-46-REFUSE-MORE
     requirement: REQ-0020-01-SCRIPT
     given: "台本の誤りは順に、kind が movie、story が無いストーリー STORY-0009、スライドに title が無い、スライドに lines も narration も無い、seconds が -1、voice の speaker が a、である。別に、date が 2026-02-31 の台本がある"
