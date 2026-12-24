@@ -26,8 +26,8 @@ requirements:
       elements: [POL-0402-SAME-PICK]
       contracts: [sdh コマンド（AI と CI が使うもの）]
   - id: REQ-0011-04-GO-FILTER
-    ears: "go test の受領証を再実行するとき、システムは、元のコマンドの対象と引数を残し、選んだテストの名前を渡す -run を、- で始まらない最初の引数の左に加えなければならない"
-    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。選んだテストが実行されないか、選んでいないテストまで実行される"
+    ears: "go test の受領証を再実行するとき、システムは、元の -run を除き、ほかの対象と引数を残し、選んだテストの名前を渡す -run を、- で始まらない最初の引数の左に加えなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。選んだテストが実行されないか、選んでいないテストまで実行される。ただし、値を別の引数に書いたオプションがあるときは、0.9.19 と同じく防げない（詳細 FEAT-0024-COMPAT）"
     touches:
       context: attestation
       elements: [POL-0404-RERUN-FILTER]
