@@ -1,0 +1,162 @@
+format: sdh/panel@1
+bundle: verify
+story: STORY-0001
+delegation: "2026-12-24T15:40:24Z"
+round: 1
+result: approved
+at: "2026-12-24T22:55:54Z"
+tool_version: 0.9.19
+files:
+    - path: spec/contexts/attestation/model.yaml
+      blob: 45660a234d338f2029a72976cc36249e61f3d6fc
+    - path: spec/contexts/confirmation/model.yaml
+      blob: 898ea02ab01908b81667b02a2a8f43018e587c1c
+    - path: spec/contexts/foundation/model.yaml
+      blob: 96ce44f1f59bd4068c80509d4f3bd0c3473fab8f
+    - path: spec/contexts/gate/model.yaml
+      blob: d585400f7530b63591da8ce31df05559b1ab718d
+    - path: spec/contexts/observation/model.yaml
+      blob: 88c3e0c2c6575691b86c047c4a593189a511a506
+    - path: spec/contexts/procedure/model.yaml
+      blob: 935e3132e2555a1c23cbe936e1cfadbc8d806374
+    - path: spec/contexts/showcase/model.yaml
+      blob: 1681db9661861fdd67484db0b0c39bd455677099
+    - path: spec/contexts/specification/model.yaml
+      blob: 4ad504c42157fb8e9934814ace7fc89ab6b08ae5
+    - path: spec/contexts/verdict/model.yaml
+      blob: 13cee312feeab966909c1d4b408f4da9bd049eca
+    - path: spec/decisions/ADR-0001-ONE-WAY.md
+      blob: 4f3d775837995d2fff5e72d9e198b483f4af6f77
+    - path: spec/decisions/ADR-0003-JUDGE-INPUT.md
+      blob: 804e1e1c13073f2aef202516f72714effba271ad
+    - path: spec/features/FEAT-0001-SPECFORM.yaml
+      blob: f7bbf5c774e27e225aeb004a4f28d8fb25579aa0
+    - path: spec/features/FEAT-0002-TEMPLATE.yaml
+      blob: 33879d6ec4c09a24584ef3daf9f779fb3cb1dc17
+    - path: spec/features/FEAT-0003-OBSERVE.yaml
+      blob: 74617f58ae798f4f6cada845c732d7a1e3f57b8d
+    - path: spec/features/FEAT-0004-VISUAL.yaml
+      blob: 1408020d1fb17ffb27c05a23ea5ccf4f628d45a3
+    - path: spec/features/FEAT-0005-JUDGE.yaml
+      blob: b64dbd27d6974f9925782a46a3abcac3e66cf749
+    - path: spec/features/FEAT-0006-LAW.yaml
+      blob: 4cc385ea5d35f9cabd94bc0de68bed83ed65fc8a
+    - path: spec/features/FEAT-0007-FLOW.yaml
+      blob: 46688bd2a0e2ea99a8abe179dbcb495f483d2ff6
+    - path: spec/features/FEAT-0008-IMPACT.yaml
+      blob: e0087e3e8a7e8ae22afbe1af8dc5f03b4b720831
+    - path: spec/features/FEAT-0009-EXTERNAL.yaml
+      blob: 1ae33ee6a5628e976a25cadcb981176851c72691
+    - path: spec/features/FEAT-0010-RECEIPT.yaml
+      blob: a9844c6d8571a62bd9ba3d33eff11a94602d3ab7
+    - path: spec/features/FEAT-0011-RECHECK.yaml
+      blob: ae9c2304b5c6314ab0a3528777069fb3a1877fe7
+    - path: spec/features/FEAT-0012-SIGNOFF.yaml
+      blob: 6b0642e3ee6af39f03887c025c15784412d1b4ae
+    - path: spec/features/FEAT-0013-PANEL.yaml
+      blob: 865420e522ef288f82987100f3c90f70404e099e
+    - path: spec/features/FEAT-0014-REWORK.yaml
+      blob: 811a36e71c996e36b68cfcbf3894e70ddb7acdec
+    - path: spec/features/FEAT-0015-DECISION.yaml
+      blob: d09bc90c10911943d9ef15c6e7a4a733ed935ba2
+    - path: spec/features/FEAT-0016-CIRECORD.yaml
+      blob: db62fd5cb389a1aa00d0bdfbee74e8b1efa2a1da
+    - path: spec/features/FEAT-0017-GATE.yaml
+      blob: 9ba12ee03ed9874fdc2cc6fb4f9b1b524bdf8405
+    - path: spec/features/FEAT-0018-CONTRACT.yaml
+      blob: d0c9cdfbefff66abbea7c44e81275bffad34e5fd
+    - path: spec/features/FEAT-0019-EXPLAIN.yaml
+      blob: ab1471b4b26b49fe9675768d1467f1fd79d372c0
+    - path: spec/features/FEAT-0020-DEMO.yaml
+      blob: 3b6e2f4f2d7b70090b7a68b58acecbd0f37e39a7
+    - path: spec/features/FEAT-0021-WORDING.yaml
+      blob: c91d402f2c07dd8e313c8d773fcf7984505f153a
+    - path: spec/features/FEAT-0022-PROCEDURE.yaml
+      blob: af215fd658dcba1feff4d4257029a7aeca164d95
+    - path: spec/features/FEAT-0023-DISTRIBUTE.yaml
+      blob: cede4ca4ec7f74f5be527c8e598da0ce108a2132
+    - path: spec/features/FEAT-0024-COMPAT.yaml
+      blob: 7f2826765aefe7a3203f7b0c1047e0ff1072e1ac
+    - path: spec/flows/FLOW-0001-CONTENT-DIGEST.yaml
+      blob: 9d303643cccfe352ac2c009d92671a626067692f
+    - path: spec/flows/FLOW-0002-ACCEPTANCE-RESULT.yaml
+      blob: 6420486bd2c9a7d52f2097feaea650df4c34a798
+    - path: spec/flows/FLOW-0003-RESOLUTION-KEY.yaml
+      blob: 14d1c1bfb0aa277e9c6af85a7acf5be7959d663a
+    - path: spec/flows/FLOW-0004-FACT-ID.yaml
+      blob: 20b593c0ca94b0cadffed240eb433628eb09c7a0
+    - path: spec/flows/FLOW-0005-WAIVER-KEY.yaml
+      blob: 4c18a82e753e4c5374e00b3ff8dc2ab47f2f5d05
+    - path: spec/flows/FLOW-0006-CODE-DIGEST.yaml
+      blob: 100c2298c7265b4a75ecdaa85488aacc51dabc3e
+    - path: spec/flows/FLOW-0007-BUNDLE-NAME.yaml
+      blob: 65f29dd1e18cc1bf64287eb86461a39b8183b3b2
+    - path: spec/flows/FLOW-0008-CHANGE-ACCEPTANCE.yaml
+      blob: 83efb94fc31f0077347b88de74b62d947e91882b
+    - path: spec/flows/FLOW-0009-SNAPSHOT-DIGEST.yaml
+      blob: 23f143a627d349752eab12e221fcf5ee80406155
+    - path: spec/flows/FLOW-0010-TEST-LINK.yaml
+      blob: 8fe1fbaf0b3ffe83a900d593fd92caafebda5e42
+    - path: spec/flows/FLOW-0011-DETAIL-DIGEST.yaml
+      blob: 0124130c6d754cad66623964a9a205e149f0b1e4
+votes:
+    - panelist: advocate-1
+      stance: advocate
+      vote: approve
+      reason: STORY-0001 の「ゼロから作り直す」と、答えの「同じに動かす」に応えている。受領証は 1,049 件すべて pass（コミット d60d9d8、未コミットの変更なし、終了コード 0）で、0.9.19 の実行ファイルの出力の記録とも 1 文字単位で比べている。 困りごとの「変更すると別の所が壊れる」には、依存の向き・再公開・判定の純粋さを毎回調べるテストがあり、逆向きの参照を見つけられることもテスト自身が確かめている。前の feature の合議が条件にした受入テスト（AC-0010-39・40・49・50、AC-0011-14、AC-0013-36、AC-0019-10、AC-0020-45）とリンクの動きのテストも入っている。
+      concerns:
+          - Windows・macOS・ARM64 ではまだテストを実行していない。人の答えは 6 種類で動くことなので、push の後に test.yml の 6 環境がすべて成功するまで、main への取り込みとリリースをしない。失敗したら直して確認し直す
+          - sdh explain のサーバー・zip・画面のテストと、デモの音声のテストは cfg(unix) なので、CI でも Windows では動かない。tests/environments.yaml は Windows を test とだけ書いていて、このことが分からない。理由の欄に書き足すか、Windows で一度手で開いて確かめる
+          - この賛成は、人に尋ねている 3 件（760px 以下で声のクレジットが隠れる、案件の外を指すリンクの中身が LAN と zip に出る、フックの返事が壊れて拒否が伝わらないおそれ）の了承の代わりにはならない。完了の報告の目立つ所に書き、公開の前に返事を求める
+          - NOTICE.md 11 行の、声のクレジットを『常に出します』という文は、AC-0020-45 の動きと違ったまま残っている。context-map.yaml は今回そろえたので、人の返事に合わせて NOTICE.md か動きをそろえる
+          - 形式をまたぐ同じ名前のテストで、失敗が合格に見えることがある（AC-0010-39・49・50）。0.9.19 と同じで明記もあるので止めないが、受領証の信頼に関わるので、完了の報告に含める
+          - 画面の写しと画面のレビューが無い。HTML が 0.9.19 と同じことは確かめてあるので進めてよいが、次のデモの工程で、人が実際の画面と本物の VOICEVOX の音声を確かめる
+          - 4 回目のレビューの後に直した違いの表の 1 行（Windows の目視の出典）は、レビューし直されていない。読んだところ、コードの is_absolute の動きと合っていて、問題は無い
+    - panelist: advocate-2
+      stance: advocate
+      vote: approve
+      reason: STORY-0001 の「sdh を使ってゼロから作り直したい」と、人の答え「同じに動かす」に応えている。受入基準 1,049 件がすべて pass で根拠も残り、0.9.19 の出力の記録との比較テストには、記録の欠けと余りを見つける確認もある。 困りごとの「変更すると別の所が壊れる」には、依存の一方向の順の検査と、判定（src/verdict/）がファイルも git も読まない作りで応えている（読む処理が無いことは検索でも確かめた）。 残る不具合と未確認の環境は隠さずに書かれ、sdh check のエラーは無く、警告 3 件はこの確認で解消する失効だけなので、次へ進めてよい。
+      concerns:
+          - Windows・macOS・ARM64 では実行していない。人は 6 種類で動くことを求めているので、push の後に test.yml の 6 環境が成功するまでは完了と報告せず、main へのマージとリリースもしない
+          - 人に尋ねている 3 つの不具合（760px 以下で声のクレジットが隠れる、案件の外を指すシンボリックリンクの中身が資料と zip に出る、フックの返事が壊れて拒否が伝わらないおそれ）は、この賛成を人の了承の代わりにしない。リリースの前に返事を求め、完了の報告の目立つ所に書く
+          - FEAT-0024-COMPAT.md の AC-0020-45 の行は、context-map.yaml に『声のクレジットを必ず表示する』と書いてあるとしているが、今回の修正でその文は無くなった。今も食い違うのは NOTICE.md の『常に出します』だけなので、次に直すときに合わせる
+          - 画面の写しと画面のレビュー（ui-reviewer）が無い。HTML が 0.9.19 と同じことは確かめてあるので止めないが、デモの工程で実際のブラウザーと本物の VOICEVOX で確かめる
+          - FEAT-0024-COMPAT.md の最後の修正（Windows の目視の出典の説明）は AI レビューを受けていない。読んだ範囲では AC-0004-04-PATH の説明として筋が通っているので、止める理由にはしない
+    - panelist: neutral-1
+      stance: neutral
+      vote: approve
+      reason: STORY-0001 の「sdh を使ってゼロから作り直す」と「今の sdh と同じに動かす」に、受入基準 1,049 件の合格と 0.9.19 の出力 803 件との一致で応えている。 困りごとの「変更すると別の所が壊れる」にも、一方向の依存と、git もファイルも読まない判定で応えており、抜き取って見たコードは設計判断 ADR-0001 のとおりだった。 残る不具合は 0.9.19 から引き継いだもので、隠さずに表に書かれ、一部は人に尋ねているため、次へ進めてよい。
+      concerns:
+          - 6 環境で動くことは人の答えの条件だが、Windows・macOS・ARM64 では実行していない。push の後に test.yml が 6 環境で通ることを確かめるまで、main に入れずリリースもしない
+          - 画面の写しと画面のレビューが無い。HTML が 0.9.19 と同じことは確かめてあるが、次のデモの工程で、人が実際のブラウザーで見る必要がある
+          - 案件の外を指すシンボリックリンクの中身が、同じ LAN の端末と zip に出る点と、フックの拒否が伝わらないおそれは、安全に関わる。0.9.19 と同じなので反対の理由にはしないが、人の返事をリリースの前にもらうのがよい
+          - 狭い画面で声のクレジットが隠れる動きは、NOTICE.md の「常に出します」と食い違ったままで、利用規約にも関わる。人の返事を受けて、動きか文書をそろえる
+          - 票の concerns に改行があると合議の記録を読み直せず、3 回で止める決まりが働かなくなる。人に尋ねている 3 つに入っていないので、後の変更要求の候補として人に伝えるのがよい
+          - 失敗したテストのある受入基準が、同じ名前のテストが形式をまたいで重なると合格になることがある。これも尋ねている 3 つに入っていないので、人に伝えるのがよい
+    - panelist: skeptic-1
+      stance: skeptic
+      vote: approve
+      reason: STORY-0001 の「変更すると別の所が壊れる」には、一方向の依存（src/foundation から src/attestation までと src/procedure を検索し、逆向きの参照は見つからなかった）と、判定を呼ぶ場所を 1 つにした作り（one_collector.rs）が応えている。「今と同じに動かす」という答えには、0.9.19 の出力 803 件との一致と、受入基準 1,049 件の合格が応え、違う動きと同じにした不具合は COMPAT の表に書いてある。前の 4 工程の差分は、実装に合わせた理由・用語・例外の説明で、関係の向きと受入基準は変わらないので、次へ進めてよい。
+      concerns:
+          - 【push の後に必ず確かめる】人は 6 種類の環境で動くことを求めたが、テストを実行したのは手元の Linux だけ。AC-0024-29-PATHS は前提が『Windows と Linux の実行環境がある』なのに、受領証では Linux で動かしただけで pass になっている。test.yml の 6 つのジョブがすべて成功するまで、Windows・macOS・ARM64 で動くと人に報告しないこと。失敗したら直して確認し直すこと
+          - 'tests/environments.yaml は 6 つとも check: test と書くが、CI はまだ動いていない。また Windows のテストは msvc でビルドし、配布する gnu と gnullvm の実行ファイルはビルドできることしか確かめない（理由の欄に明記はある）。リリースの前に、配布する Windows の実行ファイルを 1 回は動かすことを勧める'
+          - 【人への報告に必ず入れる】返事待ちの 3 つ（狭い画面で声のクレジットが隠れる、案件の外を指すシンボリックリンクの中身が資料と zip に出る、フックの返事が壊れて拒否が伝わらないおそれ）は、0.9.19 と同じ動きなので止めない。ただし資料は認証なしで LAN に公開できるので、リンクの件は情報が漏れるおそれがある。返事が来るまで、解決済みと書かないこと
+          - NOTICE.md の 11 行目はクレジットを『常に出します』と書くが、AC-0020-45 と INV-0802-CREDIT は幅 760px 以下で見えないとしている。REQ-0020 の『必ず入れる』は HTML に入れる意味なので矛盾しない。人の返事に合わせて、NOTICE.md か動きのどちらかをそろえること
+          - 記録のフォルダーそのものへの操作を、フックが実行前に拒否しない件も、0.9.19 と同じで実行後の検査と CI が見るため止めないが、人に直接伝えること
+          - 材料の説明では用語集に足した意味は指摘と審査と承認の 2 つだが、差分では基点の showcase の意味も足している。内容は読んで確かめた。前回の審査・承認が有効な変更要求の場合が書かれていないので、次に用語集を直すときに補うこと
+          - ブラウザーでの画面の確認は、まだ誰もしていない。HTML が 0.9.19 と同じことは確かめてあるので止めないが、次のデモの工程で sdh explain とデモの画面を実際に開いて確かめること
+          - 確かめ方の限界：コードは端末の判定・受入基準とテストの結び付き・合議・判定の呼び出し・パスの判定を読んだだけ。機能仕様は FEAT-0024 の全文と、ほかの一部だけを読んだ。0.9.19 との一致とテストの結果は、材料と受領証の記録による
+    - panelist: skeptic-2
+      stance: skeptic
+      vote: approve
+      reason: STORY-0001 の「sdh を sdh でゼロから作り直す」と、答え「同じに動かす」「手順と文書も全部」に応えている。受領証は 1,049 件すべて pass で、前の工程の差分（基点の取り出しを confirmation に置く、verdict は git もファイルも読まない）は、読んだ範囲のコードと一致し、依存を一方向にして「変更すると別の所が壊れる」を解く形になっている。 残る問題は、0.9.19 から引き継いだものか、push の後の CI で確かめるもので、隠さずに書かれているため、この確認は止めない。ただし、リリースの前に下の 1 件目を済ませること。
+      concerns:
+          - Windows・macOS・ARM64 での実行は未確認である。build-dist.yml は main への push で、test.yml の結果を待たずにリリースを作るので、テストが失敗した環境の実行ファイルも配られうる。main に入れる前に、ブランチで test.yml の 6 環境の成功を確かめる
+          - AC-0024-29-PATHS は Windows と Linux の両方での実行を求めるが、受領証の pass は手元の Linux での実行だけの結果である。Windows の CI が通るまで、この受入基準は半分しか確かめられていない。1,049 件すべて pass と報告するときは、このことを添える
+          - spec/detail/FEAT-0024-COMPAT.md の 43 行は、context-map.yaml に『声のクレジットを必ず表示する』とあると書くが、今回の差分でその文は『760px 以下のときは隠れる』に変わった。食い違いが残るのは NOTICE.md だけなので、次に触るときに詳細の文を直す
+          - 声のクレジットが幅 760px 以下で隠れる動きは、NOTICE.md の『常に出します』と違い、声の利用規約に反するおそれがある。この賛成は人の了承の代わりにならないので、完了の報告の目立つ所で返事を求める
+          - 案件の外を指すシンボリックリンクの中身が LAN の端末と zip に出る動きと、フックの返事が JSON として壊れて拒否が伝わらないおそれも、0.9.19 と同じなので止めないが、人の了承は得ていない。クレジットの件と並べて報告する
+          - 形式をまたぐ同じ名前のテストで、失敗が合格に見える動き（AC-0010-39・49・50）は、受領証の信頼に関わる。人に尋ねている 3 つには入っていないので、完了の報告に加える
+          - 記録のフォルダーそのものへの操作を、フックが実行前に拒否しない。0.9.19 と同じで、実行後の検査と CI が見るので止めないが、人に伝える
+          - 画面の写しと ui-reviewer のレビューが無い。0.9.19 と HTML が同じことは確かめてあるが、実際の表示と本物の VOICEVOX の音声は、次のデモの工程で必ず確かめる
+          - CLAUDE.md はバージョンの場所を 3 か所と書くが、実際は 5 か所である。次にバージョンを上げるときにひな型のタグを上げ忘れやすいので、人に伝える
