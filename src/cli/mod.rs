@@ -17,7 +17,6 @@ use std::path::{Path, PathBuf};
 use flags::Flags;
 
 use crate::check;
-use crate::gitx;
 use crate::gojson::{self, ToJson, Value};
 use crate::hook;
 use crate::impact;
@@ -119,13 +118,13 @@ fn usage(w: &mut dyn Write) {
   impact <CHG または ID>   影響範囲と、見直し始める工程・確認し直す工程成果物を求める（--basis <根拠の参照先> で、法令・契約などの根拠から引く）
   external list [--format text|json]   外部のシステムの約束のコピーと、取得元・ハッシュ値の状態（ok・changed・missing）を一覧にする（sdh は取得しない。CI が読んでコピーを取り直す）
   status    工程のどこにいるか、審査・承認の状態と回数、次にすること、見直しの提案、どの変更要求の出典にもなっていない観測記録
-  explain   サーバーを起動し、ブラウザーで、工程成果物の内容と解説（音声付き）を見る。--targets|--check|--kana <工程成果物> は台本を書くため
+  explain   サーバーを起動し、ブラウザーで、要望・要判断事項の一覧・設計資料・デモを見る。--kana は図の読み上げの読みを出す
   examine <工程成果物>   審査する（人の端末だけ。書いた本人でもできる。承認の工程は、一人で通す条件を満たすときだけ。-y で確認を飛ばす）
   approve <工程成果物>   承認する（人の端末だけ。書いた人以外。-y で確認を飛ばす）
   delegate --story <STORY-…> [--change] [-y]   この作業（1 サイクル）の審査・承認を、AI の合議に任せる（人の端末だけ。--revoke でやめる）
   panel --from <票のファイル> <工程成果物>   AI の合議（賛成派 2・中立 1・反対派 2）の票を検査し、過半数が賛成なら審査・承認を記録する（任されている間だけ）
   demo [--check] [--no-voice] [<デモの台本>...]   デモの台本（demo/*.yaml）から、HTML と CSS だけのデモ（demo/*.html）と、VOICEVOX の読み上げの音声（demo/audio/。既定の声は四国めたん）を作る。ストーリーのデモを初めて書き直したときは、前のバージョン（HEAD）を初期版（demo/story-<STORY>-initial.yaml）として残す。--check は、台本の形・HTML が台本と合っているか・音声が揃っているかだけを確認する
-  wording [--list] [<ファイル>...]   無理に和語にした言い方（「写す」「版」など、技術用語として一般的な表記があるもの）を、言い換えの辞書で探す（既定はストーリー・仕様・デモと解説の台本）。--list は辞書の一覧。案件の語は .sdh/wording.yaml
+  wording [--list] [<ファイル>...]   無理に和語にした言い方（「写す」「版」など、技術用語として一般的な表記があるもの）を、言い換えの辞書で探す（既定はストーリー・仕様・デモの台本）。--list は辞書の一覧。案件の語は .sdh/wording.yaml
   review [--from <結果のファイル>] <工程成果物>   AI レビュアーの結果を、内容のハッシュ値と一緒に記録する（一人で通すときの証拠）
   resolve [--note <直したこと>] <工程成果物> [<番号|鍵>]   要判断事項を直して対処したことを残す（項目を省くと、項目と前の対処の一覧）
   accept --law <法則> --at <位置> --reason <理由> [--until <日付>]   警告を受け容れる（人の端末だけ。--until は見直しの期限）
@@ -175,9 +174,8 @@ fn report_err(stderr: &mut dyn Write, err: &dyn std::fmt::Display) -> i32 {
     EXIT_USAGE
 }
 
-/// sdh explain。サーバーを立て、ブラウザーで、工程成果物の中身と解説（台本を、本文を指しながら読み上げる）を見られるようにする。
+/// sdh explain。サーバーを立て、ブラウザーで、要望・要判断事項の一覧・設計資料・デモを見られるようにする。
 /// 音声はサーバーが VOICEVOX で作る。判定に関わらないので、sdh で唯一、入力の外（VOICEVOX・コンテナの実行環境）を使う。
-/// AI が台本を書くための --targets・--check・--kana は、工程成果物を指定する。
 fn cmd_explain(args: &[String], io: &mut Io) -> i32 {
     // URL を指定されていなければ（--url も環境変数 VOICEVOX_URL も無い）、この PC と、コンテナの中からホストを指す名前を探す
     let url_default = std::env::var("VOICEVOX_URL").ok().filter(|v| !v.is_empty()).unwrap_or_default();
@@ -188,18 +186,15 @@ fn cmd_explain(args: &[String], io: &mut Io) -> i32 {
         .string("url", &url_default, "VOICEVOX ENGINE の URL（環境変数 VOICEVOX_URL でも指定できる）。既定は、この PC（http://127.0.0.1:50021）と、開発コンテナの中からホストを指す名前（host.containers.internal・host.docker.internal）を探す")
         .string("runtime", "", "VOICEVOX を起動するコンテナの実行環境（docker・podman・nerdctl）。既定は、動いているものを順に探す")
         .int("wait", 180, "VOICEVOX の起動を待つ秒数（イメージの取得の時間は含まない）")
-        .bool("targets", "台本を書くために、本文のハッシュ値と、台本が指せる本文の場所（id と見出し）を出す（工程成果物を指定）")
-        .string("base", "", "--targets で、変える前と比較する基点（git のコミット・枝・タグ）。変更の解説を書くときに使う")
-        .bool("check", "台本の形とハッシュ値を確認する（工程成果物を指定）")
-        .bool("kana", "台本の読み（カナ）を出す。読み違いを探す（工程成果物を指定。VOICEVOX を使う）")
+        .bool("kana", "図の読み上げの読み（カナ）を出す。読み違いを探す（VOICEVOX を使う）")
         .bool("stop", "sdh コマンドが起動した VOICEVOX（コンテナ、またはこの PC に入れたもの）を停止する")
-        .bool("export", "全部の工程成果物の全体解説・要チェック項目を、音声ごと 1 つの zip に出力する（持ち出して、サーバー無しで読める）")
-        .bool("no-voice", "--export で、解説と図の読み上げの音声を作らず、入れない（デモの音声は入れる）")
+        .bool("export", "要望・要判断事項の一覧・設計資料・デモを、音声ごと 1 つの zip に出力する（持ち出して、サーバー無しで読める）")
+        .bool("no-voice", "--export で、図の読み上げの音声を作らず、入れない（デモの音声は入れる）")
         .string("out", "", "--export で出力する zip（既定は .sdh/explain/export/sdh-explain.zip）");
     if !fs.parse(args, io.stderr) {
         return EXIT_USAGE;
     }
-    let usage = "使い方: sdh explain（サーバーを起動する）| sdh explain --export | sdh explain --targets|--check|--kana <工程成果物> | sdh explain --stop";
+    let usage = "使い方: sdh explain（サーバーを起動する）| sdh explain --export | sdh explain --kana | sdh explain --stop";
     if fs.flag("stop") {
         if voice::stop(&fs.str("runtime")) {
             let _ = writeln!(io.stderr, "停止しました：{}", voice::CONTAINER);
@@ -238,17 +233,12 @@ fn cmd_explain(args: &[String], io: &mut Io) -> i32 {
         } else {
             std::path::PathBuf::from(fs.str("out"))
         };
-        let gaps = show::script_gaps(&s);
-        if !gaps.is_empty() {
-            let list = gaps.iter().map(|(b, why)| format!("{b}（{why}）")).collect::<Vec<_>>().join("、");
-            let _ = writeln!(io.stderr, "[注意] 解説の台本を書く・書き直す必要がある工程成果物があります：{list}。このまま出力すると、その解説は再生できません（AI に /sdh:sdh-run で「解説を zip にして」と頼むと、台本を書いてから出力します）");
-        }
         let cfg = serve::Config { root, version: VERSION.to_string(), url: u, auto, runtime: fs.str("runtime"), wait };
         return match serve::export(cfg, fs.flag("no-voice"), &out, io.stderr) {
             Ok((pages, fail)) => {
-                let _ = writeln!(io.stdout, "出力しました：{}（ページ {pages}。展開して index.html を開くと、サーバー無しで読めます）", out.display());
+                let _ = writeln!(io.stdout, "出力しました：{}（ページ {pages}。展開して「はじめに開く.html」を開くと、サーバー無しで読めます）", out.display());
                 if fail > 0 {
-                    let _ = writeln!(io.stderr, "エラー：音声を {fail} 件作れませんでした（そのセリフは字幕だけで進みます）");
+                    let _ = writeln!(io.stderr, "エラー：音声を {fail} 件作れませんでした（その図の説明は、読み上げずに文字だけで出します）");
                     EXIT_FAIL
                 } else {
                     EXIT_OK
@@ -260,8 +250,7 @@ fn cmd_explain(args: &[String], io: &mut Io) -> i32 {
             }
         };
     }
-    let helper = fs.flag("targets") || fs.flag("check") || fs.flag("kana");
-    if !helper {
+    if !fs.flag("kana") {
         if !fs.args().is_empty() {
             let _ = writeln!(io.stderr, "{usage}（工程成果物は、ブラウザーの一覧から選びます）");
             return EXIT_USAGE;
@@ -284,143 +273,42 @@ fn cmd_explain(args: &[String], io: &mut Io) -> i32 {
             open_browser(&page);
         }
         let cfg = serve::Config { root, version: VERSION.to_string(), url: u, auto, runtime: fs.str("runtime"), wait };
-        serve::run(cfg, l, true, io.stderr);
+        serve::run(cfg, l, io.stderr);
         return EXIT_OK;
     }
-    if fs.args().len() != 1 {
+    // 前の版の書き方（--kana figures）も受け付ける
+    if !(fs.args().is_empty() || fs.args() == ["figures"]) {
         let _ = writeln!(io.stderr, "{usage}");
         return EXIT_USAGE;
     }
-    // --kana figures：図の読み上げ（sdh が仕様から作る聞かせる文）の読みを出す。読み違いは .sdh/explain/readings.yaml に `語: 読み` で書く
-    if fs.flag("kana") && fs.args()[0] == "figures" {
-        let mut jobs: std::collections::BTreeMap<String, crate::show::VoiceJob> = Default::default();
-        let mut pages = vec![show::render_map(&s), show::system_overview(&s)];
-        for b in crate::signoff::all_bundles(&s).into_iter().filter(|b| !b.contains(':')) {
-            if let Ok(v) = show::build(&s, &b) {
-                pages.push(show::render_design(&s, &v));
-                for (k, _) in show::detail_parts(&s, &v) {
-                    pages.push(show::render_detail(&s, &v, &k).html);
-                }
+    // --kana：図の読み上げ（sdh が仕様から作る聞かせる文）の読みを出す。読み違いは .sdh/explain/readings.yaml に `語: 読み` で書く
+    let mut jobs: std::collections::BTreeMap<String, crate::show::VoiceJob> = Default::default();
+    let mut pages = vec![show::render_map(&s), show::system_overview(&s)];
+    for b in crate::signoff::all_bundles(&s).into_iter().filter(|b| !b.contains(':')) {
+        if let Ok(v) = show::build(&s, &b) {
+            pages.push(show::render_design(&s, &v));
+            for (k, _) in show::detail_parts(&s, &v) {
+                pages.push(show::render_detail(&s, &v, &k).html);
             }
         }
-        for h in &pages {
-            for j in show::fig_jobs(h) {
-                jobs.entry(j.audio.clone()).or_insert(j);
-            }
-        }
-        let jobs: Vec<crate::show::VoiceJob> = jobs.into_values().collect();
-        let (u, started) = match voice::ensure(&u, auto, &fs.str("runtime"), wait, io.stderr) {
-            Ok(r) => (r.url, r.started),
-            Err(e) => {
-                let _ = writeln!(io.stderr, "{e}");
-                return EXIT_USAGE;
-            }
-        };
-        let _ = writeln!(io.stderr, "図の読み上げの文 {} 件の読みを出します（読み違いは .sdh/explain/readings.yaml に `語: 読み` で書く）", jobs.len());
-        let bad = voice::kana_list(&u, &jobs, io.stdout, io.stderr);
-        if let Some(rt) = started {
-            let _ = voice::stop(&rt);
-        }
-        return if bad > 0 { EXIT_FAIL } else { EXIT_OK };
     }
-    let v = match show::build(&s, &fs.args()[0]) {
-        Ok(v) => v,
-        Err(e) => {
-            let _ = writeln!(io.stderr, "{e}");
-            return EXIT_USAGE;
+    for h in &pages {
+        for j in show::fig_jobs(h) {
+            jobs.entry(j.audio.clone()).or_insert(j);
         }
-    };
-    let path = show::script_path(&root, &v.bundle);
-    if fs.flag("targets") {
-        let base = fs.str("base");
-        // 台本には、動かないコミットの ID を書く（枝やタグは動くので）
-        let base = if base.is_empty() { base } else {
-            match gitx::rev_parse(&root, &base) {
-                Ok(id) => id,
-                Err(e) => {
-                    let _ = writeln!(io.stderr, "{e}");
-                    return EXIT_USAGE;
-                }
-            }
-        };
-        let targets = match show::targets_with_base(&s, &v, &base) {
-            Ok(t) => t,
-            Err(e) => {
-                let _ = writeln!(io.stderr, "{e}");
-                return EXIT_USAGE;
-            }
-        };
-        let _ = writeln!(io.stdout, "台本\t{}", path.display());
-        let _ = writeln!(io.stdout, "fingerprint\t{}", show::fingerprint(&v));
-        if !base.is_empty() {
-            let _ = writeln!(io.stdout, "base\t{base}");
-        }
-        for (id, label) in targets {
-            let _ = writeln!(io.stdout, "{id}\t{label}");
-        }
-        return EXIT_OK;
     }
-    let e = match show::script_state(&s, &v.bundle) {
-        show::ScriptState::Ok(e) => e,
-        show::ScriptState::None => {
-            let _ = writeln!(io.stderr, "台本がありません：{}", path.display());
-            return EXIT_FAIL;
-        }
-        show::ScriptState::Problems(errs) => {
-            let _ = writeln!(io.stderr, "台本 {} に問題があります：", path.display());
-            for e in errs {
-                let _ = writeln!(io.stderr, "  {e}");
-            }
-            return EXIT_FAIL;
-        }
-    };
-    if fs.flag("check") {
-        let _ = writeln!(io.stdout, "台本の形とハッシュ値は合っています：{}（{} セリフ）", path.display(), e.steps.len());
-        // 無理に和語にした言い方（警告。判定は変えない）
-        if let Ok(d) = crate::wording::load(&root) {
-            for (n, st) in e.steps.iter().enumerate() {
-                for h in crate::wording::scan(&d, &st.text) {
-                    let _ = writeln!(io.stdout, "[言い換え] セリフ {}：「{}」→ {}{}", n + 1, h.found, h.r#use, if h.note.is_empty() { String::new() } else { format!("（{}）", h.note) });
-                }
-            }
-        }
-        return EXIT_OK;
-    }
-    // --kana
-    let jobs = show::voice_jobs(&e);
-    if jobs.is_empty() {
-        let _ = writeln!(io.stderr, "台本に、音声で話す人（speaker のある voices）がいません");
-        return EXIT_OK;
-    }
+    let jobs: Vec<crate::show::VoiceJob> = jobs.into_values().collect();
     let (u, started) = match voice::ensure(&u, auto, &fs.str("runtime"), wait, io.stderr) {
-        Ok(r) => {
-            let _ = writeln!(io.stderr, "VOICEVOX {}（{}）", r.version, r.url);
-            (r.url, r.started)
-        }
+        Ok(r) => (r.url, r.started),
         Err(e) => {
             let _ = writeln!(io.stderr, "{e}");
             return EXIT_USAGE;
         }
     };
+    let _ = writeln!(io.stderr, "図の読み上げの文 {} 件の読みを出します（読み違いは .sdh/explain/readings.yaml に `語: 読み` で書く）", jobs.len());
     let bad = voice::kana_list(&u, &jobs, io.stdout, io.stderr);
-    // 字幕に、本文の英字の語を読み仮名で書いたものが無いか（字幕は本文と同じ表記で書き、読みは say に書く）
-    // 本文の英字の語のうち、字幕に読み仮名で書かれやすいもの（ID や長い語は除き、数を絞る。VOICEVOX に 1 語ずつ問い合わせるため）
-    let word_re = regex::Regex::new(r"\.?[A-Za-z][A-Za-z0-9_-]+").expect("正規表現");
-    let id_re = regex::Regex::new(r"^[A-Z]+-[0-9]").expect("正規表現");
-    let mut words: Vec<String> = v.files.iter().flat_map(|(_, t)| word_re.find_iter(t).map(|m| m.as_str().to_string()).collect::<Vec<_>>()).filter(|w| (2..=16).contains(&w.len()) && !id_re.is_match(w)).collect();
-    words.sort();
-    words.dedup();
-    words.truncate(400);
-    let speaker = jobs[0].speaker.clone();
-    let texts: Vec<(usize, String)> = e.steps.iter().enumerate().map(|(i, st)| (i, st.text.clone())).collect();
-    for w in voice::kana_leaks(&voice::readings(&u, &speaker, &words), &texts) {
-        let _ = writeln!(io.stderr, "警告：{w}");
-    }
-    // 起動したコンテナは、使い終わったら止める（人が動かしていた VOICEVOX は止めない）
-    if let Some(rt) = started
-        && voice::stop(&rt)
-    {
-        let _ = writeln!(io.stderr, "起動した VOICEVOX を停止しました");
+    if let Some(rt) = started {
+        let _ = voice::stop(&rt);
     }
     if bad > 0 { EXIT_FAIL } else { EXIT_OK }
 }

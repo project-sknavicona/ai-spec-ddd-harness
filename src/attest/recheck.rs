@@ -187,7 +187,7 @@ pub fn latest_receipt(root: &Path) -> Option<Receipt> {
         .max_by(|a, b| a.at.cmp(&b.at))
 }
 
-/// テストの結果を変えないファイル（受領証・審査・承認・AI レビュー・要判断事項の対処・委任・合議の記録と、解説の台本・デモ）。
+/// テストの結果を変えないファイル（受領証・審査・承認・AI レビュー・要判断事項の対処・委任・合議の記録と、sdh explain の置き場所・デモ）。
 /// これだけを変えたコミットなら、前のコミットの受領証を使ってよい。
 pub fn record_path(f: &str) -> bool {
     f.starts_with(&format!("{DIR}/"))

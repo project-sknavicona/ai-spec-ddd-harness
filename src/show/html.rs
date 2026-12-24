@@ -5,13 +5,13 @@
 //! - YAML のコメントは「補足：…」として、その要素の隣に出す（読む人に YAML を意識させないよう、出どころは書かない）。
 //!   続けて書いた複数行のコメントは、1 つの補足にまとめる。
 //! - `>` や `|` で複数行に書いた値は、元の行から箇条書きと改行を戻して出す（読み込んだ値では行が空白でつながるため）。
-//! - 本文の要素には id を付ける。解説の台本と、要チェック項目のページが指す先になる。
+//! - 本文の要素には id を付ける。ほかのページのリンクが指す先になる。
 
 use super::interact::{FIG_CSS, FIG_JS};
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::explain::{Explain, json_str};
+use super::explain::json_str;
 use super::{View, fingerprint, notes, parse_yaml};
 use crate::spec::Spec;
 use crate::yaml::{Kind, Node};
@@ -454,7 +454,7 @@ struct W {
     toc: Vec<(String, String)>,
     /// 今書いている節（h2 の id）
     cur_sec: String,
-    /// 要素の id → その要素がある節（h2 の id）。目次に、解説のある節の印を付けるため
+    /// 要素の id → その要素がある節（h2 の id）。その要素のある節を求めるため
     sec_of: BTreeMap<String, String>,
     /// 多くの要素に共通の理由の書き出し（表では略す）
     common: Option<String>,
@@ -469,7 +469,7 @@ struct W {
 }
 
 impl W {
-    /// 要素に id を付け、解説が指せる場所として記録する。
+    /// 要素に id を付け、指せる場所として記録する。
     fn id(&mut self, id: &str, label: &str) -> String {
         if !self.targets.iter().any(|(t, _)| t == id) {
             self.targets.push((id.to_string(), label.to_string()));
@@ -496,7 +496,7 @@ impl W {
         let body = if rest.is_empty() { tag.to_string() } else { format!("{tag}<span class=\"dim\">補足：</span>{}", txt(rest)) };
         if basis.is_empty() { body } else { format!("{body}<div class=\"dim\">根拠　{}</div>", esc(&crate::spec::basis_text(basis))) }
     }
-    /// 見出しと別の名前で、解説が指せる場所として記録する h3（リンクに添える名前を、中身が分かるものにする）。
+    /// 見出しと別の名前で、指せる場所として記録する h3（リンクに添える名前を、中身が分かるものにする）。
     fn h3_labeled(&mut self, id: &str, title: &str, label: &str) {
         let a = self.id(id, label);
         self.o.push_str(&format!("<h3{a}>{}</h3>", esc(title)));
@@ -532,7 +532,7 @@ impl W {
 
 // ---------------------------------------------------------------- ページ
 
-/// 書き出した HTML と、解説が指せる場所の一覧。
+/// 書き出した HTML と、指せる場所（id と見出し）の一覧。
 #[derive(Debug, Clone)]
 pub struct Rendered {
     pub html: String,
@@ -543,14 +543,14 @@ pub struct Rendered {
     pub chars: usize,
 }
 
-/// 全体解説の最初のページ（要判断事項と要約。解説が読み上げるページ）。
+/// 要判断事項と要約のページ。
 pub fn page(s: &Spec, v: &View) -> String {
-    render(s, v, None).html
+    render(s, v).html
 }
 
-/// 解説が指せる場所（要判断事項と要約のページの id と見出し）。
+/// 指せる場所（要判断事項と要約のページの id と見出し）。
 pub fn targets(s: &Spec, v: &View) -> Vec<(String, String)> {
-    render(s, v, None).targets
+    render(s, v).targets
 }
 
 /// 工程成果物の種類（feature:FEAT-0001 なら feature）。
@@ -672,9 +672,9 @@ fn fmt_n(n: usize) -> String {
     o
 }
 
-/// 要判断事項と要約のページ（全体解説の最初のページ。解説はこのページだけを指して読み上げる）。
+/// 要判断事項と要約のページ。
 /// 人が審査・承認のために読むのは、このページだけで済むようにする。工程成果物の全文は、詳細のページに分けて置く。
-pub fn render(s: &Spec, v: &View, ex: Option<&Explain>) -> Rendered {
+pub fn render(s: &Spec, v: &View) -> Rendered {
     let _blocks = BlocksGuard::set(&v.files);
     let kind = kind_of(&v.bundle).to_string();
     let common = super::common_rationale(super::bundle_rationales(s, &v.files).iter().map(String::as_str));
@@ -766,9 +766,6 @@ pub fn render(s: &Spec, v: &View, ex: Option<&Explain>) -> Rendered {
     let toc: String = w.toc.iter().map(|(id, l)| format!("<li><a href=\"#{}\">{}</a></li>", esc(id), esc(l))).collect();
     let b = esc(&bundle_name(&v.bundle));
     let no = esc(&with_no(&bundle_name(&v.bundle)));
-    let player = ex.map(player).unwrap_or_default();
-    // 解説の案内は、要判断事項の一覧の手順の畳み（伝え方の型と、解説について）にまとめた
-    let ex_note = "";
     // 字数は、ページに見える文字の全部（目次や知らせも含む）で数える（後で差し込む）
     let amount = format!("<p class=\"amount\">このページ：{AMOUNT_MARK}。詳細（全文）は全部で{}。</p>", read_minutes(detail_total));
     // 前の工程の状態と、記録のしかた（何を済ませてから、どのコマンドで記録するか）
@@ -821,22 +818,21 @@ pub fn render(s: &Spec, v: &View, ex: Option<&Explain>) -> Rendered {
         steps.push_str("<li>今は、審査・承認を AI の合議に任せています（<code>sdh delegate</code>）。合議で過半数が賛成すれば記録されるので、人が打つコマンドはありません。人が自分で確認したいときは、次のとおりにします。</li>");
     }
     steps.push_str(&format!(
-        "<li>このページの「決めること」を読んで決めます。よければ、端末で <code>sdh {cmd} {}</code> を打って記録します（AI のセッションの中では打てません）。よくなければ記録せず、直してほしい所を、項目の番号を添えて書いた人に伝えます。<details class=\"how2\"><summary>伝え方の型と、解説について</summary>伝える先は、書いた人（仕様を AI に書かせているなら、その AI のセッション）。型：「決めること 2：直してほしい（何を）」「決めること 3：質問（何を）」「決めること 1：よいが気になる（何が）」「決めること 4：保留（何があれば決められるか）」。下の「解説を聞く」は、AI が作った解説を、このページの場所を指しながら読み上げるもので、理解の助けです。判断の対象は本文です。</details></li>",
+        "<li>このページの「決めること」を読んで決めます。よければ、端末で <code>sdh {cmd} {}</code> を打って記録します（AI のセッションの中では打てません）。よくなければ記録せず、直してほしい所を、項目の番号を添えて書いた人に伝えます。<details class=\"how2\"><summary>伝え方の型</summary>伝える先は、書いた人（仕様を AI に書かせているなら、その AI のセッション）。型：「決めること 2：直してほしい（何を）」「決めること 3：質問（何を）」「決めること 1：よいが気になる（何が）」「決めること 4：保留（何があれば決められるか）」。</details></li>",
         esc(&v.bundle)
     ));
     let steps = format!("<details class=\"howbox\"><summary>記録のしかた（前の工程・コマンド・伝え方）</summary><ol class=\"howto\">{steps}</ol></details>");
     let html = format!(
         "<!doctype html><html lang=\"ja\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\
-<title>{no}要判断事項の一覧</title><style>{CSS}{FIG_CSS}</style></head><body{}><div class=\"layout\"><nav class=\"toc\"><div class=\"tt\">目次</div><ol>{toc}</ol></nav><main>{}\
+<title>{no}要判断事項の一覧</title><style>{CSS}{FIG_CSS}</style></head><body><div class=\"layout\"><nav class=\"toc\"><div class=\"tt\">目次</div><ol>{toc}</ol></nav><main>{}\
 <h1 id=\"page-top\">{b}<span class=\"sub\">{}（{how}）</span></h1>{amount}{body}\
-<footer>sdh が YAML と記録から機械的に作成。表示のハッシュ値 {}</footer></main></div>{player}<script>{OPEN_JS}{FIG_JS}</script></body></html>\n",
-        if ex.is_some() { " class=\"has-player\"" } else { "" },
+<footer>sdh が YAML と記録から機械的に作成。表示のハッシュ値 {}</footer></main></div><script>{OPEN_JS}{FIG_JS}</script></body></html>\n",
         gnav(&v.bundle, Here::Sheet),
         purpose(&v.bundle),
         fingerprint(v)
     );
     // 記録のしかたと言葉の一覧は、要点（結論と図）の後ろに置く（結論を先に）
-    let html = html.replacen(POINT_END_MARK, &format!("{steps}{ex_note}{terms}"), 1);
+    let html = html.replacen(POINT_END_MARK, &format!("{steps}{terms}"), 1);
     let chars = text_len(&html.replace(AMOUNT_MARK, "約 00,000 字（読むのに約 00 分）"));
     let html = html.replace(AMOUNT_MARK, &read_minutes(chars));
     Rendered { html, targets: w.targets, changes: None, chars }
@@ -3229,99 +3225,11 @@ fn tree(lines: &[&str], n: &Node) -> String {
     }
 }
 
-// ---------------------------------------------------------------- 解説の再生
-
-fn player(e: &Explain) -> String {
-    let mut steps = String::from("[");
-    for (i, st) in e.steps.iter().enumerate() {
-        if i > 0 {
-            steps.push(',');
-        }
-        steps.push_str(&format!("{{\"t\":{},\"w\":{},\"x\":{},\"a\":{}}}", json_str(&st.target), json_str(&st.who), json_str(&st.text), json_str(&if st.audio.is_empty() { String::new() } else { format!("/{}", st.audio) })));
-    }
-    steps.push(']');
-    let mut voices = String::from("{");
-    let used: BTreeSet<&str> = e.steps.iter().map(|s| s.who.as_str()).collect();
-    // 話す人は、台本に初めて出てくる順に並べる（ふつう、説明する人が先）
-    let mut order: Vec<&str> = vec![];
-    for st in &e.steps {
-        if !order.contains(&st.who.as_str()) {
-            order.push(&st.who);
-        }
-    }
-    let cast_list: Vec<(&str, &super::explain::Voice)> = order.iter().filter_map(|k| e.voices.get(*k).map(|v| (*k, v))).collect();
-    for (i, (k, v)) in cast_list.iter().enumerate() {
-        if i > 0 {
-            voices.push(',');
-        }
-        voices.push_str(&format!("{}:{{\"n\":{},\"c\":{},\"i\":{i}}}", json_str(k), json_str(&v.name), json_str(&v.credit)));
-    }
-    voices.push('}');
-    // 話す人（立ち絵か、名前の頭文字の丸）。1 人目は左、2 人目は右、3 人目からは左に並べる
-    let mut left = String::new();
-    let mut right = String::new();
-    for (i, (k, v)) in cast_list.iter().enumerate() {
-        let face = if v.image.is_empty() {
-            format!("<span class=\"pl-ini\">{}</span>", esc(&v.name.chars().next().map(String::from).unwrap_or_default()))
-        } else {
-            format!("<img src=\"/img/{}/{}\" alt=\"\">", pct(&e.bundle), pct(k))
-        };
-        // 名前の下に声の元を出す（どの名前がどの声かを、クレジットと結び付けられるように）
-        let voice = v.credit.split_once(':').map(|(_, x)| x).unwrap_or(&v.credit);
-        let vl = if voice.is_empty() { String::new() } else { format!("<div class=\"pl-vc\">声：{}</div>", esc(voice)) };
-        // 名前だけでは誰か分からないので、役（解説の話し手であること）を添える
-        let role = match i {
-            0 => "解説の説明役",
-            1 => "解説の聞き役",
-            _ => "解説の話し手",
-        };
-        let cast = format!("<div class=\"pl-cast c{}\" data-w=\"{}\">{face}<div class=\"pl-nm\">{}</div><div class=\"pl-vc\">{role}</div>{vl}</div>", i % 4, esc(k), esc(&v.name));
-        if i == 1 { right.push_str(&cast) } else { left.push_str(&cast) }
-    }
-    let credits: Vec<String> = e.voices.iter().filter(|(k, _)| used.contains(k.as_str())).filter(|(_, v)| !v.credit.is_empty()).map(|(_, v)| esc(&v.credit)).collect();
-    format!(
-        "<div id=\"pl\" class=\"pl\"><div class=\"pl-row\"><div class=\"pl-side\">{left}</div><div id=\"pl-sub\" class=\"pl-sub\"><span id=\"pl-who\" class=\"pl-who\"></span><span id=\"pl-text\">「解説を聞く」を押すと、本文の場所を指しながら読み上げます。</span></div><div class=\"pl-side\">{right}</div></div>\
-<div class=\"pl-ctl\"><button id=\"pl-start\" class=\"pl-main\">▶ 解説を聞く</button><button id=\"pl-prev\" title=\"前（←）\">◀</button><button id=\"pl-pause\" title=\"一時停止（Space）\">一時停止</button><button id=\"pl-next\" title=\"次（→）\">▶</button>\
-<span id=\"pl-pos\" class=\"pl-pos\"></span><label class=\"pl-speed\">速さ <select id=\"pl-rate\"><option>0.8</option><option selected>1.0</option><option>1.2</option><option>1.4</option></select></label>\
-<span class=\"pl-credit\">解説の文：AI が作成　音声：{}</span></div></div>\
-<script>const STEPS={steps};const VOICES={voices};{JS}</script>",
-        if credits.is_empty() { "なし（字幕のみ）".into() } else { credits.join(" / ") }
-    )
-}
-
-const JS: &str = r#"
-(function(){
-let i=-1,playing=false,paused=false,timer=null;const au=new Audio();
-const $=id=>document.getElementById(id);
-function cast(w,v){document.querySelectorAll('.pl-cast').forEach(c=>c.classList.toggle('on',c.dataset.w===w));const sub=$('pl-sub');sub.className='pl-sub'+(v&&v.i!==undefined?' c'+(v.i%4):'');}
-function clear(){document.querySelectorAll('.hl').forEach(e=>e.classList.remove('hl'));}
-function show(k,now){const s=STEPS[k];clear();const el=document.getElementById(s.t);
- if(el){let p=el.parentElement;while(p){if(p.tagName==='DETAILS')p.open=true;p=p.parentElement;}
-  el.classList.add('hl');const head=/^H[23]$/.test(el.tagName);el.scrollIntoView({behavior:now?'auto':'smooth',block:head?'start':'center'});}
- const v=VOICES[s.w]||{n:s.w};$('pl-who').textContent=v.n;cast(s.w,v);$('pl-text').textContent=s.x;$('pl-pos').textContent=(k+1)+' / '+STEPS.length;}
-function next(){if(i+1<STEPS.length){go(i+1);}else{playing=false;$('pl-text').textContent='解説はここまでです。';$('pl-who').textContent='';clear();cast('',null);}}
-function go(k){clearTimeout(timer);au.pause();i=k;show(k);if(!playing||paused)return;const s=STEPS[k];
- const rate=parseFloat($('pl-rate').value)||1;
- const fallback=()=>{timer=setTimeout(next,Math.max(2500,s.x.length*130)/rate);};
- if(s.a){au.src=s.a;au.playbackRate=rate;au.onended=()=>{timer=setTimeout(next,350);};au.onerror=fallback;au.play().catch(fallback);}else{fallback();}}
-$('pl-start').onclick=()=>{playing=true;paused=false;go(i<0||i>=STEPS.length-1?0:i);};
-$('pl-next').onclick=()=>{if(i+1<STEPS.length)go(i+1);};
-$('pl-prev').onclick=()=>{if(i>0)go(i-1);};
-$('pl-pause').onclick=()=>{if(!playing)return;paused=!paused;if(paused){clearTimeout(timer);au.pause();$('pl-pause').textContent='再開';}else{$('pl-pause').textContent='一時停止';go(i);}};
-$('pl-rate').onchange=()=>{au.playbackRate=parseFloat($('pl-rate').value)||1;};
-document.addEventListener('keydown',e=>{if(e.target.tagName==='SELECT')return;if(e.key==='ArrowRight'){$('pl-next').click();}else if(e.key==='ArrowLeft'){$('pl-prev').click();}else if(e.key===' '){e.preventDefault();if(!playing)$('pl-start').click();else $('pl-pause').click();}});
-const m=location.hash.match(/^#step=(\d+)$/);if(m){const k=Math.min(STEPS.length,Math.max(1,+m[1]))-1;i=k;show(k,true);}
-// 要判断事項の一覧（全工程）で、工程ごとの台本に切り替える
-window.sdhPlayer={reset:()=>{clearTimeout(timer);au.pause();i=-1;playing=false;paused=false;$('pl-pause').textContent='一時停止';clear();}};
-})();
-"#;
-
 pub(super) const CSS: &str = r#"
-:root{--bg:#fbfaf7;--fg:#1d1d1f;--mut:#5c5c66;--line:#d9d6cf;--card:#fff;--acc:#2f5d8a;--accbg:#e8eff7;--warn:#8a4b00;--warnbg:#fff3df;--ok:#1f6b3a;--okbg:#e6f4ea;--ex:#f1efea;--code:#f1efea;--hl:#ffd54a}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17181b;--fg:#ececef;--mut:#a3a3ad;--line:#34353b;--card:#1f2024;--acc:#8fb8e6;--accbg:#22303f;--warn:#f0b45a;--warnbg:#3a2a12;--ok:#8fd4a5;--okbg:#18301f;--ex:#25262a;--code:#25262a;--hl:#c99a10}}
-:root[data-theme="dark"]{--bg:#17181b;--fg:#ececef;--mut:#a3a3ad;--line:#34353b;--card:#1f2024;--acc:#8fb8e6;--accbg:#22303f;--warn:#f0b45a;--warnbg:#3a2a12;--ok:#8fd4a5;--okbg:#18301f;--ex:#25262a;--code:#25262a;--hl:#c99a10}
-*{box-sizing:border-box}html{scroll-padding-top:16px}body.has-player{scroll-padding-bottom:190px}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.7 "Noto Sans JP","Hiragino Sans","Yu Gothic UI",sans-serif}
-body.has-player{padding-bottom:180px}
+:root{--bg:#fbfaf7;--fg:#1d1d1f;--mut:#5c5c66;--line:#d9d6cf;--card:#fff;--acc:#2f5d8a;--accbg:#e8eff7;--warn:#8a4b00;--warnbg:#fff3df;--ok:#1f6b3a;--okbg:#e6f4ea;--ex:#f1efea;--code:#f1efea;}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17181b;--fg:#ececef;--mut:#a3a3ad;--line:#34353b;--card:#1f2024;--acc:#8fb8e6;--accbg:#22303f;--warn:#f0b45a;--warnbg:#3a2a12;--ok:#8fd4a5;--okbg:#18301f;--ex:#25262a;--code:#25262a;}}
+:root[data-theme="dark"]{--bg:#17181b;--fg:#ececef;--mut:#a3a3ad;--line:#34353b;--card:#1f2024;--acc:#8fb8e6;--accbg:#22303f;--warn:#f0b45a;--warnbg:#3a2a12;--ok:#8fd4a5;--okbg:#18301f;--ex:#25262a;--code:#25262a;}
+*{box-sizing:border-box}html{scroll-padding-top:16px}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.7 "Noto Sans JP","Hiragino Sans","Yu Gothic UI",sans-serif}
 .layout{display:flex;max-width:2200px;margin:0 auto}
 .toc{position:sticky;top:0;align-self:flex-start;width:220px;max-height:100vh;overflow:auto;padding:24px 8px 24px 16px;font-size:13px}
 .toc .tt{font-weight:700;color:var(--mut);margin-bottom:4px}.toc ol{margin:0;padding-left:18px}.toc a{color:var(--fg);text-decoration:none}.toc a:hover{text-decoration:underline}
@@ -3364,21 +3272,7 @@ ul.items{list-style:none;margin:2px 0;padding-left:1em}ul.items li{margin:1px 0}
 .th{font-size:14px;font-weight:700}.tc{font-weight:600;text-anchor:middle}.tl{text-anchor:middle}.tm{font-size:12.5px}
 .edge{stroke:var(--mut);stroke-width:1.4;stroke-dasharray:7 5;animation:edge-flow .9s linear infinite}
 @keyframes edge-flow{to{stroke-dashoffset:-12}}@media (prefers-reduced-motion:reduce){.edge{animation:none}}.arh{fill:var(--mut)}.fig .el{font-size:11.5px;text-anchor:middle;fill:var(--mut);paint-order:stroke;stroke:var(--card);stroke-width:4px}.fig .tchg{text-anchor:middle;fill:var(--warn)}
-.hl{outline:3px solid var(--hl);outline-offset:2px;background:color-mix(in srgb,var(--hl) 18%,transparent);transition:background .3s}
 footer{margin-top:28px;font-size:12px;color:var(--mut)}
-.pl{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(0,0,0,.08);padding:8px 16px;z-index:10}
-.pl-row{max-width:2200px;margin:0 auto;display:flex;align-items:flex-end;gap:12px}.pl-side{display:flex;gap:8px;flex:0 0 auto;min-width:72px}
-.pl-cast{width:72px;text-align:center;opacity:.35;transition:opacity .2s,transform .2s}.pl-cast.on{opacity:1;transform:translateY(-4px)}
-.pl-cast img{width:72px;height:96px;object-fit:cover;object-position:top;display:block;margin:0 auto}
-.pl-ini{display:flex;width:48px;height:48px;margin:0 auto;border-radius:50%;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:20px}
-.pl-nm{font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pl-vc{font-size:10px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.c0 .pl-ini{background:#2e7d32}.c1 .pl-ini{background:#8e3b8e}.c2 .pl-ini{background:#1565c0}.c3 .pl-ini{background:#c2185b}
-.pl-sub{flex:1;font-size:16px;min-height:2.2em;border-left:4px solid var(--line);padding:4px 10px;border-radius:4px}.pl-who{font-weight:700;margin-right:8px}
-.pl-sub.c0{border-color:#2e7d32}.pl-sub.c0 .pl-who{color:#2e7d32}.pl-sub.c1{border-color:#8e3b8e}.pl-sub.c1 .pl-who{color:#8e3b8e}.pl-sub.c2{border-color:#1565c0}.pl-sub.c2 .pl-who{color:#1565c0}.pl-sub.c3{border-color:#c2185b}.pl-sub.c3 .pl-who{color:#c2185b}
-.pl-ctl{max-width:2200px;margin:4px auto 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
-.pl button{font:inherit;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:6px;padding:3px 10px;cursor:pointer}
-.pl .pl-main{background:var(--acc);color:var(--bg);border-color:var(--acc);font-weight:600}.pl-pos{color:var(--mut)}
-.pl-speed select{font:inherit;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px}.pl-credit{margin-left:auto;color:var(--mut);font-size:12px}
 
 .bluf{border-left:6px solid var(--acc);background:var(--accbg);padding:12px 16px;border-radius:8px;margin:8px 0 12px}
 .bluf-main{font-size:20px;margin:0 0 6px}.bluf-cats{margin:0 0 4px;line-height:2}.bluf-sub,.bluf-block{margin:4px 0 0;color:var(--mut);font-size:14px}.bluf-block{color:var(--warn)}
@@ -3422,8 +3316,6 @@ table:has(.vact){table-layout:fixed;min-width:900px}table:has(.vact) th:nth-chil
 .qcard{border:1px solid var(--line);border-left:6px solid var(--acc);border-radius:8px;padding:10px 14px;margin:0 0 14px;background:var(--card)}.qcard.watch{border-left-color:#D55E00}.qcard.bulk{border-left-color:#0072B2}.qcard.check{border-left-color:#8a94a6}
 .qhead{display:flex;gap:10px;align-items:center;margin-bottom:4px}.qq{font-size:16.5px;font-weight:700;line-height:1.6;margin-bottom:4px}
 .howbox{margin:6px 0 10px;border:1px solid var(--line);border-radius:8px;padding:6px 12px;background:var(--card)}.howbox summary{cursor:pointer;font-weight:600}
-.pl{padding:4px 12px}.pl-cast,.pl-cast img{width:44px}.pl-cast img{height:52px}.pl-side{min-width:44px}.pl-vc{display:none}.pl-sub{font-size:15px;min-height:1.8em}
-body.has-player{padding-bottom:120px}
 
 body{word-break:auto-phrase;line-break:strict;overflow-wrap:break-word}h1,h2,h3,.qq,.bluf-main{text-wrap:balance}p,li,.lead2{text-wrap:pretty}code,.fid,.sci{word-break:normal;overflow-wrap:anywhere}
 .design-go a{display:inline-block;font-weight:700;padding:8px 14px;border:2px solid var(--acc);border-radius:8px;text-decoration:none}
@@ -3448,16 +3340,10 @@ pub struct IndexRow {
     /// 確かめ方（審査・承認）と、その状態（signoff の VALID・STALE など）
     pub how: String,
     pub status: String,
-    /// 解説の台本の状態（「あり」「古い」「なし」など）
-    pub script: String,
-    /// 台本に問題があるか
-    pub script_bad: bool,
     /// 要チェック項目の数（その工程成果物の種類の規則がまだ無いときは None）
     pub checks: Option<usize>,
     /// 失効しているとき、前回の審査・承認の記録から変わった要素の数
     pub changed: usize,
-    /// 解説を聞き終えるまでのおよその時間（秒。台本が無ければ None）
-    pub seconds: Option<f64>,
     /// 要判断事項と要約のページの字数
     pub chars: Option<usize>,
     /// 畳みを全部開いたときの字数
@@ -3509,13 +3395,7 @@ const INDEX_LEGEND: &str = "<ul class=\"legend\">\
 <li>下の表の上の行から順に進めます（前の工程が、後の工程の前提になるため）。工程成果物の名前を押すと、決まっている内容（概要）が開きます。「人が決めること」の件数を押すと、その工程の要判断事項が開きます。字数は、その要判断事項を読む量です。</li>\
 </ul>";
 
-/// 時間の書き方（分）。
-fn minutes_text(sec: f64) -> String {
-    let m = (sec / 60.0).round().max(1.0);
-    format!("約 {m} 分")
-}
-
-/// 最初のページ（仕様の全体像）。どの仕様のいつの姿か、重なりの図と、工程成果物ごとの行（全体解説と要チェック項目を、別のリンクで出す）。
+/// 最初のページ（仕様の全体像）。どの仕様のいつの姿か、重なりの図と、工程成果物ごとの行（設計資料と要判断事項の一覧へのリンク）。
 /// まだ 1 件も無い種類（機能仕様など）も行を出し、図と表が食い違わないようにする。
 pub fn index_page(rows: &[IndexRow], info: &IndexInfo) -> String {
     let mut facts = vec![];
@@ -3528,10 +3408,6 @@ pub fn index_page(rows: &[IndexRow], info: &IndexInfo) -> String {
     }
     if !info.at.is_empty() {
         facts.push(format!("作成 {}", esc(&info.at)));
-    }
-    let total: f64 = rows.iter().filter_map(|r| r.seconds).sum();
-    if total > 0.0 {
-        facts.push(format!("解説の合計 {}", minutes_text(total)));
     }
     let facts = if facts.is_empty() { String::new() } else { format!("<p class=\"facts\">{}</p>", facts.join("　")) };
     let mut sys = String::new();
@@ -3559,7 +3435,6 @@ pub fn index_page(rows: &[IndexRow], info: &IndexInfo) -> String {
         gnav("", Here::Index)
     );
     for r in rows {
-        let cls = if r.script_bad { " class=\"bad\"" } else { "" };
         let change = r.bundle.starts_with("change:");
         // 決め終えた工程・規則の無い工程は、件数を出さない
         let label = match r.checks {
@@ -3568,7 +3443,6 @@ pub fn index_page(rows: &[IndexRow], info: &IndexInfo) -> String {
             None if r.status == crate::signoff::VALID => "決め終えた記録を見る".to_string(),
             None => "内容を見る".to_string(),
         };
-        // 台本は、使えるときは時間だけを出し、無い・古い・問題があるときだけ状態を出す
         let mut size = vec![];
         if let Some(c) = r.chars {
             match r.chars_all {
@@ -3576,19 +3450,12 @@ pub fn index_page(rows: &[IndexRow], info: &IndexInfo) -> String {
                 _ => size.push(format!("読む量 {} 字", fmt_n(c))),
             }
         }
-        if r.script == "あり" {
-            if let Some(x) = r.seconds {
-                size.push(format!("解説 {}", minutes_text(x)));
-            }
-        } else {
-            size.push(format!("音声の解説：{}", esc(&r.script)));
-        }
         let size = if size.is_empty() { String::new() } else { format!("<div class=\"dim\">{}</div>", size.join("・")) };
         let changed = if r.changed > 0 { format!("<div class=\"dim\">前回から変わった要素 {} 件</div>", r.changed) } else { String::new() };
-        // 工程成果物の名前から、決まっている内容（概要）へ。変更要求は、変更の解説へ
+        // 工程成果物の名前から、決まっている内容（概要）へ。変更要求は、変更の内容のページへ
         let name = format!("<a href=\"/{}/{}\">{}</a>", if change { "b" } else { "s" }, pct(&r.bundle), esc(&bundle_name(&r.bundle)));
         body.push_str(&format!(
-            "<tr><td>{}</td><td>{}</td><td>{}{changed}</td><td>{}</td><td{cls}><a href=\"/b/{}\">{label}</a>{size}</td></tr>",
+            "<tr><td>{}</td><td>{}</td><td>{}{changed}</td><td>{}</td><td><a href=\"/b/{}\">{label}</a>{size}</td></tr>",
             name,
             esc(purpose(&r.bundle)),
             signoff_tag(&r.how, &r.status),
@@ -3609,14 +3476,14 @@ pub fn index_page(rows: &[IndexRow], info: &IndexInfo) -> String {
     solo_page("仕様の全体像", &body)
 }
 
-/// 要チェック項目のページ。sdh コマンドの規則が見つけた、審査・承認で人が決めること。各項目から、全体解説の本文の該当する場所へ移れる。
+/// 要チェック項目のページ。sdh コマンドの規則が見つけた、審査・承認で人が決めること。各項目から、要判断事項の一覧の該当する場所へ移れる。
 pub fn checks_page(s: &Spec, v: &View) -> String {
     // 済んだ工程の項目は、要判断事項の一覧に無いので、工程の見出しへ移る
     let settled = crate::signoff::evaluate(s, &v.bundle, crate::cli::VERSION).status == crate::signoff::VALID;
     let _blocks = BlocksGuard::set(&v.files);
     let name = bundle_name(&v.bundle);
     let mut body = format!(
-        "{}<h1>{}<span class=\"sub\">要チェック項目（{}のときに人が決めること）</span></h1><p class=\"lead2\">sdh コマンドの規則が見つけたものです。「本文で見る」を押すと、全体解説の本文の該当する場所へ移ります。</p>",
+        "{}<h1>{}<span class=\"sub\">要チェック項目（{}のときに人が決めること）</span></h1><p class=\"lead2\">sdh コマンドの規則が見つけたものです。「要判断事項の一覧で見る」を押すと、要判断事項の一覧の該当する場所へ移ります。</p>",
         gnav(&v.bundle, Here::Checks),
         esc(&name),
         signoff_word(&v.bundle)
@@ -3659,7 +3526,7 @@ pub(super) fn gnav(bundle: &str, here: Here) -> String {
     let kind_label = match here {
         Here::Index => "",
         Here::Map => "資料の案内",
-        Here::Sheet => if change { "変更の解説" } else { "要判断事項の一覧" },
+        Here::Sheet => if change { "変更の内容" } else { "要判断事項の一覧" },
         Here::Design => "概要（決まっていること）",
         Here::Detail(_) => "全文",
         Here::Raw => "原文",
@@ -3695,7 +3562,7 @@ pub(super) fn gnav(bundle: &str, here: Here) -> String {
         // 要判断事項の一覧は設計資料とは別の資料なので、ここ（設計資料の種類の切り替え）には並べない
         let mut ks: Vec<(String, &str, &str, bool)> = vec![];
         if change {
-            ks.push((format!("/b/{b}"), "変更の解説", "変える内容と決めること", matches!(here, Here::Sheet | Here::Checks)));
+            ks.push((format!("/b/{b}"), "変更の内容", "変える内容と決めること", matches!(here, Here::Sheet | Here::Checks)));
         } else {
             ks.push((format!("/s/{b}"), "概要", "決まっていること・図", matches!(here, Here::Design)));
             ks.push((format!("/d/{b}/"), "全文", "細部まで全部", matches!(here, Here::Detail(_))));
@@ -3735,7 +3602,7 @@ pub fn render_map(s: &Spec) -> String {
         }
     }
     body.push_str("</div>");
-    body.push_str("<div class=\"mkinds\"><div class=\"mkind jdoc\"><div class=\"mkn\"><b>別</b> 要判断事項の一覧（設計資料とは別の資料）</div><div class=\"mkw\">審査や承認のとき</div><p>審査・承認で人が<b>決めないといけないこと</b>だけを、全工程で 1 つにまとめたもの。工程ごとに、音声の解説が付きます。決めることごとに、関わる概要の場所へのリンクがあります。</p><a href=\"/j/\">開く</a></div></div>");
+    body.push_str("<div class=\"mkinds\"><div class=\"mkind jdoc\"><div class=\"mkn\"><b>別</b> 要判断事項の一覧（設計資料とは別の資料）</div><div class=\"mkw\">審査や承認のとき</div><p>審査・承認で人が<b>決めないといけないこと</b>だけを、全工程で 1 つにまとめたもの。決めることごとに、関わる概要の場所へのリンクがあります。</p><a href=\"/j/\">開く</a></div></div>");
     // 2. やりたいことから探す
     let mut tasks: Vec<(String, String)> = vec![("このシステムが<b>何のために</b>あり、<b>なぜ作ったか</b>を知りたい".into(), "/#system".into())];
     if s.context_map.is_some() {
@@ -3789,7 +3656,7 @@ pub fn render_map(s: &Spec) -> String {
     solo_page("資料の案内", &body)
 }
 
-/// 要判断事項の一覧（全工程を 1 つにまとめたもの）。工程ごとの要判断事項の一覧のページ（sections：工程と、そのページの HTML）から、本文と解説の台本を取り出して並べる。
+/// 要判断事項の一覧（全工程を 1 つにまとめたもの）。工程ごとの要判断事項の一覧のページ（sections：工程と、そのページの HTML）から、本文を取り出して並べる。
 /// 要判断事項の一覧は、審査・承認で人が決めることだけの資料で、設計資料（決まっていること）とは別の資料として扱う。
 /// 工程ごとの台本の場所（id）は、工程の名前を頭に付けて分ける（field--q-1 など）。
 pub fn combine_sheets(s: &Spec, sections: &[(String, String)]) -> String {
@@ -3797,18 +3664,14 @@ pub fn combine_sheets(s: &Spec, sections: &[(String, String)]) -> String {
     static ID: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new(r#" id="([^"]+)""#).expect("正規表現"));
     static HREF: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new(r##"href="#([^"]+)""##).expect("正規表現"));
     static GNAV: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new(r#"(?s)<nav class="gnav".*?</nav>"#).expect("正規表現"));
-    static STEPS: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new(r"(?s)<script>const STEPS=(.*?);const VOICES=(.*?);\n\(function").expect("正規表現"));
-    static TARGET: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new(r#""t":"([^"]*)""#).expect("正規表現"));
     let mut body = String::new();
-    let mut scripts: Vec<String> = vec![];
-    let mut player = String::new();
     let mut toc = String::new();
     let mut overview = String::new();
     let mut done_n = 0usize;
     for (b, page) in sections {
         let st = crate::signoff::evaluate(s, b, crate::cli::VERSION);
         let qn = super::build(s, b).map(|v| v.questions.len()).unwrap_or(0);
-        // 審査・承認が有効な工程は、決め終えているので、項目と解説を出さない（何を決めたかは記録の YAML に残る）。
+        // 審査・承認が有効な工程は、決め終えているので、項目を出さない（何を決めたかは記録の YAML に残る）。
         // 失効した工程は、決め直すので、これまでどおり全部出す
         if st.status == crate::signoff::VALID {
             done_n += qn;
@@ -3818,10 +3681,8 @@ pub fn combine_sheets(s: &Spec, sections: &[(String, String)]) -> String {
                 if r.by.is_empty() { day } else { format!("{day}・{}", r.by) }
             });
             let when = when.filter(|w| !w.is_empty()).map(|w| format!("（{}）", esc(&w))).unwrap_or_default();
-            // 解説は、済んだ後も別のページで聞ける（台本があるとき）
-            let listen = if STEPS.is_match(page) { format!("<a class=\"jplay\" href=\"/e/{}\">▶ この工程の解説を聞く</a>", pct(b)) } else { String::new() };
             body.push_str(&format!(
-                "<section class=\"jsec done\" id=\"{}\"><div class=\"jsec-h\">{}{listen}</div><h2>{}</h2><p class=\"jdone\">この工程は{kind}が済んでいます{when}。決めたこと（{qn} 件）は、この要判断事項の一覧から除きました。{kind}の記録は <code>{}</code>、項目ごとの対処の記録は <code>{}</code> にあります。決まっている内容は<a href=\"/s/{}\">概要</a>にあります。仕様が変わって{kind}が失効すると、ここにまた出ます（前と同じ項目には、前の対処を添えます）。</p></section>",
+                "<section class=\"jsec done\" id=\"{}\"><div class=\"jsec-h\">{}</div><h2>{}</h2><p class=\"jdone\">この工程は{kind}が済んでいます{when}。決めたこと（{qn} 件）は、この要判断事項の一覧から除きました。{kind}の記録は <code>{}</code>、項目ごとの対処の記録は <code>{}</code> にあります。決まっている内容は<a href=\"/s/{}\">概要</a>にあります。仕様が変わって{kind}が失効すると、ここにまた出ます（前と同じ項目には、前の対処を添えます）。</p></section>",
                 esc(b),
                 signoff_tag(kind, &st.status),
                 esc(&bundle_name(b)),
@@ -3846,18 +3707,7 @@ pub fn combine_sheets(s: &Spec, sections: &[(String, String)]) -> String {
         sec = ID.replace_all(&sec, |c: &regex::Captures| format!(" id=\"{b}--{}\"", &c[1])).into_owned();
         sec = HREF.replace_all(&sec, |c: &regex::Captures| if c[1].starts_with("k=") { c[0].to_string() } else { format!("href=\"#{b}--{}\"", &c[1]) }).into_owned();
         let how = crate::signoff::kind_text(&st.kind);
-        let mut listen = String::new();
-        if let Some(c) = STEPS.captures(page) {
-            let steps = TARGET.replace_all(&c[1], |m: &regex::Captures| format!("\"t\":\"{b}--{}\"", &m[1])).into_owned();
-            scripts.push(format!("{}:{{\"s\":{steps},\"v\":{}}}", json_str(b), &c[2]));
-            listen = format!("<button type=\"button\" class=\"jplay\" data-b=\"{}\">▶ この工程の解説を聞く</button>", esc(b));
-            if player.is_empty()
-                && let (Some(a), Some(z)) = (page.find("<div id=\"pl\""), page.find("<script>const STEPS="))
-            {
-                player = page[a..z].to_string();
-            }
-        }
-        body.push_str(&format!("<section class=\"jsec\" id=\"{}\"><div class=\"jsec-h\">{}{listen}</div>{sec}</section>", esc(b), signoff_tag(how, &st.status)));
+        body.push_str(&format!("<section class=\"jsec\" id=\"{}\"><div class=\"jsec-h\">{}</div>{sec}</section>", esc(b), signoff_tag(how, &st.status)));
         toc.push_str(&format!("<li><a href=\"#{}\">{}（{qn} 件）</a></li>", esc(b), esc(&bundle_name(b))));
         overview.push_str(&format!("<a class=\"st {}\" href=\"#{}\">{}{}<span class=\"st-w\">決めること {qn} 件</span></a>", if st.status == crate::signoff::STALE { "stale" } else { "none" }, esc(b), esc(&bundle_name(b)), signoff_tag(how, &st.status)));
     }
@@ -3868,20 +3718,10 @@ pub fn combine_sheets(s: &Spec, sections: &[(String, String)]) -> String {
         gnav("", Here::Sheet),
         overview
     );
-    let has_player = !scripts.is_empty();
-    let script = if has_player {
-        format!(
-            "<script>let STEPS=[],VOICES={{}};const SCRIPTS={{{}}};{JS}\nfunction use(b){{const x=SCRIPTS[b];if(!x)return;window.sdhPlayer.reset();STEPS=x.s;VOICES=x.v;}}\nconst first=Object.keys(SCRIPTS)[0];use(first);document.querySelectorAll('.jplay[data-b]').forEach(e=>e.addEventListener('click',()=>{{use(e.dataset.b);document.getElementById('pl-start').click();}}));</script>",
-            scripts.join(",")
-        )
-    } else {
-        String::new()
-    };
     format!(
         "<!doctype html><html lang=\"ja\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\
-<title>要判断事項の一覧</title><style>{CSS}{FIG_CSS}</style></head><body{}><div class=\"layout\"><nav class=\"toc\"><div class=\"tt\">工程</div><ol>{toc}</ol></nav><main>{head}{body}\
-<footer>sdh が YAML と記録から機械的に作成</footer></main></div>{player}{script}<script>{OPEN_JS}{FIG_JS}{DONE_JS}</script></body></html>\n",
-        if has_player { " class=\"has-player\"" } else { "" }
+<title>要判断事項の一覧</title><style>{CSS}{FIG_CSS}</style></head><body><div class=\"layout\"><nav class=\"toc\"><div class=\"tt\">工程</div><ol>{toc}</ol></nav><main>{head}{body}\
+<footer>sdh が YAML と記録から機械的に作成</footer></main></div><script>{OPEN_JS}{FIG_JS}{DONE_JS}</script></body></html>\n"
     )
 }
 
@@ -3908,7 +3748,7 @@ fn past_resolutions(past: &crate::signoff::Resolutions, q: &super::Question) -> 
 /// 要判断事項の一覧の中の、外した項目（済んだ工程の <工程>--<場所>）を指すリンクで開いたときは、その工程の部分へ移る。
 const DONE_JS: &str = "(function(){function go(){const h=decodeURIComponent(location.hash.slice(1));if(!h||document.getElementById(h))return;const i=h.indexOf('--');const e=i>0&&document.getElementById(h.slice(0,i));if(e)e.scrollIntoView();}window.addEventListener('hashchange',go);go();})();";
 
-/// 工程ごとの要判断事項の一覧を指すリンク（/b/<工程>、/b/<工程>#<場所>）を、要判断事項の一覧（全工程）の中の場所へ置き換える。変更要求の解説は別のページのまま。
+/// 工程ごとの要判断事項の一覧を指すリンク（/b/<工程>、/b/<工程>#<場所>）を、要判断事項の一覧（全工程）の中の場所へ置き換える。変更要求は別のページのまま。
 pub fn sheet_links(html: &str, bundles: &[String]) -> String {
     let mut h = html.to_string();
     for b in bundles.iter().filter(|b| !b.contains(':')) {

@@ -2191,15 +2191,14 @@ fn base_includes_export_ignore_and_affects_names_parts() {
     assert!(!check().contains("当たる法則がありません"));
 }
 
-// 解説の台本：無い・コミットしていない・git から外れているものを status が出す。済んだ工程の解説も、書き出した zip で聞ける。
+// sdh explain の書き出し：解説の台本は使わない。残っている台本があっても、書き出しと状態の表示は変わらない。音声は git に入れない。
 #[test]
-fn explain_scripts_are_tracked_and_kept_after_signoff() {
+fn explain_export_and_tracked_audio() {
     let _l = lock();
     if !has("git") {
         eprintln!("git がありません");
         return;
     }
-    let _e = EnvGuard::set(&[("CLAUDECODE", ""), ("CLAUDE_CODE_ENTRYPOINT", "")]);
     let td = tempdir();
     let root = td.path();
     let r = s(root);
@@ -2207,49 +2206,23 @@ fn explain_scripts_are_tracked_and_kept_after_signoff() {
     w(root, "spec/field.yaml", "format: sdh/field@1\ncontexts: [a]\nlaws: [builtin/*]\n");
     w(root, "spec/strategic/context-map.yaml", "format: sdh/context-map@1\ncontexts:\n  - { name: a }\n");
     git_init(root, "dev", "dev@example.com");
+    // 前の版で書いた台本が残っている
+    w(root, ".sdh/explain/field.yaml", "format: sdh/explain@1\nbundle: field\nfingerprint: 0\n");
     git(root, &["add", "."]);
     git(root, &["commit", "-q", "-m", "spec"]);
     let status = || sdh("", &["status", "--root", r]).1;
+    assert!(!status().contains("台本"), "{}", status());
     let zip = root.join("out.zip");
-    let export = || {
-        let (code, out) = sdh("", &["explain", "--root", r, "--export", "--no-voice", "--out", s(&zip)]);
-        assert_eq!(code, 0, "{out}");
-        (out, String::from_utf8_lossy(&std::fs::read(&zip).unwrap()).into_owned())
-    };
-    // 次に確認する工程の台本だけを求める（始めていない工程は求めない）
-    let out = status();
-    assert!(out.contains("解説の台本を書く・書き直す必要があるもの") && out.contains("  field：まだ無い") && !out.contains("  strategy：まだ無い"), "{out}");
-    // 審査が済んでも、台本が無ければ求め続ける。書き出しも注意を出す
-    let (code, out) = sdh(&yes_with_reasons(), &["examine", "--root", r, "field"]);
-    assert_eq!(code, 0, "{out}");
-    let out = status();
-    assert!(out.contains("  field：まだ無い") && out.contains("  strategy：まだ無い"), "{out}");
-    let (out, z) = export();
-    assert!(out.contains("[注意] 解説の台本") && out.contains("field（まだ無い）"), "{out}");
-    assert!(!z.contains("/explain/field.html"));
-    // 台本を書く
-    let (_, t) = sdh("", &["explain", "--root", r, "--targets", "field"]);
-    let fp = t.lines().find_map(|l| l.strip_prefix("fingerprint")).unwrap_or_else(|| panic!("{t}")).trim().to_string();
-    w(root, ".sdh/explain/field.yaml", &format!("format: sdh/explain@1\nbundle: field\nfingerprint: {fp}\nvoices:\n  m: {{ name: 聞き手 }}\nsteps:\n  - {{ target: page-top, who: m, text: 結論から言います。 }}\n"));
-    let (code, out) = sdh("", &["explain", "--root", r, "--check", "field"]);
-    assert_eq!(code, 0, "{out}");
-    let out = status();
-    assert!(!out.contains("  field：まだ無い") && out.contains("  .sdh/explain/field.yaml：コミットしていない"), "{out}");
-    // .gitignore で外れていても見つける
-    w(root, ".gitignore", ".sdh/explain/\nout.zip\n");
-    assert!(status().contains(".sdh/explain/field.yaml：.gitignore で git から外れている"), "{}", status());
-    w(root, ".gitignore", "out.zip\n");
-    git(root, &["add", "."]);
-    git(root, &["commit", "-q", "-m", "script"]);
-    assert!(!status().contains("git に入っていない解説の台本"), "{}", status());
+    let (code, out) = sdh("", &["explain", "--root", r, "--export", "--no-voice", "--out", s(&zip)]);
+    assert!(code == 0 && !out.contains("台本"), "{out}");
+    let z = String::from_utf8_lossy(&std::fs::read(&zip).unwrap()).into_owned();
+    assert!(z.contains("/decisions.html") && !z.contains("/explain/") && !z.contains("解説を聞く"));
+    // 台本のための指定は、もう無い
+    assert_ne!(sdh("", &["explain", "--root", r, "--targets", "field"]).0, 0);
+    assert_ne!(sdh("", &["explain", "--root", r, "--kana", "field"]).0, 0);
     // 音声は git に入れない
     w(root, ".sdh/explain/audio/0123456789abcdef.wav", "x");
     assert!(!status().contains("git に入っている音声"));
     git(root, &["add", "-f", ".sdh/explain/audio/0123456789abcdef.wav"]);
     assert!(status().contains("git に入っている音声：1 件"), "{}", status());
-    git(root, &["rm", "-q", "--cached", ".sdh/explain/audio/0123456789abcdef.wav"]);
-    // 済んだ工程の解説が、別のページに入る
-    let (out, z) = export();
-    assert!(!out.contains("field（"), "{out}");
-    assert!(z.contains("/explain/field.html"), "済んだ工程の解説のページがありません");
 }

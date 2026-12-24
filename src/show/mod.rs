@@ -5,7 +5,7 @@
 //!   - HTML（html.rs）：YAML の中身を、形式ごとの決まった図・表に起こす。値は YAML に書かれたものだけで、要約や言い換えはしない。
 //!     YAML のコメントは「補足：…」として、その要素の隣に出す（読む人に YAML を意識させないよう、出どころは書かない）。
 //!   - 要チェック項目：仕様の形式の上で決まる規則から作り、文言は規則ごとに固定。本文とは別のページに出し、各項目から本文の該当する場所へ移れる。
-//!   - 解説（explain.rs）：AI が書いた解説の台本（.sdh/explain/<工程成果物>.yaml）を受け取り、本文の場所を指しながら読み上げる再生の仕組みを付ける。
+//!   - 音声（explain.rs）：図の読み上げの音声の名前と作り方。
 //!     台本の中身は sdh コマンドが作らない。sdh コマンドは、台本が指す場所が本文にあるかなどの形だけを確かめる。
 //!
 //! 規則で見つけられない意味の上の問題は、ここでは問わない（AI レビュアーの役目）。
@@ -30,7 +30,7 @@ pub use html::{combine_sheets, render_map, sheet_links, why_box};
 pub use interact::fig_jobs;
 pub use storyfig::{story_figure, story_page_shell, tested_text};
 
-pub use explain::{DIR as EXPLAIN_DIR, Explain, VoiceJob, audio_name, estimate_seconds, load_explain, mascot, parse_explain, script_path, voice_jobs};
+pub use explain::{DIR as EXPLAIN_DIR, VoiceJob};
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -777,7 +777,7 @@ fn rules_strategy(s: &Spec) -> Vec<Question> {
     if let Some(d) = &s.context_map {
         let (n, p, b) = (d.value.name.trim(), d.value.purpose.trim(), d.value.background.trim());
         if n.is_empty() || p.is_empty() || b.is_empty() {
-            let gaps = [(n.is_empty(), "名前", "名前（name：図や解説でこのシステムを呼ぶ名前）"), (p.is_empty(), "目的", "目的（purpose：何のためのシステムか）"), (b.is_empty(), "作る背景", "背景（background：なぜ作るのか。困りごと・きっかけ・作らないと何が起きるか）")];
+            let gaps = [(n.is_empty(), "名前", "名前（name：図や資料でこのシステムを呼ぶ名前）"), (p.is_empty(), "目的", "目的（purpose：何のためのシステムか）"), (b.is_empty(), "作る背景", "背景（background：なぜ作るのか。困りごと・きっかけ・作らないと何が起きるか）")];
             let words: Vec<&str> = gaps.iter().filter(|g| g.0).map(|g| g.1).collect();
             let missing: Vec<&str> = gaps.iter().filter(|g| g.0).map(|g| g.2).collect();
             let what = match words.as_slice() {
@@ -789,7 +789,7 @@ fn rules_strategy(s: &Spec) -> Vec<Question> {
                 rule: "S8",
                 kind: P7_OUTSIDE,
                 title: format!("このシステムの{what}が、仕様に書かれていません。書かずに進めてよいですか。"),
-                advice: "context-map.yaml に書く。name は図や解説で呼ぶ名前（フォルダーやリポジトリの名前ではなく、業務で呼ぶ名前）、purpose は 1 文、background は、なぜ作るのか（どんな困りごとか、何がきっかけか、作らないと何が起きるか）。AI が推測で埋めず、作ることを決めた人に聞く。".into(),
+                advice: "context-map.yaml に書く。name は図や資料で呼ぶ名前（フォルダーやリポジトリの名前ではなく、業務で呼ぶ名前）、purpose は 1 文、background は、なぜ作るのか（どんな困りごとか、何がきっかけか、作らないと何が起きるか）。AI が推測で埋めず、作ることを決めた人に聞く。".into(),
                 evidence: vec![("書かれていない欄".into(), missing.join("\n"))],
                 target: "cm-why".into(),
                 place: "context-map.yaml の name・purpose・background".into(),
@@ -1839,105 +1839,11 @@ pub(crate) fn parse_yaml(path: &str, text: &str) -> Option<yaml::Node> {
 #[cfg(test)]
 mod tests;
 
-/// 工程成果物の解説の台本の状態。
-#[derive(Debug, Clone)]
-pub enum ScriptState {
-    /// 台本が無い
-    None,
-    /// 台本があり、形もハッシュ値も合っている
-    Ok(Explain),
-    /// 台本に問題がある（古い、指す場所が無い、など）
-    Problems(Vec<String>),
-}
-
-/// 工程成果物の解説の台本を読み、今の本文と合っているかを確かめる。
-pub fn script_state(s: &Spec, bundle: &str) -> ScriptState {
-    let p = script_path(&s.root, bundle);
-    if !p.is_file() {
-        return ScriptState::None;
-    }
-    let v = match build(s, bundle) {
-        Ok(v) => v,
-        Err(e) => return ScriptState::Problems(vec![e]),
-    };
-    let text = match std::fs::read_to_string(&p) {
-        Ok(t) => t,
-        Err(e) => return ScriptState::Problems(vec![format!("{} を読めません: {e}", p.display())]),
-    };
-    // 基点（base）があれば、変わる前と後の印も指せる
-    let base = explain::script_base(&text);
-    let page = match render_with_base(s, &v, &base, None) {
-        Ok(r) => r,
-        Err(e) => return ScriptState::Problems(vec![e]),
-    };
-    let ids: BTreeSet<String> = page.targets.iter().map(|(id, _)| id.clone()).collect();
-    match parse_explain(&text, &v.bundle, &fingerprint(&v), &ids) {
-        Ok(e) => {
-            // 字幕の数は、指す場所の本文にあること
-            let nums = explain::number_problems(&e, &diff::element_texts(&page.html, &ids));
-            if !nums.is_empty() {
-                return ScriptState::Problems(nums);
-            }
-            // 立ち絵の画像は、リポジトリに置いてあること
-            let missing: Vec<String> = e
-                .voices
-                .iter()
-                .filter(|(_, x)| !x.image.is_empty() && !x.image.starts_with("sdh:") && !join(&s.root, &x.image).is_file())
-                .map(|(k, x)| format!("voices の {k} の image {} がありません", x.image))
-                .collect();
-            if missing.is_empty() { ScriptState::Ok(e) } else { ScriptState::Problems(missing) }
-        }
-        Err(errs) => ScriptState::Problems(errs),
-    }
-}
-
-/// 解説の台本を書く（書き直す）必要のある工程成果物と、その理由。台本は、審査・承認の前に毎回書く（AI の合議に任せているときも、書き出しの前も）。
-/// - 無い：確認したことのある工程と、次に確認する工程。まだ始めていない工程は数えない
-/// - 古い・問題がある：どの工程でも
-/// - 承認済みの変更要求の台本は、その時点の記録なので、書き直しも書き足しもしない
-pub fn script_gaps(s: &Spec) -> Vec<(String, &'static str)> {
-    let mut out = vec![];
-    let mut reached = false; // 次に確認する工程まで見たか
-    for b in crate::signoff::all_bundles(s) {
-        let st = crate::signoff::evaluate(s, &b, crate::cli::VERSION).status;
-        let (change, valid) = (b.starts_with("change:"), st == crate::signoff::VALID);
-        if change && valid {
-            continue;
-        }
-        let due = change || valid || st == crate::signoff::STALE || !reached;
-        if !change && !valid {
-            reached = true;
-        }
-        match script_state(s, &b) {
-            ScriptState::Ok(_) => {}
-            ScriptState::None if due && build(s, &b).is_ok_and(|v| !v.files.is_empty()) => out.push((b, "まだ無い")),
-            ScriptState::None => {}
-            ScriptState::Problems(ps) => {
-                let why = if ps.iter().any(|p| p.starts_with("台本が古い")) { "古い（本文が変わった）" } else { "問題がある" };
-                out.push((b, why));
-            }
-        }
-    }
-    out
-}
-
-/// git に入っている音声（音声は台本から作り直せるので、git に入れない）。
+/// git に入っている音声（音声は sdh で作り直せるので、git に入れない）。
 pub fn tracked_audio(root: &std::path::Path) -> Vec<String> {
     let audio = format!("{EXPLAIN_DIR}/audio");
     let out = crate::gitx::run(root, &["ls-files", "-z", "--", &audio, "demo/audio"]).unwrap_or_default();
     out.split('\0').filter(|p| p.ends_with(".wav") || p.ends_with(".mp3")).map(str::to_string).collect()
-}
-
-/// git に入っていない解説の台本（コミットしていないもの・.gitignore で外れているもの）と、その理由。
-pub fn untracked_scripts(root: &std::path::Path) -> Vec<(String, &'static str)> {
-    let dir = format!("{EXPLAIN_DIR}/");
-    let script = |p: &str| p.strip_prefix(&dir).is_some_and(|x| !x.contains('/') && x.ends_with(".yaml"));
-    let mut out: Vec<(String, &'static str)> = crate::gitx::uncommitted(root).into_iter().filter(|p| script(p)).map(|p| (p, "コミットしていない")).collect();
-    let ignored = crate::gitx::run(root, &["ls-files", "-o", "-i", "--exclude-standard", "-z", "--", EXPLAIN_DIR]).unwrap_or_default();
-    out.extend(ignored.split('\0').filter(|p| script(p)).map(|p| (p.to_string(), ".gitignore で git から外れている（外している行を直す）")));
-    out.sort();
-    out.dedup();
-    out
 }
 
 /// 基点の本文（基点の仕様から、今の工程成果物と同じファイルを取り出して作る）。
@@ -1955,7 +1861,7 @@ fn base_view(s: &Spec, v: &View, base_ref: &str) -> Result<(Spec, View, crate::c
 }
 
 /// 失効した工程成果物の、前回の審査・承認の記録の中身（記録にあるブロブ）から作った基点の本文と、その説明。
-/// 全体解説を読み直す人が、前回の審査・承認から変わった所を探さずに済むようにする（変更要求の base と同じ印を付ける）。
+/// 要判断事項の一覧を読み直す人が、前回の審査・承認から変わった所を探さずに済むようにする（変更要求のページと同じ印を付ける）。
 /// 記録の後に変わったファイルが無いとき（前の工程の失効だけのとき）や、ブロブを git から取り出せないときは None。
 fn record_base(s: &Spec, v: &View) -> Option<(Spec, View, crate::check::TempDir, String)> {
     let st = signoff::evaluate(s, &v.bundle, crate::cli::VERSION);
@@ -2006,20 +1912,44 @@ fn copy_tree(from: &std::path::Path, to: &std::path::Path) -> std::io::Result<()
     Ok(())
 }
 
-/// 見比べる基点の本文。base_ref があればそのコミット、無ければ前回の審査・承認の記録（失効しているときだけ）。
+/// 変更要求（change:<ID>）を変える前のコミット。変更要求のファイルを git に初めて入れたコミットの 1 つ前。まだコミットしていなければ HEAD。
+/// git が無い・最初のコミットで入れた・履歴が途中までしか無い（浅い clone）ときは None。
+fn change_base(s: &Spec, bundle: &str) -> Option<String> {
+    let id = bundle.strip_prefix("change:")?;
+    let path = &s.changes.iter().rfind(|d| d.value.id == id)?.path;
+    let git = |args: &[&str]| crate::gitx::run(&s.root, args).ok().map(|x| x.trim().to_string());
+    let added = git(&["log", "--diff-filter=A", "--format=%H", "--", path])?;
+    let before = match added.lines().last() {
+        Some(c) => format!("{c}^"),
+        None => "HEAD".to_string(),
+    };
+    crate::gitx::rev_parse(&s.root, &before).ok()
+}
+
+/// 見比べる基点の本文。base_ref があればそのコミット、無ければ前回の審査・承認の記録（失効しているときだけ）か、変更要求を変える前のコミット。
 fn base_for(s: &Spec, v: &View, base_ref: &str) -> Result<Option<(Spec, View, crate::check::TempDir, String)>, String> {
-    if base_ref.is_empty() {
-        return Ok(record_base(s, v));
-    }
+    let auto = if base_ref.is_empty() {
+        if let Some(r) = record_base(s, v) {
+            return Ok(Some(r));
+        }
+        // 変更要求は、記録が無くても、変える前と比べる
+        match change_base(s, &v.bundle) {
+            Some(c) => c,
+            None => return Ok(None),
+        }
+    } else {
+        base_ref.to_string()
+    };
+    let base_ref = auto.as_str();
     let (sb, vb, dir) = base_view(s, v, base_ref)?;
     Ok(Some((sb, vb, dir, base_ref.to_string())))
 }
 
 /// 要判断事項と要約のページ。見比べる基点があれば、「前回から変わったもの」の節を足す（変わった要素の一覧と、詳細のページへのリンク）。
-pub fn render_with_base(s: &Spec, v: &View, base_ref: &str, ex: Option<&Explain>) -> Result<Rendered, String> {
-    let mut now = render(s, v, ex);
+pub fn render_with_base(s: &Spec, v: &View, base_ref: &str) -> Result<Rendered, String> {
+    let mut now = render(s, v);
     let Some((sb, vb, _dir, label)) = base_for(s, v, base_ref)? else {
-        // 比べる前回が無くても、節は置く（台本が「前回から変わったもの」を指していても、承認した後に壊れないように）
+        // 比べる前回が無くても、節は置く（ほかのページのリンクが指す場所を、いつも同じにするため）
         let st = signoff::evaluate(s, &v.bundle, crate::cli::VERSION);
         let why = match st.status.as_str() {
             signoff::VALID => "今の内容は、前回の審査・承認のときから変わっていません。".to_string(),
@@ -2027,6 +1957,7 @@ pub fn render_with_base(s: &Spec, v: &View, base_ref: &str, ex: Option<&Explain>
                 format!("この工程の内容は、前回の審査・承認のときから変わっていません。{}ため、確認し直しになっています。", html::escape(&st.reason).trim_end_matches('。').replace("有効でない", "有効でなくなった"))
             }
             signoff::STALE => format!("前回の記録の中身を git から取り出せないので、比較できません。前回から変わったファイル：{}", st.changed.iter().map(|f| html::escape(f)).collect::<Vec<_>>().join("、")),
+            _ if v.bundle.starts_with("change:") => "変える前のコミットを git から取り出せないので、比較できません。".to_string(),
             _ => "比較する前回の記録がありません（まだ一度も審査・承認していないため）。初めての審査・承認なので、上の「決めること」だけを見ればよい。".to_string(),
         };
         let section = format!("<h2 id=\"diff\">前回から変わったもの</h2><p class=\"lead2\">{why}</p>");
@@ -2035,9 +1966,9 @@ pub fn render_with_base(s: &Spec, v: &View, base_ref: &str, ex: Option<&Explain>
         now.targets.insert(at, ("diff".into(), "前回から変わったもの".into()));
         return Ok(now);
     };
-    // 変更要求は、要判断事項の一覧に本文を載せているので、要判断事項の一覧の上で見比べる（台本が old-…・del-… を指せるように）
+    // 変更要求は、要判断事項の一覧に本文を載せているので、要判断事項の一覧の上で見比べる
     if v.bundle.starts_with("change:") {
-        let base = render(&sb, &vb, None);
+        let base = render(&sb, &vb);
         now.html = now.html.replace(html::CHANGES_MARK, "");
         let b = base.html.replace(html::CHANGES_MARK, "");
         let d = diff::mark(&now.html, &b, &now.targets, &base.targets, &label);
@@ -2084,9 +2015,4 @@ pub fn render_detail_with_base(s: &Spec, v: &View, part: &str, base_ref: &str) -
     let mut targets = now.targets;
     targets.extend(diff::extra_targets(&d));
     Ok(Rendered { html: d.html, targets, changes, chars: 0 })
-}
-
-/// 台本が指せる場所（見比べる基点があれば、変わる前と後の印も含む）。
-pub fn targets_with_base(s: &Spec, v: &View, base_ref: &str) -> Result<Vec<(String, String)>, String> {
-    Ok(render_with_base(s, v, base_ref, None)?.targets)
 }

@@ -34,7 +34,7 @@ pub(super) struct Fig {
     pub attrs: String,
 }
 
-/// 図の読み上げの声（VOICEVOX の話者の番号と、表示する名前）。解説の台本の語り手と同じ声にする。
+/// 図の読み上げの声（VOICEVOX の話者の番号と、表示する名前）。デモの既定の声と同じにする。
 pub(super) const FIG_SPEAKER: &str = "2";
 pub(super) const FIG_CREDIT: &str = "VOICEVOX:四国めたん";
 
@@ -281,7 +281,7 @@ dfn.t{cursor:help}
 .gcrumb a{color:var(--acc)}
 .gdocs{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.gdoc{font-weight:700;color:#B34700;border:1.5px solid #D55E00;border-radius:999px;padding:1px 10px;text-decoration:none;white-space:nowrap}.gdoc.on{background:#D55E00;color:#fff}
 .jsec h2 .sub{margin-left:10px;font-size:14px;color:var(--mut);font-weight:400}
-.jsec{border-top:3px solid var(--line);margin-top:28px;padding-top:6px}.jsec-h{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}.sg{display:inline-block;font-size:13px;font-weight:700;border-radius:999px;padding:1px 11px;white-space:nowrap;border:1.5px solid currentColor;background:var(--ex);color:var(--mut)}.sg.valid{background:var(--okbg);color:var(--ok)}.sg.stale{background:var(--warnbg);color:var(--warn)}.jsec.done{opacity:.85}.jsec.done h2{font-size:18px;margin:6px 0 2px}.jdone{color:var(--mut);margin:2px 0 8px}.qpast{margin:6px 0;padding:6px 10px;border-left:3px solid var(--acc);background:var(--ex);font-size:13.5px}.qpast ul{margin:2px 0 0;padding-left:18px}.jplay{font:inherit;font-size:13px;border:1.5px solid var(--acc);color:var(--acc);background:var(--card);border-radius:999px;padding:2px 12px;cursor:pointer}
+.jsec{border-top:3px solid var(--line);margin-top:28px;padding-top:6px}.jsec-h{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}.sg{display:inline-block;font-size:13px;font-weight:700;border-radius:999px;padding:1px 11px;white-space:nowrap;border:1.5px solid currentColor;background:var(--ex);color:var(--mut)}.sg.valid{background:var(--okbg);color:var(--ok)}.sg.stale{background:var(--warnbg);color:var(--warn)}.jsec.done{opacity:.85}.jsec.done h2{font-size:18px;margin:6px 0 2px}.jdone{color:var(--mut);margin:2px 0 8px}.qpast{margin:6px 0;padding:6px 10px;border-left:3px solid var(--acc);background:var(--ex);font-size:13.5px}.qpast ul{margin:2px 0 0;padding-left:18px}
 .gmap{font-weight:700;color:var(--acc);border:1.5px solid var(--acc);border-radius:999px;padding:1px 10px;text-decoration:none;white-space:nowrap}
 .gmap.on{background:var(--acc);color:var(--card)}
 .gstages{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;margin-top:6px}
