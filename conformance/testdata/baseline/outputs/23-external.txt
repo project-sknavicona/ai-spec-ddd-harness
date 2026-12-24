@@ -1,0 +1,1033 @@
+$ sdh check --format text --root <ROOT>
+exit: 1
+1|結果: 不合格（fail）
+1|
+1|[エラー] EXTERNAL-SNAPSHOT spec/strategic/context-map.yaml:5  外部 payment-gateway（決済代行 A 社）のコピー spec/external/payment-gateway/openapi.yaml が、仕様が前提にしているものと違います（仕様：バージョン 2.3・sha256:0000000000000000000000000000000000000000000000000000000000000000、コピー：sha256:eb387b9303ac687af5f3a67f42a2c4c2a8ca9574f15fb7e39c2b08b06b97b493）
+1|  問い: 相手の約束の何が変わりましたか。変わった所を確認し、context-map.yaml の version・uses・digest を直しますか。影響する範囲は sdh impact REL-0001 で分かります
+1|
+1|[エラー] EXTERNAL-SNAPSHOT spec/strategic/context-map.yaml:28  外部 points（ポイント C 社）のコピー spec/external/points/api.yaml がありません
+1|  問い: 相手の仕様書を取得して、この場所に置きますか。保存場所を変えたなら、snapshot を直しますか
+1|
+1|[エラー] SPEC-ID spec/strategic/context-map.yaml:18  外部 "mailer" の uses に、"Mail" が重複しています
+1|  問い: 参照先の名前か ID を変えましたか。重複しているなら、どちらが正しい要素ですか
+1|
+1|[エラー] SPEC-SCHEMA spec/strategic/context-map.yaml:5  外部 "payment-gateway" の "authorize" に、翻訳する層の型の名前（type）がありません（EXTERNAL-ACL-FIELDS が照合する）
+1|  問い: 形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか
+1|
+1|[エラー] SPEC-SCHEMA spec/strategic/context-map.yaml:18  外部 "mailer" の "Mail" に、使う項目（fields）がありません
+1|  問い: 形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか
+1|
+1|[エラー] SPEC-SCHEMA spec/strategic/context-map.yaml:18  外部 "mailer" の "Mail" に、使う項目（fields）がありません
+1|  問い: 形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか
+1|
+1|[エラー] SPEC-SCHEMA spec/strategic/context-map.yaml:18  外部 "mailer" の "Mail" に、翻訳する層の型の名前（type）がありません（EXTERNAL-ACL-FIELDS が照合する）
+1|  問い: 形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか
+1|
+1|[エラー] SPEC-SCHEMA spec/strategic/context-map.yaml:18  外部 "mailer" の "Mail" に、翻訳する層の型の名前（type）がありません（EXTERNAL-ACL-FIELDS が照合する）
+1|  問い: 形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか
+1|
+1|[エラー] SPEC-SCHEMA spec/strategic/context-map.yaml:28  外部 "points" に、使う操作・イベント（uses）がありません。何を使うかが無いと、相手の変更の影響を照合できません
+1|  問い: 形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか
+1|
+1|[エラー] SPEC-SCHEMA spec/strategic/context-map.yaml:35  外部 "legacy" に、使う操作・イベント（uses）がありません。何を使うかが無いと、相手の変更の影響を照合できません
+1|  問い: 形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか
+1|
+1|[エラー] SPEC-SCHEMA spec/strategic/context-map.yaml:35  外部 "legacy" の digest "SHA256:abc" は、sha256:<16 進 64 桁> の形で書きます
+1|  問い: 形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか
+1|
+1|[エラー] SPEC-SCHEMA spec/strategic/context-map.yaml:35  外部 "legacy" の写し "../outside/api.yaml" は、spec/external/ の下に置きます（.. や絶対パスは使えません）
+1|  問い: 形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか
+1|
+1|[警告] EXTERNAL-REFRESH spec/strategic/context-map.yaml:5  外部のコピーを取り直すワークフローがありません（.github/workflows/ の中に、sdh external list を呼ぶものが無い）。コピーが取り直されず、相手の変更に気づけません
+1|  問い: templates/github/sdh-external.yml を .github/workflows/ にコピーしますか。ほかの CI で取り直すなら、その理由で受け容れますか（sdh accept）
+1|
+1|[警告] EXTERNAL-REFRESH spec/strategic/context-map.yaml:18  外部 mailer に、コピーの取得元（source）がありません。コピーが自動で取り直されず、相手の変更に気づけません
+1|  問い: 相手の仕様書の取得元（URL）を source に書きますか。人が手で取り直すと決めたなら、その理由で受け容れますか（sdh accept）
+1|
+1|[警告] EXTERNAL-REFRESH spec/strategic/context-map.yaml:28  外部 points に、コピーの取得元（source）がありません。コピーが自動で取り直されず、相手の変更に気づけません
+1|  問い: 相手の仕様書の取得元（URL）を source に書きますか。人が手で取り直すと決めたなら、その理由で受け容れますか（sdh accept）
+1|
+1|[警告] EXTERNAL-REFRESH spec/strategic/context-map.yaml:35  外部 legacy に、コピーの取得元（source）がありません。コピーが自動で取り直されず、相手の変更に気づけません
+1|  問い: 相手の仕様書の取得元（URL）を source に書きますか。人が手で取り直すと決めたなら、その理由で受け容れますか（sdh accept）
+1|
+1|未観測 1 件、仮定 0 件（内容は --format json で見られます）
+
+$ sdh check --format json --root <ROOT>
+exit: 1
+1|{
+1|  "verdict": "fail",
+1|  "field": {
+1|    "examined": false,
+1|    "approved": false,
+1|    "digest": "sha256:a4e6ba1734f69693a6fd75328364a71420680c22ead65f7ac4dba9e65fe8c560",
+1|    "contexts": [
+1|      "ordering"
+1|    ]
+1|  },
+1|  "findings": [
+1|    {
+1|      "law": "EXTERNAL-SNAPSHOT",
+1|      "gap": "spec",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "外部 payment-gateway（決済代行 A 社）のコピー spec/external/payment-gateway/openapi.yaml が、仕様が前提にしているものと違います（仕様：バージョン 2.3・sha256:0000000000000000000000000000000000000000000000000000000000000000、コピー：sha256:eb387b9303ac687af5f3a67f42a2c4c2a8ca9574f15fb7e39c2b08b06b97b493）",
+1|      "question": "相手の約束の何が変わりましたか。変わった所を確認し、context-map.yaml の version・uses・digest を直しますか。影響する範囲は sdh impact REL-0001 で分かります",
+1|      "facts": [],
+1|      "trace": [
+1|        "spec/strategic/context-map.yaml:5",
+1|        "spec/external/payment-gateway/openapi.yaml"
+1|      ]
+1|    },
+1|    {
+1|      "law": "EXTERNAL-SNAPSHOT",
+1|      "gap": "spec",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "外部 points（ポイント C 社）のコピー spec/external/points/api.yaml がありません",
+1|      "question": "相手の仕様書を取得して、この場所に置きますか。保存場所を変えたなら、snapshot を直しますか",
+1|      "facts": [],
+1|      "trace": [
+1|        "spec/strategic/context-map.yaml:28"
+1|      ]
+1|    },
+1|    {
+1|      "law": "SPEC-ID",
+1|      "gap": "spec",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "外部 \"mailer\" の uses に、\"Mail\" が重複しています",
+1|      "question": "参照先の名前か ID を変えましたか。重複しているなら、どちらが正しい要素ですか",
+1|      "facts": [],
+1|      "trace": [
+1|        "spec/strategic/context-map.yaml:18"
+1|      ]
+1|    },
+1|    {
+1|      "law": "SPEC-SCHEMA",
+1|      "gap": "spec",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "外部 \"payment-gateway\" の \"authorize\" に、翻訳する層の型の名前（type）がありません（EXTERNAL-ACL-FIELDS が照合する）",
+1|      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか",
+1|      "facts": [],
+1|      "trace": [
+1|        "spec/strategic/context-map.yaml:5"
+1|      ]
+1|    },
+1|    {
+1|      "law": "SPEC-SCHEMA",
+1|      "gap": "spec",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "外部 \"mailer\" の \"Mail\" に、使う項目（fields）がありません",
+1|      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか",
+1|      "facts": [],
+1|      "trace": [
+1|        "spec/strategic/context-map.yaml:18"
+1|      ]
+1|    },
+1|    {
+1|      "law": "SPEC-SCHEMA",
+1|      "gap": "spec",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "外部 \"mailer\" の \"Mail\" に、使う項目（fields）がありません",
+1|      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか",
+1|      "facts": [],
+1|      "trace": [
+1|        "spec/strategic/context-map.yaml:18"
+1|      ]
+1|    },
+1|    {
+1|      "law": "SPEC-SCHEMA",
+1|      "gap": "spec",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "外部 \"mailer\" の \"Mail\" に、翻訳する層の型の名前（type）がありません（EXTERNAL-ACL-FIELDS が照合する）",
+1|      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか",
+1|      "facts": [],
+1|      "trace": [
+1|        "spec/strategic/context-map.yaml:18"
+1|      ]
+1|    },
+1|    {
+1|      "law": "SPEC-SCHEMA",
+1|      "gap": "spec",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "外部 \"mailer\" の \"Mail\" に、翻訳する層の型の名前（type）がありません（EXTERNAL-ACL-FIELDS が照合する）",
+1|      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか",
+1|      "facts": [],
+1|      "trace": [
+1|        "spec/strategic/context-map.yaml:18"
+1|      ]
+1|    },
+1|    {
+1|      "law": "SPEC-SCHEMA",
+1|      "gap": "spec",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "外部 \"points\" に、使う操作・イベント（uses）がありません。何を使うかが無いと、相手の変更の影響を照合できません",
+1|      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか",
+1|      "facts": [],
+1|      "trace": [
+1|        "spec/strategic/context-map.yaml:28"
+1|      ]
+1|    },
+1|    {
+1|      "law": "SPEC-SCHEMA",
+1|      "gap": "spec",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "外部 \"legacy\" に、使う操作・イベント（uses）がありません。何を使うかが無いと、相手の変更の影響を照合できません",
+1|      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか",
+1|      "facts": [],
+1|      "trace": [
+1|        "spec/strategic/context-map.yaml:35"
+1|      ]
+1|    },
+1|    {
+1|      "law": "SPEC-SCHEMA",
+1|      "gap": "spec",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "外部 \"legacy\" の digest \"SHA256:abc\" は、sha256:<16 進 64 桁> の形で書きます",
+1|      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか",
+1|      "facts": [],
+1|      "trace": [
+1|        "spec/strategic/context-map.yaml:35"
+1|      ]
+1|    },
+1|    {
+1|      "law": "SPEC-SCHEMA",
+1|      "gap": "spec",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "外部 \"legacy\" の写し \"../outside/api.yaml\" は、spec/external/ の下に置きます（.. や絶対パスは使えません）",
+1|      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか",
+1|      "facts": [],
+1|      "trace": [
+1|        "spec/strategic/context-map.yaml:35"
+1|      ]
+1|    },
+1|    {
+1|      "law": "EXTERNAL-REFRESH",
+1|      "gap": "spec",
+1|      "severity": "warning",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "外部のコピーを取り直すワークフローがありません（.github/workflows/ の中に、sdh external list を呼ぶものが無い）。コピーが取り直されず、相手の変更に気づけません",
+1|      "question": "templates/github/sdh-external.yml を .github/workflows/ にコピーしますか。ほかの CI で取り直すなら、その理由で受け容れますか（sdh accept）",
+1|      "facts": [],
+1|      "trace": [
+1|        "spec/strategic/context-map.yaml:5"
+1|      ]
+1|    },
+1|    {
+1|      "law": "EXTERNAL-REFRESH",
+1|      "gap": "spec",
+1|      "severity": "warning",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "外部 mailer に、コピーの取得元（source）がありません。コピーが自動で取り直されず、相手の変更に気づけません",
+1|      "question": "相手の仕様書の取得元（URL）を source に書きますか。人が手で取り直すと決めたなら、その理由で受け容れますか（sdh accept）",
+1|      "facts": [],
+1|      "trace": [
+1|        "spec/strategic/context-map.yaml:18"
+1|      ]
+1|    },
+1|    {
+1|      "law": "EXTERNAL-REFRESH",
+1|      "gap": "spec",
+1|      "severity": "warning",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "外部 points に、コピーの取得元（source）がありません。コピーが自動で取り直されず、相手の変更に気づけません",
+1|      "question": "相手の仕様書の取得元（URL）を source に書きますか。人が手で取り直すと決めたなら、その理由で受け容れますか（sdh accept）",
+1|      "facts": [],
+1|      "trace": [
+1|        "spec/strategic/context-map.yaml:28"
+1|      ]
+1|    },
+1|    {
+1|      "law": "EXTERNAL-REFRESH",
+1|      "gap": "spec",
+1|      "severity": "warning",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "外部 legacy に、コピーの取得元（source）がありません。コピーが自動で取り直されず、相手の変更に気づけません",
+1|      "question": "相手の仕様書の取得元（URL）を source に書きますか。人が手で取り直すと決めたなら、その理由で受け容れますか（sdh accept）",
+1|      "facts": [],
+1|      "trace": [
+1|        "spec/strategic/context-map.yaml:35"
+1|      ]
+1|    }
+1|  ],
+1|  "unobserved": [
+1|    {
+1|      "what": "稼働中の仕様の変更（SPEC-LIVE-CHANGE）",
+1|      "reason": "比較する基点が無い（sdh check --base <基点> で確認する）"
+1|    }
+1|  ],
+1|  "assumptions": [],
+1|  "non_claims": [
+1|    "振る舞いが正しいこと",
+1|    "テストの内容が受入基準と合っていること",
+1|    "目視に漏れが無いこと",
+1|    "AI の領域が人の領域と意味の上で食い違っていないこと",
+1|    "検査対象外：決済代行・メール配信の内部の振る舞い（ソースが無い。約束は spec/external/ の写しと EXTERNAL-SNAPSHOT で確かめる）"
+1|  ]
+1|}
+
+$ sdh check --format sarif --root <ROOT>
+exit: 1
+1|{
+1|  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+1|  "version": "2.1.0",
+1|  "runs": [
+1|    {
+1|      "tool": {
+1|        "driver": {
+1|          "name": "sdh",
+1|          "version": "<VERSION>",
+1|          "rules": [
+1|            {
+1|              "id": "EXTERNAL-REFRESH",
+1|              "shortDescription": {
+1|                "text": "外部のコピーを取り直す手立て（取得元と、取り直すワークフロー）があるか"
+1|              }
+1|            },
+1|            {
+1|              "id": "EXTERNAL-SNAPSHOT",
+1|              "shortDescription": {
+1|                "text": "外部のシステムの約束のコピーが、仕様が前提にしているハッシュ値と一致するか"
+1|              }
+1|            },
+1|            {
+1|              "id": "SPEC-ID",
+1|              "shortDescription": {
+1|                "text": "ID の形・重複・再利用と、参照先があるか"
+1|              }
+1|            },
+1|            {
+1|              "id": "SPEC-SCHEMA",
+1|              "shortDescription": {
+1|                "text": "仕様の形が形式どおりか"
+1|              }
+1|            }
+1|          ]
+1|        }
+1|      },
+1|      "invocations": [
+1|        {
+1|          "executionSuccessful": true,
+1|          "toolExecutionNotifications": [
+1|            {
+1|              "level": "note",
+1|              "message": {
+1|                "text": "未観測：稼働中の仕様の変更（SPEC-LIVE-CHANGE）（比較する基点が無い（sdh check --base <基点> で確認する））"
+1|              }
+1|            }
+1|          ]
+1|        }
+1|      ],
+1|      "results": [
+1|        {
+1|          "ruleId": "EXTERNAL-SNAPSHOT",
+1|          "ruleIndex": 1,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "外部 payment-gateway（決済代行 A 社）のコピー spec/external/payment-gateway/openapi.yaml が、仕様が前提にしているものと違います（仕様：バージョン 2.3・sha256:0000000000000000000000000000000000000000000000000000000000000000、コピー：sha256:eb387b9303ac687af5f3a67f42a2c4c2a8ca9574f15fb7e39c2b08b06b97b493）\n問い：相手の約束の何が変わりましたか。変わった所を確認し、context-map.yaml の version・uses・digest を直しますか。影響する範囲は sdh impact REL-0001 で分かります"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/strategic/context-map.yaml"
+1|                },
+1|                "region": {
+1|                  "startLine": 5
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "relatedLocations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/external/payment-gateway/openapi.yaml"
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "spec",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "EXTERNAL-SNAPSHOT",
+1|          "ruleIndex": 1,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "外部 points（ポイント C 社）のコピー spec/external/points/api.yaml がありません\n問い：相手の仕様書を取得して、この場所に置きますか。保存場所を変えたなら、snapshot を直しますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/strategic/context-map.yaml"
+1|                },
+1|                "region": {
+1|                  "startLine": 28
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "spec",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "SPEC-ID",
+1|          "ruleIndex": 2,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "外部 \"mailer\" の uses に、\"Mail\" が重複しています\n問い：参照先の名前か ID を変えましたか。重複しているなら、どちらが正しい要素ですか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/strategic/context-map.yaml"
+1|                },
+1|                "region": {
+1|                  "startLine": 18
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "spec",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "SPEC-SCHEMA",
+1|          "ruleIndex": 3,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "外部 \"payment-gateway\" の \"authorize\" に、翻訳する層の型の名前（type）がありません（EXTERNAL-ACL-FIELDS が照合する）\n問い：形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/strategic/context-map.yaml"
+1|                },
+1|                "region": {
+1|                  "startLine": 5
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "spec",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "SPEC-SCHEMA",
+1|          "ruleIndex": 3,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "外部 \"mailer\" の \"Mail\" に、使う項目（fields）がありません\n問い：形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/strategic/context-map.yaml"
+1|                },
+1|                "region": {
+1|                  "startLine": 18
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "spec",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "SPEC-SCHEMA",
+1|          "ruleIndex": 3,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "外部 \"mailer\" の \"Mail\" に、使う項目（fields）がありません\n問い：形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/strategic/context-map.yaml"
+1|                },
+1|                "region": {
+1|                  "startLine": 18
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "spec",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "SPEC-SCHEMA",
+1|          "ruleIndex": 3,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "外部 \"mailer\" の \"Mail\" に、翻訳する層の型の名前（type）がありません（EXTERNAL-ACL-FIELDS が照合する）\n問い：形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/strategic/context-map.yaml"
+1|                },
+1|                "region": {
+1|                  "startLine": 18
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "spec",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "SPEC-SCHEMA",
+1|          "ruleIndex": 3,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "外部 \"mailer\" の \"Mail\" に、翻訳する層の型の名前（type）がありません（EXTERNAL-ACL-FIELDS が照合する）\n問い：形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/strategic/context-map.yaml"
+1|                },
+1|                "region": {
+1|                  "startLine": 18
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "spec",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "SPEC-SCHEMA",
+1|          "ruleIndex": 3,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "外部 \"points\" に、使う操作・イベント（uses）がありません。何を使うかが無いと、相手の変更の影響を照合できません\n問い：形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/strategic/context-map.yaml"
+1|                },
+1|                "region": {
+1|                  "startLine": 28
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "spec",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "SPEC-SCHEMA",
+1|          "ruleIndex": 3,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "外部 \"legacy\" に、使う操作・イベント（uses）がありません。何を使うかが無いと、相手の変更の影響を照合できません\n問い：形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/strategic/context-map.yaml"
+1|                },
+1|                "region": {
+1|                  "startLine": 35
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "spec",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "SPEC-SCHEMA",
+1|          "ruleIndex": 3,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "外部 \"legacy\" の digest \"SHA256:abc\" は、sha256:<16 進 64 桁> の形で書きます\n問い：形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/strategic/context-map.yaml"
+1|                },
+1|                "region": {
+1|                  "startLine": 35
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "spec",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "SPEC-SCHEMA",
+1|          "ruleIndex": 3,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "外部 \"legacy\" の写し \"../outside/api.yaml\" は、spec/external/ の下に置きます（.. や絶対パスは使えません）\n問い：形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/strategic/context-map.yaml"
+1|                },
+1|                "region": {
+1|                  "startLine": 35
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "spec",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "EXTERNAL-REFRESH",
+1|          "ruleIndex": 0,
+1|          "level": "warning",
+1|          "message": {
+1|            "text": "外部のコピーを取り直すワークフローがありません（.github/workflows/ の中に、sdh external list を呼ぶものが無い）。コピーが取り直されず、相手の変更に気づけません\n問い：templates/github/sdh-external.yml を .github/workflows/ にコピーしますか。ほかの CI で取り直すなら、その理由で受け容れますか（sdh accept）"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/strategic/context-map.yaml"
+1|                },
+1|                "region": {
+1|                  "startLine": 5
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "spec",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "EXTERNAL-REFRESH",
+1|          "ruleIndex": 0,
+1|          "level": "warning",
+1|          "message": {
+1|            "text": "外部 mailer に、コピーの取得元（source）がありません。コピーが自動で取り直されず、相手の変更に気づけません\n問い：相手の仕様書の取得元（URL）を source に書きますか。人が手で取り直すと決めたなら、その理由で受け容れますか（sdh accept）"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/strategic/context-map.yaml"
+1|                },
+1|                "region": {
+1|                  "startLine": 18
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "spec",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "EXTERNAL-REFRESH",
+1|          "ruleIndex": 0,
+1|          "level": "warning",
+1|          "message": {
+1|            "text": "外部 points に、コピーの取得元（source）がありません。コピーが自動で取り直されず、相手の変更に気づけません\n問い：相手の仕様書の取得元（URL）を source に書きますか。人が手で取り直すと決めたなら、その理由で受け容れますか（sdh accept）"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/strategic/context-map.yaml"
+1|                },
+1|                "region": {
+1|                  "startLine": 28
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "spec",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "EXTERNAL-REFRESH",
+1|          "ruleIndex": 0,
+1|          "level": "warning",
+1|          "message": {
+1|            "text": "外部 legacy に、コピーの取得元（source）がありません。コピーが自動で取り直されず、相手の変更に気づけません\n問い：相手の仕様書の取得元（URL）を source に書きますか。人が手で取り直すと決めたなら、その理由で受け容れますか（sdh accept）"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/strategic/context-map.yaml"
+1|                },
+1|                "region": {
+1|                  "startLine": 35
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "spec",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        }
+1|      ],
+1|      "properties": {
+1|        "verdict": "fail",
+1|        "assumptions": [],
+1|        "non_claims": [
+1|          "振る舞いが正しいこと",
+1|          "テストの内容が受入基準と合っていること",
+1|          "目視に漏れが無いこと",
+1|          "AI の領域が人の領域と意味の上で食い違っていないこと",
+1|          "検査対象外：決済代行・メール配信の内部の振る舞い（ソースが無い。約束は spec/external/ の写しと EXTERNAL-SNAPSHOT で確かめる）"
+1|        ]
+1|      }
+1|    }
+1|  ]
+1|}
+
+$ sdh observe --root <ROOT>
+exit: 0
+1|{"id":"F-ece9155cd75a48ca","kind":"component","axis":"context","subject":"legacy","predicate":"is_context","content":{"value":{"context":"legacy","status":""},"evidence":{"origin":"spec","source":"spec/strategic/context-map.yaml:35","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-93f7e01fd0e2f0ba","kind":"component","axis":"context","subject":"mailer","predicate":"is_context","content":{"value":{"context":"mailer","status":""},"evidence":{"origin":"spec","source":"spec/strategic/context-map.yaml:18","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-6a9a80fe3fa5fede","kind":"component","axis":"context","subject":"ordering","predicate":"is_context","content":{"value":{"context":"ordering","status":""},"evidence":{"origin":"spec","source":"spec/strategic/context-map.yaml:3","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-36f0673b2828f0c2","kind":"component","axis":"context","subject":"payment-gateway","predicate":"is_context","content":{"value":{"context":"payment-gateway","status":""},"evidence":{"origin":"spec","source":"spec/strategic/context-map.yaml:5","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-333026076b017a46","kind":"component","axis":"context","subject":"points","predicate":"is_context","content":{"value":{"context":"points","status":""},"evidence":{"origin":"spec","source":"spec/strategic/context-map.yaml:28","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-1024e28014171cff","kind":"relation","axis":"context","subject":"ordering","predicate":"depends_on","content":{"value":{"carries":null,"from_context":"ordering","pattern":"anticorruption-layer","relation":"REL-0001","target":"payment-gateway","to_context":"payment-gateway"},"evidence":{"origin":"spec","source":"spec/strategic/context-map.yaml:43","observer":"sdh-spec@<VERSION>"}}}
+2|仕様の形の問題が 10 件あります（sdh check で見られます）。読めた範囲の観測事実を出します
+
+$ sdh why --law EXTERNAL-REFRESH --root <ROOT>
+exit: 0
+1|[EXTERNAL-REFRESH] 外部のコピーを取り直すワークフローがありません（.github/workflows/ の中に、sdh external list を呼ぶものが無い）。コピーが取り直されず、相手の変更に気づけません（spec、主張の強さ：verified）
+1|  位置：spec/strategic/context-map.yaml:5
+1|[EXTERNAL-REFRESH] 外部 mailer に、コピーの取得元（source）がありません。コピーが自動で取り直されず、相手の変更に気づけません（spec、主張の強さ：verified）
+1|  位置：spec/strategic/context-map.yaml:18
+1|[EXTERNAL-REFRESH] 外部 points に、コピーの取得元（source）がありません。コピーが自動で取り直されず、相手の変更に気づけません（spec、主張の強さ：verified）
+1|  位置：spec/strategic/context-map.yaml:28
+1|[EXTERNAL-REFRESH] 外部 legacy に、コピーの取得元（source）がありません。コピーが自動で取り直されず、相手の変更に気づけません（spec、主張の強さ：verified）
+1|  位置：spec/strategic/context-map.yaml:35
+
+$ sdh why --law EXTERNAL-SNAPSHOT --root <ROOT>
+exit: 0
+1|[EXTERNAL-SNAPSHOT] 外部 payment-gateway（決済代行 A 社）のコピー spec/external/payment-gateway/openapi.yaml が、仕様が前提にしているものと違います（仕様：バージョン 2.3・sha256:0000000000000000000000000000000000000000000000000000000000000000、コピー：sha256:eb387b9303ac687af5f3a67f42a2c4c2a8ca9574f15fb7e39c2b08b06b97b493）（spec、主張の強さ：verified）
+1|  位置：spec/strategic/context-map.yaml:5
+1|  位置：spec/external/payment-gateway/openapi.yaml
+1|[EXTERNAL-SNAPSHOT] 外部 points（ポイント C 社）のコピー spec/external/points/api.yaml がありません（spec、主張の強さ：verified）
+1|  位置：spec/strategic/context-map.yaml:28
+
+$ sdh why --law SPEC-ID --root <ROOT>
+exit: 0
+1|[SPEC-ID] 外部 "mailer" の uses に、"Mail" が重複しています（spec、主張の強さ：verified）
+1|  位置：spec/strategic/context-map.yaml:18
+
+$ sdh why --law SPEC-SCHEMA --root <ROOT>
+exit: 0
+1|[SPEC-SCHEMA] 外部 "payment-gateway" の "authorize" に、翻訳する層の型の名前（type）がありません（EXTERNAL-ACL-FIELDS が照合する）（spec、主張の強さ：verified）
+1|  位置：spec/strategic/context-map.yaml:5
+1|[SPEC-SCHEMA] 外部 "mailer" の "Mail" に、使う項目（fields）がありません（spec、主張の強さ：verified）
+1|  位置：spec/strategic/context-map.yaml:18
+1|[SPEC-SCHEMA] 外部 "mailer" の "Mail" に、使う項目（fields）がありません（spec、主張の強さ：verified）
+1|  位置：spec/strategic/context-map.yaml:18
+1|[SPEC-SCHEMA] 外部 "mailer" の "Mail" に、翻訳する層の型の名前（type）がありません（EXTERNAL-ACL-FIELDS が照合する）（spec、主張の強さ：verified）
+1|  位置：spec/strategic/context-map.yaml:18
+1|[SPEC-SCHEMA] 外部 "mailer" の "Mail" に、翻訳する層の型の名前（type）がありません（EXTERNAL-ACL-FIELDS が照合する）（spec、主張の強さ：verified）
+1|  位置：spec/strategic/context-map.yaml:18
+1|[SPEC-SCHEMA] 外部 "points" に、使う操作・イベント（uses）がありません。何を使うかが無いと、相手の変更の影響を照合できません（spec、主張の強さ：verified）
+1|  位置：spec/strategic/context-map.yaml:28
+1|[SPEC-SCHEMA] 外部 "legacy" に、使う操作・イベント（uses）がありません。何を使うかが無いと、相手の変更の影響を照合できません（spec、主張の強さ：verified）
+1|  位置：spec/strategic/context-map.yaml:35
+1|[SPEC-SCHEMA] 外部 "legacy" の digest "SHA256:abc" は、sha256:<16 進 64 桁> の形で書きます（spec、主張の強さ：verified）
+1|  位置：spec/strategic/context-map.yaml:35
+1|[SPEC-SCHEMA] 外部 "legacy" の写し "../outside/api.yaml" は、spec/external/ の下に置きます（.. や絶対パスは使えません）（spec、主張の強さ：verified）
+1|  位置：spec/strategic/context-map.yaml:35
+
+$ sdh impact --format text --root <ROOT> REL-0001
+exit: 0
+1|起点：REL-0001
+1|影響あり（仕様）：
+1|  REL-0001
+1|  コンテキスト ordering
+1|影響あり（コード）：
+1|  （なし）
+1|影響あり（テスト）：
+1|  （なし）
+1|再実行するテスト（影響ありの受入基準に結び付いたテスト）：
+1|  （なし）
+1|影響あり（監視）：
+1|  （なし）
+1|たどれない部分：
+1|  決済代行・メール配信の内部の振る舞い（検査対象外）
+1|見直し始める工程：2 戦略設計（strategy の成果物から見直す）。要素ごとの工程：
+1|  REL-0001：2 戦略設計
+1|確認し直す工程成果物：
+1|  strategy（審査。起点の要素があるファイルを含む）
+1|  model（承認。起点の要素があるファイルを含む）
+1|※ 影響範囲は予測ではなく、今の仕様と観測事実の関連からたどった結果です
+1|※ たどれない部分に、影響が無いとは判定していません
+1|※ 見直し始める工程と確認し直す工程成果物は、起点の要素がある場所だけから決めています（変更の内容は見ていません）
+
+$ sdh impact --format text --root <ROOT> --basis 個人情報保護法
+exit: 2
+2|根拠 個人情報保護法 を参照先に含む要素が、仕様にありません（仕様に根拠（basis）が 1 つも書かれていません）
+
+$ sdh external list --format text --root <ROOT>
+exit: 0
+1|payment-gateway（決済代行 A 社、バージョン 2.3）：コピーが仕様の前提と違う（相手の変更を確認する。sdh check の EXTERNAL-SNAPSHOT）
+1|  コピー：spec/external/payment-gateway/openapi.yaml
+1|  取得元：https://example.com/payment-gateway/openapi.yaml
+1|  仕様のハッシュ値：sha256:0000000000000000000000000000000000000000000000000000000000000000
+1|  コピーのハッシュ値：sha256:eb387b9303ac687af5f3a67f42a2c4c2a8ca9574f15fb7e39c2b08b06b97b493
+1|mailer（メール配信 B 社、バージョン 1）：コピーは仕様の前提どおり
+1|  コピー：spec/external/mailer/schema.graphql
+1|  取得元：（書いていない。コピーは人が取り直す）
+1|  コピーのハッシュ値：sha256:ca1ad55bf1a67faf77e8315c7a36226e776453ed61b3b460d63427b17e00eef5
+1|points（ポイント C 社、バージョン 5）：コピーが無い
+1|  コピー：spec/external/points/api.yaml
+1|  取得元：（書いていない。コピーは人が取り直す）
+1|legacy（社内の旧基幹、バージョン 1）：コピーの保存場所が spec/external/ の下でない
+1|  コピー：../outside/api.yaml
+1|  取得元：（書いていない。コピーは人が取り直す）
+
+$ sdh visual verify --format text --root <ROOT>
+exit: 0
+1|目視 0 件：誤り 0 件、古い 0 件
+
+$ sdh visual plan --format text --root <ROOT>
+exit: 0
+1|目視が要る部分はありません
+
+$ sdh impact --format json --root <ROOT> REL-0001
+exit: 0
+1|{
+1|  "origin": [
+1|    "REL-0001"
+1|  ],
+1|  "basis": [],
+1|  "spec": [
+1|    "REL-0001",
+1|    "コンテキスト ordering"
+1|  ],
+1|  "code": [],
+1|  "tests": [],
+1|  "acceptance": [],
+1|  "retests": [],
+1|  "monitoring": [],
+1|  "untraceable": [
+1|    "決済代行・メール配信の内部の振る舞い（検査対象外）"
+1|  ],
+1|  "rework": {
+1|    "step": {
+1|      "number": 2,
+1|      "title": "戦略設計",
+1|      "bundle": "strategy"
+1|    },
+1|    "elements": [
+1|      {
+1|        "element": "REL-0001",
+1|        "step": {
+1|          "number": 2,
+1|          "title": "戦略設計",
+1|          "bundle": "strategy"
+1|        }
+1|      }
+1|    ],
+1|    "bundles": [
+1|      {
+1|        "bundle": "strategy",
+1|        "kind": "審査",
+1|        "reason": "起点の要素があるファイルを含む"
+1|      },
+1|      {
+1|        "bundle": "model",
+1|        "kind": "承認",
+1|        "reason": "起点の要素があるファイルを含む"
+1|      }
+1|    ]
+1|  },
+1|  "non_claims": [
+1|    "影響範囲は予測ではなく、今の仕様と観測事実の関連からたどった結果です",
+1|    "たどれない部分に、影響が無いとは判定していません",
+1|    "見直し始める工程と確認し直す工程成果物は、起点の要素がある場所だけから決めています（変更の内容は見ていません）"
+1|  ]
+1|}
+
+$ sdh impact --format json --root <ROOT> --basis 個人情報保護法
+exit: 2
+2|根拠 個人情報保護法 を参照先に含む要素が、仕様にありません（仕様に根拠（basis）が 1 つも書かれていません）
+
+$ sdh external list --format json --root <ROOT>
+exit: 0
+1|{
+1|  "externals": [
+1|    {
+1|      "context": "payment-gateway",
+1|      "provider": "決済代行 A 社",
+1|      "version": "2.3",
+1|      "snapshot": "spec/external/payment-gateway/openapi.yaml",
+1|      "source": "https://example.com/payment-gateway/openapi.yaml",
+1|      "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+1|      "actual": "sha256:eb387b9303ac687af5f3a67f42a2c4c2a8ca9574f15fb7e39c2b08b06b97b493",
+1|      "status": "changed"
+1|    },
+1|    {
+1|      "context": "mailer",
+1|      "provider": "メール配信 B 社",
+1|      "version": "1",
+1|      "snapshot": "spec/external/mailer/schema.graphql",
+1|      "source": "",
+1|      "digest": "sha256:ca1ad55bf1a67faf77e8315c7a36226e776453ed61b3b460d63427b17e00eef5",
+1|      "actual": "sha256:ca1ad55bf1a67faf77e8315c7a36226e776453ed61b3b460d63427b17e00eef5",
+1|      "status": "ok"
+1|    },
+1|    {
+1|      "context": "points",
+1|      "provider": "ポイント C 社",
+1|      "version": "5",
+1|      "snapshot": "spec/external/points/api.yaml",
+1|      "source": "",
+1|      "digest": "sha256:eb387b9303ac687af5f3a67f42a2c4c2a8ca9574f15fb7e39c2b08b06b97b493",
+1|      "actual": "",
+1|      "status": "missing"
+1|    },
+1|    {
+1|      "context": "legacy",
+1|      "provider": "社内の旧基幹",
+1|      "version": "1",
+1|      "snapshot": "../outside/api.yaml",
+1|      "source": "",
+1|      "digest": "SHA256:abc",
+1|      "actual": "",
+1|      "status": "invalid"
+1|    }
+1|  ]
+1|}
+
+$ sdh visual verify --format json --root <ROOT>
+exit: 0
+1|[]
+
+$ sdh visual plan --format json --root <ROOT>
+exit: 0
+1|[]
+
+$ sdh story --root <ROOT>
+exit: 0
+1|ストーリーはまだありません（sdh new story で作る）
+
+$ sdh story tree --root <ROOT>
+exit: 0
+1|ストーリーはまだありません（sdh new story で作る）
+
+$ sdh story tree --format mermaid --root <ROOT>
+exit: 0
+1|ストーリーはまだありません（sdh new story で作る）
+
+$ sdh migrate --dry-run --root <ROOT>
+exit: 0
+1|移すファイルはありません（すべて今の形式のバージョンです）
+
+$ sdh status --root <ROOT>
+exit: 0
+1|field                  審査：まだ　確認した回数：見直しの後 0 回
+1|strategy               審査：まだ　確認した回数：見直しの後 0 回
+1|model                  承認：まだ　確認した回数：見直しの後 0 回
+1|
+1|次にすること：field の審査（sdh examine field）
+1|審査・承認の任せ方：人が都度行う
+
+$ sdh wording --root <ROOT>
+exit: 0
+1|spec/field.yaml:6: 「写し」→ コピーする（「同じ PC の中で写す」は「コピーする」。仕組みの名前（replication）なら「レプリケーション」）
+1|spec/field.yaml:6: 「確かめ」→ 確認する・検証する
+1|言い換えの候補：2 か所（文脈に合わせて直す。正しい使い方なら .sdh/wording.yaml の allow に書く）
+
+$ sdh wording --list --root <ROOT>
+same: 01-example-valid
+
+$ sdh demo --check --no-voice --root <ROOT>
+exit: 0
+1|デモの台本はまだありません（demo/product.yaml・demo/story-<STORY>.yaml・demo/change-<CHG>.yaml）
+

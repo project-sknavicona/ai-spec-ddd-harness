@@ -1,0 +1,1027 @@
+$ sdh check --format text --root <ROOT>
+exit: 1
+1|結果: 不合格（fail）
+1|
+1|[エラー] FLOW-THROUGH spec/flows/FLOW-0001.yaml:2  FLOW-0001 の通しの約束 E2E-0001（ずれ 0 以内）が成り立ちません。ordering が 101、settlement が 100 です
+1|  問い: settlement の端数処理を ordering と一致させない理由はありますか。一致させないなら、通しの約束の許容差を見直しますか
+1|
+1|[エラー] MODEL-CODE-NAME spec/contexts/ordering/model.yaml:4  値オブジェクト Money に当たる型（またはプログラム）が、ordering のコードにありません
+1|  問い: Money はコードで別の名前になっていますか。仕様とコードのどちらの名前に一致させますか
+1|
+1|未観測 4 件、仮定 1 件（内容は --format json で見られます）
+
+$ sdh check --format json --root <ROOT>
+exit: 1
+1|{
+1|  "verdict": "fail",
+1|  "field": {
+1|    "examined": false,
+1|    "approved": false,
+1|    "digest": "sha256:5e2ae2c7885e884f6956b78650f64621fdb9bcec6a572d18d38c8dea5effb311",
+1|    "contexts": [
+1|      "ordering",
+1|      "payment",
+1|      "settlement"
+1|    ]
+1|  },
+1|  "findings": [
+1|    {
+1|      "law": "FLOW-THROUGH",
+1|      "gap": "path-gap",
+1|      "severity": "error",
+1|      "degree": 5,
+1|      "strength": "verified",
+1|      "message": "FLOW-0001 の通しの約束 E2E-0001（ずれ 0 以内）が成り立ちません。ordering が 101、settlement が 100 です",
+1|      "question": "settlement の端数処理を ordering と一致させない理由はありますか。一致させないなら、通しの約束の許容差を見直しますか",
+1|      "counterexample": {
+1|        "lines": [
+1|          100.5
+1|        ],
+1|        "ordering": 101,
+1|        "payment": 101,
+1|        "settlement": 100
+1|      },
+1|      "facts": [
+1|        "F-87024b3d4c29bbe9",
+1|        "F-a12c427e2e7c9246",
+1|        "F-b9eeb4b5a9704fca",
+1|        "F-d478cd19f373b318",
+1|        "F-dfd87e3a93ec35d9"
+1|      ],
+1|      "trace": [
+1|        "spec/flows/FLOW-0001.yaml:2",
+1|        "spec/flows/FLOW-0001.yaml:14"
+1|      ]
+1|    },
+1|    {
+1|      "law": "MODEL-CODE-NAME",
+1|      "gap": "inner-gap",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "値オブジェクト Money に当たる型（またはプログラム）が、ordering のコードにありません",
+1|      "question": "Money はコードで別の名前になっていますか。仕様とコードのどちらの名前に一致させますか",
+1|      "facts": [],
+1|      "trace": [
+1|        "spec/contexts/ordering/model.yaml:4"
+1|      ]
+1|    }
+1|  ],
+1|  "unobserved": [
+1|    {
+1|      "what": "payment の集約・値オブジェクトとコードの名前の照らし合わせ（MODEL-CODE-NAME）",
+1|      "reason": "payment のコードを解析できていない（検査範囲に無い、または読み方が未実装）"
+1|    },
+1|    {
+1|      "what": "settlement の集約・値オブジェクトとコードの名前の照らし合わせ（MODEL-CODE-NAME）",
+1|      "reason": "settlement のコードを解析できていない（検査範囲に無い、または読み方が未実装）"
+1|    },
+1|    {
+1|      "what": "稼働中の仕様の変更（SPEC-LIVE-CHANGE）",
+1|      "reason": "比較する基点が無い（sdh check --base <基点> で確認する）"
+1|    },
+1|    {
+1|      "what": "公開の契約の版（CONTRACT-VERSION）",
+1|      "reason": "比較する基点が無い（sdh check --base <基点> で確認する）"
+1|    }
+1|  ],
+1|  "assumptions": [
+1|    "流れの宣言に漏れが無い"
+1|  ],
+1|  "non_claims": [
+1|    "振る舞いが正しいこと",
+1|    "テストの内容が受入基準と合っていること",
+1|    "目視に漏れが無いこと",
+1|    "AI の領域が人の領域と意味の上で食い違っていないこと",
+1|    "検査対象外：外部の決済代行の内部の端数処理（ソースが無く、観測できない）"
+1|  ]
+1|}
+
+$ sdh check --format sarif --root <ROOT>
+exit: 1
+1|{
+1|  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+1|  "version": "2.1.0",
+1|  "runs": [
+1|    {
+1|      "tool": {
+1|        "driver": {
+1|          "name": "sdh",
+1|          "version": "<VERSION>",
+1|          "rules": [
+1|            {
+1|              "id": "FLOW-THROUGH",
+1|              "shortDescription": {
+1|                "text": "流れに沿って変換を接続し、通しの約束が成り立つか"
+1|              }
+1|            },
+1|            {
+1|              "id": "MODEL-CODE-NAME",
+1|              "shortDescription": {
+1|                "text": "仕様の集約・値オブジェクトの名前と、コードの型の名前が一致するか"
+1|              }
+1|            }
+1|          ]
+1|        }
+1|      },
+1|      "invocations": [
+1|        {
+1|          "executionSuccessful": true,
+1|          "toolExecutionNotifications": [
+1|            {
+1|              "level": "note",
+1|              "message": {
+1|                "text": "未観測：payment の集約・値オブジェクトとコードの名前の照らし合わせ（MODEL-CODE-NAME）（payment のコードを解析できていない（検査範囲に無い、または読み方が未実装））"
+1|              }
+1|            },
+1|            {
+1|              "level": "note",
+1|              "message": {
+1|                "text": "未観測：settlement の集約・値オブジェクトとコードの名前の照らし合わせ（MODEL-CODE-NAME）（settlement のコードを解析できていない（検査範囲に無い、または読み方が未実装））"
+1|              }
+1|            },
+1|            {
+1|              "level": "note",
+1|              "message": {
+1|                "text": "未観測：稼働中の仕様の変更（SPEC-LIVE-CHANGE）（比較する基点が無い（sdh check --base <基点> で確認する））"
+1|              }
+1|            },
+1|            {
+1|              "level": "note",
+1|              "message": {
+1|                "text": "未観測：公開の契約の版（CONTRACT-VERSION）（比較する基点が無い（sdh check --base <基点> で確認する））"
+1|              }
+1|            }
+1|          ]
+1|        }
+1|      ],
+1|      "results": [
+1|        {
+1|          "ruleId": "FLOW-THROUGH",
+1|          "ruleIndex": 0,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "FLOW-0001 の通しの約束 E2E-0001（ずれ 0 以内）が成り立ちません。ordering が 101、settlement が 100 です\n問い：settlement の端数処理を ordering と一致させない理由はありますか。一致させないなら、通しの約束の許容差を見直しますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/flows/FLOW-0001.yaml"
+1|                },
+1|                "region": {
+1|                  "startLine": 2
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "relatedLocations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/flows/FLOW-0001.yaml"
+1|                },
+1|                "region": {
+1|                  "startLine": 14
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "path-gap",
+1|            "degree": 5,
+1|            "strength": "verified"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "MODEL-CODE-NAME",
+1|          "ruleIndex": 1,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "値オブジェクト Money に当たる型（またはプログラム）が、ordering のコードにありません\n問い：Money はコードで別の名前になっていますか。仕様とコードのどちらの名前に一致させますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/contexts/ordering/model.yaml"
+1|                },
+1|                "region": {
+1|                  "startLine": 4
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "inner-gap",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        }
+1|      ],
+1|      "properties": {
+1|        "verdict": "fail",
+1|        "assumptions": [
+1|          "流れの宣言に漏れが無い"
+1|        ],
+1|        "non_claims": [
+1|          "振る舞いが正しいこと",
+1|          "テストの内容が受入基準と合っていること",
+1|          "目視に漏れが無いこと",
+1|          "AI の領域が人の領域と意味の上で食い違っていないこと",
+1|          "検査対象外：外部の決済代行の内部の端数処理（ソースが無く、観測できない）"
+1|        ]
+1|      }
+1|    }
+1|  ]
+1|}
+
+$ sdh observe --root <ROOT>
+exit: 0
+1|{"id":"F-3d6340b1f6c2dbbb","kind":"capability","axis":"model","subject":"ordering.Order","predicate":"has_command","content":{"value":{"context":"ordering","emits":["OrderConfirmed"],"name":"confirm"},"evidence":{"origin":"spec","source":"spec/contexts/ordering/model.yaml:11","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-e13053ba8148bf26","kind":"capability","axis":"model","subject":"ordering.Order","predicate":"has_command","content":{"value":{"context":"ordering","emits":null,"name":"cancel"},"evidence":{"origin":"spec","source":"spec/contexts/ordering/model.yaml:11","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-ee9b630f78cc1402","kind":"capability","axis":"contract","subject":"ordering.OrderConfirmed","predicate":"is_event","content":{"value":{"context":"ordering","fields":["order_id:string","amount:Money"],"published":true,"version":1},"evidence":{"origin":"spec","source":"spec/contexts/ordering/model.yaml:28","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-09bdf55a07ca2c3d","kind":"component","axis":"context","subject":"ordering","predicate":"is_context","content":{"value":{"context":"ordering","layers":["domain","application","infrastructure","presentation"],"role":"stellar-core","status":"live"},"evidence":{"origin":"spec","source":"spec/strategic/context-map.yaml:3","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-273ca2ce0ca36f28","kind":"component","axis":"model","subject":"ordering.Order","predicate":"is_aggregate","content":{"value":{"context":"ordering","root":"Order"},"evidence":{"origin":"spec","source":"spec/contexts/ordering/model.yaml:11","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-630986251db935b1","kind":"component","axis":"context","subject":"payment","predicate":"is_context","content":{"value":{"context":"payment","status":"live"},"evidence":{"origin":"spec","source":"spec/strategic/context-map.yaml:8","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-c74a89d70d52e65f","kind":"component","axis":"context","subject":"settlement","predicate":"is_context","content":{"value":{"context":"settlement","status":"live"},"evidence":{"origin":"spec","source":"spec/strategic/context-map.yaml:11","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-ab9693e4ffaeab20","kind":"component","axis":"code","subject":"src/ordering/domain","predicate":"is_package","content":{"value":{"context":"ordering","lang":"go","layer":"domain","name":"domain"},"evidence":{"origin":"telescope","source":"src/ordering/domain/order.go:1","digest":"sha256:7697a9ab70e7895b97e62129304d3c48a2ee59ab88e9f9b11de69a30daa7e3ab","observer":"go-telescope@<VERSION>"}}}
+1|{"id":"F-a2914f9de6f80371","kind":"component","axis":"code","subject":"src/ordering/domain.Order","predicate":"declares_record","content":{"value":{"count":0,"lang":"go","name":"Order"},"evidence":{"origin":"telescope","source":"src/ordering/domain/order.go:3","digest":"sha256:7697a9ab70e7895b97e62129304d3c48a2ee59ab88e9f9b11de69a30daa7e3ab","observer":"go-telescope@<VERSION>"}}}
+1|{"id":"F-92e46fd4d772a442","kind":"component","axis":"code","subject":"src/ordering/domain.Order","predicate":"declares_type","content":{"value":{"context":"ordering","layer":"domain","name":"Order"},"evidence":{"origin":"telescope","source":"src/ordering/domain/order.go:3","digest":"sha256:7697a9ab70e7895b97e62129304d3c48a2ee59ab88e9f9b11de69a30daa7e3ab","observer":"go-telescope@<VERSION>"}}}
+1|{"id":"F-87024b3d4c29bbe9","kind":"contract","axis":"flow","subject":"FLOW-0001","predicate":"promises","content":{"value":{"id":"E2E-0001","tolerance":0},"evidence":{"origin":"spec","source":"spec/flows/FLOW-0001.yaml:14","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-7f9917c7a4e21f10","kind":"contract","axis":"model","subject":"ordering.CouponDiscount","predicate":"is_policy","content":{"value":{"after":null,"before":["TaxCalculation","PaymentAuthorization"],"context":"ordering","id":"POL-0001","name":"CouponDiscount"},"evidence":{"origin":"spec","source":"spec/contexts/ordering/model.yaml:35","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-a34b23d7307ff87c","kind":"contract","axis":"model","subject":"ordering.Order","predicate":"has_invariant","content":{"value":{"context":"ordering","id":"INV-0001","statement":"確定した注文の明細は変えられない"},"evidence":{"origin":"spec","source":"spec/contexts/ordering/model.yaml:16","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-dfd87e3a93ec35d9","kind":"convention","axis":"value","subject":"ordering.Money","predicate":"has_convention","content":{"value":{"applied_at":"per_line","rounding":"half_up","scale":"0","unit":"JPY"},"evidence":{"origin":"spec","source":"spec/contexts/ordering/model.yaml:4","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-a12c427e2e7c9246","kind":"convention","axis":"value","subject":"payment.Money","predicate":"has_convention","content":{"value":{"applied_at":"per_total","rounding":"half_up","scale":"0","unit":"JPY"},"evidence":{"origin":"spec","source":"spec/contexts/payment/model.yaml:4","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-b9eeb4b5a9704fca","kind":"convention","axis":"value","subject":"settlement.Money","predicate":"has_convention","content":{"value":{"applied_at":"per_total","rounding":"floor","scale":"0","unit":"JPY"},"evidence":{"origin":"spec","source":"spec/contexts/settlement/model.yaml:4","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-e8b069e04b0a70c2","kind":"relation","axis":"context","subject":"payment","predicate":"depends_on","content":{"value":{"carries":["Money"],"from_context":"payment","pattern":"customer-supplier","relation":"REL-0001","target":"ordering","to_context":"ordering"},"evidence":{"origin":"spec","source":"spec/strategic/context-map.yaml:15","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-2c60c9184427c1fd","kind":"relation","axis":"context","subject":"settlement","predicate":"depends_on","content":{"value":{"carries":["Money"],"from_context":"settlement","pattern":"anticorruption-layer","relation":"REL-0002","target":"payment","to_context":"payment"},"evidence":{"origin":"spec","source":"spec/strategic/context-map.yaml:27","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-d478cd19f373b318","kind":"runtime","axis":"flow","subject":"FLOW-0001","predicate":"carries_through","content":{"value":{"steps":[{"context":"ordering","via":""},{"context":"payment","via":"REL-0001"},{"context":"settlement","via":"REL-0002"}],"value":"Money"},"evidence":{"origin":"spec","source":"spec/flows/FLOW-0001.yaml:2","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-c77d2eeeaa245cbe","kind":"state","axis":"model","subject":"ordering.Order","predicate":"has_states","content":{"value":["draft","confirmed","cancelled"],"evidence":{"origin":"spec","source":"spec/contexts/ordering/model.yaml:11","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-63cd498c38db66a3","kind":"state","axis":"model","subject":"ordering.Order","predicate":"has_terminal_states","content":{"value":["cancelled"],"evidence":{"origin":"spec","source":"spec/contexts/ordering/model.yaml:14","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-323ec11d64131e3f","kind":"state","axis":"model","subject":"ordering.Order","predicate":"has_transition","content":{"value":{"command":"confirm","context":"ordering","from":"draft","to":"confirmed"},"evidence":{"origin":"spec","source":"spec/contexts/ordering/model.yaml:20","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-ad4662768998d042","kind":"state","axis":"model","subject":"ordering.Order","predicate":"has_transition","content":{"value":{"command":"cancel","context":"ordering","from":"draft","to":"cancelled"},"evidence":{"origin":"spec","source":"spec/contexts/ordering/model.yaml:24","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-ad8b27294eb3c95d","kind":"state","axis":"model","subject":"ordering.Order","predicate":"has_transition","content":{"value":{"command":"cancel","context":"ordering","from":"confirmed","to":"cancelled"},"evidence":{"origin":"spec","source":"spec/contexts/ordering/model.yaml:24","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-eac6f1db44360ca3","kind":"trace","axis":"spec","subject":"AC-0012-01","predicate":"accepts","content":{"value":{"feature":"FEAT-0012","requirement":"REQ-0012-01"},"evidence":{"origin":"spec","source":"spec/features/FEAT-0012.yaml:13","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-c6bc23d2c8661b60","kind":"translation","axis":"value","subject":"TR-0001","predicate":"translates","content":{"value":{"from":{"applied_at":"per_line","rounding":"half_up"},"relation":"REL-0001","source":"raw","to":{"applied_at":"per_total","rounding":"half_up"},"value":"Money"},"evidence":{"origin":"spec","source":"spec/strategic/context-map.yaml:21","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-da24cf026c41275a","kind":"translation","axis":"value","subject":"TR-0002","predicate":"translates","content":{"value":{"from":{"applied_at":"per_total","rounding":"half_up"},"relation":"REL-0002","source":"raw","to":{"applied_at":"per_total","rounding":"floor"},"value":"Money"},"evidence":{"origin":"spec","source":"spec/strategic/context-map.yaml:33","observer":"sdh-spec@<VERSION>"}}}
+
+$ sdh why --law FLOW-THROUGH --root <ROOT>
+exit: 0
+1|[FLOW-THROUGH] FLOW-0001 の通しの約束 E2E-0001（ずれ 0 以内）が成り立ちません。ordering が 101、settlement が 100 です（path-gap、主張の強さ：verified）
+1|  反例：map[lines:[100.5] ordering:101 payment:101 settlement:100]
+1|  観測事実 F-87024b3d4c29bbe9：contract FLOW-0001 promises map[id:E2E-0001 tolerance:0]
+1|    出どころ：spec/flows/FLOW-0001.yaml:14（spec、sdh-spec@<VERSION>）
+1|  観測事実 F-a12c427e2e7c9246：convention payment.Money has_convention map[applied_at:per_total rounding:half_up scale:0 unit:JPY]
+1|    出どころ：spec/contexts/payment/model.yaml:4（spec、sdh-spec@<VERSION>）
+1|  観測事実 F-b9eeb4b5a9704fca：convention settlement.Money has_convention map[applied_at:per_total rounding:floor scale:0 unit:JPY]
+1|    出どころ：spec/contexts/settlement/model.yaml:4（spec、sdh-spec@<VERSION>）
+1|  観測事実 F-d478cd19f373b318：runtime FLOW-0001 carries_through map[steps:[map[context:ordering via:] map[context:payment via:REL-0001] map[context:settlement via:REL-0002]] value:Money]
+1|    出どころ：spec/flows/FLOW-0001.yaml:2（spec、sdh-spec@<VERSION>）
+1|  観測事実 F-dfd87e3a93ec35d9：convention ordering.Money has_convention map[applied_at:per_line rounding:half_up scale:0 unit:JPY]
+1|    出どころ：spec/contexts/ordering/model.yaml:4（spec、sdh-spec@<VERSION>）
+1|  位置：spec/flows/FLOW-0001.yaml:2
+1|  位置：spec/flows/FLOW-0001.yaml:14
+
+$ sdh why --law MODEL-CODE-NAME --root <ROOT>
+exit: 0
+1|[MODEL-CODE-NAME] 値オブジェクト Money に当たる型（またはプログラム）が、ordering のコードにありません（inner-gap、主張の強さ：verified）
+1|  位置：spec/contexts/ordering/model.yaml:4
+
+$ sdh impact --format text --root <ROOT> FEAT-0012
+exit: 0
+1|起点：FEAT-0012
+1|影響あり（仕様）：
+1|  AC-0012-01
+1|  FEAT-0012
+1|  REQ-0012-01
+1|影響あり（コード）：
+1|  （なし）
+1|影響あり（テスト）：
+1|  （なし）
+1|再実行するテスト（影響ありの受入基準に結び付いたテスト）：
+1|  AC-0012-01  （結び付いたテストがありません）
+1|影響あり（監視）：
+1|  （なし）
+1|たどれない部分：
+1|  外部の決済代行の内部の端数処理（検査対象外）
+1|見直し始める工程：4 機能仕様（feature の成果物から見直す）。要素ごとの工程：
+1|  FEAT-0012：4 機能仕様
+1|確認し直す工程成果物：
+1|  feature（承認。起点の要素があるファイルを含む）
+1|  verify（承認。起点の要素があるファイルを含む）
+1|※ 影響範囲は予測ではなく、今の仕様と観測事実の関連からたどった結果です
+1|※ たどれない部分に、影響が無いとは判定していません
+1|※ 見直し始める工程と確認し直す工程成果物は、起点の要素がある場所だけから決めています（変更の内容は見ていません）
+
+$ sdh impact --format text --root <ROOT> FLOW-0001
+exit: 0
+1|起点：FLOW-0001
+1|影響あり（仕様）：
+1|  AC-0012-01
+1|  E2E-0001
+1|  FEAT-0012
+1|  FLOW-0001
+1|  REQ-0012-01
+1|影響あり（コード）：
+1|  （なし）
+1|影響あり（テスト）：
+1|  （なし）
+1|再実行するテスト（影響ありの受入基準に結び付いたテスト）：
+1|  AC-0012-01  （結び付いたテストがありません）
+1|影響あり（監視）：
+1|  （なし）
+1|たどれない部分：
+1|  外部の決済代行の内部の端数処理（検査対象外）
+1|見直し始める工程：2 戦略設計（strategy の成果物から見直す）。要素ごとの工程：
+1|  FLOW-0001：2 戦略設計
+1|確認し直す工程成果物：
+1|  strategy（審査。起点の要素があるファイルを含む）
+1|  model（承認。起点の要素があるファイルを含む）
+1|  feature（承認。起点の要素があるファイルを含む）
+1|  verify（承認。起点の要素があるファイルを含む）
+1|※ 影響範囲は予測ではなく、今の仕様と観測事実の関連からたどった結果です
+1|※ たどれない部分に、影響が無いとは判定していません
+1|※ 見直し始める工程と確認し直す工程成果物は、起点の要素がある場所だけから決めています（変更の内容は見ていません）
+
+$ sdh impact --format text --root <ROOT> REL-0001
+exit: 0
+1|起点：REL-0001
+1|影響あり（仕様）：
+1|  AC-0012-01
+1|  E2E-0001
+1|  FEAT-0012
+1|  FLOW-0001
+1|  REL-0001
+1|  REQ-0012-01
+1|  コンテキスト payment
+1|影響あり（コード）：
+1|  （なし）
+1|影響あり（テスト）：
+1|  （なし）
+1|再実行するテスト（影響ありの受入基準に結び付いたテスト）：
+1|  AC-0012-01  （結び付いたテストがありません）
+1|影響あり（監視）：
+1|  （なし）
+1|たどれない部分：
+1|  payment の集約・値オブジェクトとコードの名前の照らし合わせ（MODEL-CODE-NAME）（payment のコードを解析できていない（検査範囲に無い、または読み方が未実装））
+1|  外部の決済代行の内部の端数処理（検査対象外）
+1|見直し始める工程：2 戦略設計（strategy の成果物から見直す）。要素ごとの工程：
+1|  REL-0001：2 戦略設計
+1|確認し直す工程成果物：
+1|  strategy（審査。起点の要素があるファイルを含む）
+1|  model（承認。起点の要素があるファイルを含む）
+1|  feature（承認。前の工程を確認し直すため）
+1|  verify（承認。前の工程を確認し直すため）
+1|※ 影響範囲は予測ではなく、今の仕様と観測事実の関連からたどった結果です
+1|※ たどれない部分に、影響が無いとは判定していません
+1|※ 見直し始める工程と確認し直す工程成果物は、起点の要素がある場所だけから決めています（変更の内容は見ていません）
+
+$ sdh impact --format text --root <ROOT> REL-0002
+exit: 0
+1|起点：REL-0002
+1|影響あり（仕様）：
+1|  AC-0012-01
+1|  E2E-0001
+1|  FEAT-0012
+1|  FLOW-0001
+1|  REL-0002
+1|  REQ-0012-01
+1|  コンテキスト settlement
+1|影響あり（コード）：
+1|  （なし）
+1|影響あり（テスト）：
+1|  （なし）
+1|再実行するテスト（影響ありの受入基準に結び付いたテスト）：
+1|  AC-0012-01  （結び付いたテストがありません）
+1|影響あり（監視）：
+1|  （なし）
+1|たどれない部分：
+1|  settlement の集約・値オブジェクトとコードの名前の照らし合わせ（MODEL-CODE-NAME）（settlement のコードを解析できていない（検査範囲に無い、または読み方が未実装））
+1|  外部の決済代行の内部の端数処理（検査対象外）
+1|見直し始める工程：2 戦略設計（strategy の成果物から見直す）。要素ごとの工程：
+1|  REL-0002：2 戦略設計
+1|確認し直す工程成果物：
+1|  strategy（審査。起点の要素があるファイルを含む）
+1|  model（承認。起点の要素があるファイルを含む）
+1|  feature（承認。前の工程を確認し直すため）
+1|  verify（承認。前の工程を確認し直すため）
+1|※ 影響範囲は予測ではなく、今の仕様と観測事実の関連からたどった結果です
+1|※ たどれない部分に、影響が無いとは判定していません
+1|※ 見直し始める工程と確認し直す工程成果物は、起点の要素がある場所だけから決めています（変更の内容は見ていません）
+
+$ sdh impact --format text --root <ROOT> --basis 個人情報保護法
+exit: 2
+2|根拠 個人情報保護法 を参照先に含む要素が、仕様にありません（仕様に根拠（basis）が 1 つも書かれていません）
+
+$ sdh contract --format text --root <ROOT> src/ordering/domain/order.go
+exit: 0
+1|src/ordering/domain/order.go：コンテキスト ordering（注文）・層 domain・役割 stellar-core
+1|
+1|依存してよい先：
+1|  - 同じコンテキスト ordering の中
+1|  - ほかのコンテキストへの依存は、関係が宣言されていないので不可 [CONTEXT-BOUNDARY]
+1|  - 下流（このコンテキストに依存してよい側）：payment（REL-0001、customer-supplier。運ぶ値 Money）。下流には依存しない
+1|  - ドメイン層なので、同じコンテキストでも application・infrastructure・presentation に依存しない。外の機能が要るなら、ドメイン層にインターフェースを置く [LAYER-DIRECTION]
+1|
+1|集約・値オブジェクト（同じ名前の型を、このコンテキストのコードに置く [MODEL-CODE-NAME]）：
+1|  - 集約 Order（状態：draft→confirmed→cancelled）
+1|    - 不変条件 INV-0001：確定した注文の明細は変えられない
+1|  - 値オブジェクト Money（規約：applied_at=per_line・rounding=half_up・scale=0・unit=JPY）
+1|
+1|イベント：OrderConfirmed（公開・バージョン 1）
+1|
+1|方針：
+1|  - POL-0001 CouponDiscount：クーポンは、税の計算と決済の承認の前に、割引として合成する
+1|
+1|関係の変換（境界で値の規約を変える場所。これ以外の場所で規約を変えない）：
+1|  - TR-0001（REL-0001）Money：applied_at=per_line・rounding=half_up → applied_at=per_total・rounding=half_up
+1|
+1|このコンテキストを含む流れ：
+1|  - FLOW-0001 注文から精算まで（運ぶ値 Money）
+1|    - 通しの約束 E2E-0001：精算額は、注文の明細の税込み額の合計と一致する
+1|
+1|触れる要求と受入基準（テストの名前か直前のコメントに受入基準の ID を書く [AC-TEST]）：
+1|  - FEAT-0012 クーポンによる割引：REQ-0012-01 利用者が有効なクーポンを適用したとき、システムは税の計算の前に割引を合成しなければならない
+1|    - AC-0012-01：税込み額は 990 円で、決済の承認額も 990 円である
+
+$ sdh external list --format text --root <ROOT>
+exit: 0
+1|外部のシステムはありません（context-map.yaml に external を書いたコンテキストが無い）
+
+$ sdh visual verify --format text --root <ROOT>
+exit: 0
+1|目視 0 件：誤り 0 件、古い 0 件
+
+$ sdh visual plan --format text --root <ROOT>
+exit: 0
+1|目視が要る部分はありません
+
+$ sdh impact --format json --root <ROOT> FEAT-0012
+exit: 0
+1|{
+1|  "origin": [
+1|    "FEAT-0012"
+1|  ],
+1|  "basis": [],
+1|  "spec": [
+1|    "AC-0012-01",
+1|    "FEAT-0012",
+1|    "REQ-0012-01"
+1|  ],
+1|  "code": [],
+1|  "tests": [],
+1|  "acceptance": [
+1|    "AC-0012-01"
+1|  ],
+1|  "retests": [],
+1|  "monitoring": [],
+1|  "untraceable": [
+1|    "外部の決済代行の内部の端数処理（検査対象外）"
+1|  ],
+1|  "rework": {
+1|    "step": {
+1|      "number": 4,
+1|      "title": "機能仕様",
+1|      "bundle": "feature"
+1|    },
+1|    "elements": [
+1|      {
+1|        "element": "FEAT-0012",
+1|        "step": {
+1|          "number": 4,
+1|          "title": "機能仕様",
+1|          "bundle": "feature"
+1|        }
+1|      }
+1|    ],
+1|    "bundles": [
+1|      {
+1|        "bundle": "feature",
+1|        "kind": "承認",
+1|        "reason": "起点の要素があるファイルを含む"
+1|      },
+1|      {
+1|        "bundle": "verify",
+1|        "kind": "承認",
+1|        "reason": "起点の要素があるファイルを含む"
+1|      }
+1|    ]
+1|  },
+1|  "non_claims": [
+1|    "影響範囲は予測ではなく、今の仕様と観測事実の関連からたどった結果です",
+1|    "たどれない部分に、影響が無いとは判定していません",
+1|    "見直し始める工程と確認し直す工程成果物は、起点の要素がある場所だけから決めています（変更の内容は見ていません）"
+1|  ]
+1|}
+
+$ sdh impact --format json --root <ROOT> FLOW-0001
+exit: 0
+1|{
+1|  "origin": [
+1|    "FLOW-0001"
+1|  ],
+1|  "basis": [],
+1|  "spec": [
+1|    "AC-0012-01",
+1|    "E2E-0001",
+1|    "FEAT-0012",
+1|    "FLOW-0001",
+1|    "REQ-0012-01"
+1|  ],
+1|  "code": [],
+1|  "tests": [],
+1|  "acceptance": [
+1|    "AC-0012-01"
+1|  ],
+1|  "retests": [],
+1|  "monitoring": [],
+1|  "untraceable": [
+1|    "外部の決済代行の内部の端数処理（検査対象外）"
+1|  ],
+1|  "rework": {
+1|    "step": {
+1|      "number": 2,
+1|      "title": "戦略設計",
+1|      "bundle": "strategy"
+1|    },
+1|    "elements": [
+1|      {
+1|        "element": "FLOW-0001",
+1|        "step": {
+1|          "number": 2,
+1|          "title": "戦略設計",
+1|          "bundle": "strategy"
+1|        }
+1|      }
+1|    ],
+1|    "bundles": [
+1|      {
+1|        "bundle": "strategy",
+1|        "kind": "審査",
+1|        "reason": "起点の要素があるファイルを含む"
+1|      },
+1|      {
+1|        "bundle": "model",
+1|        "kind": "承認",
+1|        "reason": "起点の要素があるファイルを含む"
+1|      },
+1|      {
+1|        "bundle": "feature",
+1|        "kind": "承認",
+1|        "reason": "起点の要素があるファイルを含む"
+1|      },
+1|      {
+1|        "bundle": "verify",
+1|        "kind": "承認",
+1|        "reason": "起点の要素があるファイルを含む"
+1|      }
+1|    ]
+1|  },
+1|  "non_claims": [
+1|    "影響範囲は予測ではなく、今の仕様と観測事実の関連からたどった結果です",
+1|    "たどれない部分に、影響が無いとは判定していません",
+1|    "見直し始める工程と確認し直す工程成果物は、起点の要素がある場所だけから決めています（変更の内容は見ていません）"
+1|  ]
+1|}
+
+$ sdh impact --format json --root <ROOT> REL-0001
+exit: 0
+1|{
+1|  "origin": [
+1|    "REL-0001"
+1|  ],
+1|  "basis": [],
+1|  "spec": [
+1|    "AC-0012-01",
+1|    "E2E-0001",
+1|    "FEAT-0012",
+1|    "FLOW-0001",
+1|    "REL-0001",
+1|    "REQ-0012-01",
+1|    "コンテキスト payment"
+1|  ],
+1|  "code": [],
+1|  "tests": [],
+1|  "acceptance": [
+1|    "AC-0012-01"
+1|  ],
+1|  "retests": [],
+1|  "monitoring": [],
+1|  "untraceable": [
+1|    "payment の集約・値オブジェクトとコードの名前の照らし合わせ（MODEL-CODE-NAME）（payment のコードを解析できていない（検査範囲に無い、または読み方が未実装））",
+1|    "外部の決済代行の内部の端数処理（検査対象外）"
+1|  ],
+1|  "rework": {
+1|    "step": {
+1|      "number": 2,
+1|      "title": "戦略設計",
+1|      "bundle": "strategy"
+1|    },
+1|    "elements": [
+1|      {
+1|        "element": "REL-0001",
+1|        "step": {
+1|          "number": 2,
+1|          "title": "戦略設計",
+1|          "bundle": "strategy"
+1|        }
+1|      }
+1|    ],
+1|    "bundles": [
+1|      {
+1|        "bundle": "strategy",
+1|        "kind": "審査",
+1|        "reason": "起点の要素があるファイルを含む"
+1|      },
+1|      {
+1|        "bundle": "model",
+1|        "kind": "承認",
+1|        "reason": "起点の要素があるファイルを含む"
+1|      },
+1|      {
+1|        "bundle": "feature",
+1|        "kind": "承認",
+1|        "reason": "前の工程を確認し直すため"
+1|      },
+1|      {
+1|        "bundle": "verify",
+1|        "kind": "承認",
+1|        "reason": "前の工程を確認し直すため"
+1|      }
+1|    ]
+1|  },
+1|  "non_claims": [
+1|    "影響範囲は予測ではなく、今の仕様と観測事実の関連からたどった結果です",
+1|    "たどれない部分に、影響が無いとは判定していません",
+1|    "見直し始める工程と確認し直す工程成果物は、起点の要素がある場所だけから決めています（変更の内容は見ていません）"
+1|  ]
+1|}
+
+$ sdh impact --format json --root <ROOT> REL-0002
+exit: 0
+1|{
+1|  "origin": [
+1|    "REL-0002"
+1|  ],
+1|  "basis": [],
+1|  "spec": [
+1|    "AC-0012-01",
+1|    "E2E-0001",
+1|    "FEAT-0012",
+1|    "FLOW-0001",
+1|    "REL-0002",
+1|    "REQ-0012-01",
+1|    "コンテキスト settlement"
+1|  ],
+1|  "code": [],
+1|  "tests": [],
+1|  "acceptance": [
+1|    "AC-0012-01"
+1|  ],
+1|  "retests": [],
+1|  "monitoring": [],
+1|  "untraceable": [
+1|    "settlement の集約・値オブジェクトとコードの名前の照らし合わせ（MODEL-CODE-NAME）（settlement のコードを解析できていない（検査範囲に無い、または読み方が未実装））",
+1|    "外部の決済代行の内部の端数処理（検査対象外）"
+1|  ],
+1|  "rework": {
+1|    "step": {
+1|      "number": 2,
+1|      "title": "戦略設計",
+1|      "bundle": "strategy"
+1|    },
+1|    "elements": [
+1|      {
+1|        "element": "REL-0002",
+1|        "step": {
+1|          "number": 2,
+1|          "title": "戦略設計",
+1|          "bundle": "strategy"
+1|        }
+1|      }
+1|    ],
+1|    "bundles": [
+1|      {
+1|        "bundle": "strategy",
+1|        "kind": "審査",
+1|        "reason": "起点の要素があるファイルを含む"
+1|      },
+1|      {
+1|        "bundle": "model",
+1|        "kind": "承認",
+1|        "reason": "起点の要素があるファイルを含む"
+1|      },
+1|      {
+1|        "bundle": "feature",
+1|        "kind": "承認",
+1|        "reason": "前の工程を確認し直すため"
+1|      },
+1|      {
+1|        "bundle": "verify",
+1|        "kind": "承認",
+1|        "reason": "前の工程を確認し直すため"
+1|      }
+1|    ]
+1|  },
+1|  "non_claims": [
+1|    "影響範囲は予測ではなく、今の仕様と観測事実の関連からたどった結果です",
+1|    "たどれない部分に、影響が無いとは判定していません",
+1|    "見直し始める工程と確認し直す工程成果物は、起点の要素がある場所だけから決めています（変更の内容は見ていません）"
+1|  ]
+1|}
+
+$ sdh impact --format json --root <ROOT> --basis 個人情報保護法
+exit: 2
+2|根拠 個人情報保護法 を参照先に含む要素が、仕様にありません（仕様に根拠（basis）が 1 つも書かれていません）
+
+$ sdh contract --format json --root <ROOT> src/ordering/domain/order.go
+exit: 0
+1|[
+1|  {
+1|    "file": "src/ordering/domain/order.go",
+1|    "in_field": true,
+1|    "context": "ordering",
+1|    "layer": "domain",
+1|    "context_title": "注文",
+1|    "role": "stellar-core",
+1|    "layers": [
+1|      "domain",
+1|      "application",
+1|      "infrastructure",
+1|      "presentation"
+1|    ],
+1|    "upstream": [],
+1|    "downstream": [
+1|      {
+1|        "context": "payment",
+1|        "relation": "REL-0001",
+1|        "pattern": "customer-supplier",
+1|        "carries": [
+1|          "Money"
+1|        ]
+1|      }
+1|    ],
+1|    "laws": [],
+1|    "aggregates": [
+1|      {
+1|        "name": "Order",
+1|        "states": [
+1|          "draft",
+1|          "confirmed",
+1|          "cancelled"
+1|        ],
+1|        "invariants": [
+1|          {
+1|            "id": "INV-0001",
+1|            "text": "確定した注文の明細は変えられない"
+1|          }
+1|        ]
+1|      }
+1|    ],
+1|    "value_objects": [
+1|      {
+1|        "name": "Money",
+1|        "convention": {
+1|          "applied_at": "per_line",
+1|          "rounding": "half_up",
+1|          "scale": "0",
+1|          "unit": "JPY"
+1|        }
+1|      }
+1|    ],
+1|    "events": [
+1|      "OrderConfirmed（公開・バージョン 1）"
+1|    ],
+1|    "policies": [
+1|      {
+1|        "id": "POL-0001",
+1|        "text": "CouponDiscount：クーポンは、税の計算と決済の承認の前に、割引として合成する"
+1|      }
+1|    ],
+1|    "translations": [
+1|      {
+1|        "id": "TR-0001",
+1|        "relation": "REL-0001",
+1|        "value": "Money",
+1|        "from": {
+1|          "applied_at": "per_line",
+1|          "rounding": "half_up"
+1|        },
+1|        "to": {
+1|          "applied_at": "per_total",
+1|          "rounding": "half_up"
+1|        }
+1|      }
+1|    ],
+1|    "flows": [
+1|      {
+1|        "id": "FLOW-0001",
+1|        "title": "注文から精算まで",
+1|        "carries": "Money",
+1|        "end_to_end": [
+1|          {
+1|            "id": "E2E-0001",
+1|            "text": "精算額は、注文の明細の税込み額の合計と一致する"
+1|          }
+1|        ]
+1|      }
+1|    ],
+1|    "requirements": [
+1|      {
+1|        "feature": "FEAT-0012",
+1|        "feature_title": "クーポンによる割引",
+1|        "id": "REQ-0012-01",
+1|        "ears": "利用者が有効なクーポンを適用したとき、システムは税の計算の前に割引を合成しなければならない",
+1|        "acceptance": [
+1|          {
+1|            "id": "AC-0012-01",
+1|            "text": "税込み額は 990 円で、決済の承認額も 990 円である"
+1|          }
+1|        ]
+1|      }
+1|    ],
+1|    "polestars": [],
+1|    "decisions": []
+1|  }
+1|]
+1|
+
+$ sdh external list --format json --root <ROOT>
+exit: 0
+1|{
+1|  "externals": []
+1|}
+
+$ sdh visual verify --format json --root <ROOT>
+exit: 0
+1|[]
+
+$ sdh visual plan --format json --root <ROOT>
+exit: 0
+1|[]
+
+$ sdh story --root <ROOT>
+exit: 0
+1|ストーリーはまだありません（sdh new story で作る）
+
+$ sdh story tree --root <ROOT>
+exit: 0
+1|ストーリーに関連していないもの
+1|└─ 機能 FEAT-0012  クーポンによる割引
+1|   └─ 要求 REQ-0012-01  利用者が有効なクーポンを適用したとき、システムは税の計算の前に割引を合成しなけれ…
+1|      ├─ 受入基準 AC-0012-01
+1|      ├─ コンテキスト ordering
+1|      │  ├─ 要素 Order
+1|      │  └─ 要素 POL-0001
+1|      └─ 流れ FLOW-0001  注文から精算まで
+
+$ sdh story tree --format mermaid --root <ROOT>
+exit: 0
+1|flowchart LR
+1|    n0["ストーリーに関連していないもの"]
+1|    n1["機能 FEAT-0012  クーポンによる割引"]
+1|    n2["要求 REQ-0012-01  利用者が有効なクーポンを適用したとき、システムは税の計算の前に割引を合成しなけれ…"]
+1|    n3["受入基準 AC-0012-01"]
+1|    n4["コンテキスト ordering"]
+1|    n5["要素 Order"]
+1|    n6["要素 POL-0001"]
+1|    n7["流れ FLOW-0001  注文から精算まで"]
+1|    n0 --> n1
+1|    n1 --> n2
+1|    n2 --> n3
+1|    n2 --> n4
+1|    n2 --> n7
+1|    n4 --> n5
+1|    n4 --> n6
+
+$ sdh migrate --dry-run --root <ROOT>
+exit: 0
+1|移すファイルはありません（すべて今の形式のバージョンです）
+
+$ sdh status --root <ROOT>
+exit: 0
+1|field                  審査：まだ　確認した回数：見直しの後 0 回
+1|strategy               審査：まだ　確認した回数：見直しの後 0 回
+1|model                  承認：まだ　確認した回数：見直しの後 0 回
+1|feature                承認：まだ　確認した回数：見直しの後 0 回
+1|verify                 承認：まだ　確認した回数：見直しの後 0 回
+1|
+1|次にすること：field の審査（sdh examine field）
+1|審査・承認の任せ方：人が都度行う
+
+$ sdh wording --root <ROOT>
+exit: 0
+1|spec/contexts/ordering/model.yaml:39: 「揃」→ 一致させる・同期する・揃う（数が揃う）
+1|言い換えの候補：1 か所（文脈に合わせて直す。正しい使い方なら .sdh/wording.yaml の allow に書く）
+
+$ sdh wording --list --root <ROOT>
+exit: 0
+1|写し漏れ・写し忘れ → コピー忘れ
+1|画面の写し → スクリーンショット
+1|写す・写し・写さ・写せ・写そ・写っ・写り・写ら・写る → コピーする（「同じ PC の中で写す」は「コピーする」。仕組みの名前（replication）なら「レプリケーション」）
+1|届く・届け・届い・届か・届き → 送信する・送信される（受け取る側から言うなら「反映される」「受信する」）
+1|預け・預か → アップロードする・保存する
+1|受け渡 → やり取りする・転送する
+1|送り待ち → 送信待ち（キュー）
+1|取ってく・取ってき・取りに行 → ダウンロードする・取得する
+1|書き出 → 出力する・エクスポートする・保存する
+1|取り込 → 反映する・インポートする
+1|足す・足し・足さ・足せ・足そ → 追加する
+1|外す・外し・外さ・外せ・外そ・外れ → 削除する・除外する・登録を解除する（一覧から外す＝削除する、同期から外す＝除外する、PC を外す＝登録を解除する）
+1|消す・消し・消さ・消せ・消そ → 削除する
+1|戻す・戻し・戻さ・戻せ・戻そ → 復元する・ロールバックする（前のバージョンに戻す＝復元する。変更をなかったことにする＝ロールバックする）
+1|作り直 → 再作成する・作り直す（ビルドなら再ビルド）
+1|入れ替 → 更新する・アップデートする・置き換える（新しいバージョンへの入れ替え＝アップデート）
+1|知らせ → 通知する・通知
+1|様子 → 状態・ステータス
+1|止め・止ま・止る → 停止する
+1|壊れ → 破損する・壊れる（ハードウェア）
+1|動き出 → 起動する
+1|立て直 → 再起動する・復旧する
+1|つながり直・つなぎ直 → 再接続する
+1|つながる・つながっ・つながら・つながり・つながれ・つなぐ・つなぎ・つない・つなげ → 接続する・接続（仕様どうしの関係（ストーリーと機能のつながり）なら「関連」）
+1|ネットが切れ・接続が切れ・ネットから切れ・つながりを切 → オフラインになる・切断される
+1|確かめ → 確認する・検証する
+1|見に行 → 確認する・チェックする（定期的なら、ポーリングする）
+1|見回 → 監視する・ポーリングする
+1|突き合わ → 照合する
+1|比べ → 比較する
+1|そろえ・そろう・そろっ・そろわ・そろい・揃 → 一致させる・同期する・揃う（数が揃う）
+1|選び待ち → 選択待ち
+1|版 → バージョン（出版物・製品の版（第 2 版、日本語版、無料版）は残す）
+1|印 → マーカー・フラグ・目印（検査の出すものなら指摘）
+1|の頭に・の頭で・の頭から・一覧の頭 → 先頭（並びの初め）・冒頭（文書や出力の初め）
+1|の枝・枝を切・枝に・本流の枝 → ブランチ（git の branch）
+1|の題を・の題が・の題は → タイトル（PR・コミット・画面の title。作文の題は残す）
+1|の罫 → 罫線
+1|第 2 段・第 3 段・次の段 → ステージ（処理の流れの stage。段落・階段・手段は対象外）
+1|の門・門を通 → ゲート（CI やレビューの gate。正門・関門は対象外）
+1|背景実行・裏で実行 → バックグラウンド実行
+1|見張り・見張る・見張っ → 監視・監視する（見張りに立つ人は残す）
+1|根因 → 根本原因
+1|時間窓 → 時間帯・時間枠
+1|基準線 → ベースライン（図面や測量の基準線は残す）
+1|生成器 → ジェネレーター
+1|移行の台本・実行の台本 → スクリプト（プログラムの script。発表や解説の台本（読み上げる文）は残す）
+1|回帰 → リグレッション・デグレ
+1|置き場所・置き場 → パス・保存先・保存場所
+1|保管庫 → ストレージ（S3 バケット）
+1|中身 → 内容・データ
+1|合言葉 → パスフレーズ
+1|指紋 → ハッシュ値・フィンガープリント
+1|手元 → ローカル（「手元の PC」は「ローカルの PC」「この PC」）
+1|部品 → コンポーネント・モジュール
+1|受け持 → 責務・担当
+1|決まり → ルール・規約
+1|試験の場 → テスト環境
+1|組み立て → ビルド（コードなら）・構築（仕組みなら）
+1|コマンドを打 → コマンドを実行する・入力する
+1|が拾う・が拾っ・で拾う・を拾う・を拾っ → 検出する・取得する・受信する（何をどうするかを書く。人が落とし物を拾うのは残す）
+1|が効く・が効か・が効い → 有効になる・適用される（何がどうなるかを書く。キャッシュが効く・薬が効くは残す）
+1|に響く・に響き・に響い → （何がどうなるかを具体的に書く）（「影響する」に替えるだけにしない）
+1|を引く・を引い・を引き・で引く → 取得する・参照する・検索する（データや値を引くとき。線を引く・くじを引くは残す）
+1|入口・入り口 → エントリーポイント・（実物の名前：ロードバランサー、API など）（駅や建物の入口は残す）
+1|受け口 → エンドポイント・受信側・（実物の名前）
+1|足すものがない・足すものはない → 得られる利点がない
+1|ときに効くのは・効いてくるのは → 大事なのは
+1|の直し・の決め・の選び・の探し・の測り・の補い・の整え・の集め → 動詞の文に戻す（〜を直す）か、定着した漢語にする（修正・決定・選択・検索・測定・補完・整備・収集）
+1|という観点から・という点で → 〜では・〜で見ると
+1|することによって・することにより → 〜して・〜すると
+1|することができる・することができます・することができない・することができません → 〜できる・可能形
+1|にとって重要・にとって不可欠 → 〜には〜が要る
+1|に他ならない・であることは間違いない → 〜だ（根拠が元にあれば先に置く）
+1|をもたらす・をもたらし → 人や状況を主語にした文・「〜から分かる」（もの・ことが主語のとき）
+1|ソリューション・シナジー・エンゲージメント・ケイパビリティ・レバレッジ・オポチュニティ・インサイト・エコシステム・イニシアチブ・アライメント・コミットメント・トランスフォーメーション・エクスペリエンス・タッチポイント・モメンタム・コアコンピタンス・プレゼンス・ウェルビーイング・パーパス・ベストプラクティス → 何を指すかを具体的に書く（定着した使い方（プロジェクト管理のマイルストーンなど）は残す）
+1|溶け・溶かす・溶かし → 守られなくなる・区別がなくなる（業務の境界が溶ける＝ある業務の規則が、別の業務のコードにも書かれる）
+1|揺れる・揺れま・揺れて・揺れた・揺れが・揺れを・の揺れ・揺らぐ・揺らぎ・揺らが → 統一されていない・一致しない・結果が変わる（言葉が揺れる＝同じ用語が場所によって違う意味で使われる。地震など文字どおりの揺れは残す）
+1|ピンぼけ・ピンボケ・ぼやけ → 曖昧・決まっていない（何が決まっていないかを書く。画像や図形の話なら残す）
+1|北極星・羅針盤・道しるべ・道標 → 手本・方針・指針
+1|望遠鏡 → コード解析（仕組みの名前を比喩で付けない）
+1|物差し → 基準
+1|土台・屋台骨・背骨・大黒柱 → 前提・基盤・主要な要素
+1|腐る・腐った・腐って・腐り → 古くなる・実際と合わなくなる（DDD の腐敗防止層は残す）
+1|太る・太らせ・太らな・肥大 → 大きくなる・容量が増える（何がどれだけ増えるかを書く）
+1|縛る・縛り・縛っ・縛ら → 制約する・制限する
+1|抜け道・抜け穴・裏口 → 制限を避ける方法
+1|橋渡し・架け橋 → 変換する・仲介する（何から何へ変換するかを書く）
+1|防波堤・最後の砦・安全網・防火壁 → 検査・制限・予備の手段（何を防ぐかを書く）
+1|楽な道・近道・いばらの道 → 選びやすい・手順が少ない
+1|肝となる・要となる・心臓部・頭脳 → 主要な・最も重要な
+1|目を光らせ・睨みを利か → 監視する・検査する
+1|ふんわり・ゆるく・ゆるい・がっちり・かっちり → 条件・数で書く
+1|交通整理・司令塔・舵取り・門番・番人 → 調整する・制御する・検査する（何をするかを書く）
+1|雪だるま式・芋づる式・玉突き → 次々に増える・連続して起きる
+1|足かせ・重荷・足を引っ張 → 妨げになる・制約になる
+1|解放され・解放する → 気にする必要がない・不要になる（メモリの解放など、技術用語の「解放」は使ってよい）
+1|判断票 → 要判断事項の一覧（判断した結果なのか、これから判断することなのかが分からないため）
+1|業務の言葉 → 業務の用語
+1|見る所 → 表示する範囲（図の切り替えのボタンの見出し）
+1|道具 → ツール（ソフトウェアを指すとき。「作成の道具」のように何のツールか分からない言い方もしない）
+1|指示書 → 何のファイルかを書く（例：Claude Code の設定ファイル CLAUDE.md）（読み手が知らない呼び名を作らない）
+1|同じ中身に保・同じ中身にそろ・同じ中身にな → 同期する（初出で「すべての PC で同じ内容にそろえること」と説明し、以後は「同期」に統一する）（1 つの資料で、同じことを別の言い方で呼ばない）
+
+$ sdh demo --check --no-voice --root <ROOT>
+exit: 0
+1|デモの台本はまだありません（demo/product.yaml・demo/story-<STORY>.yaml・demo/change-<CHG>.yaml）
+

@@ -1,0 +1,388 @@
+$ sdh status --root <ROOT>
+exit: 0
+1|field                  審査：有効　確認した回数：見直しの後 0 回
+1|strategy               審査：有効　確認した回数：見直しの後 0 回
+1|model                  承認：失効（記録の後に変わったファイルがある：spec/contexts/main/model.yaml）　確認した回数：見直しの後 0 回
+1|feature                承認：失効（記録の後に変わったファイルがある：spec/contexts/main/model.yaml）　確認した回数：見直しの後 0 回
+1|verify                 承認：失効（記録の後に変わったファイルがある：spec/contexts/main/model.yaml）　確認した回数：見直しの後 0 回
+1|change:CHG-0001        承認：有効
+1|
+1|次にすること：model の承認（sdh approve model）
+1|審査・承認の任せ方：人が都度行う（前の作業（ストーリー STORY-0001）の委任は使い終わりました。次の作業を AI に任せるかは、始めるときに人が決めます）
+1|ストーリー：1 件（STORY-0001。関連は sdh story tree で見られる）
+1|デモ（AI に /sdh:sdh-run で頼むと作る）：
+1|  CHG-0001 の変更点のデモがまだありません（demo/change-CHG-0001.yaml）
+1|見直しの提案（model の確認が、目安を超えています。見直すかどうかは人が決めます）：
+1|  - 変わったファイルに触れる機能仕様：100%（1 / 1。目安 50%）
+1|  工程を一から見直すなら：sdh restart model --reason <理由>（直しの起点は model。別の工程からも始められる。その工程から後の回数は 0 になる）
+1|不備の訂正（cause: correction）の変更要求：1 件（CHG-0001）
+1|  工程ごと：2 戦略設計 1 件
+1|  要素ごと：billing 1 件
+
+$ sdh check --base HEAD --format text --root <ROOT>
+exit: 0
+1|結果: 条件付きの合格（pass_with_boundary）
+1|
+1|[警告] SIGNOFF-STALE spec/approvals/feature.yaml  工程成果物 feature の承認が失効しています（記録の後に変わったファイルがある：spec/contexts/main/model.yaml）
+1|  問い: 変わった内容を確認し直しますか（sdh approve feature）
+1|
+1|[警告] SIGNOFF-STALE spec/approvals/model.yaml  工程成果物 model の承認が失効しています（記録の後に変わったファイルがある：spec/contexts/main/model.yaml）
+1|  問い: 変わった内容を確認し直しますか（sdh approve model）
+1|
+1|[警告] SIGNOFF-STALE spec/approvals/verify.yaml  工程成果物 verify の承認が失効しています（記録の後に変わったファイルがある：spec/contexts/main/model.yaml）
+1|  問い: 変わった内容を確認し直しますか（sdh approve verify）
+1|
+1|[警告・受容済み] SPEC-BLUR spec/features/FEAT-0001.yaml:11  REQ-0001-02：どの集約・方針・流れに触れるかが書かれていません（touches が無いか、コンテキストだけ）
+1|
+1|[警告・受容済み（見直しの期限 2027-03-31）] SPEC-BLUR spec/features/FEAT-0001.yaml:14  REQ-0001-03：どの集約・方針・流れに触れるかが書かれていません（touches が無いか、コンテキストだけ）
+1|
+1|基点 HEAD と比較して：解消 0 件、新規 3 件、継続 2 件
+1|
+1|未観測 1 件、仮定 2 件（内容は --format json で見られます）
+
+$ sdh check --base HEAD --format json --root <ROOT>
+exit: 0
+1|{
+1|  "verdict": "pass_with_boundary",
+1|  "field": {
+1|    "examined": true,
+1|    "approved": false,
+1|    "digest": "sha256:ed380810e7b5201ae0d9dc1aee1de36b6ee6280379ce2cac4e100277ba088cfe",
+1|    "contexts": [
+1|      "billing",
+1|      "main"
+1|    ]
+1|  },
+1|  "findings": [
+1|    {
+1|      "law": "SIGNOFF-STALE",
+1|      "gap": "spec",
+1|      "severity": "warning",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "工程成果物 feature の承認が失効しています（記録の後に変わったファイルがある：spec/contexts/main/model.yaml）",
+1|      "question": "変わった内容を確認し直しますか（sdh approve feature）",
+1|      "facts": [],
+1|      "trace": [
+1|        "spec/approvals/feature.yaml"
+1|      ]
+1|    },
+1|    {
+1|      "law": "SIGNOFF-STALE",
+1|      "gap": "spec",
+1|      "severity": "warning",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "工程成果物 model の承認が失効しています（記録の後に変わったファイルがある：spec/contexts/main/model.yaml）",
+1|      "question": "変わった内容を確認し直しますか（sdh approve model）",
+1|      "facts": [],
+1|      "trace": [
+1|        "spec/approvals/model.yaml"
+1|      ]
+1|    },
+1|    {
+1|      "law": "SIGNOFF-STALE",
+1|      "gap": "spec",
+1|      "severity": "warning",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "工程成果物 verify の承認が失効しています（記録の後に変わったファイルがある：spec/contexts/main/model.yaml）",
+1|      "question": "変わった内容を確認し直しますか（sdh approve verify）",
+1|      "facts": [],
+1|      "trace": [
+1|        "spec/approvals/verify.yaml"
+1|      ]
+1|    },
+1|    {
+1|      "law": "SPEC-BLUR",
+1|      "gap": "spec",
+1|      "severity": "warning",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "REQ-0001-02：どの集約・方針・流れに触れるかが書かれていません（touches が無いか、コンテキストだけ）",
+1|      "question": "この要求は、どのコンテキストの、どの集約か方針に触れますか。どの順で処理しますか",
+1|      "facts": [],
+1|      "trace": [
+1|        "spec/features/FEAT-0001.yaml:11"
+1|      ],
+1|      "accepted": true
+1|    },
+1|    {
+1|      "law": "SPEC-BLUR",
+1|      "gap": "spec",
+1|      "severity": "warning",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "REQ-0001-03：どの集約・方針・流れに触れるかが書かれていません（touches が無いか、コンテキストだけ）",
+1|      "question": "この要求は、どのコンテキストの、どの集約か方針に触れますか。どの順で処理しますか",
+1|      "facts": [],
+1|      "trace": [
+1|        "spec/features/FEAT-0001.yaml:14"
+1|      ],
+1|      "accepted": true,
+1|      "accepted_until": "2027-03-31"
+1|    }
+1|  ],
+1|  "unobserved": [
+1|    {
+1|      "what": "受容の見直しの期限（1 件）",
+1|      "reason": "今日の日付（--today）が渡されていないので、期限を過ぎたかを確認していない"
+1|    }
+1|  ],
+1|  "assumptions": [
+1|    "流れの宣言に漏れが無い",
+1|    "FLOW-0001 の E2E-0001（FLOW-THROUGH）は、境目の値 55 組と、種 42・明細 1〜20 件・0.01〜1,000,000・10000 通り で試し、反例なし"
+1|  ],
+1|  "non_claims": [
+1|    "振る舞いが正しいこと",
+1|    "テストの内容が受入基準と合っていること",
+1|    "目視に漏れが無いこと",
+1|    "AI の領域が人の領域と意味の上で食い違っていないこと",
+1|    "検査対象外：決済代行の内部の処理（ソースが無い）"
+1|  ],
+1|  "comparison": {
+1|    "base": "HEAD",
+1|    "resolved": [],
+1|    "new": [
+1|      {
+1|        "law": "SIGNOFF-STALE",
+1|        "gap": "spec",
+1|        "severity": "warning",
+1|        "degree": 1,
+1|        "strength": "verified",
+1|        "message": "工程成果物 feature の承認が失効しています（記録の後に変わったファイルがある：spec/contexts/main/model.yaml）",
+1|        "question": "変わった内容を確認し直しますか（sdh approve feature）",
+1|        "facts": [],
+1|        "trace": [
+1|          "spec/approvals/feature.yaml"
+1|        ]
+1|      },
+1|      {
+1|        "law": "SIGNOFF-STALE",
+1|        "gap": "spec",
+1|        "severity": "warning",
+1|        "degree": 1,
+1|        "strength": "verified",
+1|        "message": "工程成果物 model の承認が失効しています（記録の後に変わったファイルがある：spec/contexts/main/model.yaml）",
+1|        "question": "変わった内容を確認し直しますか（sdh approve model）",
+1|        "facts": [],
+1|        "trace": [
+1|          "spec/approvals/model.yaml"
+1|        ]
+1|      },
+1|      {
+1|        "law": "SIGNOFF-STALE",
+1|        "gap": "spec",
+1|        "severity": "warning",
+1|        "degree": 1,
+1|        "strength": "verified",
+1|        "message": "工程成果物 verify の承認が失効しています（記録の後に変わったファイルがある：spec/contexts/main/model.yaml）",
+1|        "question": "変わった内容を確認し直しますか（sdh approve verify）",
+1|        "facts": [],
+1|        "trace": [
+1|          "spec/approvals/verify.yaml"
+1|        ]
+1|      }
+1|    ],
+1|    "continued": [
+1|      {
+1|        "law": "SPEC-BLUR",
+1|        "gap": "spec",
+1|        "severity": "warning",
+1|        "degree": 1,
+1|        "strength": "verified",
+1|        "message": "REQ-0001-02：どの集約・方針・流れに触れるかが書かれていません（touches が無いか、コンテキストだけ）",
+1|        "question": "この要求は、どのコンテキストの、どの集約か方針に触れますか。どの順で処理しますか",
+1|        "facts": [],
+1|        "trace": [
+1|          "spec/features/FEAT-0001.yaml:11"
+1|        ],
+1|        "accepted": true
+1|      },
+1|      {
+1|        "law": "SPEC-BLUR",
+1|        "gap": "spec",
+1|        "severity": "warning",
+1|        "degree": 1,
+1|        "strength": "verified",
+1|        "message": "REQ-0001-03：どの集約・方針・流れに触れるかが書かれていません（touches が無いか、コンテキストだけ）",
+1|        "question": "この要求は、どのコンテキストの、どの集約か方針に触れますか。どの順で処理しますか",
+1|        "facts": [],
+1|        "trace": [
+1|          "spec/features/FEAT-0001.yaml:14"
+1|        ],
+1|        "accepted": true,
+1|        "accepted_until": "2027-03-31"
+1|      }
+1|    ],
+1|    "interference": []
+1|  }
+1|}
+
+$ sdh check --new-only --format text --root <ROOT>
+exit: 0
+1|結果: 条件付きの合格（pass_with_boundary）
+1|
+1|[警告] SIGNOFF-STALE spec/approvals/feature.yaml  工程成果物 feature の承認が失効しています（記録の後に変わったファイルがある：spec/contexts/main/model.yaml）
+1|  問い: 変わった内容を確認し直しますか（sdh approve feature）
+1|
+1|[警告] SIGNOFF-STALE spec/approvals/model.yaml  工程成果物 model の承認が失効しています（記録の後に変わったファイルがある：spec/contexts/main/model.yaml）
+1|  問い: 変わった内容を確認し直しますか（sdh approve model）
+1|
+1|[警告] SIGNOFF-STALE spec/approvals/verify.yaml  工程成果物 verify の承認が失効しています（記録の後に変わったファイルがある：spec/contexts/main/model.yaml）
+1|  問い: 変わった内容を確認し直しますか（sdh approve verify）
+1|
+1|基点 HEAD と比較して：解消 0 件、新規 3 件、継続 2 件
+1|
+1|未観測 1 件、仮定 2 件（内容は --format json で見られます）
+
+$ sdh check --new-only --format json --root <ROOT>
+exit: 0
+1|{
+1|  "verdict": "pass_with_boundary",
+1|  "field": {
+1|    "examined": true,
+1|    "approved": false,
+1|    "digest": "sha256:ed380810e7b5201ae0d9dc1aee1de36b6ee6280379ce2cac4e100277ba088cfe",
+1|    "contexts": [
+1|      "billing",
+1|      "main"
+1|    ]
+1|  },
+1|  "findings": [
+1|    {
+1|      "law": "SIGNOFF-STALE",
+1|      "gap": "spec",
+1|      "severity": "warning",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "工程成果物 feature の承認が失効しています（記録の後に変わったファイルがある：spec/contexts/main/model.yaml）",
+1|      "question": "変わった内容を確認し直しますか（sdh approve feature）",
+1|      "facts": [],
+1|      "trace": [
+1|        "spec/approvals/feature.yaml"
+1|      ]
+1|    },
+1|    {
+1|      "law": "SIGNOFF-STALE",
+1|      "gap": "spec",
+1|      "severity": "warning",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "工程成果物 model の承認が失効しています（記録の後に変わったファイルがある：spec/contexts/main/model.yaml）",
+1|      "question": "変わった内容を確認し直しますか（sdh approve model）",
+1|      "facts": [],
+1|      "trace": [
+1|        "spec/approvals/model.yaml"
+1|      ]
+1|    },
+1|    {
+1|      "law": "SIGNOFF-STALE",
+1|      "gap": "spec",
+1|      "severity": "warning",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "工程成果物 verify の承認が失効しています（記録の後に変わったファイルがある：spec/contexts/main/model.yaml）",
+1|      "question": "変わった内容を確認し直しますか（sdh approve verify）",
+1|      "facts": [],
+1|      "trace": [
+1|        "spec/approvals/verify.yaml"
+1|      ]
+1|    }
+1|  ],
+1|  "unobserved": [
+1|    {
+1|      "what": "受容の見直しの期限（1 件）",
+1|      "reason": "今日の日付（--today）が渡されていないので、期限を過ぎたかを確認していない"
+1|    }
+1|  ],
+1|  "assumptions": [
+1|    "流れの宣言に漏れが無い",
+1|    "FLOW-0001 の E2E-0001（FLOW-THROUGH）は、境目の値 55 組と、種 42・明細 1〜20 件・0.01〜1,000,000・10000 通り で試し、反例なし"
+1|  ],
+1|  "non_claims": [
+1|    "振る舞いが正しいこと",
+1|    "テストの内容が受入基準と合っていること",
+1|    "目視に漏れが無いこと",
+1|    "AI の領域が人の領域と意味の上で食い違っていないこと",
+1|    "検査対象外：決済代行の内部の処理（ソースが無い）"
+1|  ],
+1|  "comparison": {
+1|    "base": "HEAD",
+1|    "resolved": [],
+1|    "new": [
+1|      {
+1|        "law": "SIGNOFF-STALE",
+1|        "gap": "spec",
+1|        "severity": "warning",
+1|        "degree": 1,
+1|        "strength": "verified",
+1|        "message": "工程成果物 feature の承認が失効しています（記録の後に変わったファイルがある：spec/contexts/main/model.yaml）",
+1|        "question": "変わった内容を確認し直しますか（sdh approve feature）",
+1|        "facts": [],
+1|        "trace": [
+1|          "spec/approvals/feature.yaml"
+1|        ]
+1|      },
+1|      {
+1|        "law": "SIGNOFF-STALE",
+1|        "gap": "spec",
+1|        "severity": "warning",
+1|        "degree": 1,
+1|        "strength": "verified",
+1|        "message": "工程成果物 model の承認が失効しています（記録の後に変わったファイルがある：spec/contexts/main/model.yaml）",
+1|        "question": "変わった内容を確認し直しますか（sdh approve model）",
+1|        "facts": [],
+1|        "trace": [
+1|          "spec/approvals/model.yaml"
+1|        ]
+1|      },
+1|      {
+1|        "law": "SIGNOFF-STALE",
+1|        "gap": "spec",
+1|        "severity": "warning",
+1|        "degree": 1,
+1|        "strength": "verified",
+1|        "message": "工程成果物 verify の承認が失効しています（記録の後に変わったファイルがある：spec/contexts/main/model.yaml）",
+1|        "question": "変わった内容を確認し直しますか（sdh approve verify）",
+1|        "facts": [],
+1|        "trace": [
+1|          "spec/approvals/verify.yaml"
+1|        ]
+1|      }
+1|    ],
+1|    "continued": [
+1|      {
+1|        "law": "SPEC-BLUR",
+1|        "gap": "spec",
+1|        "severity": "warning",
+1|        "degree": 1,
+1|        "strength": "verified",
+1|        "message": "REQ-0001-02：どの集約・方針・流れに触れるかが書かれていません（touches が無いか、コンテキストだけ）",
+1|        "question": "この要求は、どのコンテキストの、どの集約か方針に触れますか。どの順で処理しますか",
+1|        "facts": [],
+1|        "trace": [
+1|          "spec/features/FEAT-0001.yaml:11"
+1|        ],
+1|        "accepted": true
+1|      },
+1|      {
+1|        "law": "SPEC-BLUR",
+1|        "gap": "spec",
+1|        "severity": "warning",
+1|        "degree": 1,
+1|        "strength": "verified",
+1|        "message": "REQ-0001-03：どの集約・方針・流れに触れるかが書かれていません（touches が無いか、コンテキストだけ）",
+1|        "question": "この要求は、どのコンテキストの、どの集約か方針に触れますか。どの順で処理しますか",
+1|        "facts": [],
+1|        "trace": [
+1|          "spec/features/FEAT-0001.yaml:14"
+1|        ],
+1|        "accepted": true,
+1|        "accepted_until": "2027-03-31"
+1|      }
+1|    ],
+1|    "interference": []
+1|  }
+1|}
+

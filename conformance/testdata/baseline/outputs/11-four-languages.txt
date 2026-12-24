@@ -1,0 +1,1437 @@
+$ sdh check --format text --root <ROOT>
+exit: 1
+1|結果: 不合格（fail）
+1|
+1|[エラー] LAYER-DIRECTION src/cobol/BIL001.cbl:6  ドメイン層の src/cobol/BIL001.cbl が、infrastructure 層の src/cobol/BIL900.cbl に依存しています
+1|  問い: ドメイン層がこのモジュールに依存する理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか
+1|
+1|[エラー] LAYER-DIRECTION src/java/com/shop/ordering/domain/Order.java:4  ドメイン層の src/java/com/shop/ordering/domain が、infrastructure 層の src/java/com/shop/ordering/infrastructure に依存しています
+1|  問い: ドメイン層がこのモジュールに依存する理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか
+1|
+1|[エラー] LAYER-DIRECTION src/py/settlement/domain/settlement.py:3  ドメイン層の src/py/settlement/domain/settlement.py が、infrastructure 層の src/py/settlement/infrastructure/ledger.py に依存しています
+1|  問い: ドメイン層がこのモジュールに依存する理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか
+1|
+1|[エラー] LAYER-DIRECTION src/ts/payment/domain/payment.ts:1  ドメイン層の src/ts/payment/domain/payment.ts が、infrastructure 層の src/ts/payment/infrastructure/gateway.ts に依存しています
+1|  問い: ドメイン層がこのモジュールに依存する理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか
+1|
+1|[警告] SPEC-BLUR spec/features/FEAT-0001.yaml:6  REQ-0001-01：どの集約・方針・流れに触れるかが書かれていません（touches が無いか、コンテキストだけ）
+1|  問い: この要求は、どのコンテキストの、どの集約か方針に触れますか。どの順で処理しますか
+1|
+1|未観測 8 件、仮定 0 件（内容は --format json で見られます）
+
+$ sdh check --format json --root <ROOT>
+exit: 1
+1|{
+1|  "verdict": "fail",
+1|  "field": {
+1|    "examined": false,
+1|    "approved": false,
+1|    "digest": "sha256:fa20d201cd67ee0e15fad32ad925d4f531282c0be7985afe17b0a286e31190e6",
+1|    "contexts": [
+1|      "billing",
+1|      "ordering",
+1|      "payment",
+1|      "settlement"
+1|    ]
+1|  },
+1|  "findings": [
+1|    {
+1|      "law": "LAYER-DIRECTION",
+1|      "gap": "inner-gap",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "ドメイン層の src/cobol/BIL001.cbl が、infrastructure 層の src/cobol/BIL900.cbl に依存しています",
+1|      "question": "ドメイン層がこのモジュールに依存する理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか",
+1|      "facts": [
+1|        "F-77cb40386e9cfa70"
+1|      ],
+1|      "trace": [
+1|        "src/cobol/BIL001.cbl:6"
+1|      ]
+1|    },
+1|    {
+1|      "law": "LAYER-DIRECTION",
+1|      "gap": "inner-gap",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "ドメイン層の src/java/com/shop/ordering/domain が、infrastructure 層の src/java/com/shop/ordering/infrastructure に依存しています",
+1|      "question": "ドメイン層がこのモジュールに依存する理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか",
+1|      "facts": [
+1|        "F-11f20e6050894481"
+1|      ],
+1|      "trace": [
+1|        "src/java/com/shop/ordering/domain/Order.java:4"
+1|      ]
+1|    },
+1|    {
+1|      "law": "LAYER-DIRECTION",
+1|      "gap": "inner-gap",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "ドメイン層の src/py/settlement/domain/settlement.py が、infrastructure 層の src/py/settlement/infrastructure/ledger.py に依存しています",
+1|      "question": "ドメイン層がこのモジュールに依存する理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか",
+1|      "facts": [
+1|        "F-884bd1bb5a53b316"
+1|      ],
+1|      "trace": [
+1|        "src/py/settlement/domain/settlement.py:3"
+1|      ]
+1|    },
+1|    {
+1|      "law": "LAYER-DIRECTION",
+1|      "gap": "inner-gap",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "ドメイン層の src/ts/payment/domain/payment.ts が、infrastructure 層の src/ts/payment/infrastructure/gateway.ts に依存しています",
+1|      "question": "ドメイン層がこのモジュールに依存する理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか",
+1|      "facts": [
+1|        "F-cdd9ad6e5353f801"
+1|      ],
+1|      "trace": [
+1|        "src/ts/payment/domain/payment.ts:1"
+1|      ]
+1|    },
+1|    {
+1|      "law": "SPEC-BLUR",
+1|      "gap": "spec",
+1|      "severity": "warning",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "REQ-0001-01：どの集約・方針・流れに触れるかが書かれていません（touches が無いか、コンテキストだけ）",
+1|      "question": "この要求は、どのコンテキストの、どの集約か方針に触れますか。どの順で処理しますか",
+1|      "facts": [],
+1|      "trace": [
+1|        "spec/features/FEAT-0001.yaml:6"
+1|      ]
+1|    }
+1|  ],
+1|  "unobserved": [
+1|    {
+1|      "what": "src/java/com/shop/ordering/domain/Order.java の実行時の結び付き",
+1|      "reason": "リフレクションや DI（@Autowired）で、接続するモジュールがソースから決まらない"
+1|    },
+1|    {
+1|      "what": "src/ts/payment/domain/payment.ts:8 の import(…)",
+1|      "reason": "読み込む先が変数で、ソースから決まらない"
+1|    },
+1|    {
+1|      "what": "src/py/settlement/domain/settlement.py:8 の import_module",
+1|      "reason": "読み込む先が変数で、ソースから決まらない"
+1|    },
+1|    {
+1|      "what": "src/cobol/BIL001.cbl:7 の CALL WS-PROG",
+1|      "reason": "呼び出す先を変数で渡していて、ソースから決まらない"
+1|    },
+1|    {
+1|      "what": "src/cobol/BIL001.cbl:9 の COPY NOSUCH",
+1|      "reason": "登録集が copybook_paths に見つからない"
+1|    },
+1|    {
+1|      "what": "billing の値オブジェクト Amount とコードの名前の照らし合わせ（MODEL-CODE-NAME）",
+1|      "reason": "型の無い言語（NetCOBOL）の命名のルールが field.yaml の code.names に無い"
+1|    },
+1|    {
+1|      "what": "稼働中の仕様の変更（SPEC-LIVE-CHANGE）",
+1|      "reason": "比較する基点が無い（sdh check --base <基点> で確認する）"
+1|    },
+1|    {
+1|      "what": "公開の契約の版（CONTRACT-VERSION）",
+1|      "reason": "比較する基点が無い（sdh check --base <基点> で確認する）"
+1|    }
+1|  ],
+1|  "assumptions": [],
+1|  "non_claims": [
+1|    "振る舞いが正しいこと",
+1|    "テストの内容が受入基準と合っていること",
+1|    "目視に漏れが無いこと",
+1|    "AI の領域が人の領域と意味の上で食い違っていないこと"
+1|  ]
+1|}
+
+$ sdh check --format sarif --root <ROOT>
+exit: 1
+1|{
+1|  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+1|  "version": "2.1.0",
+1|  "runs": [
+1|    {
+1|      "tool": {
+1|        "driver": {
+1|          "name": "sdh",
+1|          "version": "<VERSION>",
+1|          "rules": [
+1|            {
+1|              "id": "LAYER-DIRECTION",
+1|              "shortDescription": {
+1|                "text": "層の依存の向き（ドメイン層は他の層に依存しない）"
+1|              }
+1|            },
+1|            {
+1|              "id": "SPEC-BLUR",
+1|              "shortDescription": {
+1|                "text": "仕様が曖昧でないか（順序の言葉・検証できない語）"
+1|              }
+1|            }
+1|          ]
+1|        }
+1|      },
+1|      "invocations": [
+1|        {
+1|          "executionSuccessful": true,
+1|          "toolExecutionNotifications": [
+1|            {
+1|              "level": "note",
+1|              "message": {
+1|                "text": "未観測：src/java/com/shop/ordering/domain/Order.java の実行時の結び付き（リフレクションや DI（@Autowired）で、接続するモジュールがソースから決まらない）"
+1|              }
+1|            },
+1|            {
+1|              "level": "note",
+1|              "message": {
+1|                "text": "未観測：src/ts/payment/domain/payment.ts:8 の import(…)（読み込む先が変数で、ソースから決まらない）"
+1|              }
+1|            },
+1|            {
+1|              "level": "note",
+1|              "message": {
+1|                "text": "未観測：src/py/settlement/domain/settlement.py:8 の import_module（読み込む先が変数で、ソースから決まらない）"
+1|              }
+1|            },
+1|            {
+1|              "level": "note",
+1|              "message": {
+1|                "text": "未観測：src/cobol/BIL001.cbl:7 の CALL WS-PROG（呼び出す先を変数で渡していて、ソースから決まらない）"
+1|              }
+1|            },
+1|            {
+1|              "level": "note",
+1|              "message": {
+1|                "text": "未観測：src/cobol/BIL001.cbl:9 の COPY NOSUCH（登録集が copybook_paths に見つからない）"
+1|              }
+1|            },
+1|            {
+1|              "level": "note",
+1|              "message": {
+1|                "text": "未観測：billing の値オブジェクト Amount とコードの名前の照らし合わせ（MODEL-CODE-NAME）（型の無い言語（NetCOBOL）の命名のルールが field.yaml の code.names に無い）"
+1|              }
+1|            },
+1|            {
+1|              "level": "note",
+1|              "message": {
+1|                "text": "未観測：稼働中の仕様の変更（SPEC-LIVE-CHANGE）（比較する基点が無い（sdh check --base <基点> で確認する））"
+1|              }
+1|            },
+1|            {
+1|              "level": "note",
+1|              "message": {
+1|                "text": "未観測：公開の契約の版（CONTRACT-VERSION）（比較する基点が無い（sdh check --base <基点> で確認する））"
+1|              }
+1|            }
+1|          ]
+1|        }
+1|      ],
+1|      "results": [
+1|        {
+1|          "ruleId": "LAYER-DIRECTION",
+1|          "ruleIndex": 0,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "ドメイン層の src/cobol/BIL001.cbl が、infrastructure 層の src/cobol/BIL900.cbl に依存しています\n問い：ドメイン層がこのモジュールに依存する理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "src/cobol/BIL001.cbl"
+1|                },
+1|                "region": {
+1|                  "startLine": 6
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "inner-gap",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "LAYER-DIRECTION",
+1|          "ruleIndex": 0,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "ドメイン層の src/java/com/shop/ordering/domain が、infrastructure 層の src/java/com/shop/ordering/infrastructure に依存しています\n問い：ドメイン層がこのモジュールに依存する理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "src/java/com/shop/ordering/domain/Order.java"
+1|                },
+1|                "region": {
+1|                  "startLine": 4
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "inner-gap",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "LAYER-DIRECTION",
+1|          "ruleIndex": 0,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "ドメイン層の src/py/settlement/domain/settlement.py が、infrastructure 層の src/py/settlement/infrastructure/ledger.py に依存しています\n問い：ドメイン層がこのモジュールに依存する理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "src/py/settlement/domain/settlement.py"
+1|                },
+1|                "region": {
+1|                  "startLine": 3
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "inner-gap",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "LAYER-DIRECTION",
+1|          "ruleIndex": 0,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "ドメイン層の src/ts/payment/domain/payment.ts が、infrastructure 層の src/ts/payment/infrastructure/gateway.ts に依存しています\n問い：ドメイン層がこのモジュールに依存する理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "src/ts/payment/domain/payment.ts"
+1|                },
+1|                "region": {
+1|                  "startLine": 1
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "inner-gap",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "SPEC-BLUR",
+1|          "ruleIndex": 1,
+1|          "level": "warning",
+1|          "message": {
+1|            "text": "REQ-0001-01：どの集約・方針・流れに触れるかが書かれていません（touches が無いか、コンテキストだけ）\n問い：この要求は、どのコンテキストの、どの集約か方針に触れますか。どの順で処理しますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/features/FEAT-0001.yaml"
+1|                },
+1|                "region": {
+1|                  "startLine": 6
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "spec",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        }
+1|      ],
+1|      "properties": {
+1|        "verdict": "fail",
+1|        "assumptions": [],
+1|        "non_claims": [
+1|          "振る舞いが正しいこと",
+1|          "テストの内容が受入基準と合っていること",
+1|          "目視に漏れが無いこと",
+1|          "AI の領域が人の領域と意味の上で食い違っていないこと"
+1|        ]
+1|      }
+1|    }
+1|  ]
+1|}
+
+$ sdh observe --root <ROOT>
+exit: 0
+1|{"id":"F-59f9cfedfac2dbb5","kind":"component","axis":"context","subject":"billing","predicate":"is_context","content":{"value":{"context":"billing","layers":["domain","infrastructure"],"status":"live"},"evidence":{"origin":"spec","source":"spec/strategic/context-map.yaml:6","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-72e9fab5a42b56ea","kind":"component","axis":"model","subject":"billing.Invoice","predicate":"is_aggregate","content":{"value":{"context":"billing","root":""},"evidence":{"origin":"spec","source":"spec/contexts/billing/model.yaml:6","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-94c04c249e2876d4","kind":"component","axis":"context","subject":"ordering","predicate":"is_context","content":{"value":{"context":"ordering","layers":["domain","infrastructure"],"status":"live"},"evidence":{"origin":"spec","source":"spec/strategic/context-map.yaml:3","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-7ff97f6737ee1fe4","kind":"component","axis":"model","subject":"ordering.Order","predicate":"is_aggregate","content":{"value":{"context":"ordering","root":""},"evidence":{"origin":"spec","source":"spec/contexts/ordering/model.yaml:4","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-ba8043020adfecf1","kind":"component","axis":"context","subject":"payment","predicate":"is_context","content":{"value":{"context":"payment","layers":["domain","infrastructure"],"status":"live"},"evidence":{"origin":"spec","source":"spec/strategic/context-map.yaml:4","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-3790a171349a8c98","kind":"component","axis":"model","subject":"payment.Payment","predicate":"is_aggregate","content":{"value":{"context":"payment","root":""},"evidence":{"origin":"spec","source":"spec/contexts/payment/model.yaml:4","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-c848b32aa49de93e","kind":"component","axis":"context","subject":"settlement","predicate":"is_context","content":{"value":{"context":"settlement","layers":["domain","infrastructure"],"status":"live"},"evidence":{"origin":"spec","source":"spec/strategic/context-map.yaml:5","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-f56e0861807c4891","kind":"component","axis":"model","subject":"settlement.Settlement","predicate":"is_aggregate","content":{"value":{"context":"settlement","root":""},"evidence":{"origin":"spec","source":"spec/contexts/settlement/model.yaml:4","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-ff0e66f3365cf9b3","kind":"component","axis":"code","subject":"src/cobol/BIL001.cbl","predicate":"is_unit","content":{"value":{"context":"billing","lang":"netcobol","layer":"domain","name":"BIL001"},"evidence":{"origin":"telescope","source":"src/cobol/BIL001.cbl:1","digest":"sha256:8fc7740d49fd66cc45eaff3677ef17421108a6496dca922c992dfdfe016aa604","observer":"netcobol-telescope@<VERSION>"}}}
+1|{"id":"F-03dfe803fe3dbb2c","kind":"component","axis":"code","subject":"src/cobol/BIL001.cbl.BIL001","predicate":"declares_program","content":{"value":{"context":"billing","lang":"netcobol","layer":"domain","name":"BIL001"},"evidence":{"origin":"telescope","source":"src/cobol/BIL001.cbl:2","digest":"sha256:8fc7740d49fd66cc45eaff3677ef17421108a6496dca922c992dfdfe016aa604","observer":"netcobol-telescope@<VERSION>"}}}
+1|{"id":"F-f0506cb0f0496c82","kind":"component","axis":"code","subject":"src/cobol/BIL900.cbl","predicate":"is_unit","content":{"value":{"context":"billing","lang":"netcobol","layer":"infrastructure","name":"BIL900"},"evidence":{"origin":"telescope","source":"src/cobol/BIL900.cbl:1","digest":"sha256:9b0f013438d1ee5ee39257ac0e251d70dd864420bb9e69ea64107166d6a725d6","observer":"netcobol-telescope@<VERSION>"}}}
+1|{"id":"F-215dfb63f3f8e3f2","kind":"component","axis":"code","subject":"src/cobol/BIL900.cbl.BIL900","predicate":"declares_program","content":{"value":{"context":"billing","lang":"netcobol","layer":"infrastructure","name":"BIL900"},"evidence":{"origin":"telescope","source":"src/cobol/BIL900.cbl:2","digest":"sha256:9b0f013438d1ee5ee39257ac0e251d70dd864420bb9e69ea64107166d6a725d6","observer":"netcobol-telescope@<VERSION>"}}}
+1|{"id":"F-bca6836d5501e130","kind":"component","axis":"code","subject":"src/java/com/shop/ordering/domain","predicate":"is_unit","content":{"value":{"context":"ordering","lang":"java","layer":"domain","name":"com.shop.ordering.domain"},"evidence":{"origin":"telescope","source":"src/java/com/shop/ordering/domain/Order.java:1","digest":"sha256:0214e1b003dc4e70e362abfbeccd2be4cd668092279566d5f513f058bd5c7923","observer":"java-telescope@<VERSION>"}}}
+1|{"id":"F-1c2e00e8d9495bb6","kind":"component","axis":"code","subject":"src/java/com/shop/ordering/domain.Order","predicate":"declares_record","content":{"value":{"count":0,"lang":"java","name":"Order"},"evidence":{"origin":"telescope","source":"src/java/com/shop/ordering/domain/Order.java:9","digest":"sha256:0214e1b003dc4e70e362abfbeccd2be4cd668092279566d5f513f058bd5c7923","observer":"java-telescope@<VERSION>"}}}
+1|{"id":"F-24d8ffb496c25aca","kind":"component","axis":"code","subject":"src/java/com/shop/ordering/domain.Order","predicate":"declares_type","content":{"value":{"context":"ordering","lang":"java","layer":"domain","name":"Order"},"evidence":{"origin":"telescope","source":"src/java/com/shop/ordering/domain/Order.java:9","digest":"sha256:0214e1b003dc4e70e362abfbeccd2be4cd668092279566d5f513f058bd5c7923","observer":"java-telescope@<VERSION>"}}}
+1|{"id":"F-78b428f37522f836","kind":"component","axis":"code","subject":"src/java/com/shop/ordering/infrastructure","predicate":"is_unit","content":{"value":{"context":"ordering","lang":"java","layer":"infrastructure","name":"com.shop.ordering.infrastructure"},"evidence":{"origin":"telescope","source":"src/java/com/shop/ordering/infrastructure/BaseEntity.java:1","digest":"sha256:971794e4285bab6ec84e5b986e3090d65750c7bb904bf8b40b9be03332b403c4","observer":"java-telescope@<VERSION>"}}}
+1|{"id":"F-f4ce9b611798c1e7","kind":"component","axis":"code","subject":"src/java/com/shop/ordering/infrastructure.BaseEntity","predicate":"declares_record","content":{"value":{"count":0,"lang":"java","name":"BaseEntity"},"evidence":{"origin":"telescope","source":"src/java/com/shop/ordering/infrastructure/BaseEntity.java:3","digest":"sha256:971794e4285bab6ec84e5b986e3090d65750c7bb904bf8b40b9be03332b403c4","observer":"java-telescope@<VERSION>"}}}
+1|{"id":"F-89fc7bd36c0a076a","kind":"component","axis":"code","subject":"src/java/com/shop/ordering/infrastructure.BaseEntity","predicate":"declares_type","content":{"value":{"context":"ordering","lang":"java","layer":"infrastructure","name":"BaseEntity"},"evidence":{"origin":"telescope","source":"src/java/com/shop/ordering/infrastructure/BaseEntity.java:3","digest":"sha256:971794e4285bab6ec84e5b986e3090d65750c7bb904bf8b40b9be03332b403c4","observer":"java-telescope@<VERSION>"}}}
+1|{"id":"F-0bc246494e0c4f27","kind":"component","axis":"code","subject":"src/java/com/shop/ordering/infrastructure.OrderDao","predicate":"declares_record","content":{"value":{"count":0,"lang":"java","name":"OrderDao"},"evidence":{"origin":"telescope","source":"src/java/com/shop/ordering/infrastructure/OrderDao.java:3","digest":"sha256:e4dd0c3108b8b2fdc3decb2c09a9806b38f1a7ce98890ee8c95fd5789c503561","observer":"java-telescope@<VERSION>"}}}
+1|{"id":"F-74023b3a83eaffdc","kind":"component","axis":"code","subject":"src/java/com/shop/ordering/infrastructure.OrderDao","predicate":"declares_type","content":{"value":{"context":"ordering","lang":"java","layer":"infrastructure","name":"OrderDao"},"evidence":{"origin":"telescope","source":"src/java/com/shop/ordering/infrastructure/OrderDao.java:3","digest":"sha256:e4dd0c3108b8b2fdc3decb2c09a9806b38f1a7ce98890ee8c95fd5789c503561","observer":"java-telescope@<VERSION>"}}}
+1|{"id":"F-876014baf14c2615","kind":"component","axis":"code","subject":"src/py/settlement/domain/__init__.py","predicate":"is_unit","content":{"value":{"context":"settlement","lang":"python","layer":"domain","name":"__init__"},"evidence":{"origin":"telescope","source":"src/py/settlement/domain/__init__.py:1","digest":"sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","observer":"python-telescope@<VERSION>"}}}
+1|{"id":"F-037e008a8dab0b20","kind":"component","axis":"code","subject":"src/py/settlement/domain/settlement.py","predicate":"is_unit","content":{"value":{"context":"settlement","lang":"python","layer":"domain","name":"settlement"},"evidence":{"origin":"telescope","source":"src/py/settlement/domain/settlement.py:1","digest":"sha256:b7ea480a2fa8b17eb801d27df5ecf9c74ff63bab5648d6390e7ae5a90cf64d99","observer":"python-telescope@<VERSION>"}}}
+1|{"id":"F-9542812d5e1fe67e","kind":"component","axis":"code","subject":"src/py/settlement/domain/settlement.py.Settlement","predicate":"declares_record","content":{"value":{"count":0,"lang":"python","name":"Settlement"},"evidence":{"origin":"telescope","source":"src/py/settlement/domain/settlement.py:6","digest":"sha256:b7ea480a2fa8b17eb801d27df5ecf9c74ff63bab5648d6390e7ae5a90cf64d99","observer":"python-telescope@<VERSION>"}}}
+1|{"id":"F-c22bb9386d40a451","kind":"component","axis":"code","subject":"src/py/settlement/domain/settlement.py.Settlement","predicate":"declares_type","content":{"value":{"context":"settlement","lang":"python","layer":"domain","name":"Settlement"},"evidence":{"origin":"telescope","source":"src/py/settlement/domain/settlement.py:6","digest":"sha256:b7ea480a2fa8b17eb801d27df5ecf9c74ff63bab5648d6390e7ae5a90cf64d99","observer":"python-telescope@<VERSION>"}}}
+1|{"id":"F-02ce76319e87e177","kind":"component","axis":"code","subject":"src/py/settlement/domain/test_settlement.py","predicate":"is_unit","content":{"value":{"context":"settlement","lang":"python","layer":"domain","name":"test_settlement"},"evidence":{"origin":"telescope","source":"src/py/settlement/domain/test_settlement.py:1","digest":"sha256:4aac53a04fa784987d7e8982d2c4aa6728e68969b7b7357a8d8dd7e09bce68de","observer":"python-telescope@<VERSION>"}}}
+1|{"id":"F-5ca6e7594ff0ad68","kind":"component","axis":"code","subject":"src/py/settlement/infrastructure/__init__.py","predicate":"is_unit","content":{"value":{"context":"settlement","lang":"python","layer":"infrastructure","name":"__init__"},"evidence":{"origin":"telescope","source":"src/py/settlement/infrastructure/__init__.py:1","digest":"sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","observer":"python-telescope@<VERSION>"}}}
+1|{"id":"F-865079ee8664667b","kind":"component","axis":"code","subject":"src/py/settlement/infrastructure/ledger.py","predicate":"is_unit","content":{"value":{"context":"settlement","lang":"python","layer":"infrastructure","name":"ledger"},"evidence":{"origin":"telescope","source":"src/py/settlement/infrastructure/ledger.py:1","digest":"sha256:bccd6a31b61e6eb9bab0c161ea81041724ba07f4e2ac59a26d57b0d013a518d3","observer":"python-telescope@<VERSION>"}}}
+1|{"id":"F-db7d40d5e461b5c2","kind":"component","axis":"code","subject":"src/py/settlement/infrastructure/ledger.py.Ledger","predicate":"declares_record","content":{"value":{"count":0,"lang":"python","name":"Ledger"},"evidence":{"origin":"telescope","source":"src/py/settlement/infrastructure/ledger.py:1","digest":"sha256:bccd6a31b61e6eb9bab0c161ea81041724ba07f4e2ac59a26d57b0d013a518d3","observer":"python-telescope@<VERSION>"}}}
+1|{"id":"F-9f246eea281d6fe2","kind":"component","axis":"code","subject":"src/py/settlement/infrastructure/ledger.py.Ledger","predicate":"declares_type","content":{"value":{"context":"settlement","lang":"python","layer":"infrastructure","name":"Ledger"},"evidence":{"origin":"telescope","source":"src/py/settlement/infrastructure/ledger.py:1","digest":"sha256:bccd6a31b61e6eb9bab0c161ea81041724ba07f4e2ac59a26d57b0d013a518d3","observer":"python-telescope@<VERSION>"}}}
+1|{"id":"F-bf45b47c2b2ecad7","kind":"component","axis":"code","subject":"src/ts/payment/domain/money.ts","predicate":"is_unit","content":{"value":{"context":"payment","lang":"typescript","layer":"domain","name":"money.ts"},"evidence":{"origin":"telescope","source":"src/ts/payment/domain/money.ts:1","digest":"sha256:78d67b899532db6ea99243950a9da6dfd7bd000dac4d703d9224e228141e2303","observer":"typescript-telescope@<VERSION>"}}}
+1|{"id":"F-f566b3fd02421dc9","kind":"component","axis":"code","subject":"src/ts/payment/domain/money.ts.Money","predicate":"declares_type","content":{"value":{"context":"payment","lang":"typescript","layer":"domain","name":"Money"},"evidence":{"origin":"telescope","source":"src/ts/payment/domain/money.ts:1","digest":"sha256:78d67b899532db6ea99243950a9da6dfd7bd000dac4d703d9224e228141e2303","observer":"typescript-telescope@<VERSION>"}}}
+1|{"id":"F-4f709d477acb1e75","kind":"component","axis":"code","subject":"src/ts/payment/domain/payment.test.ts","predicate":"is_unit","content":{"value":{"context":"payment","lang":"typescript","layer":"domain","name":"payment.test.ts"},"evidence":{"origin":"telescope","source":"src/ts/payment/domain/payment.test.ts:1","digest":"sha256:7b76009575eea48bcac6815e9ad70ed9489be640879f89ce20c1363d9bfadc5e","observer":"typescript-telescope@<VERSION>"}}}
+1|{"id":"F-6283180fbeb46c47","kind":"component","axis":"code","subject":"src/ts/payment/domain/payment.ts","predicate":"is_unit","content":{"value":{"context":"payment","lang":"typescript","layer":"domain","name":"payment.ts"},"evidence":{"origin":"telescope","source":"src/ts/payment/domain/payment.ts:1","digest":"sha256:324c29529a9f947b7c07777da188525a5d7c2e929aa267a73c51e8f0c2e18fc9","observer":"typescript-telescope@<VERSION>"}}}
+1|{"id":"F-c207e6623f650cd2","kind":"component","axis":"code","subject":"src/ts/payment/domain/payment.ts.Payment","predicate":"declares_record","content":{"value":{"count":0,"lang":"typescript","name":"Payment"},"evidence":{"origin":"telescope","source":"src/ts/payment/domain/payment.ts:5","digest":"sha256:324c29529a9f947b7c07777da188525a5d7c2e929aa267a73c51e8f0c2e18fc9","observer":"typescript-telescope@<VERSION>"}}}
+1|{"id":"F-548d5de8448c5780","kind":"component","axis":"code","subject":"src/ts/payment/domain/payment.ts.Payment","predicate":"declares_type","content":{"value":{"context":"payment","lang":"typescript","layer":"domain","name":"Payment"},"evidence":{"origin":"telescope","source":"src/ts/payment/domain/payment.ts:5","digest":"sha256:324c29529a9f947b7c07777da188525a5d7c2e929aa267a73c51e8f0c2e18fc9","observer":"typescript-telescope@<VERSION>"}}}
+1|{"id":"F-70d8f83b48f00644","kind":"component","axis":"code","subject":"src/ts/payment/domain/payment.ts.PaymentId","predicate":"declares_type","content":{"value":{"context":"payment","lang":"typescript","layer":"domain","name":"PaymentId"},"evidence":{"origin":"telescope","source":"src/ts/payment/domain/payment.ts:7","digest":"sha256:324c29529a9f947b7c07777da188525a5d7c2e929aa267a73c51e8f0c2e18fc9","observer":"typescript-telescope@<VERSION>"}}}
+1|{"id":"F-def9a3bfdca57b67","kind":"component","axis":"code","subject":"src/ts/payment/domain/payment.ts.PaymentRepo","predicate":"declares_record","content":{"value":{"count":0,"lang":"typescript","name":"PaymentRepo"},"evidence":{"origin":"telescope","source":"src/ts/payment/domain/payment.ts:6","digest":"sha256:324c29529a9f947b7c07777da188525a5d7c2e929aa267a73c51e8f0c2e18fc9","observer":"typescript-telescope@<VERSION>"}}}
+1|{"id":"F-9b96a6e4445b668c","kind":"component","axis":"code","subject":"src/ts/payment/domain/payment.ts.PaymentRepo","predicate":"declares_type","content":{"value":{"context":"payment","lang":"typescript","layer":"domain","name":"PaymentRepo"},"evidence":{"origin":"telescope","source":"src/ts/payment/domain/payment.ts:6","digest":"sha256:324c29529a9f947b7c07777da188525a5d7c2e929aa267a73c51e8f0c2e18fc9","observer":"typescript-telescope@<VERSION>"}}}
+1|{"id":"F-5ab486530ffcd83e","kind":"component","axis":"code","subject":"src/ts/payment/infrastructure/gateway.ts","predicate":"is_unit","content":{"value":{"context":"payment","lang":"typescript","layer":"infrastructure","name":"gateway.ts"},"evidence":{"origin":"telescope","source":"src/ts/payment/infrastructure/gateway.ts:1","digest":"sha256:20b5f55a103e84c837f11a3dbb17ce60fb551ba30bd215bbb83594b682121074","observer":"typescript-telescope@<VERSION>"}}}
+1|{"id":"F-7d2ccc9be3086ef5","kind":"component","axis":"code","subject":"src/ts/payment/infrastructure/gateway.ts.Gateway","predicate":"declares_record","content":{"value":{"count":0,"lang":"typescript","name":"Gateway"},"evidence":{"origin":"telescope","source":"src/ts/payment/infrastructure/gateway.ts:1","digest":"sha256:20b5f55a103e84c837f11a3dbb17ce60fb551ba30bd215bbb83594b682121074","observer":"typescript-telescope@<VERSION>"}}}
+1|{"id":"F-fd7ed456e7b132f4","kind":"component","axis":"code","subject":"src/ts/payment/infrastructure/gateway.ts.Gateway","predicate":"declares_type","content":{"value":{"context":"payment","lang":"typescript","layer":"infrastructure","name":"Gateway"},"evidence":{"origin":"telescope","source":"src/ts/payment/infrastructure/gateway.ts:1","digest":"sha256:20b5f55a103e84c837f11a3dbb17ce60fb551ba30bd215bbb83594b682121074","observer":"typescript-telescope@<VERSION>"}}}
+1|{"id":"F-ae20aea21ee40f45","kind":"effect","axis":"data","subject":"src/cobol/BIL001.cbl","predicate":"sql","content":{"value":{"op":"INSERT","table":"INV_HEADER"},"evidence":{"origin":"telescope","source":"src/cobol/copy/BILSQL.cpy:1","digest":"sha256:0475cc1f3af4c0cd4ff36e8a6d9fa72debb0449ff031641939882bde270c43d0","observer":"netcobol-telescope@<VERSION>"}}}
+1|{"id":"F-77cb40386e9cfa70","kind":"relation","axis":"dependency","subject":"src/cobol/BIL001.cbl","predicate":"depends_on","content":{"value":{"from_context":"billing","from_layer":"domain","program":"BIL900","target":"src/cobol/BIL900.cbl","to_context":"billing","to_layer":"infrastructure","via":"call"},"evidence":{"origin":"telescope","source":"src/cobol/BIL001.cbl:6","digest":"sha256:8fc7740d49fd66cc45eaff3677ef17421108a6496dca922c992dfdfe016aa604","observer":"netcobol-telescope@<VERSION>"}}}
+1|{"id":"F-84b3acc19a7f9c68","kind":"relation","axis":"dependency","subject":"src/cobol/BIL001.cbl","predicate":"depends_on","content":{"value":{"from_context":"billing","from_layer":"domain","target":"src/cobol/copy/BILSQL.cpy","via":"copy"},"evidence":{"origin":"telescope","source":"src/cobol/BIL001.cbl:8","digest":"sha256:8fc7740d49fd66cc45eaff3677ef17421108a6496dca922c992dfdfe016aa604","observer":"netcobol-telescope@<VERSION>"}}}
+1|{"id":"F-11f20e6050894481","kind":"relation","axis":"dependency","subject":"src/java/com/shop/ordering/domain","predicate":"depends_on","content":{"value":{"from_context":"ordering","from_layer":"domain","target":"src/java/com/shop/ordering/infrastructure","to_context":"ordering","to_layer":"infrastructure"},"evidence":{"origin":"telescope","source":"src/java/com/shop/ordering/domain/Order.java:4","digest":"sha256:0214e1b003dc4e70e362abfbeccd2be4cd668092279566d5f513f058bd5c7923","observer":"java-telescope@<VERSION>"}}}
+1|{"id":"F-884bd1bb5a53b316","kind":"relation","axis":"dependency","subject":"src/py/settlement/domain/settlement.py","predicate":"depends_on","content":{"value":{"from_context":"settlement","from_layer":"domain","target":"src/py/settlement/infrastructure/ledger.py","to_context":"settlement","to_layer":"infrastructure"},"evidence":{"origin":"telescope","source":"src/py/settlement/domain/settlement.py:3","digest":"sha256:b7ea480a2fa8b17eb801d27df5ecf9c74ff63bab5648d6390e7ae5a90cf64d99","observer":"python-telescope@<VERSION>"}}}
+1|{"id":"F-89dd185b655d4224","kind":"relation","axis":"dependency","subject":"src/ts/payment/domain/payment.ts","predicate":"depends_on","content":{"value":{"from_context":"payment","from_layer":"domain","target":"src/ts/payment/domain/money.ts","to_context":"payment","to_layer":"domain"},"evidence":{"origin":"telescope","source":"src/ts/payment/domain/payment.ts:2","digest":"sha256:324c29529a9f947b7c07777da188525a5d7c2e929aa267a73c51e8f0c2e18fc9","observer":"typescript-telescope@<VERSION>"}}}
+1|{"id":"F-cdd9ad6e5353f801","kind":"relation","axis":"dependency","subject":"src/ts/payment/domain/payment.ts","predicate":"depends_on","content":{"value":{"from_context":"payment","from_layer":"domain","target":"src/ts/payment/infrastructure/gateway.ts","to_context":"payment","to_layer":"infrastructure"},"evidence":{"origin":"telescope","source":"src/ts/payment/domain/payment.ts:1","digest":"sha256:324c29529a9f947b7c07777da188525a5d7c2e929aa267a73c51e8f0c2e18fc9","observer":"typescript-telescope@<VERSION>"}}}
+1|{"id":"F-8e8491cdbc9682fa","kind":"trace","axis":"spec","subject":"AC-0001-01","predicate":"accepts","content":{"value":{"feature":"FEAT-0001","requirement":"REQ-0001-01"},"evidence":{"origin":"spec","source":"spec/features/FEAT-0001.yaml:10","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-30e636ce721900f1","kind":"trace","axis":"test","subject":"AC-0001-01","predicate":"tested_by","content":{"value":{"file":"src/java/com/shop/ordering/domain/OrderTest.java","lang":"java","test":"confirmRequestsPayment"},"evidence":{"origin":"telescope","source":"src/java/com/shop/ordering/domain/OrderTest.java:9","digest":"sha256:1a3107ade63695d3492259b70489084d8ad34055eb33911b2ca7f57ec592f14c","observer":"java-telescope@<VERSION>"}}}
+1|{"id":"F-cdbc545fd112358a","kind":"trace","axis":"spec","subject":"AC-0001-02","predicate":"accepts","content":{"value":{"feature":"FEAT-0001","requirement":"REQ-0001-01"},"evidence":{"origin":"spec","source":"spec/features/FEAT-0001.yaml:11","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-d803ad2aa72c79b4","kind":"trace","axis":"test","subject":"AC-0001-02","predicate":"tested_by","content":{"value":{"file":"src/ts/payment/domain/payment.test.ts","lang":"typescript","test":"承認されると記録される"},"evidence":{"origin":"telescope","source":"src/ts/payment/domain/payment.test.ts:2","digest":"sha256:7b76009575eea48bcac6815e9ad70ed9489be640879f89ce20c1363d9bfadc5e","observer":"typescript-telescope@<VERSION>"}}}
+1|{"id":"F-277d6bfed49652c0","kind":"trace","axis":"spec","subject":"AC-0001-03","predicate":"accepts","content":{"value":{"feature":"FEAT-0001","requirement":"REQ-0001-01"},"evidence":{"origin":"spec","source":"spec/features/FEAT-0001.yaml:12","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-be48fac0e63718df","kind":"trace","axis":"test","subject":"AC-0001-03","predicate":"tested_by","content":{"value":{"file":"src/py/settlement/domain/test_settlement.py","lang":"python","test":"test_records_amount"},"evidence":{"origin":"telescope","source":"src/py/settlement/domain/test_settlement.py:3","digest":"sha256:4aac53a04fa784987d7e8982d2c4aa6728e68969b7b7357a8d8dd7e09bce68de","observer":"python-telescope@<VERSION>"}}}
+1|{"id":"F-5ef984b513808110","kind":"trace","axis":"spec","subject":"AC-0001-04","predicate":"accepts","content":{"value":{"feature":"FEAT-0001","requirement":"REQ-0001-01"},"evidence":{"origin":"spec","source":"spec/features/FEAT-0001.yaml:13","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-1eab3f1b969ca9f4","kind":"trace","axis":"test","subject":"AC-0001-04","predicate":"tested_by","content":{"value":{"file":"test/cobol/billing_test.go","lang":"go","test":"TestInvoiceIsCreated"},"evidence":{"origin":"telescope","source":"test/cobol/billing_test.go:7","digest":"sha256:24323518aaaed1a05c529bb6ed1a6971e55826cb166b93cc807dd10a5d93d3ed","observer":"go-telescope@<VERSION>"}}}
+
+$ sdh why --law LAYER-DIRECTION --root <ROOT>
+exit: 0
+1|[LAYER-DIRECTION] ドメイン層の src/cobol/BIL001.cbl が、infrastructure 層の src/cobol/BIL900.cbl に依存しています（inner-gap、主張の強さ：verified）
+1|  観測事実 F-77cb40386e9cfa70：relation src/cobol/BIL001.cbl depends_on map[from_context:billing from_layer:domain program:BIL900 target:src/cobol/BIL900.cbl to_context:billing to_layer:infrastructure via:call]
+1|    出どころ：src/cobol/BIL001.cbl:6（telescope、netcobol-telescope@<VERSION>）
+1|  位置：src/cobol/BIL001.cbl:6
+1|[LAYER-DIRECTION] ドメイン層の src/java/com/shop/ordering/domain が、infrastructure 層の src/java/com/shop/ordering/infrastructure に依存しています（inner-gap、主張の強さ：verified）
+1|  観測事実 F-11f20e6050894481：relation src/java/com/shop/ordering/domain depends_on map[from_context:ordering from_layer:domain target:src/java/com/shop/ordering/infrastructure to_context:ordering to_layer:infrastructure]
+1|    出どころ：src/java/com/shop/ordering/domain/Order.java:4（telescope、java-telescope@<VERSION>）
+1|  位置：src/java/com/shop/ordering/domain/Order.java:4
+1|[LAYER-DIRECTION] ドメイン層の src/py/settlement/domain/settlement.py が、infrastructure 層の src/py/settlement/infrastructure/ledger.py に依存しています（inner-gap、主張の強さ：verified）
+1|  観測事実 F-884bd1bb5a53b316：relation src/py/settlement/domain/settlement.py depends_on map[from_context:settlement from_layer:domain target:src/py/settlement/infrastructure/ledger.py to_context:settlement to_layer:infrastructure]
+1|    出どころ：src/py/settlement/domain/settlement.py:3（telescope、python-telescope@<VERSION>）
+1|  位置：src/py/settlement/domain/settlement.py:3
+1|[LAYER-DIRECTION] ドメイン層の src/ts/payment/domain/payment.ts が、infrastructure 層の src/ts/payment/infrastructure/gateway.ts に依存しています（inner-gap、主張の強さ：verified）
+1|  観測事実 F-cdd9ad6e5353f801：relation src/ts/payment/domain/payment.ts depends_on map[from_context:payment from_layer:domain target:src/ts/payment/infrastructure/gateway.ts to_context:payment to_layer:infrastructure]
+1|    出どころ：src/ts/payment/domain/payment.ts:1（telescope、typescript-telescope@<VERSION>）
+1|  位置：src/ts/payment/domain/payment.ts:1
+
+$ sdh why --law SPEC-BLUR --root <ROOT>
+exit: 0
+1|[SPEC-BLUR] REQ-0001-01：どの集約・方針・流れに触れるかが書かれていません（touches が無いか、コンテキストだけ）（spec、主張の強さ：verified）
+1|  位置：spec/features/FEAT-0001.yaml:6
+
+$ sdh impact --format text --root <ROOT> FEAT-0001
+exit: 0
+1|起点：FEAT-0001
+1|影響あり（仕様）：
+1|  AC-0001-01
+1|  AC-0001-02
+1|  AC-0001-03
+1|  AC-0001-04
+1|  FEAT-0001
+1|  REQ-0001-01
+1|影響あり（コード）：
+1|  （なし）
+1|影響あり（テスト）：
+1|  src/java/com/shop/ordering/domain/OrderTest.java
+1|  src/py/settlement/domain/test_settlement.py
+1|  src/ts/payment/domain/payment.test.ts
+1|  test/cobol/billing_test.go
+1|再実行するテスト（影響ありの受入基準に結び付いたテスト）：
+1|  AC-0001-01  confirmRequestsPayment（src/java/com/shop/ordering/domain/OrderTest.java）
+1|  AC-0001-02  承認されると記録される（src/ts/payment/domain/payment.test.ts）
+1|  AC-0001-03  test_records_amount（src/py/settlement/domain/test_settlement.py）
+1|  AC-0001-04  TestInvoiceIsCreated（test/cobol/billing_test.go）
+1|影響あり（監視）：
+1|  （なし）
+1|たどれない部分：
+1|  （なし）
+1|見直し始める工程：4 機能仕様（feature の成果物から見直す）。要素ごとの工程：
+1|  FEAT-0001：4 機能仕様
+1|確認し直す工程成果物：
+1|  feature（承認。起点の要素があるファイルを含む）
+1|  verify（承認。起点の要素があるファイルを含む）
+1|※ 影響範囲は予測ではなく、今の仕様と観測事実の関連からたどった結果です
+1|※ たどれない部分に、影響が無いとは判定していません
+1|※ 見直し始める工程と確認し直す工程成果物は、起点の要素がある場所だけから決めています（変更の内容は見ていません）
+
+$ sdh impact --format text --root <ROOT> --basis 個人情報保護法
+exit: 2
+2|根拠 個人情報保護法 を参照先に含む要素が、仕様にありません（仕様に根拠（basis）が 1 つも書かれていません）
+
+$ sdh contract --format text --root <ROOT> src/cobol/BIL001.cbl
+exit: 0
+1|src/cobol/BIL001.cbl：コンテキスト billing・層 domain
+1|
+1|依存してよい先：
+1|  - 同じコンテキスト billing の中
+1|  - ほかのコンテキストへの依存は、関係が宣言されていないので不可 [CONTEXT-BOUNDARY]
+1|  - ドメイン層なので、同じコンテキストでも infrastructure に依存しない。外の機能が要るなら、ドメイン層にインターフェースを置く [LAYER-DIRECTION]
+1|
+1|集約・値オブジェクト（同じ名前の型を、このコンテキストのコードに置く [MODEL-CODE-NAME]）：
+1|  - 集約 Invoice
+1|  - 値オブジェクト Amount
+
+$ sdh contract --format text --root <ROOT> src/cobol/BIL900.cbl
+exit: 0
+1|src/cobol/BIL900.cbl：コンテキスト billing・層 infrastructure
+1|
+1|依存してよい先：
+1|  - 同じコンテキスト billing の中
+1|  - ほかのコンテキストへの依存は、関係が宣言されていないので不可 [CONTEXT-BOUNDARY]
+1|  - infrastructure 層のコードに、ドメイン層から依存させない [LAYER-DIRECTION]
+1|
+1|集約・値オブジェクト（同じ名前の型を、このコンテキストのコードに置く [MODEL-CODE-NAME]）：
+1|  - 集約 Invoice
+1|  - 値オブジェクト Amount
+
+$ sdh contract --format text --root <ROOT> src/cobol/copy/BILSQL.cpy
+exit: 0
+1|src/cobol/copy/BILSQL.cpy：検査範囲のコードですが、field.yaml の code.contexts のどれにも当てはまりません（コンテキストと層が決まらないので、法則で判定されません）
+
+$ sdh contract --format text --root <ROOT> src/java/com/shop/ordering/domain/Order.java
+exit: 0
+1|src/java/com/shop/ordering/domain/Order.java：コンテキスト ordering・層 domain
+1|
+1|依存してよい先：
+1|  - 同じコンテキスト ordering の中
+1|  - ほかのコンテキストへの依存は、関係が宣言されていないので不可 [CONTEXT-BOUNDARY]
+1|  - ドメイン層なので、同じコンテキストでも infrastructure に依存しない。外の機能が要るなら、ドメイン層にインターフェースを置く [LAYER-DIRECTION]
+1|
+1|集約・値オブジェクト（同じ名前の型を、このコンテキストのコードに置く [MODEL-CODE-NAME]）：
+1|  - 集約 Order
+
+$ sdh contract --format text --root <ROOT> src/java/com/shop/ordering/domain/OrderTest.java
+exit: 0
+1|src/java/com/shop/ordering/domain/OrderTest.java：コンテキスト ordering・層 domain
+1|
+1|依存してよい先：
+1|  - 同じコンテキスト ordering の中
+1|  - ほかのコンテキストへの依存は、関係が宣言されていないので不可 [CONTEXT-BOUNDARY]
+1|  - ドメイン層なので、同じコンテキストでも infrastructure に依存しない。外の機能が要るなら、ドメイン層にインターフェースを置く [LAYER-DIRECTION]
+1|
+1|集約・値オブジェクト（同じ名前の型を、このコンテキストのコードに置く [MODEL-CODE-NAME]）：
+1|  - 集約 Order
+
+$ sdh contract --format text --root <ROOT> src/java/com/shop/ordering/infrastructure/BaseEntity.java
+exit: 0
+1|src/java/com/shop/ordering/infrastructure/BaseEntity.java：コンテキスト ordering・層 infrastructure
+1|
+1|依存してよい先：
+1|  - 同じコンテキスト ordering の中
+1|  - ほかのコンテキストへの依存は、関係が宣言されていないので不可 [CONTEXT-BOUNDARY]
+1|  - infrastructure 層のコードに、ドメイン層から依存させない [LAYER-DIRECTION]
+1|
+1|集約・値オブジェクト（同じ名前の型を、このコンテキストのコードに置く [MODEL-CODE-NAME]）：
+1|  - 集約 Order
+
+$ sdh contract --format text --root <ROOT> src/java/com/shop/ordering/infrastructure/OrderDao.java
+exit: 0
+1|src/java/com/shop/ordering/infrastructure/OrderDao.java：コンテキスト ordering・層 infrastructure
+1|
+1|依存してよい先：
+1|  - 同じコンテキスト ordering の中
+1|  - ほかのコンテキストへの依存は、関係が宣言されていないので不可 [CONTEXT-BOUNDARY]
+1|  - infrastructure 層のコードに、ドメイン層から依存させない [LAYER-DIRECTION]
+1|
+1|集約・値オブジェクト（同じ名前の型を、このコンテキストのコードに置く [MODEL-CODE-NAME]）：
+1|  - 集約 Order
+
+$ sdh contract --format text --root <ROOT> src/py/settlement/domain/__init__.py
+exit: 0
+1|src/py/settlement/domain/__init__.py：コンテキスト settlement・層 domain
+1|
+1|依存してよい先：
+1|  - 同じコンテキスト settlement の中
+1|  - ほかのコンテキストへの依存は、関係が宣言されていないので不可 [CONTEXT-BOUNDARY]
+1|  - ドメイン層なので、同じコンテキストでも infrastructure に依存しない。外の機能が要るなら、ドメイン層にインターフェースを置く [LAYER-DIRECTION]
+1|
+1|集約・値オブジェクト（同じ名前の型を、このコンテキストのコードに置く [MODEL-CODE-NAME]）：
+1|  - 集約 Settlement
+
+$ sdh contract --format text --root <ROOT> src/py/settlement/domain/settlement.py
+exit: 0
+1|src/py/settlement/domain/settlement.py：コンテキスト settlement・層 domain
+1|
+1|依存してよい先：
+1|  - 同じコンテキスト settlement の中
+1|  - ほかのコンテキストへの依存は、関係が宣言されていないので不可 [CONTEXT-BOUNDARY]
+1|  - ドメイン層なので、同じコンテキストでも infrastructure に依存しない。外の機能が要るなら、ドメイン層にインターフェースを置く [LAYER-DIRECTION]
+1|
+1|集約・値オブジェクト（同じ名前の型を、このコンテキストのコードに置く [MODEL-CODE-NAME]）：
+1|  - 集約 Settlement
+
+$ sdh contract --format text --root <ROOT> src/py/settlement/domain/test_settlement.py
+exit: 0
+1|src/py/settlement/domain/test_settlement.py：コンテキスト settlement・層 domain
+1|
+1|依存してよい先：
+1|  - 同じコンテキスト settlement の中
+1|  - ほかのコンテキストへの依存は、関係が宣言されていないので不可 [CONTEXT-BOUNDARY]
+1|  - ドメイン層なので、同じコンテキストでも infrastructure に依存しない。外の機能が要るなら、ドメイン層にインターフェースを置く [LAYER-DIRECTION]
+1|
+1|集約・値オブジェクト（同じ名前の型を、このコンテキストのコードに置く [MODEL-CODE-NAME]）：
+1|  - 集約 Settlement
+
+$ sdh contract --format text --root <ROOT> src/py/settlement/infrastructure/__init__.py
+exit: 0
+1|src/py/settlement/infrastructure/__init__.py：コンテキスト settlement・層 infrastructure
+1|
+1|依存してよい先：
+1|  - 同じコンテキスト settlement の中
+1|  - ほかのコンテキストへの依存は、関係が宣言されていないので不可 [CONTEXT-BOUNDARY]
+1|  - infrastructure 層のコードに、ドメイン層から依存させない [LAYER-DIRECTION]
+1|
+1|集約・値オブジェクト（同じ名前の型を、このコンテキストのコードに置く [MODEL-CODE-NAME]）：
+1|  - 集約 Settlement
+
+$ sdh contract --format text --root <ROOT> src/py/settlement/infrastructure/ledger.py
+exit: 0
+1|src/py/settlement/infrastructure/ledger.py：コンテキスト settlement・層 infrastructure
+1|
+1|依存してよい先：
+1|  - 同じコンテキスト settlement の中
+1|  - ほかのコンテキストへの依存は、関係が宣言されていないので不可 [CONTEXT-BOUNDARY]
+1|  - infrastructure 層のコードに、ドメイン層から依存させない [LAYER-DIRECTION]
+1|
+1|集約・値オブジェクト（同じ名前の型を、このコンテキストのコードに置く [MODEL-CODE-NAME]）：
+1|  - 集約 Settlement
+
+$ sdh contract --format text --root <ROOT> src/ts/payment/domain/money.ts
+exit: 0
+1|src/ts/payment/domain/money.ts：コンテキスト payment・層 domain
+1|
+1|依存してよい先：
+1|  - 同じコンテキスト payment の中
+1|  - ほかのコンテキストへの依存は、関係が宣言されていないので不可 [CONTEXT-BOUNDARY]
+1|  - ドメイン層なので、同じコンテキストでも infrastructure に依存しない。外の機能が要るなら、ドメイン層にインターフェースを置く [LAYER-DIRECTION]
+1|
+1|集約・値オブジェクト（同じ名前の型を、このコンテキストのコードに置く [MODEL-CODE-NAME]）：
+1|  - 集約 Payment
+
+$ sdh contract --format text --root <ROOT> src/ts/payment/domain/payment.test.ts
+exit: 0
+1|src/ts/payment/domain/payment.test.ts：コンテキスト payment・層 domain
+1|
+1|依存してよい先：
+1|  - 同じコンテキスト payment の中
+1|  - ほかのコンテキストへの依存は、関係が宣言されていないので不可 [CONTEXT-BOUNDARY]
+1|  - ドメイン層なので、同じコンテキストでも infrastructure に依存しない。外の機能が要るなら、ドメイン層にインターフェースを置く [LAYER-DIRECTION]
+1|
+1|集約・値オブジェクト（同じ名前の型を、このコンテキストのコードに置く [MODEL-CODE-NAME]）：
+1|  - 集約 Payment
+
+$ sdh contract --format text --root <ROOT> src/ts/payment/domain/payment.ts
+exit: 0
+1|src/ts/payment/domain/payment.ts：コンテキスト payment・層 domain
+1|
+1|依存してよい先：
+1|  - 同じコンテキスト payment の中
+1|  - ほかのコンテキストへの依存は、関係が宣言されていないので不可 [CONTEXT-BOUNDARY]
+1|  - ドメイン層なので、同じコンテキストでも infrastructure に依存しない。外の機能が要るなら、ドメイン層にインターフェースを置く [LAYER-DIRECTION]
+1|
+1|集約・値オブジェクト（同じ名前の型を、このコンテキストのコードに置く [MODEL-CODE-NAME]）：
+1|  - 集約 Payment
+
+$ sdh contract --format text --root <ROOT> src/ts/payment/infrastructure/gateway.ts
+exit: 0
+1|src/ts/payment/infrastructure/gateway.ts：コンテキスト payment・層 infrastructure
+1|
+1|依存してよい先：
+1|  - 同じコンテキスト payment の中
+1|  - ほかのコンテキストへの依存は、関係が宣言されていないので不可 [CONTEXT-BOUNDARY]
+1|  - infrastructure 層のコードに、ドメイン層から依存させない [LAYER-DIRECTION]
+1|
+1|集約・値オブジェクト（同じ名前の型を、このコンテキストのコードに置く [MODEL-CODE-NAME]）：
+1|  - 集約 Payment
+
+$ sdh external list --format text --root <ROOT>
+exit: 0
+1|外部のシステムはありません（context-map.yaml に external を書いたコンテキストが無い）
+
+$ sdh visual verify --format text --root <ROOT>
+exit: 0
+1|目視 0 件：誤り 0 件、古い 0 件
+
+$ sdh visual plan --format text --root <ROOT>
+exit: 0
+1|目視が要る部分はありません
+
+$ sdh impact --format json --root <ROOT> FEAT-0001
+exit: 0
+1|{
+1|  "origin": [
+1|    "FEAT-0001"
+1|  ],
+1|  "basis": [],
+1|  "spec": [
+1|    "AC-0001-01",
+1|    "AC-0001-02",
+1|    "AC-0001-03",
+1|    "AC-0001-04",
+1|    "FEAT-0001",
+1|    "REQ-0001-01"
+1|  ],
+1|  "code": [],
+1|  "tests": [
+1|    "src/java/com/shop/ordering/domain/OrderTest.java",
+1|    "src/py/settlement/domain/test_settlement.py",
+1|    "src/ts/payment/domain/payment.test.ts",
+1|    "test/cobol/billing_test.go"
+1|  ],
+1|  "acceptance": [
+1|    "AC-0001-01",
+1|    "AC-0001-02",
+1|    "AC-0001-03",
+1|    "AC-0001-04"
+1|  ],
+1|  "retests": [
+1|    {
+1|      "acceptance": "AC-0001-01",
+1|      "test": "confirmRequestsPayment",
+1|      "file": "src/java/com/shop/ordering/domain/OrderTest.java"
+1|    },
+1|    {
+1|      "acceptance": "AC-0001-02",
+1|      "test": "承認されると記録される",
+1|      "file": "src/ts/payment/domain/payment.test.ts"
+1|    },
+1|    {
+1|      "acceptance": "AC-0001-03",
+1|      "test": "test_records_amount",
+1|      "file": "src/py/settlement/domain/test_settlement.py"
+1|    },
+1|    {
+1|      "acceptance": "AC-0001-04",
+1|      "test": "TestInvoiceIsCreated",
+1|      "file": "test/cobol/billing_test.go"
+1|    }
+1|  ],
+1|  "monitoring": [],
+1|  "untraceable": [],
+1|  "rework": {
+1|    "step": {
+1|      "number": 4,
+1|      "title": "機能仕様",
+1|      "bundle": "feature"
+1|    },
+1|    "elements": [
+1|      {
+1|        "element": "FEAT-0001",
+1|        "step": {
+1|          "number": 4,
+1|          "title": "機能仕様",
+1|          "bundle": "feature"
+1|        }
+1|      }
+1|    ],
+1|    "bundles": [
+1|      {
+1|        "bundle": "feature",
+1|        "kind": "承認",
+1|        "reason": "起点の要素があるファイルを含む"
+1|      },
+1|      {
+1|        "bundle": "verify",
+1|        "kind": "承認",
+1|        "reason": "起点の要素があるファイルを含む"
+1|      }
+1|    ]
+1|  },
+1|  "non_claims": [
+1|    "影響範囲は予測ではなく、今の仕様と観測事実の関連からたどった結果です",
+1|    "たどれない部分に、影響が無いとは判定していません",
+1|    "見直し始める工程と確認し直す工程成果物は、起点の要素がある場所だけから決めています（変更の内容は見ていません）"
+1|  ]
+1|}
+
+$ sdh impact --format json --root <ROOT> --basis 個人情報保護法
+exit: 2
+2|根拠 個人情報保護法 を参照先に含む要素が、仕様にありません（仕様に根拠（basis）が 1 つも書かれていません）
+
+$ sdh contract --format json --root <ROOT> src/cobol/BIL001.cbl
+exit: 0
+1|[
+1|  {
+1|    "file": "src/cobol/BIL001.cbl",
+1|    "in_field": true,
+1|    "context": "billing",
+1|    "layer": "domain",
+1|    "context_title": "",
+1|    "role": "",
+1|    "layers": [
+1|      "domain",
+1|      "infrastructure"
+1|    ],
+1|    "upstream": [],
+1|    "downstream": [],
+1|    "laws": [],
+1|    "aggregates": [
+1|      {
+1|        "name": "Invoice",
+1|        "states": [],
+1|        "invariants": []
+1|      }
+1|    ],
+1|    "value_objects": [
+1|      {
+1|        "name": "Amount",
+1|        "convention": {}
+1|      }
+1|    ],
+1|    "events": [],
+1|    "policies": [],
+1|    "translations": [],
+1|    "flows": [],
+1|    "requirements": [],
+1|    "polestars": [],
+1|    "decisions": []
+1|  }
+1|]
+1|
+
+$ sdh contract --format json --root <ROOT> src/cobol/BIL900.cbl
+exit: 0
+1|[
+1|  {
+1|    "file": "src/cobol/BIL900.cbl",
+1|    "in_field": true,
+1|    "context": "billing",
+1|    "layer": "infrastructure",
+1|    "context_title": "",
+1|    "role": "",
+1|    "layers": [
+1|      "domain",
+1|      "infrastructure"
+1|    ],
+1|    "upstream": [],
+1|    "downstream": [],
+1|    "laws": [],
+1|    "aggregates": [
+1|      {
+1|        "name": "Invoice",
+1|        "states": [],
+1|        "invariants": []
+1|      }
+1|    ],
+1|    "value_objects": [
+1|      {
+1|        "name": "Amount",
+1|        "convention": {}
+1|      }
+1|    ],
+1|    "events": [],
+1|    "policies": [],
+1|    "translations": [],
+1|    "flows": [],
+1|    "requirements": [],
+1|    "polestars": [],
+1|    "decisions": []
+1|  }
+1|]
+1|
+
+$ sdh contract --format json --root <ROOT> src/cobol/copy/BILSQL.cpy
+exit: 0
+1|[
+1|  {
+1|    "file": "src/cobol/copy/BILSQL.cpy",
+1|    "in_field": true,
+1|    "context": "",
+1|    "layer": "",
+1|    "context_title": "",
+1|    "role": "",
+1|    "layers": [],
+1|    "upstream": [],
+1|    "downstream": [],
+1|    "laws": [],
+1|    "aggregates": [],
+1|    "value_objects": [],
+1|    "events": [],
+1|    "policies": [],
+1|    "translations": [],
+1|    "flows": [],
+1|    "requirements": [],
+1|    "polestars": [],
+1|    "decisions": []
+1|  }
+1|]
+1|
+
+$ sdh contract --format json --root <ROOT> src/java/com/shop/ordering/domain/Order.java
+exit: 0
+1|[
+1|  {
+1|    "file": "src/java/com/shop/ordering/domain/Order.java",
+1|    "in_field": true,
+1|    "context": "ordering",
+1|    "layer": "domain",
+1|    "context_title": "",
+1|    "role": "",
+1|    "layers": [
+1|      "domain",
+1|      "infrastructure"
+1|    ],
+1|    "upstream": [],
+1|    "downstream": [],
+1|    "laws": [],
+1|    "aggregates": [
+1|      {
+1|        "name": "Order",
+1|        "states": [],
+1|        "invariants": []
+1|      }
+1|    ],
+1|    "value_objects": [],
+1|    "events": [],
+1|    "policies": [],
+1|    "translations": [],
+1|    "flows": [],
+1|    "requirements": [],
+1|    "polestars": [],
+1|    "decisions": []
+1|  }
+1|]
+1|
+
+$ sdh contract --format json --root <ROOT> src/java/com/shop/ordering/domain/OrderTest.java
+exit: 0
+1|[
+1|  {
+1|    "file": "src/java/com/shop/ordering/domain/OrderTest.java",
+1|    "in_field": true,
+1|    "context": "ordering",
+1|    "layer": "domain",
+1|    "context_title": "",
+1|    "role": "",
+1|    "layers": [
+1|      "domain",
+1|      "infrastructure"
+1|    ],
+1|    "upstream": [],
+1|    "downstream": [],
+1|    "laws": [],
+1|    "aggregates": [
+1|      {
+1|        "name": "Order",
+1|        "states": [],
+1|        "invariants": []
+1|      }
+1|    ],
+1|    "value_objects": [],
+1|    "events": [],
+1|    "policies": [],
+1|    "translations": [],
+1|    "flows": [],
+1|    "requirements": [],
+1|    "polestars": [],
+1|    "decisions": []
+1|  }
+1|]
+1|
+
+$ sdh contract --format json --root <ROOT> src/java/com/shop/ordering/infrastructure/BaseEntity.java
+exit: 0
+1|[
+1|  {
+1|    "file": "src/java/com/shop/ordering/infrastructure/BaseEntity.java",
+1|    "in_field": true,
+1|    "context": "ordering",
+1|    "layer": "infrastructure",
+1|    "context_title": "",
+1|    "role": "",
+1|    "layers": [
+1|      "domain",
+1|      "infrastructure"
+1|    ],
+1|    "upstream": [],
+1|    "downstream": [],
+1|    "laws": [],
+1|    "aggregates": [
+1|      {
+1|        "name": "Order",
+1|        "states": [],
+1|        "invariants": []
+1|      }
+1|    ],
+1|    "value_objects": [],
+1|    "events": [],
+1|    "policies": [],
+1|    "translations": [],
+1|    "flows": [],
+1|    "requirements": [],
+1|    "polestars": [],
+1|    "decisions": []
+1|  }
+1|]
+1|
+
+$ sdh contract --format json --root <ROOT> src/java/com/shop/ordering/infrastructure/OrderDao.java
+exit: 0
+1|[
+1|  {
+1|    "file": "src/java/com/shop/ordering/infrastructure/OrderDao.java",
+1|    "in_field": true,
+1|    "context": "ordering",
+1|    "layer": "infrastructure",
+1|    "context_title": "",
+1|    "role": "",
+1|    "layers": [
+1|      "domain",
+1|      "infrastructure"
+1|    ],
+1|    "upstream": [],
+1|    "downstream": [],
+1|    "laws": [],
+1|    "aggregates": [
+1|      {
+1|        "name": "Order",
+1|        "states": [],
+1|        "invariants": []
+1|      }
+1|    ],
+1|    "value_objects": [],
+1|    "events": [],
+1|    "policies": [],
+1|    "translations": [],
+1|    "flows": [],
+1|    "requirements": [],
+1|    "polestars": [],
+1|    "decisions": []
+1|  }
+1|]
+1|
+
+$ sdh contract --format json --root <ROOT> src/py/settlement/domain/__init__.py
+exit: 0
+1|[
+1|  {
+1|    "file": "src/py/settlement/domain/__init__.py",
+1|    "in_field": true,
+1|    "context": "settlement",
+1|    "layer": "domain",
+1|    "context_title": "",
+1|    "role": "",
+1|    "layers": [
+1|      "domain",
+1|      "infrastructure"
+1|    ],
+1|    "upstream": [],
+1|    "downstream": [],
+1|    "laws": [],
+1|    "aggregates": [
+1|      {
+1|        "name": "Settlement",
+1|        "states": [],
+1|        "invariants": []
+1|      }
+1|    ],
+1|    "value_objects": [],
+1|    "events": [],
+1|    "policies": [],
+1|    "translations": [],
+1|    "flows": [],
+1|    "requirements": [],
+1|    "polestars": [],
+1|    "decisions": []
+1|  }
+1|]
+1|
+
+$ sdh contract --format json --root <ROOT> src/py/settlement/domain/settlement.py
+exit: 0
+1|[
+1|  {
+1|    "file": "src/py/settlement/domain/settlement.py",
+1|    "in_field": true,
+1|    "context": "settlement",
+1|    "layer": "domain",
+1|    "context_title": "",
+1|    "role": "",
+1|    "layers": [
+1|      "domain",
+1|      "infrastructure"
+1|    ],
+1|    "upstream": [],
+1|    "downstream": [],
+1|    "laws": [],
+1|    "aggregates": [
+1|      {
+1|        "name": "Settlement",
+1|        "states": [],
+1|        "invariants": []
+1|      }
+1|    ],
+1|    "value_objects": [],
+1|    "events": [],
+1|    "policies": [],
+1|    "translations": [],
+1|    "flows": [],
+1|    "requirements": [],
+1|    "polestars": [],
+1|    "decisions": []
+1|  }
+1|]
+1|
+
+$ sdh contract --format json --root <ROOT> src/py/settlement/domain/test_settlement.py
+exit: 0
+1|[
+1|  {
+1|    "file": "src/py/settlement/domain/test_settlement.py",
+1|    "in_field": true,
+1|    "context": "settlement",
+1|    "layer": "domain",
+1|    "context_title": "",
+1|    "role": "",
+1|    "layers": [
+1|      "domain",
+1|      "infrastructure"
+1|    ],
+1|    "upstream": [],
+1|    "downstream": [],
+1|    "laws": [],
+1|    "aggregates": [
+1|      {
+1|        "name": "Settlement",
+1|        "states": [],
+1|        "invariants": []
+1|      }
+1|    ],
+1|    "value_objects": [],
+1|    "events": [],
+1|    "policies": [],
+1|    "translations": [],
+1|    "flows": [],
+1|    "requirements": [],
+1|    "polestars": [],
+1|    "decisions": []
+1|  }
+1|]
+1|
+
+$ sdh contract --format json --root <ROOT> src/py/settlement/infrastructure/__init__.py
+exit: 0
+1|[
+1|  {
+1|    "file": "src/py/settlement/infrastructure/__init__.py",
+1|    "in_field": true,
+1|    "context": "settlement",
+1|    "layer": "infrastructure",
+1|    "context_title": "",
+1|    "role": "",
+1|    "layers": [
+1|      "domain",
+1|      "infrastructure"
+1|    ],
+1|    "upstream": [],
+1|    "downstream": [],
+1|    "laws": [],
+1|    "aggregates": [
+1|      {
+1|        "name": "Settlement",
+1|        "states": [],
+1|        "invariants": []
+1|      }
+1|    ],
+1|    "value_objects": [],
+1|    "events": [],
+1|    "policies": [],
+1|    "translations": [],
+1|    "flows": [],
+1|    "requirements": [],
+1|    "polestars": [],
+1|    "decisions": []
+1|  }
+1|]
+1|
+
+$ sdh contract --format json --root <ROOT> src/py/settlement/infrastructure/ledger.py
+exit: 0
+1|[
+1|  {
+1|    "file": "src/py/settlement/infrastructure/ledger.py",
+1|    "in_field": true,
+1|    "context": "settlement",
+1|    "layer": "infrastructure",
+1|    "context_title": "",
+1|    "role": "",
+1|    "layers": [
+1|      "domain",
+1|      "infrastructure"
+1|    ],
+1|    "upstream": [],
+1|    "downstream": [],
+1|    "laws": [],
+1|    "aggregates": [
+1|      {
+1|        "name": "Settlement",
+1|        "states": [],
+1|        "invariants": []
+1|      }
+1|    ],
+1|    "value_objects": [],
+1|    "events": [],
+1|    "policies": [],
+1|    "translations": [],
+1|    "flows": [],
+1|    "requirements": [],
+1|    "polestars": [],
+1|    "decisions": []
+1|  }
+1|]
+1|
+
+$ sdh contract --format json --root <ROOT> src/ts/payment/domain/money.ts
+exit: 0
+1|[
+1|  {
+1|    "file": "src/ts/payment/domain/money.ts",
+1|    "in_field": true,
+1|    "context": "payment",
+1|    "layer": "domain",
+1|    "context_title": "",
+1|    "role": "",
+1|    "layers": [
+1|      "domain",
+1|      "infrastructure"
+1|    ],
+1|    "upstream": [],
+1|    "downstream": [],
+1|    "laws": [],
+1|    "aggregates": [
+1|      {
+1|        "name": "Payment",
+1|        "states": [],
+1|        "invariants": []
+1|      }
+1|    ],
+1|    "value_objects": [],
+1|    "events": [],
+1|    "policies": [],
+1|    "translations": [],
+1|    "flows": [],
+1|    "requirements": [],
+1|    "polestars": [],
+1|    "decisions": []
+1|  }
+1|]
+1|
+
+$ sdh contract --format json --root <ROOT> src/ts/payment/domain/payment.test.ts
+exit: 0
+1|[
+1|  {
+1|    "file": "src/ts/payment/domain/payment.test.ts",
+1|    "in_field": true,
+1|    "context": "payment",
+1|    "layer": "domain",
+1|    "context_title": "",
+1|    "role": "",
+1|    "layers": [
+1|      "domain",
+1|      "infrastructure"
+1|    ],
+1|    "upstream": [],
+1|    "downstream": [],
+1|    "laws": [],
+1|    "aggregates": [
+1|      {
+1|        "name": "Payment",
+1|        "states": [],
+1|        "invariants": []
+1|      }
+1|    ],
+1|    "value_objects": [],
+1|    "events": [],
+1|    "policies": [],
+1|    "translations": [],
+1|    "flows": [],
+1|    "requirements": [],
+1|    "polestars": [],
+1|    "decisions": []
+1|  }
+1|]
+1|
+
+$ sdh contract --format json --root <ROOT> src/ts/payment/domain/payment.ts
+exit: 0
+1|[
+1|  {
+1|    "file": "src/ts/payment/domain/payment.ts",
+1|    "in_field": true,
+1|    "context": "payment",
+1|    "layer": "domain",
+1|    "context_title": "",
+1|    "role": "",
+1|    "layers": [
+1|      "domain",
+1|      "infrastructure"
+1|    ],
+1|    "upstream": [],
+1|    "downstream": [],
+1|    "laws": [],
+1|    "aggregates": [
+1|      {
+1|        "name": "Payment",
+1|        "states": [],
+1|        "invariants": []
+1|      }
+1|    ],
+1|    "value_objects": [],
+1|    "events": [],
+1|    "policies": [],
+1|    "translations": [],
+1|    "flows": [],
+1|    "requirements": [],
+1|    "polestars": [],
+1|    "decisions": []
+1|  }
+1|]
+1|
+
+$ sdh contract --format json --root <ROOT> src/ts/payment/infrastructure/gateway.ts
+exit: 0
+1|[
+1|  {
+1|    "file": "src/ts/payment/infrastructure/gateway.ts",
+1|    "in_field": true,
+1|    "context": "payment",
+1|    "layer": "infrastructure",
+1|    "context_title": "",
+1|    "role": "",
+1|    "layers": [
+1|      "domain",
+1|      "infrastructure"
+1|    ],
+1|    "upstream": [],
+1|    "downstream": [],
+1|    "laws": [],
+1|    "aggregates": [
+1|      {
+1|        "name": "Payment",
+1|        "states": [],
+1|        "invariants": []
+1|      }
+1|    ],
+1|    "value_objects": [],
+1|    "events": [],
+1|    "policies": [],
+1|    "translations": [],
+1|    "flows": [],
+1|    "requirements": [],
+1|    "polestars": [],
+1|    "decisions": []
+1|  }
+1|]
+1|
+
+$ sdh external list --format json --root <ROOT>
+exit: 0
+1|{
+1|  "externals": []
+1|}
+
+$ sdh visual verify --format json --root <ROOT>
+exit: 0
+1|[]
+
+$ sdh visual plan --format json --root <ROOT>
+exit: 0
+1|[]
+
+$ sdh story --root <ROOT>
+exit: 0
+1|ストーリーはまだありません（sdh new story で作る）
+
+$ sdh story tree --root <ROOT>
+exit: 0
+1|ストーリーに関連していないもの
+1|└─ 機能 FEAT-0001  請求まで
+1|   └─ 要求 REQ-0001-01  注文が確定したとき、システムは請求書を作らなければならない
+1|      ├─ 受入基準 AC-0001-01
+1|      ├─ 受入基準 AC-0001-02
+1|      ├─ 受入基準 AC-0001-03
+1|      └─ 受入基準 AC-0001-04
+
+$ sdh story tree --format mermaid --root <ROOT>
+exit: 0
+1|flowchart LR
+1|    n0["ストーリーに関連していないもの"]
+1|    n1["機能 FEAT-0001  請求まで"]
+1|    n2["要求 REQ-0001-01  注文が確定したとき、システムは請求書を作らなければならない"]
+1|    n3["受入基準 AC-0001-01"]
+1|    n4["受入基準 AC-0001-02"]
+1|    n5["受入基準 AC-0001-03"]
+1|    n6["受入基準 AC-0001-04"]
+1|    n0 --> n1
+1|    n1 --> n2
+1|    n2 --> n3
+1|    n2 --> n4
+1|    n2 --> n5
+1|    n2 --> n6
+
+$ sdh migrate --dry-run --root <ROOT>
+exit: 0
+1|移すファイルはありません（すべて今の形式のバージョンです）
+
+$ sdh status --root <ROOT>
+exit: 0
+1|field                  審査：まだ　確認した回数：見直しの後 0 回
+1|strategy               審査：まだ　確認した回数：見直しの後 0 回
+1|model                  承認：まだ　確認した回数：見直しの後 0 回
+1|feature                承認：まだ　確認した回数：見直しの後 0 回
+1|verify                 承認：まだ　確認した回数：見直しの後 0 回
+1|
+1|次にすること：field の審査（sdh examine field）
+1|審査・承認の任せ方：人が都度行う
+
+$ sdh wording --root <ROOT>
+exit: 0
+1|無理に和語にした言い方は見つかりませんでした
+
+$ sdh wording --list --root <ROOT>
+same: 01-example-valid
+
+$ sdh demo --check --no-voice --root <ROOT>
+exit: 0
+1|デモの台本はまだありません（demo/product.yaml・demo/story-<STORY>.yaml・demo/change-<CHG>.yaml）
+

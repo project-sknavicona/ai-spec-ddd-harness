@@ -1,0 +1,458 @@
+$ sdh check --format text --root <ROOT>
+exit: 1
+1|結果: 不合格（fail）
+1|
+1|[エラー] ROUTE-CONSISTENT spec/strategic/context-map.yaml:7  ordering から settlement への Money は、経由する経路によって結果が変わります（ordering→payment→settlement で 100、ordering→settlement で 101）
+1|  問い: settlement が Money の値を受け取る経路は、どれが正しいですか。経路ごとに結果が違ってよい理由はありますか
+1|
+1|未観測 1 件、仮定 1 件（内容は --format json で見られます）
+
+$ sdh check --format json --root <ROOT>
+exit: 1
+1|{
+1|  "verdict": "fail",
+1|  "field": {
+1|    "examined": false,
+1|    "approved": false,
+1|    "digest": "sha256:f66bea78d7081e8159d9d3d7da22c27658a8f9dac42ffcac4a6cf234fb0b4e58",
+1|    "contexts": [
+1|      "ordering",
+1|      "payment",
+1|      "settlement"
+1|    ]
+1|  },
+1|  "findings": [
+1|    {
+1|      "law": "ROUTE-CONSISTENT",
+1|      "gap": "route-gap",
+1|      "severity": "error",
+1|      "degree": 5,
+1|      "strength": "verified",
+1|      "message": "ordering から settlement への Money は、経由する経路によって結果が変わります（ordering→payment→settlement で 100、ordering→settlement で 101）",
+1|      "question": "settlement が Money の値を受け取る経路は、どれが正しいですか。経路ごとに結果が違ってよい理由はありますか",
+1|      "counterexample": {
+1|        "lines": [
+1|          100.5
+1|        ],
+1|        "paths": [
+1|          {
+1|            "route": "ordering→payment→settlement",
+1|            "value": 100
+1|          },
+1|          {
+1|            "route": "ordering→settlement",
+1|            "value": 101
+1|          }
+1|        ]
+1|      },
+1|      "facts": [
+1|        "F-a12c427e2e7c9246",
+1|        "F-b9eeb4b5a9704fca",
+1|        "F-dfd87e3a93ec35d9"
+1|      ],
+1|      "trace": [
+1|        "spec/strategic/context-map.yaml:7",
+1|        "spec/strategic/context-map.yaml:14",
+1|        "spec/strategic/context-map.yaml:21"
+1|      ]
+1|    }
+1|  ],
+1|  "unobserved": [
+1|    {
+1|      "what": "稼働中の仕様の変更（SPEC-LIVE-CHANGE）",
+1|      "reason": "比較する基点が無い（sdh check --base <基点> で確認する）"
+1|    }
+1|  ],
+1|  "assumptions": [
+1|    "流れの宣言に漏れが無い"
+1|  ],
+1|  "non_claims": [
+1|    "振る舞いが正しいこと",
+1|    "テストの内容が受入基準と合っていること",
+1|    "目視に漏れが無いこと",
+1|    "AI の領域が人の領域と意味の上で食い違っていないこと"
+1|  ]
+1|}
+
+$ sdh check --format sarif --root <ROOT>
+exit: 1
+1|{
+1|  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+1|  "version": "2.1.0",
+1|  "runs": [
+1|    {
+1|      "tool": {
+1|        "driver": {
+1|          "name": "sdh",
+1|          "version": "<VERSION>",
+1|          "rules": [
+1|            {
+1|              "id": "ROUTE-CONSISTENT",
+1|              "shortDescription": {
+1|                "text": "同じ 2 つのコンテキストを結ぶ経路ごとの変換の結果が一致するか"
+1|              }
+1|            }
+1|          ]
+1|        }
+1|      },
+1|      "invocations": [
+1|        {
+1|          "executionSuccessful": true,
+1|          "toolExecutionNotifications": [
+1|            {
+1|              "level": "note",
+1|              "message": {
+1|                "text": "未観測：稼働中の仕様の変更（SPEC-LIVE-CHANGE）（比較する基点が無い（sdh check --base <基点> で確認する））"
+1|              }
+1|            }
+1|          ]
+1|        }
+1|      ],
+1|      "results": [
+1|        {
+1|          "ruleId": "ROUTE-CONSISTENT",
+1|          "ruleIndex": 0,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "ordering から settlement への Money は、経由する経路によって結果が変わります（ordering→payment→settlement で 100、ordering→settlement で 101）\n問い：settlement が Money の値を受け取る経路は、どれが正しいですか。経路ごとに結果が違ってよい理由はありますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/strategic/context-map.yaml"
+1|                },
+1|                "region": {
+1|                  "startLine": 7
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "relatedLocations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/strategic/context-map.yaml"
+1|                },
+1|                "region": {
+1|                  "startLine": 14
+1|                }
+1|              }
+1|            },
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/strategic/context-map.yaml"
+1|                },
+1|                "region": {
+1|                  "startLine": 21
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "route-gap",
+1|            "degree": 5,
+1|            "strength": "verified"
+1|          }
+1|        }
+1|      ],
+1|      "properties": {
+1|        "verdict": "fail",
+1|        "assumptions": [
+1|          "流れの宣言に漏れが無い"
+1|        ],
+1|        "non_claims": [
+1|          "振る舞いが正しいこと",
+1|          "テストの内容が受入基準と合っていること",
+1|          "目視に漏れが無いこと",
+1|          "AI の領域が人の領域と意味の上で食い違っていないこと"
+1|        ]
+1|      }
+1|    }
+1|  ]
+1|}
+
+$ sdh observe --root <ROOT>
+exit: 0
+1|{"id":"F-dfa304ccb7dbba43","kind":"component","axis":"context","subject":"ordering","predicate":"is_context","content":{"value":{"context":"ordering","status":"live"},"evidence":{"origin":"spec","source":"spec/strategic/context-map.yaml:3","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-630986251db935b1","kind":"component","axis":"context","subject":"payment","predicate":"is_context","content":{"value":{"context":"payment","status":"live"},"evidence":{"origin":"spec","source":"spec/strategic/context-map.yaml:4","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-c74a89d70d52e65f","kind":"component","axis":"context","subject":"settlement","predicate":"is_context","content":{"value":{"context":"settlement","status":"live"},"evidence":{"origin":"spec","source":"spec/strategic/context-map.yaml:5","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-dfd87e3a93ec35d9","kind":"convention","axis":"value","subject":"ordering.Money","predicate":"has_convention","content":{"value":{"applied_at":"per_line","rounding":"half_up","scale":"0","unit":"JPY"},"evidence":{"origin":"spec","source":"spec/contexts/ordering/model.yaml:4","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-a12c427e2e7c9246","kind":"convention","axis":"value","subject":"payment.Money","predicate":"has_convention","content":{"value":{"applied_at":"per_total","rounding":"half_up","scale":"0","unit":"JPY"},"evidence":{"origin":"spec","source":"spec/contexts/payment/model.yaml:4","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-b9eeb4b5a9704fca","kind":"convention","axis":"value","subject":"settlement.Money","predicate":"has_convention","content":{"value":{"applied_at":"per_total","rounding":"floor","scale":"0","unit":"JPY"},"evidence":{"origin":"spec","source":"spec/contexts/settlement/model.yaml:4","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-e8b069e04b0a70c2","kind":"relation","axis":"context","subject":"payment","predicate":"depends_on","content":{"value":{"carries":["Money"],"from_context":"payment","pattern":"customer-supplier","relation":"REL-0001","target":"ordering","to_context":"ordering"},"evidence":{"origin":"spec","source":"spec/strategic/context-map.yaml:7","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-2c60c9184427c1fd","kind":"relation","axis":"context","subject":"settlement","predicate":"depends_on","content":{"value":{"carries":["Money"],"from_context":"settlement","pattern":"anticorruption-layer","relation":"REL-0002","target":"payment","to_context":"payment"},"evidence":{"origin":"spec","source":"spec/strategic/context-map.yaml:14","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-e011e1e8df8b0fd2","kind":"relation","axis":"context","subject":"settlement","predicate":"depends_on","content":{"value":{"carries":["Money"],"from_context":"settlement","pattern":"customer-supplier","relation":"REL-0003","target":"ordering","to_context":"ordering"},"evidence":{"origin":"spec","source":"spec/strategic/context-map.yaml:21","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-d6943ec2556074a3","kind":"translation","axis":"value","subject":"TR-0001","predicate":"translates","content":{"value":{"from":{"applied_at":"per_line"},"relation":"REL-0001","source":"raw","to":{"applied_at":"per_total"},"value":"Money"},"evidence":{"origin":"spec","source":"spec/strategic/context-map.yaml:13","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-db16e691c8eb0b39","kind":"translation","axis":"value","subject":"TR-0002","predicate":"translates","content":{"value":{"from":{"rounding":"half_up"},"relation":"REL-0002","source":"raw","to":{"rounding":"floor"},"value":"Money"},"evidence":{"origin":"spec","source":"spec/strategic/context-map.yaml:20","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-ec5a38ce72a02184","kind":"translation","axis":"value","subject":"TR-0003","predicate":"translates","content":{"value":{"from":{"applied_at":"per_line","rounding":"half_up"},"relation":"REL-0003","source":"upstream","to":{"applied_at":"per_total","rounding":"floor"},"value":"Money"},"evidence":{"origin":"spec","source":"spec/strategic/context-map.yaml:27","observer":"sdh-spec@<VERSION>"}}}
+
+$ sdh why --law ROUTE-CONSISTENT --root <ROOT>
+exit: 0
+1|[ROUTE-CONSISTENT] ordering から settlement への Money は、経由する経路によって結果が変わります（ordering→payment→settlement で 100、ordering→settlement で 101）（route-gap、主張の強さ：verified）
+1|  反例：map[lines:[100.5] paths:[map[route:ordering→payment→settlement value:100] map[route:ordering→settlement value:101]]]
+1|  観測事実 F-a12c427e2e7c9246：convention payment.Money has_convention map[applied_at:per_total rounding:half_up scale:0 unit:JPY]
+1|    出どころ：spec/contexts/payment/model.yaml:4（spec、sdh-spec@<VERSION>）
+1|  観測事実 F-b9eeb4b5a9704fca：convention settlement.Money has_convention map[applied_at:per_total rounding:floor scale:0 unit:JPY]
+1|    出どころ：spec/contexts/settlement/model.yaml:4（spec、sdh-spec@<VERSION>）
+1|  観測事実 F-dfd87e3a93ec35d9：convention ordering.Money has_convention map[applied_at:per_line rounding:half_up scale:0 unit:JPY]
+1|    出どころ：spec/contexts/ordering/model.yaml:4（spec、sdh-spec@<VERSION>）
+1|  位置：spec/strategic/context-map.yaml:7
+1|  位置：spec/strategic/context-map.yaml:14
+1|  位置：spec/strategic/context-map.yaml:21
+
+$ sdh impact --format text --root <ROOT> REL-0001
+exit: 0
+1|起点：REL-0001
+1|影響あり（仕様）：
+1|  REL-0001
+1|  コンテキスト payment
+1|影響あり（コード）：
+1|  （なし）
+1|影響あり（テスト）：
+1|  （なし）
+1|再実行するテスト（影響ありの受入基準に結び付いたテスト）：
+1|  （なし）
+1|影響あり（監視）：
+1|  （なし）
+1|たどれない部分：
+1|  （なし）
+1|見直し始める工程：2 戦略設計（strategy の成果物から見直す）。要素ごとの工程：
+1|  REL-0001：2 戦略設計
+1|確認し直す工程成果物：
+1|  strategy（審査。起点の要素があるファイルを含む）
+1|  model（承認。起点の要素があるファイルを含む）
+1|※ 影響範囲は予測ではなく、今の仕様と観測事実の関連からたどった結果です
+1|※ たどれない部分に、影響が無いとは判定していません
+1|※ 見直し始める工程と確認し直す工程成果物は、起点の要素がある場所だけから決めています（変更の内容は見ていません）
+
+$ sdh impact --format text --root <ROOT> REL-0002
+exit: 0
+1|起点：REL-0002
+1|影響あり（仕様）：
+1|  REL-0002
+1|  コンテキスト settlement
+1|影響あり（コード）：
+1|  （なし）
+1|影響あり（テスト）：
+1|  （なし）
+1|再実行するテスト（影響ありの受入基準に結び付いたテスト）：
+1|  （なし）
+1|影響あり（監視）：
+1|  （なし）
+1|たどれない部分：
+1|  （なし）
+1|見直し始める工程：2 戦略設計（strategy の成果物から見直す）。要素ごとの工程：
+1|  REL-0002：2 戦略設計
+1|確認し直す工程成果物：
+1|  strategy（審査。起点の要素があるファイルを含む）
+1|  model（承認。起点の要素があるファイルを含む）
+1|※ 影響範囲は予測ではなく、今の仕様と観測事実の関連からたどった結果です
+1|※ たどれない部分に、影響が無いとは判定していません
+1|※ 見直し始める工程と確認し直す工程成果物は、起点の要素がある場所だけから決めています（変更の内容は見ていません）
+
+$ sdh impact --format text --root <ROOT> REL-0003
+exit: 0
+1|起点：REL-0003
+1|影響あり（仕様）：
+1|  REL-0003
+1|  コンテキスト settlement
+1|影響あり（コード）：
+1|  （なし）
+1|影響あり（テスト）：
+1|  （なし）
+1|再実行するテスト（影響ありの受入基準に結び付いたテスト）：
+1|  （なし）
+1|影響あり（監視）：
+1|  （なし）
+1|たどれない部分：
+1|  （なし）
+1|見直し始める工程：2 戦略設計（strategy の成果物から見直す）。要素ごとの工程：
+1|  REL-0003：2 戦略設計
+1|確認し直す工程成果物：
+1|  strategy（審査。起点の要素があるファイルを含む）
+1|  model（承認。起点の要素があるファイルを含む）
+1|※ 影響範囲は予測ではなく、今の仕様と観測事実の関連からたどった結果です
+1|※ たどれない部分に、影響が無いとは判定していません
+1|※ 見直し始める工程と確認し直す工程成果物は、起点の要素がある場所だけから決めています（変更の内容は見ていません）
+
+$ sdh impact --format text --root <ROOT> --basis 個人情報保護法
+exit: 2
+2|根拠 個人情報保護法 を参照先に含む要素が、仕様にありません（仕様に根拠（basis）が 1 つも書かれていません）
+
+$ sdh external list --format text --root <ROOT>
+exit: 0
+1|外部のシステムはありません（context-map.yaml に external を書いたコンテキストが無い）
+
+$ sdh visual verify --format text --root <ROOT>
+exit: 0
+1|目視 0 件：誤り 0 件、古い 0 件
+
+$ sdh visual plan --format text --root <ROOT>
+exit: 0
+1|目視が要る部分はありません
+
+$ sdh impact --format json --root <ROOT> REL-0001
+same: 02-schema
+
+$ sdh impact --format json --root <ROOT> REL-0002
+exit: 0
+1|{
+1|  "origin": [
+1|    "REL-0002"
+1|  ],
+1|  "basis": [],
+1|  "spec": [
+1|    "REL-0002",
+1|    "コンテキスト settlement"
+1|  ],
+1|  "code": [],
+1|  "tests": [],
+1|  "acceptance": [],
+1|  "retests": [],
+1|  "monitoring": [],
+1|  "untraceable": [],
+1|  "rework": {
+1|    "step": {
+1|      "number": 2,
+1|      "title": "戦略設計",
+1|      "bundle": "strategy"
+1|    },
+1|    "elements": [
+1|      {
+1|        "element": "REL-0002",
+1|        "step": {
+1|          "number": 2,
+1|          "title": "戦略設計",
+1|          "bundle": "strategy"
+1|        }
+1|      }
+1|    ],
+1|    "bundles": [
+1|      {
+1|        "bundle": "strategy",
+1|        "kind": "審査",
+1|        "reason": "起点の要素があるファイルを含む"
+1|      },
+1|      {
+1|        "bundle": "model",
+1|        "kind": "承認",
+1|        "reason": "起点の要素があるファイルを含む"
+1|      }
+1|    ]
+1|  },
+1|  "non_claims": [
+1|    "影響範囲は予測ではなく、今の仕様と観測事実の関連からたどった結果です",
+1|    "たどれない部分に、影響が無いとは判定していません",
+1|    "見直し始める工程と確認し直す工程成果物は、起点の要素がある場所だけから決めています（変更の内容は見ていません）"
+1|  ]
+1|}
+
+$ sdh impact --format json --root <ROOT> REL-0003
+exit: 0
+1|{
+1|  "origin": [
+1|    "REL-0003"
+1|  ],
+1|  "basis": [],
+1|  "spec": [
+1|    "REL-0003",
+1|    "コンテキスト settlement"
+1|  ],
+1|  "code": [],
+1|  "tests": [],
+1|  "acceptance": [],
+1|  "retests": [],
+1|  "monitoring": [],
+1|  "untraceable": [],
+1|  "rework": {
+1|    "step": {
+1|      "number": 2,
+1|      "title": "戦略設計",
+1|      "bundle": "strategy"
+1|    },
+1|    "elements": [
+1|      {
+1|        "element": "REL-0003",
+1|        "step": {
+1|          "number": 2,
+1|          "title": "戦略設計",
+1|          "bundle": "strategy"
+1|        }
+1|      }
+1|    ],
+1|    "bundles": [
+1|      {
+1|        "bundle": "strategy",
+1|        "kind": "審査",
+1|        "reason": "起点の要素があるファイルを含む"
+1|      },
+1|      {
+1|        "bundle": "model",
+1|        "kind": "承認",
+1|        "reason": "起点の要素があるファイルを含む"
+1|      }
+1|    ]
+1|  },
+1|  "non_claims": [
+1|    "影響範囲は予測ではなく、今の仕様と観測事実の関連からたどった結果です",
+1|    "たどれない部分に、影響が無いとは判定していません",
+1|    "見直し始める工程と確認し直す工程成果物は、起点の要素がある場所だけから決めています（変更の内容は見ていません）"
+1|  ]
+1|}
+
+$ sdh impact --format json --root <ROOT> --basis 個人情報保護法
+exit: 2
+2|根拠 個人情報保護法 を参照先に含む要素が、仕様にありません（仕様に根拠（basis）が 1 つも書かれていません）
+
+$ sdh external list --format json --root <ROOT>
+exit: 0
+1|{
+1|  "externals": []
+1|}
+
+$ sdh visual verify --format json --root <ROOT>
+exit: 0
+1|[]
+
+$ sdh visual plan --format json --root <ROOT>
+exit: 0
+1|[]
+
+$ sdh story --root <ROOT>
+exit: 0
+1|ストーリーはまだありません（sdh new story で作る）
+
+$ sdh story tree --root <ROOT>
+exit: 0
+1|ストーリーはまだありません（sdh new story で作る）
+
+$ sdh story tree --format mermaid --root <ROOT>
+exit: 0
+1|ストーリーはまだありません（sdh new story で作る）
+
+$ sdh migrate --dry-run --root <ROOT>
+exit: 0
+1|移すファイルはありません（すべて今の形式のバージョンです）
+
+$ sdh status --root <ROOT>
+exit: 0
+1|field                  審査：まだ　確認した回数：見直しの後 0 回
+1|strategy               審査：まだ　確認した回数：見直しの後 0 回
+1|model                  承認：まだ　確認した回数：見直しの後 0 回
+1|
+1|次にすること：field の審査（sdh examine field）
+1|審査・承認の任せ方：人が都度行う
+
+$ sdh wording --root <ROOT>
+exit: 0
+1|無理に和語にした言い方は見つかりませんでした
+
+$ sdh wording --list --root <ROOT>
+same: 01-example-valid
+
+$ sdh demo --check --no-voice --root <ROOT>
+exit: 0
+1|デモの台本はまだありません（demo/product.yaml・demo/story-<STORY>.yaml・demo/change-<CHG>.yaml）
+

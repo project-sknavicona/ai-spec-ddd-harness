@@ -1,0 +1,1301 @@
+$ sdh check --format text --root <ROOT>
+exit: 1
+1|結果: 不合格（fail）
+1|
+1|[エラー] AC-TEST spec/features/FEAT-0001.yaml:15  受入基準 AC-0001-02 を確認するテストがありません（FEAT-0001 は本番で動いている）
+1|  問い: AC-0001-02 を自動のテストで確認できますか。確認できないなら、確認できる形に受入基準を書き直せますか
+1|
+1|[エラー] CARRIES-TYPE src/payment/application/service.go:5  src/payment/application（payment）が src/ordering/domain.Order（ordering）の型 Order を使っていますが、payment から ordering への関係の運ぶ値（carries）に Order がありません
+1|  問い: Order は ordering から payment へ渡す値ですか。渡すなら関係の carries に追加しますか。渡さないなら、payment の型に変換して受け取れますか
+1|
+1|[エラー] CONTEXT-BOUNDARY src/ordering/domain/order.go:7  src/ordering/domain（ordering）が src/payment/domain（payment）に依存していますが、ordering から payment への関係が宣言されていません
+1|  問い: ordering が payment を必要とする理由は何ですか。関係として宣言しますか、それとも既にある関係を通して受け取れますか
+1|  設計判断 ADR-0001「注文から決済のドメインを直接呼ばない」（spec/decisions/ADR-0001.md:3）。選ばなかった案：注文のドメイン層から決済のドメイン層を直接呼ぶ（決済の内部の変更が注文に波及するため）
+1|
+1|[エラー] LAW-0001 src/payment/application/service.go:3  LAW-0001「衛星は恒星のドメイン層に直接頼らない」に反しています：src/payment/application → src/ordering/domain（コード）
+1|  問い: 「衛星は恒星のドメイン層に直接頼らない」に反してよい理由はありますか。あるなら、例外として ADR に残しますか
+1|
+1|[エラー] LAYER-DIRECTION src/ordering/domain/order.go:6  ドメイン層の src/ordering/domain が、infrastructure 層の src/ordering/infrastructure に依存しています
+1|  問い: ドメイン層がこのモジュールに依存する理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか
+1|
+1|[エラー] MODEL-CODE-NAME spec/contexts/ordering/model.yaml:5  集約 Coupon に当たる型（またはプログラム）が、ordering のコードにありません
+1|  問い: Coupon はコードで別の名前になっていますか。仕様とコードのどちらの名前に一致させますか
+1|  設計判断 ADR-0002「クーポンは注文の集約にする」（spec/decisions/ADR-0002.md:3）。選ばなかった案：クーポンを独立したコンテキストにする（割引の計算が注文と切り離せないため）
+1|
+1|[エラー] POLESTAR-CLEAN src/ordering/domain/order.go:6  手本コード（aggregate）の src/ordering/domain/order.go が LAYER-DIRECTION に違反しています：ドメイン層の src/ordering/domain が、infrastructure 層の src/ordering/infrastructure に依存しています
+1|  問い: このコードを手本として真似させてよいですか。手本コードを直しますか、それとも登録を解除しますか
+1|
+1|[エラー] POLESTAR-CLEAN src/ordering/domain/order.go:7  手本コード（aggregate）の src/ordering/domain/order.go が CONTEXT-BOUNDARY に違反しています：src/ordering/domain（ordering）が src/payment/domain（payment）に依存していますが、ordering から payment への関係が宣言されていません
+1|  問い: このコードを手本として真似させてよいですか。手本コードを直しますか、それとも登録を解除しますか
+1|
+1|[エラー] SPEC-ID spec/decisions/ADR-0004.md:3  関わるもの "NO-SUCH-THING" は、法則にも仕様の要素にもありません
+1|  問い: 参照先の名前か ID を変えましたか。重複しているなら、どちらが正しい要素ですか
+1|
+1|[警告] AC-TEST test/acceptance/order_test.go:9  テスト TestAC_0009_01_Removed が、仕様に無い受入基準 AC-0009-01 を指しています
+1|  問い: AC-0009-01 は消えたか、番号が変わりましたか。テストの ID を直しますか
+1|
+1|[警告] SPEC-BLUR spec/features/FEAT-0001.yaml:6  REQ-0001-01：どの集約・方針・流れに触れるかが書かれていません（touches が無いか、コンテキストだけ）
+1|  問い: この要求は、どのコンテキストの、どの集約か方針に触れますか。どの順で処理しますか
+1|
+1|未観測 3 件、仮定 0 件（内容は --format json で見られます）
+
+$ sdh check --format json --root <ROOT>
+exit: 1
+1|{
+1|  "verdict": "fail",
+1|  "field": {
+1|    "examined": false,
+1|    "approved": false,
+1|    "digest": "sha256:45d95a6c837d30d4536085fb536cb527c904a30896a5fa7d37b134e8b8c7352e",
+1|    "contexts": [
+1|      "ordering",
+1|      "payment"
+1|    ]
+1|  },
+1|  "findings": [
+1|    {
+1|      "law": "AC-TEST",
+1|      "gap": "inner-gap",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "受入基準 AC-0001-02 を確認するテストがありません（FEAT-0001 は本番で動いている）",
+1|      "question": "AC-0001-02 を自動のテストで確認できますか。確認できないなら、確認できる形に受入基準を書き直せますか",
+1|      "facts": [],
+1|      "trace": [
+1|        "spec/features/FEAT-0001.yaml:15"
+1|      ]
+1|    },
+1|    {
+1|      "law": "CARRIES-TYPE",
+1|      "gap": "inner-gap",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "src/payment/application（payment）が src/ordering/domain.Order（ordering）の型 Order を使っていますが、payment から ordering への関係の運ぶ値（carries）に Order がありません",
+1|      "question": "Order は ordering から payment へ渡す値ですか。渡すなら関係の carries に追加しますか。渡さないなら、payment の型に変換して受け取れますか",
+1|      "facts": [
+1|        "F-00202395f2ed2745"
+1|      ],
+1|      "trace": [
+1|        "src/payment/application/service.go:5"
+1|      ]
+1|    },
+1|    {
+1|      "law": "CONTEXT-BOUNDARY",
+1|      "gap": "inner-gap",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "src/ordering/domain（ordering）が src/payment/domain（payment）に依存していますが、ordering から payment への関係が宣言されていません",
+1|      "question": "ordering が payment を必要とする理由は何ですか。関係として宣言しますか、それとも既にある関係を通して受け取れますか",
+1|      "facts": [
+1|        "F-e4b7c02120717fb4"
+1|      ],
+1|      "trace": [
+1|        "src/ordering/domain/order.go:7"
+1|      ],
+1|      "decisions": [
+1|        {
+1|          "id": "ADR-0001",
+1|          "title": "注文から決済のドメインを直接呼ばない",
+1|          "at": "spec/decisions/ADR-0001.md:3",
+1|          "rejected": [
+1|            {
+1|              "option": "注文のドメイン層から決済のドメイン層を直接呼ぶ",
+1|              "reason": "決済の内部の変更が注文に波及するため"
+1|            }
+1|          ]
+1|        }
+1|      ]
+1|    },
+1|    {
+1|      "law": "LAW-0001",
+1|      "gap": "inner-gap",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "LAW-0001「衛星は恒星のドメイン層に直接頼らない」に反しています：src/payment/application → src/ordering/domain（コード）",
+1|      "question": "「衛星は恒星のドメイン層に直接頼らない」に反してよい理由はありますか。あるなら、例外として ADR に残しますか",
+1|      "facts": [
+1|        "F-ce3c412093afe0fd"
+1|      ],
+1|      "trace": [
+1|        "src/payment/application/service.go:3",
+1|        "spec/laws.yaml:3"
+1|      ]
+1|    },
+1|    {
+1|      "law": "LAYER-DIRECTION",
+1|      "gap": "inner-gap",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "ドメイン層の src/ordering/domain が、infrastructure 層の src/ordering/infrastructure に依存しています",
+1|      "question": "ドメイン層がこのモジュールに依存する理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか",
+1|      "facts": [
+1|        "F-84bf7a887cbd83a9"
+1|      ],
+1|      "trace": [
+1|        "src/ordering/domain/order.go:6"
+1|      ]
+1|    },
+1|    {
+1|      "law": "MODEL-CODE-NAME",
+1|      "gap": "inner-gap",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "集約 Coupon に当たる型（またはプログラム）が、ordering のコードにありません",
+1|      "question": "Coupon はコードで別の名前になっていますか。仕様とコードのどちらの名前に一致させますか",
+1|      "facts": [],
+1|      "trace": [
+1|        "spec/contexts/ordering/model.yaml:5"
+1|      ],
+1|      "decisions": [
+1|        {
+1|          "id": "ADR-0002",
+1|          "title": "クーポンは注文の集約にする",
+1|          "at": "spec/decisions/ADR-0002.md:3",
+1|          "rejected": [
+1|            {
+1|              "option": "クーポンを独立したコンテキストにする",
+1|              "reason": "割引の計算が注文と切り離せないため"
+1|            }
+1|          ]
+1|        }
+1|      ]
+1|    },
+1|    {
+1|      "law": "POLESTAR-CLEAN",
+1|      "gap": "inner-gap",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "手本コード（aggregate）の src/ordering/domain/order.go が LAYER-DIRECTION に違反しています：ドメイン層の src/ordering/domain が、infrastructure 層の src/ordering/infrastructure に依存しています",
+1|      "question": "このコードを手本として真似させてよいですか。手本コードを直しますか、それとも登録を解除しますか",
+1|      "facts": [
+1|        "F-84bf7a887cbd83a9"
+1|      ],
+1|      "trace": [
+1|        "src/ordering/domain/order.go:6"
+1|      ]
+1|    },
+1|    {
+1|      "law": "POLESTAR-CLEAN",
+1|      "gap": "inner-gap",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "手本コード（aggregate）の src/ordering/domain/order.go が CONTEXT-BOUNDARY に違反しています：src/ordering/domain（ordering）が src/payment/domain（payment）に依存していますが、ordering から payment への関係が宣言されていません",
+1|      "question": "このコードを手本として真似させてよいですか。手本コードを直しますか、それとも登録を解除しますか",
+1|      "facts": [
+1|        "F-e4b7c02120717fb4"
+1|      ],
+1|      "trace": [
+1|        "src/ordering/domain/order.go:7"
+1|      ]
+1|    },
+1|    {
+1|      "law": "SPEC-ID",
+1|      "gap": "spec",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "関わるもの \"NO-SUCH-THING\" は、法則にも仕様の要素にもありません",
+1|      "question": "参照先の名前か ID を変えましたか。重複しているなら、どちらが正しい要素ですか",
+1|      "facts": [],
+1|      "trace": [
+1|        "spec/decisions/ADR-0004.md:3"
+1|      ]
+1|    },
+1|    {
+1|      "law": "AC-TEST",
+1|      "gap": "inner-gap",
+1|      "severity": "warning",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "テスト TestAC_0009_01_Removed が、仕様に無い受入基準 AC-0009-01 を指しています",
+1|      "question": "AC-0009-01 は消えたか、番号が変わりましたか。テストの ID を直しますか",
+1|      "facts": [
+1|        "F-ecdc4e3770cbf289"
+1|      ],
+1|      "trace": [
+1|        "test/acceptance/order_test.go:9"
+1|      ]
+1|    },
+1|    {
+1|      "law": "SPEC-BLUR",
+1|      "gap": "spec",
+1|      "severity": "warning",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "REQ-0001-01：どの集約・方針・流れに触れるかが書かれていません（touches が無いか、コンテキストだけ）",
+1|      "question": "この要求は、どのコンテキストの、どの集約か方針に触れますか。どの順で処理しますか",
+1|      "facts": [],
+1|      "trace": [
+1|        "spec/features/FEAT-0001.yaml:6"
+1|      ]
+1|    }
+1|  ],
+1|  "unobserved": [
+1|    {
+1|      "what": "src/tools の Go のコード（1 ファイル）",
+1|      "reason": "コンテキストの対応が無い（field.yaml の code.contexts）"
+1|    },
+1|    {
+1|      "what": "稼働中の仕様の変更（SPEC-LIVE-CHANGE）",
+1|      "reason": "比較する基点が無い（sdh check --base <基点> で確認する）"
+1|    },
+1|    {
+1|      "what": "公開の契約の版（CONTRACT-VERSION）",
+1|      "reason": "比較する基点が無い（sdh check --base <基点> で確認する）"
+1|    }
+1|  ],
+1|  "assumptions": [],
+1|  "non_claims": [
+1|    "振る舞いが正しいこと",
+1|    "テストの内容が受入基準と合っていること",
+1|    "目視に漏れが無いこと",
+1|    "AI の領域が人の領域と意味の上で食い違っていないこと"
+1|  ]
+1|}
+
+$ sdh check --format sarif --root <ROOT>
+exit: 1
+1|{
+1|  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+1|  "version": "2.1.0",
+1|  "runs": [
+1|    {
+1|      "tool": {
+1|        "driver": {
+1|          "name": "sdh",
+1|          "version": "<VERSION>",
+1|          "rules": [
+1|            {
+1|              "id": "AC-TEST",
+1|              "shortDescription": {
+1|                "text": "受入基準ごとに、それを名前に持つテストがあるか"
+1|              }
+1|            },
+1|            {
+1|              "id": "CARRIES-TYPE",
+1|              "shortDescription": {
+1|                "text": "別のコンテキストのドメイン層の型を使うとき、その型が関係の運ぶ値（carries）にあるか"
+1|              }
+1|            },
+1|            {
+1|              "id": "CONTEXT-BOUNDARY",
+1|              "shortDescription": {
+1|                "text": "関係を宣言していないコンテキストへの依存が無いか"
+1|              }
+1|            },
+1|            {
+1|              "id": "LAW-0001",
+1|              "shortDescription": {
+1|                "text": "衛星は恒星のドメイン層に直接頼らない"
+1|              }
+1|            },
+1|            {
+1|              "id": "LAYER-DIRECTION",
+1|              "shortDescription": {
+1|                "text": "層の依存の向き（ドメイン層は他の層に依存しない）"
+1|              }
+1|            },
+1|            {
+1|              "id": "MODEL-CODE-NAME",
+1|              "shortDescription": {
+1|                "text": "仕様の集約・値オブジェクトの名前と、コードの型の名前が一致するか"
+1|              }
+1|            },
+1|            {
+1|              "id": "POLESTAR-CLEAN",
+1|              "shortDescription": {
+1|                "text": "手本コードが、ほかの法則に違反していないか"
+1|              }
+1|            },
+1|            {
+1|              "id": "SPEC-BLUR",
+1|              "shortDescription": {
+1|                "text": "仕様が曖昧でないか（順序の言葉・検証できない語）"
+1|              }
+1|            },
+1|            {
+1|              "id": "SPEC-ID",
+1|              "shortDescription": {
+1|                "text": "ID の形・重複・再利用と、参照先があるか"
+1|              }
+1|            }
+1|          ]
+1|        }
+1|      },
+1|      "invocations": [
+1|        {
+1|          "executionSuccessful": true,
+1|          "toolExecutionNotifications": [
+1|            {
+1|              "level": "note",
+1|              "message": {
+1|                "text": "未観測：src/tools の Go のコード（1 ファイル）（コンテキストの対応が無い（field.yaml の code.contexts））"
+1|              }
+1|            },
+1|            {
+1|              "level": "note",
+1|              "message": {
+1|                "text": "未観測：稼働中の仕様の変更（SPEC-LIVE-CHANGE）（比較する基点が無い（sdh check --base <基点> で確認する））"
+1|              }
+1|            },
+1|            {
+1|              "level": "note",
+1|              "message": {
+1|                "text": "未観測：公開の契約の版（CONTRACT-VERSION）（比較する基点が無い（sdh check --base <基点> で確認する））"
+1|              }
+1|            }
+1|          ]
+1|        }
+1|      ],
+1|      "results": [
+1|        {
+1|          "ruleId": "AC-TEST",
+1|          "ruleIndex": 0,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "受入基準 AC-0001-02 を確認するテストがありません（FEAT-0001 は本番で動いている）\n問い：AC-0001-02 を自動のテストで確認できますか。確認できないなら、確認できる形に受入基準を書き直せますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/features/FEAT-0001.yaml"
+1|                },
+1|                "region": {
+1|                  "startLine": 15
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "inner-gap",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "CARRIES-TYPE",
+1|          "ruleIndex": 1,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "src/payment/application（payment）が src/ordering/domain.Order（ordering）の型 Order を使っていますが、payment から ordering への関係の運ぶ値（carries）に Order がありません\n問い：Order は ordering から payment へ渡す値ですか。渡すなら関係の carries に追加しますか。渡さないなら、payment の型に変換して受け取れますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "src/payment/application/service.go"
+1|                },
+1|                "region": {
+1|                  "startLine": 5
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "inner-gap",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "CONTEXT-BOUNDARY",
+1|          "ruleIndex": 2,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "src/ordering/domain（ordering）が src/payment/domain（payment）に依存していますが、ordering から payment への関係が宣言されていません\n問い：ordering が payment を必要とする理由は何ですか。関係として宣言しますか、それとも既にある関係を通して受け取れますか\n設計判断 ADR-0001「注文から決済のドメインを直接呼ばない」（spec/decisions/ADR-0001.md:3）。選ばなかった案：注文のドメイン層から決済のドメイン層を直接呼ぶ（決済の内部の変更が注文に波及するため）"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "src/ordering/domain/order.go"
+1|                },
+1|                "region": {
+1|                  "startLine": 7
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "inner-gap",
+1|            "degree": 1,
+1|            "strength": "verified",
+1|            "decisions": [
+1|              {
+1|                "id": "ADR-0001",
+1|                "title": "注文から決済のドメインを直接呼ばない",
+1|                "at": "spec/decisions/ADR-0001.md:3",
+1|                "rejected": [
+1|                  {
+1|                    "option": "注文のドメイン層から決済のドメイン層を直接呼ぶ",
+1|                    "reason": "決済の内部の変更が注文に波及するため"
+1|                  }
+1|                ]
+1|              }
+1|            ]
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "LAW-0001",
+1|          "ruleIndex": 3,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "LAW-0001「衛星は恒星のドメイン層に直接頼らない」に反しています：src/payment/application → src/ordering/domain（コード）\n問い：「衛星は恒星のドメイン層に直接頼らない」に反してよい理由はありますか。あるなら、例外として ADR に残しますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "src/payment/application/service.go"
+1|                },
+1|                "region": {
+1|                  "startLine": 3
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "relatedLocations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/laws.yaml"
+1|                },
+1|                "region": {
+1|                  "startLine": 3
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "inner-gap",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "LAYER-DIRECTION",
+1|          "ruleIndex": 4,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "ドメイン層の src/ordering/domain が、infrastructure 層の src/ordering/infrastructure に依存しています\n問い：ドメイン層がこのモジュールに依存する理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "src/ordering/domain/order.go"
+1|                },
+1|                "region": {
+1|                  "startLine": 6
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "inner-gap",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "MODEL-CODE-NAME",
+1|          "ruleIndex": 5,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "集約 Coupon に当たる型（またはプログラム）が、ordering のコードにありません\n問い：Coupon はコードで別の名前になっていますか。仕様とコードのどちらの名前に一致させますか\n設計判断 ADR-0002「クーポンは注文の集約にする」（spec/decisions/ADR-0002.md:3）。選ばなかった案：クーポンを独立したコンテキストにする（割引の計算が注文と切り離せないため）"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/contexts/ordering/model.yaml"
+1|                },
+1|                "region": {
+1|                  "startLine": 5
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "inner-gap",
+1|            "degree": 1,
+1|            "strength": "verified",
+1|            "decisions": [
+1|              {
+1|                "id": "ADR-0002",
+1|                "title": "クーポンは注文の集約にする",
+1|                "at": "spec/decisions/ADR-0002.md:3",
+1|                "rejected": [
+1|                  {
+1|                    "option": "クーポンを独立したコンテキストにする",
+1|                    "reason": "割引の計算が注文と切り離せないため"
+1|                  }
+1|                ]
+1|              }
+1|            ]
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "POLESTAR-CLEAN",
+1|          "ruleIndex": 6,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "手本コード（aggregate）の src/ordering/domain/order.go が LAYER-DIRECTION に違反しています：ドメイン層の src/ordering/domain が、infrastructure 層の src/ordering/infrastructure に依存しています\n問い：このコードを手本として真似させてよいですか。手本コードを直しますか、それとも登録を解除しますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "src/ordering/domain/order.go"
+1|                },
+1|                "region": {
+1|                  "startLine": 6
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "inner-gap",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "POLESTAR-CLEAN",
+1|          "ruleIndex": 6,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "手本コード（aggregate）の src/ordering/domain/order.go が CONTEXT-BOUNDARY に違反しています：src/ordering/domain（ordering）が src/payment/domain（payment）に依存していますが、ordering から payment への関係が宣言されていません\n問い：このコードを手本として真似させてよいですか。手本コードを直しますか、それとも登録を解除しますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "src/ordering/domain/order.go"
+1|                },
+1|                "region": {
+1|                  "startLine": 7
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "inner-gap",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "SPEC-ID",
+1|          "ruleIndex": 8,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "関わるもの \"NO-SUCH-THING\" は、法則にも仕様の要素にもありません\n問い：参照先の名前か ID を変えましたか。重複しているなら、どちらが正しい要素ですか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/decisions/ADR-0004.md"
+1|                },
+1|                "region": {
+1|                  "startLine": 3
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "spec",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "AC-TEST",
+1|          "ruleIndex": 0,
+1|          "level": "warning",
+1|          "message": {
+1|            "text": "テスト TestAC_0009_01_Removed が、仕様に無い受入基準 AC-0009-01 を指しています\n問い：AC-0009-01 は消えたか、番号が変わりましたか。テストの ID を直しますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "test/acceptance/order_test.go"
+1|                },
+1|                "region": {
+1|                  "startLine": 9
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "inner-gap",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "SPEC-BLUR",
+1|          "ruleIndex": 7,
+1|          "level": "warning",
+1|          "message": {
+1|            "text": "REQ-0001-01：どの集約・方針・流れに触れるかが書かれていません（touches が無いか、コンテキストだけ）\n問い：この要求は、どのコンテキストの、どの集約か方針に触れますか。どの順で処理しますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/features/FEAT-0001.yaml"
+1|                },
+1|                "region": {
+1|                  "startLine": 6
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "spec",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        }
+1|      ],
+1|      "properties": {
+1|        "verdict": "fail",
+1|        "assumptions": [],
+1|        "non_claims": [
+1|          "振る舞いが正しいこと",
+1|          "テストの内容が受入基準と合っていること",
+1|          "目視に漏れが無いこと",
+1|          "AI の領域が人の領域と意味の上で食い違っていないこと"
+1|        ]
+1|      }
+1|    }
+1|  ]
+1|}
+
+$ sdh observe --root <ROOT>
+exit: 0
+1|{"id":"F-8ea8f115a024c1f6","kind":"component","axis":"context","subject":"ordering","predicate":"is_context","content":{"value":{"context":"ordering","layers":["domain","application","infrastructure"],"role":"stellar-core","status":"live"},"evidence":{"origin":"spec","source":"spec/strategic/context-map.yaml:3","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-d58d735f28cdbfed","kind":"component","axis":"model","subject":"ordering.Coupon","predicate":"is_aggregate","content":{"value":{"context":"ordering","root":""},"evidence":{"origin":"spec","source":"spec/contexts/ordering/model.yaml:5","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-7ff97f6737ee1fe4","kind":"component","axis":"model","subject":"ordering.Order","predicate":"is_aggregate","content":{"value":{"context":"ordering","root":""},"evidence":{"origin":"spec","source":"spec/contexts/ordering/model.yaml:4","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-13f64821c41c9b8e","kind":"component","axis":"context","subject":"payment","predicate":"is_context","content":{"value":{"context":"payment","layers":["domain","application","infrastructure"],"role":"orbital","status":"live"},"evidence":{"origin":"spec","source":"spec/strategic/context-map.yaml:4","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-3790a171349a8c98","kind":"component","axis":"model","subject":"payment.Payment","predicate":"is_aggregate","content":{"value":{"context":"payment","root":""},"evidence":{"origin":"spec","source":"spec/contexts/payment/model.yaml:4","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-ab9693e4ffaeab20","kind":"component","axis":"code","subject":"src/ordering/domain","predicate":"is_package","content":{"value":{"context":"ordering","lang":"go","layer":"domain","name":"domain"},"evidence":{"origin":"telescope","source":"src/ordering/domain/order.go:1","digest":"sha256:e28364223d2a8fe6c3b540a040dee94ac4c4501b6054e0a4432f118645db88b1","observer":"go-telescope@<VERSION>"}}}
+1|{"id":"F-434ad3bd4fb939a3","kind":"component","axis":"code","subject":"src/ordering/domain.Order","predicate":"declares_field","content":{"value":{"name":"rep","type":"Order","wire":""},"evidence":{"origin":"telescope","source":"src/ordering/domain/order.go:13","digest":"sha256:e28364223d2a8fe6c3b540a040dee94ac4c4501b6054e0a4432f118645db88b1","observer":"go-telescope@<VERSION>"}}}
+1|{"id":"F-82d21d52ed9ad158","kind":"component","axis":"code","subject":"src/ordering/domain.Order","predicate":"declares_field","content":{"value":{"name":"p","type":"Order","wire":""},"evidence":{"origin":"telescope","source":"src/ordering/domain/order.go:14","digest":"sha256:e28364223d2a8fe6c3b540a040dee94ac4c4501b6054e0a4432f118645db88b1","observer":"go-telescope@<VERSION>"}}}
+1|{"id":"F-f9187965e6223455","kind":"component","axis":"code","subject":"src/ordering/domain.Order","predicate":"declares_field","content":{"value":{"name":"db","type":"Order","wire":""},"evidence":{"origin":"telescope","source":"src/ordering/domain/order.go:12","digest":"sha256:e28364223d2a8fe6c3b540a040dee94ac4c4501b6054e0a4432f118645db88b1","observer":"go-telescope@<VERSION>"}}}
+1|{"id":"F-2a3075c8a8465f37","kind":"component","axis":"code","subject":"src/ordering/domain.Order","predicate":"declares_record","content":{"value":{"count":3,"lang":"go","name":"Order"},"evidence":{"origin":"telescope","source":"src/ordering/domain/order.go:11","digest":"sha256:e28364223d2a8fe6c3b540a040dee94ac4c4501b6054e0a4432f118645db88b1","observer":"go-telescope@<VERSION>"}}}
+1|{"id":"F-92e46fd4d772a442","kind":"component","axis":"code","subject":"src/ordering/domain.Order","predicate":"declares_type","content":{"value":{"context":"ordering","layer":"domain","name":"Order"},"evidence":{"origin":"telescope","source":"src/ordering/domain/order.go:11","digest":"sha256:e28364223d2a8fe6c3b540a040dee94ac4c4501b6054e0a4432f118645db88b1","observer":"go-telescope@<VERSION>"}}}
+1|{"id":"F-719d08ba6e7a00b1","kind":"component","axis":"code","subject":"src/ordering/infrastructure","predicate":"is_package","content":{"value":{"context":"ordering","lang":"go","layer":"infrastructure","name":"infrastructure"},"evidence":{"origin":"telescope","source":"src/ordering/infrastructure/repo.go:1","digest":"sha256:9305559d79bcc6742941bca63fa1d4a52e3f494a868ec3c99558b2420146cc9b","observer":"go-telescope@<VERSION>"}}}
+1|{"id":"F-999aff375ddb0a4f","kind":"component","axis":"code","subject":"src/ordering/infrastructure.Repo","predicate":"declares_record","content":{"value":{"count":0,"lang":"go","name":"Repo"},"evidence":{"origin":"telescope","source":"src/ordering/infrastructure/repo.go:3","digest":"sha256:9305559d79bcc6742941bca63fa1d4a52e3f494a868ec3c99558b2420146cc9b","observer":"go-telescope@<VERSION>"}}}
+1|{"id":"F-b41b4eaddbccf179","kind":"component","axis":"code","subject":"src/ordering/infrastructure.Repo","predicate":"declares_type","content":{"value":{"context":"ordering","layer":"infrastructure","name":"Repo"},"evidence":{"origin":"telescope","source":"src/ordering/infrastructure/repo.go:3","digest":"sha256:9305559d79bcc6742941bca63fa1d4a52e3f494a868ec3c99558b2420146cc9b","observer":"go-telescope@<VERSION>"}}}
+1|{"id":"F-4efb4285443cd322","kind":"component","axis":"code","subject":"src/payment/application","predicate":"is_package","content":{"value":{"context":"payment","lang":"go","layer":"application","name":"application"},"evidence":{"origin":"telescope","source":"src/payment/application/service.go:1","digest":"sha256:2e5367a4d62a8861ece558d2ca095904052e0e00a4dcbe18a08cb006cecd3a5b","observer":"go-telescope@<VERSION>"}}}
+1|{"id":"F-43a6041ac3c16041","kind":"component","axis":"code","subject":"src/payment/application.Service","predicate":"declares_field","content":{"value":{"name":"o","type":"Service","wire":""},"evidence":{"origin":"telescope","source":"src/payment/application/service.go:5","digest":"sha256:2e5367a4d62a8861ece558d2ca095904052e0e00a4dcbe18a08cb006cecd3a5b","observer":"go-telescope@<VERSION>"}}}
+1|{"id":"F-b8ad5771e73d1575","kind":"component","axis":"code","subject":"src/payment/application.Service","predicate":"declares_record","content":{"value":{"count":1,"lang":"go","name":"Service"},"evidence":{"origin":"telescope","source":"src/payment/application/service.go:5","digest":"sha256:2e5367a4d62a8861ece558d2ca095904052e0e00a4dcbe18a08cb006cecd3a5b","observer":"go-telescope@<VERSION>"}}}
+1|{"id":"F-ff6a68ff8a754c71","kind":"component","axis":"code","subject":"src/payment/application.Service","predicate":"declares_type","content":{"value":{"context":"payment","layer":"application","name":"Service"},"evidence":{"origin":"telescope","source":"src/payment/application/service.go:5","digest":"sha256:2e5367a4d62a8861ece558d2ca095904052e0e00a4dcbe18a08cb006cecd3a5b","observer":"go-telescope@<VERSION>"}}}
+1|{"id":"F-f1f386f0e586f89c","kind":"component","axis":"code","subject":"src/payment/domain","predicate":"is_package","content":{"value":{"context":"payment","lang":"go","layer":"domain","name":"domain"},"evidence":{"origin":"telescope","source":"src/payment/domain/payment.go:1","digest":"sha256:a99d8ef98e19328b1f7803f83e5df02d5a9a3a514361738bfc467c541328418b","observer":"go-telescope@<VERSION>"}}}
+1|{"id":"F-529dba6f3e3be93b","kind":"component","axis":"code","subject":"src/payment/domain.Payment","predicate":"declares_record","content":{"value":{"count":0,"lang":"go","name":"Payment"},"evidence":{"origin":"telescope","source":"src/payment/domain/payment.go:3","digest":"sha256:a99d8ef98e19328b1f7803f83e5df02d5a9a3a514361738bfc467c541328418b","observer":"go-telescope@<VERSION>"}}}
+1|{"id":"F-95449c0e8d81e581","kind":"component","axis":"code","subject":"src/payment/domain.Payment","predicate":"declares_type","content":{"value":{"context":"payment","layer":"domain","name":"Payment"},"evidence":{"origin":"telescope","source":"src/payment/domain/payment.go:3","digest":"sha256:a99d8ef98e19328b1f7803f83e5df02d5a9a3a514361738bfc467c541328418b","observer":"go-telescope@<VERSION>"}}}
+1|{"id":"F-2d91e598e006bdac","kind":"relation","axis":"context","subject":"payment","predicate":"depends_on","content":{"value":{"carries":null,"from_context":"payment","pattern":"customer-supplier","relation":"REL-0001","target":"ordering","to_context":"ordering"},"evidence":{"origin":"spec","source":"spec/strategic/context-map.yaml:6","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-84bf7a887cbd83a9","kind":"relation","axis":"dependency","subject":"src/ordering/domain","predicate":"depends_on","content":{"value":{"from_context":"ordering","from_layer":"domain","target":"src/ordering/infrastructure","to_context":"ordering","to_layer":"infrastructure"},"evidence":{"origin":"telescope","source":"src/ordering/domain/order.go:6","digest":"sha256:e28364223d2a8fe6c3b540a040dee94ac4c4501b6054e0a4432f118645db88b1","observer":"go-telescope@<VERSION>"}}}
+1|{"id":"F-e4b7c02120717fb4","kind":"relation","axis":"dependency","subject":"src/ordering/domain","predicate":"depends_on","content":{"value":{"from_context":"ordering","from_layer":"domain","target":"src/payment/domain","to_context":"payment","to_layer":"domain"},"evidence":{"origin":"telescope","source":"src/ordering/domain/order.go:7","digest":"sha256:e28364223d2a8fe6c3b540a040dee94ac4c4501b6054e0a4432f118645db88b1","observer":"go-telescope@<VERSION>"}}}
+1|{"id":"F-01753e1e3d7047ac","kind":"relation","axis":"dependency","subject":"src/ordering/domain","predicate":"imports_external","content":{"value":{"from_context":"ordering","from_layer":"domain","target":"database/sql"},"evidence":{"origin":"telescope","source":"src/ordering/domain/order.go:4","digest":"sha256:e28364223d2a8fe6c3b540a040dee94ac4c4501b6054e0a4432f118645db88b1","observer":"go-telescope@<VERSION>"}}}
+1|{"id":"F-0f1a01c6a5be1672","kind":"relation","axis":"dependency","subject":"src/ordering/domain","predicate":"uses_type","content":{"value":{"from_context":"ordering","from_layer":"domain","target":"src/payment/domain.Payment","to_context":"payment","to_layer":"domain","type":"Payment"},"evidence":{"origin":"telescope","source":"src/ordering/domain/order.go:14","digest":"sha256:e28364223d2a8fe6c3b540a040dee94ac4c4501b6054e0a4432f118645db88b1","observer":"go-telescope@<VERSION>"}}}
+1|{"id":"F-26131fba3856b3ff","kind":"relation","axis":"dependency","subject":"src/ordering/domain","predicate":"uses_type","content":{"value":{"from_context":"ordering","from_layer":"domain","target":"src/ordering/infrastructure.Repo","to_context":"ordering","to_layer":"infrastructure","type":"Repo"},"evidence":{"origin":"telescope","source":"src/ordering/domain/order.go:13","digest":"sha256:e28364223d2a8fe6c3b540a040dee94ac4c4501b6054e0a4432f118645db88b1","observer":"go-telescope@<VERSION>"}}}
+1|{"id":"F-ce3c412093afe0fd","kind":"relation","axis":"dependency","subject":"src/payment/application","predicate":"depends_on","content":{"value":{"from_context":"payment","from_layer":"application","target":"src/ordering/domain","to_context":"ordering","to_layer":"domain"},"evidence":{"origin":"telescope","source":"src/payment/application/service.go:3","digest":"sha256:2e5367a4d62a8861ece558d2ca095904052e0e00a4dcbe18a08cb006cecd3a5b","observer":"go-telescope@<VERSION>"}}}
+1|{"id":"F-00202395f2ed2745","kind":"relation","axis":"dependency","subject":"src/payment/application","predicate":"uses_type","content":{"value":{"from_context":"payment","from_layer":"application","target":"src/ordering/domain.Order","to_context":"ordering","to_layer":"domain","type":"Order"},"evidence":{"origin":"telescope","source":"src/payment/application/service.go:5","digest":"sha256:2e5367a4d62a8861ece558d2ca095904052e0e00a4dcbe18a08cb006cecd3a5b","observer":"go-telescope@<VERSION>"}}}
+1|{"id":"F-8e8491cdbc9682fa","kind":"trace","axis":"spec","subject":"AC-0001-01","predicate":"accepts","content":{"value":{"feature":"FEAT-0001","requirement":"REQ-0001-01"},"evidence":{"origin":"spec","source":"spec/features/FEAT-0001.yaml:10","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-263babb938cec894","kind":"trace","axis":"test","subject":"AC-0001-01","predicate":"tested_by","content":{"value":{"file":"test/acceptance/order_test.go","lang":"go","test":"TestConfirmRequestsPayment"},"evidence":{"origin":"telescope","source":"test/acceptance/order_test.go:7","digest":"sha256:def48ceaa689217e1038d8d16ec03170ee9240c367aa3d5f834f0b9585cd50ae","observer":"go-telescope@<VERSION>"}}}
+1|{"id":"F-cdbc545fd112358a","kind":"trace","axis":"spec","subject":"AC-0001-02","predicate":"accepts","content":{"value":{"feature":"FEAT-0001","requirement":"REQ-0001-01"},"evidence":{"origin":"spec","source":"spec/features/FEAT-0001.yaml:15","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-ecdc4e3770cbf289","kind":"trace","axis":"test","subject":"AC-0009-01","predicate":"tested_by","content":{"value":{"file":"test/acceptance/order_test.go","lang":"go","test":"TestAC_0009_01_Removed"},"evidence":{"origin":"telescope","source":"test/acceptance/order_test.go:9","digest":"sha256:def48ceaa689217e1038d8d16ec03170ee9240c367aa3d5f834f0b9585cd50ae","observer":"go-telescope@<VERSION>"}}}
+2|仕様の形の問題が 1 件あります（sdh check で見られます）。読めた範囲の観測事実を出します
+
+$ sdh why --law AC-TEST --root <ROOT>
+exit: 0
+1|[AC-TEST] 受入基準 AC-0001-02 を確認するテストがありません（FEAT-0001 は本番で動いている）（inner-gap、主張の強さ：verified）
+1|  位置：spec/features/FEAT-0001.yaml:15
+1|[AC-TEST] テスト TestAC_0009_01_Removed が、仕様に無い受入基準 AC-0009-01 を指しています（inner-gap、主張の強さ：verified）
+1|  観測事実 F-ecdc4e3770cbf289：trace AC-0009-01 tested_by map[file:test/acceptance/order_test.go lang:go test:TestAC_0009_01_Removed]
+1|    出どころ：test/acceptance/order_test.go:9（telescope、go-telescope@<VERSION>）
+1|  位置：test/acceptance/order_test.go:9
+
+$ sdh why --law CARRIES-TYPE --root <ROOT>
+exit: 0
+1|[CARRIES-TYPE] src/payment/application（payment）が src/ordering/domain.Order（ordering）の型 Order を使っていますが、payment から ordering への関係の運ぶ値（carries）に Order がありません（inner-gap、主張の強さ：verified）
+1|  観測事実 F-00202395f2ed2745：relation src/payment/application uses_type map[from_context:payment from_layer:application target:src/ordering/domain.Order to_context:ordering to_layer:domain type:Order]
+1|    出どころ：src/payment/application/service.go:5（telescope、go-telescope@<VERSION>）
+1|  位置：src/payment/application/service.go:5
+
+$ sdh why --law CONTEXT-BOUNDARY --root <ROOT>
+exit: 0
+1|[CONTEXT-BOUNDARY] src/ordering/domain（ordering）が src/payment/domain（payment）に依存していますが、ordering から payment への関係が宣言されていません（inner-gap、主張の強さ：verified）
+1|  設計判断 ADR-0001「注文から決済のドメインを直接呼ばない」（spec/decisions/ADR-0001.md:3）。選ばなかった案：注文のドメイン層から決済のドメイン層を直接呼ぶ（決済の内部の変更が注文に波及するため）
+1|  観測事実 F-e4b7c02120717fb4：relation src/ordering/domain depends_on map[from_context:ordering from_layer:domain target:src/payment/domain to_context:payment to_layer:domain]
+1|    出どころ：src/ordering/domain/order.go:7（telescope、go-telescope@<VERSION>）
+1|  位置：src/ordering/domain/order.go:7
+
+$ sdh why --law LAW-0001 --root <ROOT>
+exit: 0
+1|[LAW-0001] LAW-0001「衛星は恒星のドメイン層に直接頼らない」に反しています：src/payment/application → src/ordering/domain（コード）（inner-gap、主張の強さ：verified）
+1|  観測事実 F-ce3c412093afe0fd：relation src/payment/application depends_on map[from_context:payment from_layer:application target:src/ordering/domain to_context:ordering to_layer:domain]
+1|    出どころ：src/payment/application/service.go:3（telescope、go-telescope@<VERSION>）
+1|  位置：src/payment/application/service.go:3
+1|  位置：spec/laws.yaml:3
+
+$ sdh why --law LAYER-DIRECTION --root <ROOT>
+exit: 0
+1|[LAYER-DIRECTION] ドメイン層の src/ordering/domain が、infrastructure 層の src/ordering/infrastructure に依存しています（inner-gap、主張の強さ：verified）
+1|  観測事実 F-84bf7a887cbd83a9：relation src/ordering/domain depends_on map[from_context:ordering from_layer:domain target:src/ordering/infrastructure to_context:ordering to_layer:infrastructure]
+1|    出どころ：src/ordering/domain/order.go:6（telescope、go-telescope@<VERSION>）
+1|  位置：src/ordering/domain/order.go:6
+
+$ sdh why --law MODEL-CODE-NAME --root <ROOT>
+exit: 0
+1|[MODEL-CODE-NAME] 集約 Coupon に当たる型（またはプログラム）が、ordering のコードにありません（inner-gap、主張の強さ：verified）
+1|  設計判断 ADR-0002「クーポンは注文の集約にする」（spec/decisions/ADR-0002.md:3）。選ばなかった案：クーポンを独立したコンテキストにする（割引の計算が注文と切り離せないため）
+1|  位置：spec/contexts/ordering/model.yaml:5
+
+$ sdh why --law POLESTAR-CLEAN --root <ROOT>
+same: 10-code-inner
+
+$ sdh why --law SPEC-BLUR --root <ROOT>
+exit: 0
+1|[SPEC-BLUR] REQ-0001-01：どの集約・方針・流れに触れるかが書かれていません（touches が無いか、コンテキストだけ）（spec、主張の強さ：verified）
+1|  位置：spec/features/FEAT-0001.yaml:6
+
+$ sdh why --law SPEC-ID --root <ROOT>
+exit: 0
+1|[SPEC-ID] 関わるもの "NO-SUCH-THING" は、法則にも仕様の要素にもありません（spec、主張の強さ：verified）
+1|  位置：spec/decisions/ADR-0004.md:3
+
+$ sdh impact --format text --root <ROOT> FEAT-0001
+exit: 0
+1|起点：FEAT-0001
+1|影響あり（仕様）：
+1|  AC-0001-01
+1|  AC-0001-02
+1|  FEAT-0001
+1|  REQ-0001-01
+1|影響あり（コード）：
+1|  （なし）
+1|影響あり（テスト）：
+1|  test/acceptance/order_test.go
+1|再実行するテスト（影響ありの受入基準に結び付いたテスト）：
+1|  AC-0001-01  TestConfirmRequestsPayment（test/acceptance/order_test.go）
+1|  AC-0001-02  （結び付いたテストがありません）
+1|影響あり（監視）：
+1|  （なし）
+1|たどれない部分：
+1|  （なし）
+1|見直し始める工程：4 機能仕様（feature の成果物から見直す）。要素ごとの工程：
+1|  FEAT-0001：4 機能仕様
+1|確認し直す工程成果物：
+1|  feature（承認。起点の要素があるファイルを含む）
+1|  verify（承認。起点の要素があるファイルを含む）
+1|※ 影響範囲は予測ではなく、今の仕様と観測事実の関連からたどった結果です
+1|※ たどれない部分に、影響が無いとは判定していません
+1|※ 見直し始める工程と確認し直す工程成果物は、起点の要素がある場所だけから決めています（変更の内容は見ていません）
+
+$ sdh impact --format text --root <ROOT> REL-0001
+exit: 0
+1|起点：REL-0001
+1|影響あり（仕様）：
+1|  REL-0001
+1|  コンテキスト payment
+1|影響あり（コード）：
+1|  src/payment/application（コード解析）
+1|  src/payment/domain（コード解析）
+1|影響あり（テスト）：
+1|  （なし）
+1|再実行するテスト（影響ありの受入基準に結び付いたテスト）：
+1|  （なし）
+1|影響あり（監視）：
+1|  （なし）
+1|たどれない部分：
+1|  （なし）
+1|見直し始める工程：2 戦略設計（strategy の成果物から見直す）。要素ごとの工程：
+1|  REL-0001：2 戦略設計
+1|確認し直す工程成果物：
+1|  strategy（審査。起点の要素があるファイルを含む）
+1|  model（承認。起点の要素があるファイルを含む）
+1|  feature（承認。前の工程を確認し直すため）
+1|  verify（承認。前の工程を確認し直すため）
+1|※ 影響範囲は予測ではなく、今の仕様と観測事実の関連からたどった結果です
+1|※ たどれない部分に、影響が無いとは判定していません
+1|※ 見直し始める工程と確認し直す工程成果物は、起点の要素がある場所だけから決めています（変更の内容は見ていません）
+
+$ sdh impact --format text --root <ROOT> --basis 個人情報保護法
+exit: 2
+2|根拠 個人情報保護法 を参照先に含む要素が、仕様にありません（仕様に根拠（basis）が 1 つも書かれていません）
+
+$ sdh contract --format text --root <ROOT> src/ordering/domain/order.go
+exit: 0
+1|src/ordering/domain/order.go：コンテキスト ordering・層 domain・役割 stellar-core
+1|
+1|依存してよい先：
+1|  - 同じコンテキスト ordering の中
+1|  - ほかのコンテキストへの依存は、関係が宣言されていないので不可 [CONTEXT-BOUNDARY]
+1|  - 下流（このコンテキストに依存してよい側）：payment（REL-0001、customer-supplier）。下流には依存しない
+1|  - ドメイン層なので、同じコンテキストでも application・infrastructure に依存しない。外の機能が要るなら、ドメイン層にインターフェースを置く [LAYER-DIRECTION]
+1|
+1|集約・値オブジェクト（同じ名前の型を、このコンテキストのコードに置く [MODEL-CODE-NAME]）：
+1|  - 集約 Order
+1|  - 集約 Coupon
+1|
+1|手本コード（同じコンテキスト・層の手本）：
+1|  - aggregate：src/ordering/domain/order.go
+1|
+1|設計判断（選ばなかった案を、もう一度提案しない）：
+1|  - 設計判断 ADR-0001「注文から決済のドメインを直接呼ばない」（spec/decisions/ADR-0001.md:3）。選ばなかった案：注文のドメイン層から決済のドメイン層を直接呼ぶ（決済の内部の変更が注文に波及するため）
+1|  - 設計判断 ADR-0002「クーポンは注文の集約にする」（spec/decisions/ADR-0002.md:3）。選ばなかった案：クーポンを独立したコンテキストにする（割引の計算が注文と切り離せないため）
+
+$ sdh contract --format text --root <ROOT> src/ordering/infrastructure/repo.go
+exit: 0
+1|src/ordering/infrastructure/repo.go：コンテキスト ordering・層 infrastructure・役割 stellar-core
+1|
+1|依存してよい先：
+1|  - 同じコンテキスト ordering の中
+1|  - ほかのコンテキストへの依存は、関係が宣言されていないので不可 [CONTEXT-BOUNDARY]
+1|  - 下流（このコンテキストに依存してよい側）：payment（REL-0001、customer-supplier）。下流には依存しない
+1|  - infrastructure 層のコードに、ドメイン層から依存させない [LAYER-DIRECTION]
+1|
+1|集約・値オブジェクト（同じ名前の型を、このコンテキストのコードに置く [MODEL-CODE-NAME]）：
+1|  - 集約 Order
+1|  - 集約 Coupon
+1|
+1|設計判断（選ばなかった案を、もう一度提案しない）：
+1|  - 設計判断 ADR-0001「注文から決済のドメインを直接呼ばない」（spec/decisions/ADR-0001.md:3）。選ばなかった案：注文のドメイン層から決済のドメイン層を直接呼ぶ（決済の内部の変更が注文に波及するため）
+1|  - 設計判断 ADR-0002「クーポンは注文の集約にする」（spec/decisions/ADR-0002.md:3）。選ばなかった案：クーポンを独立したコンテキストにする（割引の計算が注文と切り離せないため）
+
+$ sdh contract --format text --root <ROOT> src/payment/application/service.go
+exit: 0
+1|src/payment/application/service.go：コンテキスト payment・層 application・役割 orbital
+1|
+1|依存してよい先：
+1|  - 同じコンテキスト payment の中
+1|  - 上流のコンテキスト：ordering（REL-0001、customer-supplier）。これ以外のコンテキストには依存しない [CONTEXT-BOUNDARY]
+1|  - 上流のコンテキストのドメイン層の型は、その関係の運ぶ値にあるものだけを使う [CARRIES-TYPE]
+1|  - application 層のコードに、ドメイン層から依存させない [LAYER-DIRECTION]
+1|
+1|案件の法則（このファイルに当てはまるもの）：
+1|  - LAW-0001「衛星は恒星のドメイン層に直接頼らない」：relation depends_on → layer=domain・role=stellar-core を禁じる。理由：SSA の依存の方向（P-ARC-04）。恒星の内部は公開の契約を通して使う
+1|
+1|集約・値オブジェクト（同じ名前の型を、このコンテキストのコードに置く [MODEL-CODE-NAME]）：
+1|  - 集約 Payment
+1|
+1|設計判断（選ばなかった案を、もう一度提案しない）：
+1|  - 設計判断 ADR-0003「決済の層の分け方」（spec/decisions/ADR-0003.md:3）
+
+$ sdh contract --format text --root <ROOT> src/payment/domain/payment.go
+exit: 0
+1|src/payment/domain/payment.go：コンテキスト payment・層 domain・役割 orbital
+1|
+1|依存してよい先：
+1|  - 同じコンテキスト payment の中
+1|  - 上流のコンテキスト：ordering（REL-0001、customer-supplier）。これ以外のコンテキストには依存しない [CONTEXT-BOUNDARY]
+1|  - 上流のコンテキストのドメイン層の型は、その関係の運ぶ値にあるものだけを使う [CARRIES-TYPE]
+1|  - ドメイン層なので、同じコンテキストでも application・infrastructure に依存しない。外の機能が要るなら、ドメイン層にインターフェースを置く [LAYER-DIRECTION]
+1|
+1|案件の法則（このファイルに当てはまるもの）：
+1|  - LAW-0001「衛星は恒星のドメイン層に直接頼らない」：relation depends_on → layer=domain・role=stellar-core を禁じる。理由：SSA の依存の方向（P-ARC-04）。恒星の内部は公開の契約を通して使う
+1|
+1|集約・値オブジェクト（同じ名前の型を、このコンテキストのコードに置く [MODEL-CODE-NAME]）：
+1|  - 集約 Payment
+1|
+1|設計判断（選ばなかった案を、もう一度提案しない）：
+1|  - 設計判断 ADR-0003「決済の層の分け方」（spec/decisions/ADR-0003.md:3）
+
+$ sdh contract --format text --root <ROOT> src/tools/run.go
+exit: 0
+1|src/tools/run.go：検査範囲のコードですが、field.yaml の code.contexts のどれにも当てはまりません（コンテキストと層が決まらないので、法則で判定されません）
+
+$ sdh external list --format text --root <ROOT>
+exit: 0
+1|外部のシステムはありません（context-map.yaml に external を書いたコンテキストが無い）
+
+$ sdh visual verify --format text --root <ROOT>
+exit: 0
+1|目視 0 件：誤り 0 件、古い 0 件
+
+$ sdh visual plan --format text --root <ROOT>
+exit: 0
+1|目視が要る部分はありません
+
+$ sdh impact --format json --root <ROOT> FEAT-0001
+same: 10-code-inner
+
+$ sdh impact --format json --root <ROOT> REL-0001
+same: 10-code-inner
+
+$ sdh impact --format json --root <ROOT> --basis 個人情報保護法
+exit: 2
+2|根拠 個人情報保護法 を参照先に含む要素が、仕様にありません（仕様に根拠（basis）が 1 つも書かれていません）
+
+$ sdh contract --format json --root <ROOT> src/ordering/domain/order.go
+exit: 0
+1|[
+1|  {
+1|    "file": "src/ordering/domain/order.go",
+1|    "in_field": true,
+1|    "context": "ordering",
+1|    "layer": "domain",
+1|    "context_title": "",
+1|    "role": "stellar-core",
+1|    "layers": [
+1|      "domain",
+1|      "application",
+1|      "infrastructure"
+1|    ],
+1|    "upstream": [],
+1|    "downstream": [
+1|      {
+1|        "context": "payment",
+1|        "relation": "REL-0001",
+1|        "pattern": "customer-supplier",
+1|        "carries": []
+1|      }
+1|    ],
+1|    "laws": [],
+1|    "aggregates": [
+1|      {
+1|        "name": "Order",
+1|        "states": [],
+1|        "invariants": []
+1|      },
+1|      {
+1|        "name": "Coupon",
+1|        "states": [],
+1|        "invariants": []
+1|      }
+1|    ],
+1|    "value_objects": [],
+1|    "events": [],
+1|    "policies": [],
+1|    "translations": [],
+1|    "flows": [],
+1|    "requirements": [],
+1|    "polestars": [
+1|      {
+1|        "id": "aggregate",
+1|        "text": "src/ordering/domain/order.go"
+1|      }
+1|    ],
+1|    "decisions": [
+1|      {
+1|        "id": "ADR-0001",
+1|        "title": "注文から決済のドメインを直接呼ばない",
+1|        "at": "spec/decisions/ADR-0001.md:3",
+1|        "rejected": [
+1|          {
+1|            "option": "注文のドメイン層から決済のドメイン層を直接呼ぶ",
+1|            "reason": "決済の内部の変更が注文に波及するため"
+1|          }
+1|        ]
+1|      },
+1|      {
+1|        "id": "ADR-0002",
+1|        "title": "クーポンは注文の集約にする",
+1|        "at": "spec/decisions/ADR-0002.md:3",
+1|        "rejected": [
+1|          {
+1|            "option": "クーポンを独立したコンテキストにする",
+1|            "reason": "割引の計算が注文と切り離せないため"
+1|          }
+1|        ]
+1|      }
+1|    ]
+1|  }
+1|]
+1|
+
+$ sdh contract --format json --root <ROOT> src/ordering/infrastructure/repo.go
+exit: 0
+1|[
+1|  {
+1|    "file": "src/ordering/infrastructure/repo.go",
+1|    "in_field": true,
+1|    "context": "ordering",
+1|    "layer": "infrastructure",
+1|    "context_title": "",
+1|    "role": "stellar-core",
+1|    "layers": [
+1|      "domain",
+1|      "application",
+1|      "infrastructure"
+1|    ],
+1|    "upstream": [],
+1|    "downstream": [
+1|      {
+1|        "context": "payment",
+1|        "relation": "REL-0001",
+1|        "pattern": "customer-supplier",
+1|        "carries": []
+1|      }
+1|    ],
+1|    "laws": [],
+1|    "aggregates": [
+1|      {
+1|        "name": "Order",
+1|        "states": [],
+1|        "invariants": []
+1|      },
+1|      {
+1|        "name": "Coupon",
+1|        "states": [],
+1|        "invariants": []
+1|      }
+1|    ],
+1|    "value_objects": [],
+1|    "events": [],
+1|    "policies": [],
+1|    "translations": [],
+1|    "flows": [],
+1|    "requirements": [],
+1|    "polestars": [],
+1|    "decisions": [
+1|      {
+1|        "id": "ADR-0001",
+1|        "title": "注文から決済のドメインを直接呼ばない",
+1|        "at": "spec/decisions/ADR-0001.md:3",
+1|        "rejected": [
+1|          {
+1|            "option": "注文のドメイン層から決済のドメイン層を直接呼ぶ",
+1|            "reason": "決済の内部の変更が注文に波及するため"
+1|          }
+1|        ]
+1|      },
+1|      {
+1|        "id": "ADR-0002",
+1|        "title": "クーポンは注文の集約にする",
+1|        "at": "spec/decisions/ADR-0002.md:3",
+1|        "rejected": [
+1|          {
+1|            "option": "クーポンを独立したコンテキストにする",
+1|            "reason": "割引の計算が注文と切り離せないため"
+1|          }
+1|        ]
+1|      }
+1|    ]
+1|  }
+1|]
+1|
+
+$ sdh contract --format json --root <ROOT> src/payment/application/service.go
+exit: 0
+1|[
+1|  {
+1|    "file": "src/payment/application/service.go",
+1|    "in_field": true,
+1|    "context": "payment",
+1|    "layer": "application",
+1|    "context_title": "",
+1|    "role": "orbital",
+1|    "layers": [
+1|      "domain",
+1|      "application",
+1|      "infrastructure"
+1|    ],
+1|    "upstream": [
+1|      {
+1|        "context": "ordering",
+1|        "relation": "REL-0001",
+1|        "pattern": "customer-supplier",
+1|        "carries": []
+1|      }
+1|    ],
+1|    "downstream": [],
+1|    "laws": [
+1|      {
+1|        "id": "LAW-0001",
+1|        "title": "衛星は恒星のドメイン層に直接頼らない",
+1|        "forbid": "relation depends_on → layer=domain・role=stellar-core",
+1|        "rationale": "SSA の依存の方向（P-ARC-04）。恒星の内部は公開の契約を通して使う"
+1|      }
+1|    ],
+1|    "aggregates": [
+1|      {
+1|        "name": "Payment",
+1|        "states": [],
+1|        "invariants": []
+1|      }
+1|    ],
+1|    "value_objects": [],
+1|    "events": [],
+1|    "policies": [],
+1|    "translations": [],
+1|    "flows": [],
+1|    "requirements": [],
+1|    "polestars": [],
+1|    "decisions": [
+1|      {
+1|        "id": "ADR-0003",
+1|        "title": "決済の層の分け方",
+1|        "at": "spec/decisions/ADR-0003.md:3",
+1|        "rejected": []
+1|      }
+1|    ]
+1|  }
+1|]
+1|
+
+$ sdh contract --format json --root <ROOT> src/payment/domain/payment.go
+exit: 0
+1|[
+1|  {
+1|    "file": "src/payment/domain/payment.go",
+1|    "in_field": true,
+1|    "context": "payment",
+1|    "layer": "domain",
+1|    "context_title": "",
+1|    "role": "orbital",
+1|    "layers": [
+1|      "domain",
+1|      "application",
+1|      "infrastructure"
+1|    ],
+1|    "upstream": [
+1|      {
+1|        "context": "ordering",
+1|        "relation": "REL-0001",
+1|        "pattern": "customer-supplier",
+1|        "carries": []
+1|      }
+1|    ],
+1|    "downstream": [],
+1|    "laws": [
+1|      {
+1|        "id": "LAW-0001",
+1|        "title": "衛星は恒星のドメイン層に直接頼らない",
+1|        "forbid": "relation depends_on → layer=domain・role=stellar-core",
+1|        "rationale": "SSA の依存の方向（P-ARC-04）。恒星の内部は公開の契約を通して使う"
+1|      }
+1|    ],
+1|    "aggregates": [
+1|      {
+1|        "name": "Payment",
+1|        "states": [],
+1|        "invariants": []
+1|      }
+1|    ],
+1|    "value_objects": [],
+1|    "events": [],
+1|    "policies": [],
+1|    "translations": [],
+1|    "flows": [],
+1|    "requirements": [],
+1|    "polestars": [],
+1|    "decisions": [
+1|      {
+1|        "id": "ADR-0003",
+1|        "title": "決済の層の分け方",
+1|        "at": "spec/decisions/ADR-0003.md:3",
+1|        "rejected": []
+1|      }
+1|    ]
+1|  }
+1|]
+1|
+
+$ sdh contract --format json --root <ROOT> src/tools/run.go
+exit: 0
+1|[
+1|  {
+1|    "file": "src/tools/run.go",
+1|    "in_field": true,
+1|    "context": "",
+1|    "layer": "",
+1|    "context_title": "",
+1|    "role": "",
+1|    "layers": [],
+1|    "upstream": [],
+1|    "downstream": [],
+1|    "laws": [],
+1|    "aggregates": [],
+1|    "value_objects": [],
+1|    "events": [],
+1|    "policies": [],
+1|    "translations": [],
+1|    "flows": [],
+1|    "requirements": [],
+1|    "polestars": [],
+1|    "decisions": []
+1|  }
+1|]
+1|
+
+$ sdh external list --format json --root <ROOT>
+exit: 0
+1|{
+1|  "externals": []
+1|}
+
+$ sdh visual verify --format json --root <ROOT>
+exit: 0
+1|[]
+
+$ sdh visual plan --format json --root <ROOT>
+exit: 0
+1|[]
+
+$ sdh story --root <ROOT>
+exit: 0
+1|ストーリーはまだありません（sdh new story で作る）
+
+$ sdh story tree --root <ROOT>
+exit: 0
+1|ストーリーに関連していないもの
+1|└─ 機能 FEAT-0001  注文の確定
+1|   └─ 要求 REQ-0001-01  利用者が注文を確定したとき、システムは決済を依頼しなければならない
+1|      ├─ 受入基準 AC-0001-01
+1|      └─ 受入基準 AC-0001-02
+
+$ sdh story tree --format mermaid --root <ROOT>
+exit: 0
+1|flowchart LR
+1|    n0["ストーリーに関連していないもの"]
+1|    n1["機能 FEAT-0001  注文の確定"]
+1|    n2["要求 REQ-0001-01  利用者が注文を確定したとき、システムは決済を依頼しなければならない"]
+1|    n3["受入基準 AC-0001-01"]
+1|    n4["受入基準 AC-0001-02"]
+1|    n0 --> n1
+1|    n1 --> n2
+1|    n2 --> n3
+1|    n2 --> n4
+
+$ sdh migrate --dry-run --root <ROOT>
+exit: 0
+1|移すファイルはありません（すべて今の形式のバージョンです）
+
+$ sdh status --root <ROOT>
+exit: 0
+1|field                  審査：まだ　確認した回数：見直しの後 0 回
+1|strategy               審査：まだ　確認した回数：見直しの後 0 回
+1|model                  承認：まだ　確認した回数：見直しの後 0 回
+1|feature                承認：まだ　確認した回数：見直しの後 0 回
+1|verify                 承認：まだ　確認した回数：見直しの後 0 回
+1|
+1|次にすること：field の審査（sdh examine field）
+1|審査・承認の任せ方：人が都度行う
+
+$ sdh wording --root <ROOT>
+exit: 0
+1|無理に和語にした言い方は見つかりませんでした
+
+$ sdh wording --list --root <ROOT>
+same: 01-example-valid
+
+$ sdh demo --check --no-voice --root <ROOT>
+exit: 0
+1|デモの台本はまだありません（demo/product.yaml・demo/story-<STORY>.yaml・demo/change-<CHG>.yaml）
+

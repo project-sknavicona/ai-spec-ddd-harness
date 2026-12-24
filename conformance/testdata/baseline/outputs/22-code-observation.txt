@@ -1,0 +1,938 @@
+$ sdh check --format text --root <ROOT>
+exit: 1
+1|結果: 不合格（fail）
+1|
+1|[エラー] CARRIES-TYPE src/payment/application/service.go:14  src/payment/application（payment）が src/ordering/domain.Order（ordering）の型 Order を使っていますが、payment から ordering への関係の運ぶ値（carries）に Order がありません
+1|  問い: Order は ordering から payment へ渡す値ですか。渡すなら関係の carries に追加しますか。渡さないなら、payment の型に変換して受け取れますか
+1|
+1|[エラー] GLOSSARY-CODE-NAME spec/strategic/glossary.yaml:8  言葉 決済の依頼 の code_name PaymentRequest に当たる型（またはプログラム）が、payment のコードにありません
+1|  問い: PaymentRequest はコードで別の名前になっていますか。用語集とコードのどちらの名前に一致させますか
+1|
+1|[エラー] LAW-0001 src/payment/application/runner.go:5  LAW-0001「application 層はプロセスを起動しない」に反しています：src/payment/application → os/exec（コード）
+1|  問い: 「application 層はプロセスを起動しない」に反してよい理由はありますか。あるなら、例外として ADR に残しますか
+1|
+1|[エラー] LAW-0001 src/payment/application/service.go:5  LAW-0001「application 層はプロセスを起動しない」に反しています：src/payment/application → os/exec（コード）
+1|  問い: 「application 層はプロセスを起動しない」に反してよい理由はありますか。あるなら、例外として ADR に残しますか
+1|
+1|[エラー] LAW-0002 src/payment/application/service.go:4  LAW-0002「application 層は HTTP を直接使わない」に反しています：src/payment/application → net/http（コード）
+1|  問い: 「application 層は HTTP を直接使わない」に反してよい理由はありますか。あるなら、例外として ADR に残しますか
+1|
+1|[エラー] POLESTAR-CLEAN src/payment/application/runner.go:5  手本コード（application-service）の src/payment/application/runner.go が LAW-0001 に違反しています：LAW-0001「application 層はプロセスを起動しない」に反しています：src/payment/application → os/exec（コード）
+1|  問い: このコードを手本として真似させてよいですか。手本コードを直しますか、それとも登録を解除しますか
+1|
+1|[エラー] SPEC-SCHEMA spec/laws.yaml:19  subject の選び方 "target" は使えません（使えるのは context・role・layer）
+1|  問い: 形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか
+1|
+1|未観測 3 件、仮定 0 件（内容は --format json で見られます）
+
+$ sdh check --format json --root <ROOT>
+exit: 1
+1|{
+1|  "verdict": "fail",
+1|  "field": {
+1|    "examined": false,
+1|    "approved": false,
+1|    "digest": "sha256:5d2178143202bd1489b7133114860fb6a5c1ca5567d01d08958e04846f189bca",
+1|    "contexts": [
+1|      "ordering",
+1|      "payment",
+1|      "shipping"
+1|    ]
+1|  },
+1|  "findings": [
+1|    {
+1|      "law": "CARRIES-TYPE",
+1|      "gap": "inner-gap",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "src/payment/application（payment）が src/ordering/domain.Order（ordering）の型 Order を使っていますが、payment から ordering への関係の運ぶ値（carries）に Order がありません",
+1|      "question": "Order は ordering から payment へ渡す値ですか。渡すなら関係の carries に追加しますか。渡さないなら、payment の型に変換して受け取れますか",
+1|      "facts": [
+1|        "F-00202395f2ed2745"
+1|      ],
+1|      "trace": [
+1|        "src/payment/application/service.go:14"
+1|      ]
+1|    },
+1|    {
+1|      "law": "GLOSSARY-CODE-NAME",
+1|      "gap": "inner-gap",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "言葉 決済の依頼 の code_name PaymentRequest に当たる型（またはプログラム）が、payment のコードにありません",
+1|      "question": "PaymentRequest はコードで別の名前になっていますか。用語集とコードのどちらの名前に一致させますか",
+1|      "facts": [],
+1|      "trace": [
+1|        "spec/strategic/glossary.yaml:8"
+1|      ]
+1|    },
+1|    {
+1|      "law": "LAW-0001",
+1|      "gap": "inner-gap",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "LAW-0001「application 層はプロセスを起動しない」に反しています：src/payment/application → os/exec（コード）",
+1|      "question": "「application 層はプロセスを起動しない」に反してよい理由はありますか。あるなら、例外として ADR に残しますか",
+1|      "facts": [
+1|        "F-5d00ec04684c59e3"
+1|      ],
+1|      "trace": [
+1|        "src/payment/application/runner.go:5",
+1|        "spec/laws.yaml:3"
+1|      ]
+1|    },
+1|    {
+1|      "law": "LAW-0001",
+1|      "gap": "inner-gap",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "LAW-0001「application 層はプロセスを起動しない」に反しています：src/payment/application → os/exec（コード）",
+1|      "question": "「application 層はプロセスを起動しない」に反してよい理由はありますか。あるなら、例外として ADR に残しますか",
+1|      "facts": [
+1|        "F-5d00ec04684c59e3"
+1|      ],
+1|      "trace": [
+1|        "src/payment/application/service.go:5",
+1|        "spec/laws.yaml:3"
+1|      ]
+1|    },
+1|    {
+1|      "law": "LAW-0002",
+1|      "gap": "inner-gap",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "LAW-0002「application 層は HTTP を直接使わない」に反しています：src/payment/application → net/http（コード）",
+1|      "question": "「application 層は HTTP を直接使わない」に反してよい理由はありますか。あるなら、例外として ADR に残しますか",
+1|      "facts": [
+1|        "F-adfdd4101d3e4af5"
+1|      ],
+1|      "trace": [
+1|        "src/payment/application/service.go:4",
+1|        "spec/laws.yaml:11"
+1|      ]
+1|    },
+1|    {
+1|      "law": "POLESTAR-CLEAN",
+1|      "gap": "inner-gap",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "手本コード（application-service）の src/payment/application/runner.go が LAW-0001 に違反しています：LAW-0001「application 層はプロセスを起動しない」に反しています：src/payment/application → os/exec（コード）",
+1|      "question": "このコードを手本として真似させてよいですか。手本コードを直しますか、それとも登録を解除しますか",
+1|      "facts": [
+1|        "F-5d00ec04684c59e3"
+1|      ],
+1|      "trace": [
+1|        "src/payment/application/runner.go:5",
+1|        "spec/laws.yaml:3"
+1|      ]
+1|    },
+1|    {
+1|      "law": "SPEC-SCHEMA",
+1|      "gap": "spec",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "subject の選び方 \"target\" は使えません（使えるのは context・role・layer）",
+1|      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか",
+1|      "facts": [],
+1|      "trace": [
+1|        "spec/laws.yaml:19"
+1|      ]
+1|    }
+1|  ],
+1|  "unobserved": [
+1|    {
+1|      "what": "言葉 配送 の code_name Shipment とコードの名前の照らし合わせ（GLOSSARY-CODE-NAME）",
+1|      "reason": "その言葉を使うコンテキストのコードに、型の宣言が無い（検査範囲に無い、または書く前）"
+1|    },
+1|    {
+1|      "what": "稼働中の仕様の変更（SPEC-LIVE-CHANGE）",
+1|      "reason": "比較する基点が無い（sdh check --base <基点> で確認する）"
+1|    },
+1|    {
+1|      "what": "公開の契約の版（CONTRACT-VERSION）",
+1|      "reason": "比較する基点が無い（sdh check --base <基点> で確認する）"
+1|    }
+1|  ],
+1|  "assumptions": [],
+1|  "non_claims": [
+1|    "振る舞いが正しいこと",
+1|    "テストの内容が受入基準と合っていること",
+1|    "目視に漏れが無いこと",
+1|    "AI の領域が人の領域と意味の上で食い違っていないこと"
+1|  ]
+1|}
+
+$ sdh check --format sarif --root <ROOT>
+exit: 1
+1|{
+1|  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+1|  "version": "2.1.0",
+1|  "runs": [
+1|    {
+1|      "tool": {
+1|        "driver": {
+1|          "name": "sdh",
+1|          "version": "<VERSION>",
+1|          "rules": [
+1|            {
+1|              "id": "CARRIES-TYPE",
+1|              "shortDescription": {
+1|                "text": "別のコンテキストのドメイン層の型を使うとき、その型が関係の運ぶ値（carries）にあるか"
+1|              }
+1|            },
+1|            {
+1|              "id": "GLOSSARY-CODE-NAME",
+1|              "shortDescription": {
+1|                "text": "用語集の code_name と、コードの型の名前が一致するか"
+1|              }
+1|            },
+1|            {
+1|              "id": "LAW-0001",
+1|              "shortDescription": {
+1|                "text": "application 層はプロセスを起動しない"
+1|              }
+1|            },
+1|            {
+1|              "id": "LAW-0002",
+1|              "shortDescription": {
+1|                "text": "application 層は HTTP を直接使わない"
+1|              }
+1|            },
+1|            {
+1|              "id": "POLESTAR-CLEAN",
+1|              "shortDescription": {
+1|                "text": "手本コードが、ほかの法則に違反していないか"
+1|              }
+1|            },
+1|            {
+1|              "id": "SPEC-SCHEMA",
+1|              "shortDescription": {
+1|                "text": "仕様の形が形式どおりか"
+1|              }
+1|            }
+1|          ]
+1|        }
+1|      },
+1|      "invocations": [
+1|        {
+1|          "executionSuccessful": true,
+1|          "toolExecutionNotifications": [
+1|            {
+1|              "level": "note",
+1|              "message": {
+1|                "text": "未観測：言葉 配送 の code_name Shipment とコードの名前の照らし合わせ（GLOSSARY-CODE-NAME）（その言葉を使うコンテキストのコードに、型の宣言が無い（検査範囲に無い、または書く前））"
+1|              }
+1|            },
+1|            {
+1|              "level": "note",
+1|              "message": {
+1|                "text": "未観測：稼働中の仕様の変更（SPEC-LIVE-CHANGE）（比較する基点が無い（sdh check --base <基点> で確認する））"
+1|              }
+1|            },
+1|            {
+1|              "level": "note",
+1|              "message": {
+1|                "text": "未観測：公開の契約の版（CONTRACT-VERSION）（比較する基点が無い（sdh check --base <基点> で確認する））"
+1|              }
+1|            }
+1|          ]
+1|        }
+1|      ],
+1|      "results": [
+1|        {
+1|          "ruleId": "CARRIES-TYPE",
+1|          "ruleIndex": 0,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "src/payment/application（payment）が src/ordering/domain.Order（ordering）の型 Order を使っていますが、payment から ordering への関係の運ぶ値（carries）に Order がありません\n問い：Order は ordering から payment へ渡す値ですか。渡すなら関係の carries に追加しますか。渡さないなら、payment の型に変換して受け取れますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "src/payment/application/service.go"
+1|                },
+1|                "region": {
+1|                  "startLine": 14
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "inner-gap",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "GLOSSARY-CODE-NAME",
+1|          "ruleIndex": 1,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "言葉 決済の依頼 の code_name PaymentRequest に当たる型（またはプログラム）が、payment のコードにありません\n問い：PaymentRequest はコードで別の名前になっていますか。用語集とコードのどちらの名前に一致させますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/strategic/glossary.yaml"
+1|                },
+1|                "region": {
+1|                  "startLine": 8
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "inner-gap",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "LAW-0001",
+1|          "ruleIndex": 2,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "LAW-0001「application 層はプロセスを起動しない」に反しています：src/payment/application → os/exec（コード）\n問い：「application 層はプロセスを起動しない」に反してよい理由はありますか。あるなら、例外として ADR に残しますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "src/payment/application/runner.go"
+1|                },
+1|                "region": {
+1|                  "startLine": 5
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "relatedLocations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/laws.yaml"
+1|                },
+1|                "region": {
+1|                  "startLine": 3
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "inner-gap",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "LAW-0001",
+1|          "ruleIndex": 2,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "LAW-0001「application 層はプロセスを起動しない」に反しています：src/payment/application → os/exec（コード）\n問い：「application 層はプロセスを起動しない」に反してよい理由はありますか。あるなら、例外として ADR に残しますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "src/payment/application/service.go"
+1|                },
+1|                "region": {
+1|                  "startLine": 5
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "relatedLocations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/laws.yaml"
+1|                },
+1|                "region": {
+1|                  "startLine": 3
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "inner-gap",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "LAW-0002",
+1|          "ruleIndex": 3,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "LAW-0002「application 層は HTTP を直接使わない」に反しています：src/payment/application → net/http（コード）\n問い：「application 層は HTTP を直接使わない」に反してよい理由はありますか。あるなら、例外として ADR に残しますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "src/payment/application/service.go"
+1|                },
+1|                "region": {
+1|                  "startLine": 4
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "relatedLocations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/laws.yaml"
+1|                },
+1|                "region": {
+1|                  "startLine": 11
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "inner-gap",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "POLESTAR-CLEAN",
+1|          "ruleIndex": 4,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "手本コード（application-service）の src/payment/application/runner.go が LAW-0001 に違反しています：LAW-0001「application 層はプロセスを起動しない」に反しています：src/payment/application → os/exec（コード）\n問い：このコードを手本として真似させてよいですか。手本コードを直しますか、それとも登録を解除しますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "src/payment/application/runner.go"
+1|                },
+1|                "region": {
+1|                  "startLine": 5
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "relatedLocations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/laws.yaml"
+1|                },
+1|                "region": {
+1|                  "startLine": 3
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "inner-gap",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "SPEC-SCHEMA",
+1|          "ruleIndex": 5,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "subject の選び方 \"target\" は使えません（使えるのは context・role・layer）\n問い：形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/laws.yaml"
+1|                },
+1|                "region": {
+1|                  "startLine": 19
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "spec",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        }
+1|      ],
+1|      "properties": {
+1|        "verdict": "fail",
+1|        "assumptions": [],
+1|        "non_claims": [
+1|          "振る舞いが正しいこと",
+1|          "テストの内容が受入基準と合っていること",
+1|          "目視に漏れが無いこと",
+1|          "AI の領域が人の領域と意味の上で食い違っていないこと"
+1|        ]
+1|      }
+1|    }
+1|  ]
+1|}
+
+$ sdh observe --root <ROOT>
+exit: 0
+1|{"id":"F-cc944d664b406707","kind":"component","axis":"context","subject":"ordering","predicate":"is_context","content":{"value":{"context":"ordering","layers":["domain"],"status":"live"},"evidence":{"origin":"spec","source":"spec/strategic/context-map.yaml:3","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-7ff97f6737ee1fe4","kind":"component","axis":"model","subject":"ordering.Order","predicate":"is_aggregate","content":{"value":{"context":"ordering","root":""},"evidence":{"origin":"spec","source":"spec/contexts/ordering/model.yaml:4","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-ee00fe91ec910112","kind":"component","axis":"context","subject":"payment","predicate":"is_context","content":{"value":{"context":"payment","layers":["application"],"status":"live"},"evidence":{"origin":"spec","source":"spec/strategic/context-map.yaml:4","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-72fa38e15732800e","kind":"component","axis":"model","subject":"payment.Service","predicate":"is_aggregate","content":{"value":{"context":"payment","root":""},"evidence":{"origin":"spec","source":"spec/contexts/payment/model.yaml:4","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-7c7080525a073891","kind":"component","axis":"context","subject":"shipping","predicate":"is_context","content":{"value":{"context":"shipping","layers":["domain"],"status":"live"},"evidence":{"origin":"spec","source":"spec/strategic/context-map.yaml:5","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-ab9693e4ffaeab20","kind":"component","axis":"code","subject":"src/ordering/domain","predicate":"is_package","content":{"value":{"context":"ordering","lang":"go","layer":"domain","name":"domain"},"evidence":{"origin":"telescope","source":"src/ordering/domain/order.go:1","digest":"sha256:47f98b478e84e5d1085c80befb0c8100425db22a9252dcebf565b497f3186fe6","observer":"go-telescope@<VERSION>"}}}
+1|{"id":"F-0c4432bc43287e65","kind":"component","axis":"code","subject":"src/ordering/domain.Money","predicate":"declares_type","content":{"value":{"context":"ordering","layer":"domain","name":"Money"},"evidence":{"origin":"telescope","source":"src/ordering/domain/order.go:5","digest":"sha256:47f98b478e84e5d1085c80befb0c8100425db22a9252dcebf565b497f3186fe6","observer":"go-telescope@<VERSION>"}}}
+1|{"id":"F-f0366005233e62af","kind":"component","axis":"code","subject":"src/ordering/domain.Order","predicate":"declares_field","content":{"value":{"name":"Total","type":"Order","wire":""},"evidence":{"origin":"telescope","source":"src/ordering/domain/order.go:3","digest":"sha256:47f98b478e84e5d1085c80befb0c8100425db22a9252dcebf565b497f3186fe6","observer":"go-telescope@<VERSION>"}}}
+1|{"id":"F-badd7199c724405e","kind":"component","axis":"code","subject":"src/ordering/domain.Order","predicate":"declares_record","content":{"value":{"count":1,"lang":"go","name":"Order"},"evidence":{"origin":"telescope","source":"src/ordering/domain/order.go:3","digest":"sha256:47f98b478e84e5d1085c80befb0c8100425db22a9252dcebf565b497f3186fe6","observer":"go-telescope@<VERSION>"}}}
+1|{"id":"F-92e46fd4d772a442","kind":"component","axis":"code","subject":"src/ordering/domain.Order","predicate":"declares_type","content":{"value":{"context":"ordering","layer":"domain","name":"Order"},"evidence":{"origin":"telescope","source":"src/ordering/domain/order.go:3","digest":"sha256:47f98b478e84e5d1085c80befb0c8100425db22a9252dcebf565b497f3186fe6","observer":"go-telescope@<VERSION>"}}}
+1|{"id":"F-4efb4285443cd322","kind":"component","axis":"code","subject":"src/payment/application","predicate":"is_package","content":{"value":{"context":"payment","lang":"go","layer":"application","name":"application"},"evidence":{"origin":"telescope","source":"src/payment/application/runner.go:1","digest":"sha256:0f363ba6a784af74b3a4a498686c9ad9369650899f9e272fd7694d1566a9c498","observer":"go-telescope@<VERSION>"}}}
+1|{"id":"F-fab882ec3eb9cd87","kind":"component","axis":"code","subject":"src/payment/application.Service","predicate":"declares_field","content":{"value":{"name":"c","type":"Service","wire":""},"evidence":{"origin":"telescope","source":"src/payment/application/service.go:11","digest":"sha256:0dc2017cf37fe5c580c4cc0ca75f3c5e3921fc661f1a19a7c14098c409ec268b","observer":"go-telescope@<VERSION>"}}}
+1|{"id":"F-b8ad5771e73d1575","kind":"component","axis":"code","subject":"src/payment/application.Service","predicate":"declares_record","content":{"value":{"count":1,"lang":"go","name":"Service"},"evidence":{"origin":"telescope","source":"src/payment/application/service.go:11","digest":"sha256:0dc2017cf37fe5c580c4cc0ca75f3c5e3921fc661f1a19a7c14098c409ec268b","observer":"go-telescope@<VERSION>"}}}
+1|{"id":"F-ff6a68ff8a754c71","kind":"component","axis":"code","subject":"src/payment/application.Service","predicate":"declares_type","content":{"value":{"context":"payment","layer":"application","name":"Service"},"evidence":{"origin":"telescope","source":"src/payment/application/service.go:11","digest":"sha256:0dc2017cf37fe5c580c4cc0ca75f3c5e3921fc661f1a19a7c14098c409ec268b","observer":"go-telescope@<VERSION>"}}}
+1|{"id":"F-e8b069e04b0a70c2","kind":"relation","axis":"context","subject":"payment","predicate":"depends_on","content":{"value":{"carries":["Money"],"from_context":"payment","pattern":"customer-supplier","relation":"REL-0001","target":"ordering","to_context":"ordering"},"evidence":{"origin":"spec","source":"spec/strategic/context-map.yaml:7","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-ce3c412093afe0fd","kind":"relation","axis":"dependency","subject":"src/payment/application","predicate":"depends_on","content":{"value":{"from_context":"payment","from_layer":"application","target":"src/ordering/domain","to_context":"ordering","to_layer":"domain"},"evidence":{"origin":"telescope","source":"src/payment/application/service.go:7","digest":"sha256:0dc2017cf37fe5c580c4cc0ca75f3c5e3921fc661f1a19a7c14098c409ec268b","observer":"go-telescope@<VERSION>"}}}
+1|{"id":"F-5d00ec04684c59e3","kind":"relation","axis":"dependency","subject":"src/payment/application","predicate":"imports_external","content":{"value":{"from_context":"payment","from_layer":"application","target":"os/exec"},"evidence":{"origin":"telescope","source":"src/payment/application/runner.go:5","digest":"sha256:0f363ba6a784af74b3a4a498686c9ad9369650899f9e272fd7694d1566a9c498","observer":"go-telescope@<VERSION>"}}}
+1|{"id":"F-5d00ec04684c59e3","kind":"relation","axis":"dependency","subject":"src/payment/application","predicate":"imports_external","content":{"value":{"from_context":"payment","from_layer":"application","target":"os/exec"},"evidence":{"origin":"telescope","source":"src/payment/application/service.go:5","digest":"sha256:0dc2017cf37fe5c580c4cc0ca75f3c5e3921fc661f1a19a7c14098c409ec268b","observer":"go-telescope@<VERSION>"}}}
+1|{"id":"F-8c3e9b54f6739d8f","kind":"relation","axis":"dependency","subject":"src/payment/application","predicate":"imports_external","content":{"value":{"from_context":"payment","from_layer":"application","target":"fmt"},"evidence":{"origin":"telescope","source":"src/payment/application/runner.go:4","digest":"sha256:0f363ba6a784af74b3a4a498686c9ad9369650899f9e272fd7694d1566a9c498","observer":"go-telescope@<VERSION>"}}}
+1|{"id":"F-adfdd4101d3e4af5","kind":"relation","axis":"dependency","subject":"src/payment/application","predicate":"imports_external","content":{"value":{"from_context":"payment","from_layer":"application","target":"net/http"},"evidence":{"origin":"telescope","source":"src/payment/application/service.go:4","digest":"sha256:0dc2017cf37fe5c580c4cc0ca75f3c5e3921fc661f1a19a7c14098c409ec268b","observer":"go-telescope@<VERSION>"}}}
+1|{"id":"F-00202395f2ed2745","kind":"relation","axis":"dependency","subject":"src/payment/application","predicate":"uses_type","content":{"value":{"from_context":"payment","from_layer":"application","target":"src/ordering/domain.Order","to_context":"ordering","to_layer":"domain","type":"Order"},"evidence":{"origin":"telescope","source":"src/payment/application/service.go:14","digest":"sha256:0dc2017cf37fe5c580c4cc0ca75f3c5e3921fc661f1a19a7c14098c409ec268b","observer":"go-telescope@<VERSION>"}}}
+1|{"id":"F-2070e7562de38375","kind":"relation","axis":"dependency","subject":"src/payment/application","predicate":"uses_type","content":{"value":{"from_context":"payment","from_layer":"application","target":"src/ordering/domain.Money","to_context":"ordering","to_layer":"domain","type":"Money"},"evidence":{"origin":"telescope","source":"src/payment/application/service.go:13","digest":"sha256:0dc2017cf37fe5c580c4cc0ca75f3c5e3921fc661f1a19a7c14098c409ec268b","observer":"go-telescope@<VERSION>"}}}
+2|仕様の形の問題が 1 件あります（sdh check で見られます）。読めた範囲の観測事実を出します
+
+$ sdh why --law CARRIES-TYPE --root <ROOT>
+exit: 0
+1|[CARRIES-TYPE] src/payment/application（payment）が src/ordering/domain.Order（ordering）の型 Order を使っていますが、payment から ordering への関係の運ぶ値（carries）に Order がありません（inner-gap、主張の強さ：verified）
+1|  観測事実 F-00202395f2ed2745：relation src/payment/application uses_type map[from_context:payment from_layer:application target:src/ordering/domain.Order to_context:ordering to_layer:domain type:Order]
+1|    出どころ：src/payment/application/service.go:14（telescope、go-telescope@<VERSION>）
+1|  位置：src/payment/application/service.go:14
+
+$ sdh why --law GLOSSARY-CODE-NAME --root <ROOT>
+exit: 0
+1|[GLOSSARY-CODE-NAME] 言葉 決済の依頼 の code_name PaymentRequest に当たる型（またはプログラム）が、payment のコードにありません（inner-gap、主張の強さ：verified）
+1|  位置：spec/strategic/glossary.yaml:8
+
+$ sdh why --law LAW-0001 --root <ROOT>
+exit: 0
+1|[LAW-0001] LAW-0001「application 層はプロセスを起動しない」に反しています：src/payment/application → os/exec（コード）（inner-gap、主張の強さ：verified）
+1|  観測事実 F-5d00ec04684c59e3：relation src/payment/application imports_external map[from_context:payment from_layer:application target:os/exec]
+1|    出どころ：src/payment/application/service.go:5（telescope、go-telescope@<VERSION>）
+1|  位置：src/payment/application/runner.go:5
+1|  位置：spec/laws.yaml:3
+1|[LAW-0001] LAW-0001「application 層はプロセスを起動しない」に反しています：src/payment/application → os/exec（コード）（inner-gap、主張の強さ：verified）
+1|  観測事実 F-5d00ec04684c59e3：relation src/payment/application imports_external map[from_context:payment from_layer:application target:os/exec]
+1|    出どころ：src/payment/application/service.go:5（telescope、go-telescope@<VERSION>）
+1|  位置：src/payment/application/service.go:5
+1|  位置：spec/laws.yaml:3
+
+$ sdh why --law LAW-0002 --root <ROOT>
+exit: 0
+1|[LAW-0002] LAW-0002「application 層は HTTP を直接使わない」に反しています：src/payment/application → net/http（コード）（inner-gap、主張の強さ：verified）
+1|  観測事実 F-adfdd4101d3e4af5：relation src/payment/application imports_external map[from_context:payment from_layer:application target:net/http]
+1|    出どころ：src/payment/application/service.go:4（telescope、go-telescope@<VERSION>）
+1|  位置：src/payment/application/service.go:4
+1|  位置：spec/laws.yaml:11
+
+$ sdh why --law POLESTAR-CLEAN --root <ROOT>
+exit: 0
+1|[POLESTAR-CLEAN] 手本コード（application-service）の src/payment/application/runner.go が LAW-0001 に違反しています：LAW-0001「application 層はプロセスを起動しない」に反しています：src/payment/application → os/exec（コード）（inner-gap、主張の強さ：verified）
+1|  観測事実 F-5d00ec04684c59e3：relation src/payment/application imports_external map[from_context:payment from_layer:application target:os/exec]
+1|    出どころ：src/payment/application/service.go:5（telescope、go-telescope@<VERSION>）
+1|  位置：src/payment/application/runner.go:5
+1|  位置：spec/laws.yaml:3
+
+$ sdh why --law SPEC-SCHEMA --root <ROOT>
+exit: 0
+1|[SPEC-SCHEMA] subject の選び方 "target" は使えません（使えるのは context・role・layer）（spec、主張の強さ：verified）
+1|  位置：spec/laws.yaml:19
+
+$ sdh impact --format text --root <ROOT> REL-0001
+exit: 0
+1|起点：REL-0001
+1|影響あり（仕様）：
+1|  REL-0001
+1|  コンテキスト payment
+1|影響あり（コード）：
+1|  src/payment/application（コード解析）
+1|影響あり（テスト）：
+1|  （なし）
+1|再実行するテスト（影響ありの受入基準に結び付いたテスト）：
+1|  （なし）
+1|影響あり（監視）：
+1|  （なし）
+1|たどれない部分：
+1|  （なし）
+1|見直し始める工程：2 戦略設計（strategy の成果物から見直す）。要素ごとの工程：
+1|  REL-0001：2 戦略設計
+1|確認し直す工程成果物：
+1|  strategy（審査。起点の要素があるファイルを含む）
+1|  model（承認。起点の要素があるファイルを含む）
+1|※ 影響範囲は予測ではなく、今の仕様と観測事実の関連からたどった結果です
+1|※ たどれない部分に、影響が無いとは判定していません
+1|※ 見直し始める工程と確認し直す工程成果物は、起点の要素がある場所だけから決めています（変更の内容は見ていません）
+
+$ sdh impact --format text --root <ROOT> --basis 個人情報保護法
+exit: 2
+2|根拠 個人情報保護法 を参照先に含む要素が、仕様にありません（仕様に根拠（basis）が 1 つも書かれていません）
+
+$ sdh contract --format text --root <ROOT> src/ordering/domain/order.go
+exit: 0
+1|src/ordering/domain/order.go：コンテキスト ordering・層 domain
+1|
+1|依存してよい先：
+1|  - 同じコンテキスト ordering の中
+1|  - ほかのコンテキストへの依存は、関係が宣言されていないので不可 [CONTEXT-BOUNDARY]
+1|  - 下流（このコンテキストに依存してよい側）：payment（REL-0001、customer-supplier。運ぶ値 Money）。下流には依存しない
+1|  - ドメイン層なので、同じコンテキストでも ほかの層 に依存しない。外の機能が要るなら、ドメイン層にインターフェースを置く [LAYER-DIRECTION]
+1|
+1|集約・値オブジェクト（同じ名前の型を、このコンテキストのコードに置く [MODEL-CODE-NAME]）：
+1|  - 集約 Order
+1|  - 値オブジェクト Money
+
+$ sdh contract --format text --root <ROOT> src/payment/application/runner.go
+exit: 0
+1|src/payment/application/runner.go：コンテキスト payment・層 application
+1|
+1|依存してよい先：
+1|  - 同じコンテキスト payment の中
+1|  - 上流のコンテキスト：ordering（REL-0001、customer-supplier。運ぶ値 Money）。これ以外のコンテキストには依存しない [CONTEXT-BOUNDARY]
+1|  - 上流のコンテキストのドメイン層の型は、その関係の運ぶ値にあるものだけを使う [CARRIES-TYPE]
+1|  - application 層のコードに、ドメイン層から依存させない [LAYER-DIRECTION]
+1|
+1|案件の法則（このファイルに当てはまるもの）：
+1|  - LAW-0001「application 層はプロセスを起動しない」：relation imports_external → target=os/exec を禁じる。理由：外の部品を組むのは infrastructure 層に寄せる
+1|  - LAW-0002「application 層は HTTP を直接使わない」：relation imports_external → target=net/** を禁じる。理由：外の部品を組むのは infrastructure 層に寄せる
+1|
+1|集約・値オブジェクト（同じ名前の型を、このコンテキストのコードに置く [MODEL-CODE-NAME]）：
+1|  - 集約 Service
+1|
+1|手本コード（同じコンテキスト・層の手本）：
+1|  - application-service：src/payment/application/runner.go
+
+$ sdh contract --format text --root <ROOT> src/payment/application/service.go
+exit: 0
+1|src/payment/application/service.go：コンテキスト payment・層 application
+1|
+1|依存してよい先：
+1|  - 同じコンテキスト payment の中
+1|  - 上流のコンテキスト：ordering（REL-0001、customer-supplier。運ぶ値 Money）。これ以外のコンテキストには依存しない [CONTEXT-BOUNDARY]
+1|  - 上流のコンテキストのドメイン層の型は、その関係の運ぶ値にあるものだけを使う [CARRIES-TYPE]
+1|  - application 層のコードに、ドメイン層から依存させない [LAYER-DIRECTION]
+1|
+1|案件の法則（このファイルに当てはまるもの）：
+1|  - LAW-0001「application 層はプロセスを起動しない」：relation imports_external → target=os/exec を禁じる。理由：外の部品を組むのは infrastructure 層に寄せる
+1|  - LAW-0002「application 層は HTTP を直接使わない」：relation imports_external → target=net/** を禁じる。理由：外の部品を組むのは infrastructure 層に寄せる
+1|
+1|集約・値オブジェクト（同じ名前の型を、このコンテキストのコードに置く [MODEL-CODE-NAME]）：
+1|  - 集約 Service
+1|
+1|手本コード（同じコンテキスト・層の手本）：
+1|  - application-service：src/payment/application/runner.go
+
+$ sdh external list --format text --root <ROOT>
+exit: 0
+1|外部のシステムはありません（context-map.yaml に external を書いたコンテキストが無い）
+
+$ sdh visual verify --format text --root <ROOT>
+exit: 0
+1|目視 0 件：誤り 0 件、古い 0 件
+
+$ sdh visual plan --format text --root <ROOT>
+exit: 0
+1|目視が要る部分はありません
+
+$ sdh impact --format json --root <ROOT> REL-0001
+exit: 0
+1|{
+1|  "origin": [
+1|    "REL-0001"
+1|  ],
+1|  "basis": [],
+1|  "spec": [
+1|    "REL-0001",
+1|    "コンテキスト payment"
+1|  ],
+1|  "code": [
+1|    "src/payment/application（コード解析）"
+1|  ],
+1|  "tests": [],
+1|  "acceptance": [],
+1|  "retests": [],
+1|  "monitoring": [],
+1|  "untraceable": [],
+1|  "rework": {
+1|    "step": {
+1|      "number": 2,
+1|      "title": "戦略設計",
+1|      "bundle": "strategy"
+1|    },
+1|    "elements": [
+1|      {
+1|        "element": "REL-0001",
+1|        "step": {
+1|          "number": 2,
+1|          "title": "戦略設計",
+1|          "bundle": "strategy"
+1|        }
+1|      }
+1|    ],
+1|    "bundles": [
+1|      {
+1|        "bundle": "strategy",
+1|        "kind": "審査",
+1|        "reason": "起点の要素があるファイルを含む"
+1|      },
+1|      {
+1|        "bundle": "model",
+1|        "kind": "承認",
+1|        "reason": "起点の要素があるファイルを含む"
+1|      }
+1|    ]
+1|  },
+1|  "non_claims": [
+1|    "影響範囲は予測ではなく、今の仕様と観測事実の関連からたどった結果です",
+1|    "たどれない部分に、影響が無いとは判定していません",
+1|    "見直し始める工程と確認し直す工程成果物は、起点の要素がある場所だけから決めています（変更の内容は見ていません）"
+1|  ]
+1|}
+
+$ sdh impact --format json --root <ROOT> --basis 個人情報保護法
+exit: 2
+2|根拠 個人情報保護法 を参照先に含む要素が、仕様にありません（仕様に根拠（basis）が 1 つも書かれていません）
+
+$ sdh contract --format json --root <ROOT> src/ordering/domain/order.go
+exit: 0
+1|[
+1|  {
+1|    "file": "src/ordering/domain/order.go",
+1|    "in_field": true,
+1|    "context": "ordering",
+1|    "layer": "domain",
+1|    "context_title": "",
+1|    "role": "",
+1|    "layers": [
+1|      "domain"
+1|    ],
+1|    "upstream": [],
+1|    "downstream": [
+1|      {
+1|        "context": "payment",
+1|        "relation": "REL-0001",
+1|        "pattern": "customer-supplier",
+1|        "carries": [
+1|          "Money"
+1|        ]
+1|      }
+1|    ],
+1|    "laws": [],
+1|    "aggregates": [
+1|      {
+1|        "name": "Order",
+1|        "states": [],
+1|        "invariants": []
+1|      }
+1|    ],
+1|    "value_objects": [
+1|      {
+1|        "name": "Money",
+1|        "convention": {}
+1|      }
+1|    ],
+1|    "events": [],
+1|    "policies": [],
+1|    "translations": [],
+1|    "flows": [],
+1|    "requirements": [],
+1|    "polestars": [],
+1|    "decisions": []
+1|  }
+1|]
+1|
+
+$ sdh contract --format json --root <ROOT> src/payment/application/runner.go
+exit: 0
+1|[
+1|  {
+1|    "file": "src/payment/application/runner.go",
+1|    "in_field": true,
+1|    "context": "payment",
+1|    "layer": "application",
+1|    "context_title": "",
+1|    "role": "",
+1|    "layers": [
+1|      "application"
+1|    ],
+1|    "upstream": [
+1|      {
+1|        "context": "ordering",
+1|        "relation": "REL-0001",
+1|        "pattern": "customer-supplier",
+1|        "carries": [
+1|          "Money"
+1|        ]
+1|      }
+1|    ],
+1|    "downstream": [],
+1|    "laws": [
+1|      {
+1|        "id": "LAW-0001",
+1|        "title": "application 層はプロセスを起動しない",
+1|        "forbid": "relation imports_external → target=os/exec",
+1|        "rationale": "外の部品を組むのは infrastructure 層に寄せる"
+1|      },
+1|      {
+1|        "id": "LAW-0002",
+1|        "title": "application 層は HTTP を直接使わない",
+1|        "forbid": "relation imports_external → target=net/**",
+1|        "rationale": "外の部品を組むのは infrastructure 層に寄せる"
+1|      }
+1|    ],
+1|    "aggregates": [
+1|      {
+1|        "name": "Service",
+1|        "states": [],
+1|        "invariants": []
+1|      }
+1|    ],
+1|    "value_objects": [],
+1|    "events": [],
+1|    "policies": [],
+1|    "translations": [],
+1|    "flows": [],
+1|    "requirements": [],
+1|    "polestars": [
+1|      {
+1|        "id": "application-service",
+1|        "text": "src/payment/application/runner.go"
+1|      }
+1|    ],
+1|    "decisions": []
+1|  }
+1|]
+1|
+
+$ sdh contract --format json --root <ROOT> src/payment/application/service.go
+exit: 0
+1|[
+1|  {
+1|    "file": "src/payment/application/service.go",
+1|    "in_field": true,
+1|    "context": "payment",
+1|    "layer": "application",
+1|    "context_title": "",
+1|    "role": "",
+1|    "layers": [
+1|      "application"
+1|    ],
+1|    "upstream": [
+1|      {
+1|        "context": "ordering",
+1|        "relation": "REL-0001",
+1|        "pattern": "customer-supplier",
+1|        "carries": [
+1|          "Money"
+1|        ]
+1|      }
+1|    ],
+1|    "downstream": [],
+1|    "laws": [
+1|      {
+1|        "id": "LAW-0001",
+1|        "title": "application 層はプロセスを起動しない",
+1|        "forbid": "relation imports_external → target=os/exec",
+1|        "rationale": "外の部品を組むのは infrastructure 層に寄せる"
+1|      },
+1|      {
+1|        "id": "LAW-0002",
+1|        "title": "application 層は HTTP を直接使わない",
+1|        "forbid": "relation imports_external → target=net/**",
+1|        "rationale": "外の部品を組むのは infrastructure 層に寄せる"
+1|      }
+1|    ],
+1|    "aggregates": [
+1|      {
+1|        "name": "Service",
+1|        "states": [],
+1|        "invariants": []
+1|      }
+1|    ],
+1|    "value_objects": [],
+1|    "events": [],
+1|    "policies": [],
+1|    "translations": [],
+1|    "flows": [],
+1|    "requirements": [],
+1|    "polestars": [
+1|      {
+1|        "id": "application-service",
+1|        "text": "src/payment/application/runner.go"
+1|      }
+1|    ],
+1|    "decisions": []
+1|  }
+1|]
+1|
+
+$ sdh external list --format json --root <ROOT>
+exit: 0
+1|{
+1|  "externals": []
+1|}
+
+$ sdh visual verify --format json --root <ROOT>
+exit: 0
+1|[]
+
+$ sdh visual plan --format json --root <ROOT>
+exit: 0
+1|[]
+
+$ sdh story --root <ROOT>
+exit: 0
+1|ストーリーはまだありません（sdh new story で作る）
+
+$ sdh story tree --root <ROOT>
+exit: 0
+1|ストーリーはまだありません（sdh new story で作る）
+
+$ sdh story tree --format mermaid --root <ROOT>
+exit: 0
+1|ストーリーはまだありません（sdh new story で作る）
+
+$ sdh migrate --dry-run --root <ROOT>
+exit: 0
+1|移すファイルはありません（すべて今の形式のバージョンです）
+
+$ sdh status --root <ROOT>
+exit: 0
+1|field                  審査：まだ　確認した回数：見直しの後 0 回
+1|strategy               審査：まだ　確認した回数：見直しの後 0 回
+1|model                  承認：まだ　確認した回数：見直しの後 0 回
+1|
+1|次にすること：field の審査（sdh examine field）
+1|審査・承認の任せ方：人が都度行う
+
+$ sdh wording --root <ROOT>
+exit: 0
+1|spec/laws.yaml:10: 「部品」→ コンポーネント・モジュール
+1|spec/laws.yaml:18: 「部品」→ コンポーネント・モジュール
+1|spec/strategic/glossary.yaml:14: 「届け」→ 送信する・送信される（受け取る側から言うなら「反映される」「受信する」）
+1|言い換えの候補：3 か所（文脈に合わせて直す。正しい使い方なら .sdh/wording.yaml の allow に書く）
+
+$ sdh wording --list --root <ROOT>
+same: 01-example-valid
+
+$ sdh demo --check --no-voice --root <ROOT>
+exit: 0
+1|デモの台本はまだありません（demo/product.yaml・demo/story-<STORY>.yaml・demo/change-<CHG>.yaml）
+

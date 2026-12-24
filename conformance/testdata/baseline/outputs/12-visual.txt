@@ -1,0 +1,473 @@
+$ sdh check --format text --root <ROOT>
+exit: 1
+1|結果: 不合格（fail）
+1|
+1|[エラー] LAYER-DIRECTION src/ordering/domain/Order.cs:3  ドメイン層の src/ordering/domain/Order.cs が、infrastructure 層の src/ordering/infrastructure/OrderDao.cs に依存しています
+1|  問い: ドメイン層がこのモジュールに依存する理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか
+1|
+1|[エラー] VISUAL-STALE .sdh/visual/2026-11-22-ordering.ndjson:3  目視の形か出典が違います：evidence の source か digest が無い
+1|  問い: この目視を書き直しますか。出典のファイルが消えたなら、目視も削除しますか
+1|
+1|[エラー] VISUAL-STALE .sdh/visual/2026-11-22-ordering.ndjson:4  目視の形か出典が違います：出典のファイル src/missing.cs が無い
+1|  問い: この目視を書き直しますか。出典のファイルが消えたなら、目視も削除しますか
+1|
+1|未観測 3 件、仮定 0 件（内容は --format json で見られます）
+
+$ sdh check --format json --root <ROOT>
+exit: 1
+1|{
+1|  "verdict": "fail",
+1|  "field": {
+1|    "examined": false,
+1|    "approved": false,
+1|    "digest": "sha256:8d3d90d4e1ebea561157c73359811c660c146f50a495028222572dcb67404330",
+1|    "contexts": [
+1|      "ordering"
+1|    ]
+1|  },
+1|  "findings": [
+1|    {
+1|      "law": "LAYER-DIRECTION",
+1|      "gap": "inner-gap",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "visual",
+1|      "message": "ドメイン層の src/ordering/domain/Order.cs が、infrastructure 層の src/ordering/infrastructure/OrderDao.cs に依存しています",
+1|      "question": "ドメイン層がこのモジュールに依存する理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか",
+1|      "facts": [
+1|        "F-298720d72cc0d888"
+1|      ],
+1|      "trace": [
+1|        "src/ordering/domain/Order.cs:3"
+1|      ]
+1|    },
+1|    {
+1|      "law": "VISUAL-STALE",
+1|      "gap": "visual",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "目視の形か出典が違います：evidence の source か digest が無い",
+1|      "question": "この目視を書き直しますか。出典のファイルが消えたなら、目視も削除しますか",
+1|      "facts": [],
+1|      "trace": [
+1|        ".sdh/visual/2026-11-22-ordering.ndjson:3"
+1|      ]
+1|    },
+1|    {
+1|      "law": "VISUAL-STALE",
+1|      "gap": "visual",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "目視の形か出典が違います：出典のファイル src/missing.cs が無い",
+1|      "question": "この目視を書き直しますか。出典のファイルが消えたなら、目視も削除しますか",
+1|      "facts": [],
+1|      "trace": [
+1|        ".sdh/visual/2026-11-22-ordering.ndjson:4"
+1|      ]
+1|    }
+1|  ],
+1|  "unobserved": [
+1|    {
+1|      "what": "src/ordering/domain/Coupon.cs",
+1|      "reason": "目視が無い（読み方が目視の言語）。sdh visual plan で、目視をする部分が分かる"
+1|    },
+1|    {
+1|      "what": "src/ordering/infrastructure/OrderDao.cs の目視（1 件）",
+1|      "reason": "目視が古い（目視の後に出典のファイルが変わった）。sdh visual plan で、目視をやり直す部分が分かる"
+1|    },
+1|    {
+1|      "what": "稼働中の仕様の変更（SPEC-LIVE-CHANGE）",
+1|      "reason": "比較する基点が無い（sdh check --base <基点> で確認する）"
+1|    }
+1|  ],
+1|  "assumptions": [],
+1|  "non_claims": [
+1|    "振る舞いが正しいこと",
+1|    "テストの内容が受入基準と合っていること",
+1|    "目視に漏れが無いこと",
+1|    "AI の領域が人の領域と意味の上で食い違っていないこと"
+1|  ]
+1|}
+
+$ sdh check --format sarif --root <ROOT>
+exit: 1
+1|{
+1|  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+1|  "version": "2.1.0",
+1|  "runs": [
+1|    {
+1|      "tool": {
+1|        "driver": {
+1|          "name": "sdh",
+1|          "version": "<VERSION>",
+1|          "rules": [
+1|            {
+1|              "id": "LAYER-DIRECTION",
+1|              "shortDescription": {
+1|                "text": "層の依存の向き（ドメイン層は他の層に依存しない）"
+1|              }
+1|            },
+1|            {
+1|              "id": "VISUAL-STALE",
+1|              "shortDescription": {
+1|                "text": "AI の目視のハッシュ値が今のソースと一致するか"
+1|              }
+1|            }
+1|          ]
+1|        }
+1|      },
+1|      "invocations": [
+1|        {
+1|          "executionSuccessful": true,
+1|          "toolExecutionNotifications": [
+1|            {
+1|              "level": "note",
+1|              "message": {
+1|                "text": "未観測：src/ordering/domain/Coupon.cs（目視が無い（読み方が目視の言語）。sdh visual plan で、目視をする部分が分かる）"
+1|              }
+1|            },
+1|            {
+1|              "level": "note",
+1|              "message": {
+1|                "text": "未観測：src/ordering/infrastructure/OrderDao.cs の目視（1 件）（目視が古い（目視の後に出典のファイルが変わった）。sdh visual plan で、目視をやり直す部分が分かる）"
+1|              }
+1|            },
+1|            {
+1|              "level": "note",
+1|              "message": {
+1|                "text": "未観測：稼働中の仕様の変更（SPEC-LIVE-CHANGE）（比較する基点が無い（sdh check --base <基点> で確認する））"
+1|              }
+1|            }
+1|          ]
+1|        }
+1|      ],
+1|      "results": [
+1|        {
+1|          "ruleId": "LAYER-DIRECTION",
+1|          "ruleIndex": 0,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "ドメイン層の src/ordering/domain/Order.cs が、infrastructure 層の src/ordering/infrastructure/OrderDao.cs に依存しています\n問い：ドメイン層がこのモジュールに依存する理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "src/ordering/domain/Order.cs"
+1|                },
+1|                "region": {
+1|                  "startLine": 3
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "inner-gap",
+1|            "degree": 1,
+1|            "strength": "visual"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "VISUAL-STALE",
+1|          "ruleIndex": 1,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "目視の形か出典が違います：evidence の source か digest が無い\n問い：この目視を書き直しますか。出典のファイルが消えたなら、目視も削除しますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": ".sdh/visual/2026-11-22-ordering.ndjson"
+1|                },
+1|                "region": {
+1|                  "startLine": 3
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "visual",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "VISUAL-STALE",
+1|          "ruleIndex": 1,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "目視の形か出典が違います：出典のファイル src/missing.cs が無い\n問い：この目視を書き直しますか。出典のファイルが消えたなら、目視も削除しますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": ".sdh/visual/2026-11-22-ordering.ndjson"
+1|                },
+1|                "region": {
+1|                  "startLine": 4
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "visual",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        }
+1|      ],
+1|      "properties": {
+1|        "verdict": "fail",
+1|        "assumptions": [],
+1|        "non_claims": [
+1|          "振る舞いが正しいこと",
+1|          "テストの内容が受入基準と合っていること",
+1|          "目視に漏れが無いこと",
+1|          "AI の領域が人の領域と意味の上で食い違っていないこと"
+1|        ]
+1|      }
+1|    }
+1|  ]
+1|}
+
+$ sdh observe --root <ROOT>
+exit: 0
+1|{"id":"F-94c04c249e2876d4","kind":"component","axis":"context","subject":"ordering","predicate":"is_context","content":{"value":{"context":"ordering","layers":["domain","infrastructure"],"status":"live"},"evidence":{"origin":"spec","source":"spec/strategic/context-map.yaml:3","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-298720d72cc0d888","kind":"relation","axis":"dependency","subject":"src/ordering/domain/Order.cs","predicate":"depends_on","content":{"value":{"from_context":"ordering","from_layer":"domain","target":"src/ordering/infrastructure/OrderDao.cs","to_context":"ordering","to_layer":"infrastructure"},"evidence":{"origin":"visual","source":"src/ordering/domain/Order.cs:3","digest":"sha256:6860e2a00cc549bc2c430baccae5ac0132483aa4a61cdd331ee48bdca065c705","observer":".sdh/visual/2026-11-22-ordering.ndjson#1"}}}
+
+$ sdh why --law LAYER-DIRECTION --root <ROOT>
+exit: 0
+1|[LAYER-DIRECTION] ドメイン層の src/ordering/domain/Order.cs が、infrastructure 層の src/ordering/infrastructure/OrderDao.cs に依存しています（inner-gap、主張の強さ：visual）
+1|  観測事実 F-298720d72cc0d888：relation src/ordering/domain/Order.cs depends_on map[from_context:ordering from_layer:domain target:src/ordering/infrastructure/OrderDao.cs to_context:ordering to_layer:infrastructure]
+1|    出どころ：src/ordering/domain/Order.cs:3（visual、.sdh/visual/2026-11-22-ordering.ndjson#1）
+1|  位置：src/ordering/domain/Order.cs:3
+
+$ sdh why --law VISUAL-STALE --root <ROOT>
+exit: 0
+1|[VISUAL-STALE] 目視の形か出典が違います：evidence の source か digest が無い（visual、主張の強さ：verified）
+1|  位置：.sdh/visual/2026-11-22-ordering.ndjson:3
+1|[VISUAL-STALE] 目視の形か出典が違います：出典のファイル src/missing.cs が無い（visual、主張の強さ：verified）
+1|  位置：.sdh/visual/2026-11-22-ordering.ndjson:4
+
+$ sdh impact --format text --root <ROOT> --basis 個人情報保護法
+exit: 2
+2|根拠 個人情報保護法 を参照先に含む要素が、仕様にありません（仕様に根拠（basis）が 1 つも書かれていません）
+
+$ sdh contract --format text --root <ROOT> src/ordering/domain/Coupon.cs
+exit: 0
+1|src/ordering/domain/Coupon.cs：コンテキスト ordering・層 domain
+1|
+1|依存してよい先：
+1|  - 同じコンテキスト ordering の中
+1|  - ほかのコンテキストへの依存は、関係が宣言されていないので不可 [CONTEXT-BOUNDARY]
+1|  - ドメイン層なので、同じコンテキストでも infrastructure に依存しない。外の機能が要るなら、ドメイン層にインターフェースを置く [LAYER-DIRECTION]
+
+$ sdh contract --format text --root <ROOT> src/ordering/domain/Order.cs
+exit: 0
+1|src/ordering/domain/Order.cs：コンテキスト ordering・層 domain
+1|
+1|依存してよい先：
+1|  - 同じコンテキスト ordering の中
+1|  - ほかのコンテキストへの依存は、関係が宣言されていないので不可 [CONTEXT-BOUNDARY]
+1|  - ドメイン層なので、同じコンテキストでも infrastructure に依存しない。外の機能が要るなら、ドメイン層にインターフェースを置く [LAYER-DIRECTION]
+
+$ sdh contract --format text --root <ROOT> src/ordering/infrastructure/OrderDao.cs
+exit: 0
+1|src/ordering/infrastructure/OrderDao.cs：コンテキスト ordering・層 infrastructure
+1|
+1|依存してよい先：
+1|  - 同じコンテキスト ordering の中
+1|  - ほかのコンテキストへの依存は、関係が宣言されていないので不可 [CONTEXT-BOUNDARY]
+1|  - infrastructure 層のコードに、ドメイン層から依存させない [LAYER-DIRECTION]
+
+$ sdh external list --format text --root <ROOT>
+exit: 0
+1|外部のシステムはありません（context-map.yaml に external を書いたコンテキストが無い）
+
+$ sdh visual verify --format text --root <ROOT>
+exit: 1
+1|目視 4 件：誤り 2 件、古い 1 件
+1|[古い] .sdh/visual/2026-11-22-ordering.ndjson:2  出典のファイルが、目視の後に変わった
+1|[誤り] .sdh/visual/2026-11-22-ordering.ndjson:3  evidence の source か digest が無い
+1|[誤り] .sdh/visual/2026-11-22-ordering.ndjson:4  出典のファイル src/missing.cs が無い
+
+$ sdh visual plan --format text --root <ROOT>
+exit: 0
+1|src/ordering/domain/Coupon.cs  目視が無い  sha256:5ffc4791c5de7de897a3276c5aefd32a2acdb7e9b69d7320b9c0e85c74d56df4
+1|src/ordering/infrastructure/OrderDao.cs  目視が古い  sha256:6b91963e7a76ea7240563bf723afa1a16aa5fab7e60c2b06d0781adcaa5dda7a
+
+$ sdh impact --format json --root <ROOT> --basis 個人情報保護法
+exit: 2
+2|根拠 個人情報保護法 を参照先に含む要素が、仕様にありません（仕様に根拠（basis）が 1 つも書かれていません）
+
+$ sdh contract --format json --root <ROOT> src/ordering/domain/Coupon.cs
+exit: 0
+1|[
+1|  {
+1|    "file": "src/ordering/domain/Coupon.cs",
+1|    "in_field": true,
+1|    "context": "ordering",
+1|    "layer": "domain",
+1|    "context_title": "",
+1|    "role": "",
+1|    "layers": [
+1|      "domain",
+1|      "infrastructure"
+1|    ],
+1|    "upstream": [],
+1|    "downstream": [],
+1|    "laws": [],
+1|    "aggregates": [],
+1|    "value_objects": [],
+1|    "events": [],
+1|    "policies": [],
+1|    "translations": [],
+1|    "flows": [],
+1|    "requirements": [],
+1|    "polestars": [],
+1|    "decisions": []
+1|  }
+1|]
+1|
+
+$ sdh contract --format json --root <ROOT> src/ordering/domain/Order.cs
+exit: 0
+1|[
+1|  {
+1|    "file": "src/ordering/domain/Order.cs",
+1|    "in_field": true,
+1|    "context": "ordering",
+1|    "layer": "domain",
+1|    "context_title": "",
+1|    "role": "",
+1|    "layers": [
+1|      "domain",
+1|      "infrastructure"
+1|    ],
+1|    "upstream": [],
+1|    "downstream": [],
+1|    "laws": [],
+1|    "aggregates": [],
+1|    "value_objects": [],
+1|    "events": [],
+1|    "policies": [],
+1|    "translations": [],
+1|    "flows": [],
+1|    "requirements": [],
+1|    "polestars": [],
+1|    "decisions": []
+1|  }
+1|]
+1|
+
+$ sdh contract --format json --root <ROOT> src/ordering/infrastructure/OrderDao.cs
+exit: 0
+1|[
+1|  {
+1|    "file": "src/ordering/infrastructure/OrderDao.cs",
+1|    "in_field": true,
+1|    "context": "ordering",
+1|    "layer": "infrastructure",
+1|    "context_title": "",
+1|    "role": "",
+1|    "layers": [
+1|      "domain",
+1|      "infrastructure"
+1|    ],
+1|    "upstream": [],
+1|    "downstream": [],
+1|    "laws": [],
+1|    "aggregates": [],
+1|    "value_objects": [],
+1|    "events": [],
+1|    "policies": [],
+1|    "translations": [],
+1|    "flows": [],
+1|    "requirements": [],
+1|    "polestars": [],
+1|    "decisions": []
+1|  }
+1|]
+1|
+
+$ sdh external list --format json --root <ROOT>
+exit: 0
+1|{
+1|  "externals": []
+1|}
+
+$ sdh visual verify --format json --root <ROOT>
+exit: 1
+1|[
+1|  {
+1|    "file": ".sdh/visual/2026-11-22-ordering.ndjson:2",
+1|    "status": "stale",
+1|    "reason": "出典のファイルが、目視の後に変わった"
+1|  },
+1|  {
+1|    "file": ".sdh/visual/2026-11-22-ordering.ndjson:3",
+1|    "status": "invalid",
+1|    "reason": "evidence の source か digest が無い"
+1|  },
+1|  {
+1|    "file": ".sdh/visual/2026-11-22-ordering.ndjson:4",
+1|    "status": "invalid",
+1|    "reason": "出典のファイル src/missing.cs が無い"
+1|  }
+1|]
+
+$ sdh visual plan --format json --root <ROOT>
+exit: 0
+1|[
+1|  {
+1|    "file": "src/ordering/domain/Coupon.cs",
+1|    "digest": "sha256:5ffc4791c5de7de897a3276c5aefd32a2acdb7e9b69d7320b9c0e85c74d56df4",
+1|    "reason": "no_visual"
+1|  },
+1|  {
+1|    "file": "src/ordering/infrastructure/OrderDao.cs",
+1|    "digest": "sha256:6b91963e7a76ea7240563bf723afa1a16aa5fab7e60c2b06d0781adcaa5dda7a",
+1|    "reason": "stale"
+1|  }
+1|]
+
+$ sdh story --root <ROOT>
+exit: 0
+1|ストーリーはまだありません（sdh new story で作る）
+
+$ sdh story tree --root <ROOT>
+exit: 0
+1|ストーリーはまだありません（sdh new story で作る）
+
+$ sdh story tree --format mermaid --root <ROOT>
+exit: 0
+1|ストーリーはまだありません（sdh new story で作る）
+
+$ sdh migrate --dry-run --root <ROOT>
+exit: 0
+1|移すファイルはありません（すべて今の形式のバージョンです）
+
+$ sdh status --root <ROOT>
+exit: 0
+1|field                  審査：まだ　確認した回数：見直しの後 0 回
+1|strategy               審査：まだ　確認した回数：見直しの後 0 回
+1|model                  承認：まだ　確認した回数：見直しの後 0 回
+1|
+1|次にすること：field の審査（sdh examine field）
+1|審査・承認の任せ方：人が都度行う
+
+$ sdh wording --root <ROOT>
+exit: 0
+1|無理に和語にした言い方は見つかりませんでした
+
+$ sdh wording --list --root <ROOT>
+same: 01-example-valid
+
+$ sdh demo --check --no-voice --root <ROOT>
+exit: 0
+1|デモの台本はまだありません（demo/product.yaml・demo/story-<STORY>.yaml・demo/change-<CHG>.yaml）
+

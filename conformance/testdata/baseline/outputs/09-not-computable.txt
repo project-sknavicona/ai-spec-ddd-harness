@@ -1,0 +1,265 @@
+$ sdh check --format text --root <ROOT>
+exit: 0
+1|結果: 条件付きの合格（pass_with_boundary）
+1|
+1|未観測 2 件、仮定 1 件（内容は --format json で見られます）
+
+$ sdh check --format json --root <ROOT>
+exit: 0
+1|{
+1|  "verdict": "pass_with_boundary",
+1|  "field": {
+1|    "examined": false,
+1|    "approved": false,
+1|    "digest": "sha256:f66bea78d7081e8159d9d3d7da22c27658a8f9dac42ffcac4a6cf234fb0b4e58",
+1|    "contexts": [
+1|      "ordering",
+1|      "payment",
+1|      "settlement"
+1|    ]
+1|  },
+1|  "findings": [],
+1|  "unobserved": [
+1|    {
+1|      "what": "FLOW-0001 の計算（FLOW-THROUGH）",
+1|      "reason": "単位が JPY から USD に変わる（単位の換算は、このバージョンでは計算できない）"
+1|    },
+1|    {
+1|      "what": "稼働中の仕様の変更（SPEC-LIVE-CHANGE）",
+1|      "reason": "比較する基点が無い（sdh check --base <基点> で確認する）"
+1|    }
+1|  ],
+1|  "assumptions": [
+1|    "流れの宣言に漏れが無い"
+1|  ],
+1|  "non_claims": [
+1|    "振る舞いが正しいこと",
+1|    "テストの内容が受入基準と合っていること",
+1|    "目視に漏れが無いこと",
+1|    "AI の領域が人の領域と意味の上で食い違っていないこと"
+1|  ]
+1|}
+
+$ sdh check --format sarif --root <ROOT>
+exit: 0
+1|{
+1|  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+1|  "version": "2.1.0",
+1|  "runs": [
+1|    {
+1|      "tool": {
+1|        "driver": {
+1|          "name": "sdh",
+1|          "version": "<VERSION>",
+1|          "rules": []
+1|        }
+1|      },
+1|      "invocations": [
+1|        {
+1|          "executionSuccessful": true,
+1|          "toolExecutionNotifications": [
+1|            {
+1|              "level": "note",
+1|              "message": {
+1|                "text": "未観測：FLOW-0001 の計算（FLOW-THROUGH）（単位が JPY から USD に変わる（単位の換算は、このバージョンでは計算できない））"
+1|              }
+1|            },
+1|            {
+1|              "level": "note",
+1|              "message": {
+1|                "text": "未観測：稼働中の仕様の変更（SPEC-LIVE-CHANGE）（比較する基点が無い（sdh check --base <基点> で確認する））"
+1|              }
+1|            }
+1|          ]
+1|        }
+1|      ],
+1|      "results": [],
+1|      "properties": {
+1|        "verdict": "pass_with_boundary",
+1|        "assumptions": [
+1|          "流れの宣言に漏れが無い"
+1|        ],
+1|        "non_claims": [
+1|          "振る舞いが正しいこと",
+1|          "テストの内容が受入基準と合っていること",
+1|          "目視に漏れが無いこと",
+1|          "AI の領域が人の領域と意味の上で食い違っていないこと"
+1|        ]
+1|      }
+1|    }
+1|  ]
+1|}
+
+$ sdh observe --root <ROOT>
+exit: 0
+1|{"id":"F-dfa304ccb7dbba43","kind":"component","axis":"context","subject":"ordering","predicate":"is_context","content":{"value":{"context":"ordering","status":"live"},"evidence":{"origin":"spec","source":"spec/strategic/context-map.yaml:3","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-630986251db935b1","kind":"component","axis":"context","subject":"payment","predicate":"is_context","content":{"value":{"context":"payment","status":"live"},"evidence":{"origin":"spec","source":"spec/strategic/context-map.yaml:4","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-c74a89d70d52e65f","kind":"component","axis":"context","subject":"settlement","predicate":"is_context","content":{"value":{"context":"settlement","status":"live"},"evidence":{"origin":"spec","source":"spec/strategic/context-map.yaml:5","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-87024b3d4c29bbe9","kind":"contract","axis":"flow","subject":"FLOW-0001","predicate":"promises","content":{"value":{"id":"E2E-0001","tolerance":0},"evidence":{"origin":"spec","source":"spec/flows/FLOW-0001.yaml:13","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-dfd87e3a93ec35d9","kind":"convention","axis":"value","subject":"ordering.Money","predicate":"has_convention","content":{"value":{"applied_at":"per_line","rounding":"half_up","scale":"0","unit":"JPY"},"evidence":{"origin":"spec","source":"spec/contexts/ordering/model.yaml:4","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-9ce3d88a5c3a71e1","kind":"convention","axis":"value","subject":"payment.Money","predicate":"has_convention","content":{"value":{"applied_at":"per_total","rounding":"half_up","scale":"0","unit":"USD"},"evidence":{"origin":"spec","source":"spec/contexts/payment/model.yaml:4","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-128b737e86413c3c","kind":"convention","axis":"value","subject":"settlement.Money","predicate":"has_convention","content":{"value":{"applied_at":"per_total","rounding":"bankers","scale":"0","unit":"JPY"},"evidence":{"origin":"spec","source":"spec/contexts/settlement/model.yaml:4","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-e8b069e04b0a70c2","kind":"relation","axis":"context","subject":"payment","predicate":"depends_on","content":{"value":{"carries":["Money"],"from_context":"payment","pattern":"customer-supplier","relation":"REL-0001","target":"ordering","to_context":"ordering"},"evidence":{"origin":"spec","source":"spec/strategic/context-map.yaml:7","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-2c60c9184427c1fd","kind":"relation","axis":"context","subject":"settlement","predicate":"depends_on","content":{"value":{"carries":["Money"],"from_context":"settlement","pattern":"anticorruption-layer","relation":"REL-0002","target":"payment","to_context":"payment"},"evidence":{"origin":"spec","source":"spec/strategic/context-map.yaml:14","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-d478cd19f373b318","kind":"runtime","axis":"flow","subject":"FLOW-0001","predicate":"carries_through","content":{"value":{"steps":[{"context":"ordering","via":""},{"context":"payment","via":"REL-0001"},{"context":"settlement","via":"REL-0002"}],"value":"Money"},"evidence":{"origin":"spec","source":"spec/flows/FLOW-0001.yaml:2","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-bf941aa81f119c56","kind":"translation","axis":"value","subject":"TR-0001","predicate":"translates","content":{"value":{"from":{"applied_at":"per_line","unit":"JPY"},"relation":"REL-0001","source":"raw","to":{"applied_at":"per_total","unit":"USD"},"value":"Money"},"evidence":{"origin":"spec","source":"spec/strategic/context-map.yaml:13","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-eeca7c7cb98ffa85","kind":"translation","axis":"value","subject":"TR-0002","predicate":"translates","content":{"value":{"from":{"rounding":"half_up","unit":"USD"},"relation":"REL-0002","source":"raw","to":{"rounding":"bankers","unit":"JPY"},"value":"Money"},"evidence":{"origin":"spec","source":"spec/strategic/context-map.yaml:20","observer":"sdh-spec@<VERSION>"}}}
+
+$ sdh impact --format text --root <ROOT> FLOW-0001
+exit: 0
+1|起点：FLOW-0001
+1|影響あり（仕様）：
+1|  E2E-0001
+1|  FLOW-0001
+1|影響あり（コード）：
+1|  （なし）
+1|影響あり（テスト）：
+1|  （なし）
+1|再実行するテスト（影響ありの受入基準に結び付いたテスト）：
+1|  （なし）
+1|影響あり（監視）：
+1|  （なし）
+1|たどれない部分：
+1|  （なし）
+1|見直し始める工程：2 戦略設計（strategy の成果物から見直す）。要素ごとの工程：
+1|  FLOW-0001：2 戦略設計
+1|確認し直す工程成果物：
+1|  strategy（審査。起点の要素があるファイルを含む）
+1|  model（承認。起点の要素があるファイルを含む）
+1|※ 影響範囲は予測ではなく、今の仕様と観測事実の関連からたどった結果です
+1|※ たどれない部分に、影響が無いとは判定していません
+1|※ 見直し始める工程と確認し直す工程成果物は、起点の要素がある場所だけから決めています（変更の内容は見ていません）
+
+$ sdh impact --format text --root <ROOT> REL-0001
+exit: 0
+1|起点：REL-0001
+1|影響あり（仕様）：
+1|  E2E-0001
+1|  FLOW-0001
+1|  REL-0001
+1|  コンテキスト payment
+1|影響あり（コード）：
+1|  （なし）
+1|影響あり（テスト）：
+1|  （なし）
+1|再実行するテスト（影響ありの受入基準に結び付いたテスト）：
+1|  （なし）
+1|影響あり（監視）：
+1|  （なし）
+1|たどれない部分：
+1|  （なし）
+1|見直し始める工程：2 戦略設計（strategy の成果物から見直す）。要素ごとの工程：
+1|  REL-0001：2 戦略設計
+1|確認し直す工程成果物：
+1|  strategy（審査。起点の要素があるファイルを含む）
+1|  model（承認。起点の要素があるファイルを含む）
+1|※ 影響範囲は予測ではなく、今の仕様と観測事実の関連からたどった結果です
+1|※ たどれない部分に、影響が無いとは判定していません
+1|※ 見直し始める工程と確認し直す工程成果物は、起点の要素がある場所だけから決めています（変更の内容は見ていません）
+
+$ sdh impact --format text --root <ROOT> REL-0002
+exit: 0
+1|起点：REL-0002
+1|影響あり（仕様）：
+1|  E2E-0001
+1|  FLOW-0001
+1|  REL-0002
+1|  コンテキスト settlement
+1|影響あり（コード）：
+1|  （なし）
+1|影響あり（テスト）：
+1|  （なし）
+1|再実行するテスト（影響ありの受入基準に結び付いたテスト）：
+1|  （なし）
+1|影響あり（監視）：
+1|  （なし）
+1|たどれない部分：
+1|  （なし）
+1|見直し始める工程：2 戦略設計（strategy の成果物から見直す）。要素ごとの工程：
+1|  REL-0002：2 戦略設計
+1|確認し直す工程成果物：
+1|  strategy（審査。起点の要素があるファイルを含む）
+1|  model（承認。起点の要素があるファイルを含む）
+1|※ 影響範囲は予測ではなく、今の仕様と観測事実の関連からたどった結果です
+1|※ たどれない部分に、影響が無いとは判定していません
+1|※ 見直し始める工程と確認し直す工程成果物は、起点の要素がある場所だけから決めています（変更の内容は見ていません）
+
+$ sdh impact --format text --root <ROOT> --basis 個人情報保護法
+exit: 2
+2|根拠 個人情報保護法 を参照先に含む要素が、仕様にありません（仕様に根拠（basis）が 1 つも書かれていません）
+
+$ sdh external list --format text --root <ROOT>
+exit: 0
+1|外部のシステムはありません（context-map.yaml に external を書いたコンテキストが無い）
+
+$ sdh visual verify --format text --root <ROOT>
+exit: 0
+1|目視 0 件：誤り 0 件、古い 0 件
+
+$ sdh visual plan --format text --root <ROOT>
+exit: 0
+1|目視が要る部分はありません
+
+$ sdh impact --format json --root <ROOT> FLOW-0001
+same: 06-flow-holds
+
+$ sdh impact --format json --root <ROOT> REL-0001
+same: 06-flow-holds
+
+$ sdh impact --format json --root <ROOT> REL-0002
+same: 06-flow-holds
+
+$ sdh impact --format json --root <ROOT> --basis 個人情報保護法
+exit: 2
+2|根拠 個人情報保護法 を参照先に含む要素が、仕様にありません（仕様に根拠（basis）が 1 つも書かれていません）
+
+$ sdh external list --format json --root <ROOT>
+exit: 0
+1|{
+1|  "externals": []
+1|}
+
+$ sdh visual verify --format json --root <ROOT>
+exit: 0
+1|[]
+
+$ sdh visual plan --format json --root <ROOT>
+exit: 0
+1|[]
+
+$ sdh story --root <ROOT>
+exit: 0
+1|ストーリーはまだありません（sdh new story で作る）
+
+$ sdh story tree --root <ROOT>
+exit: 0
+1|ストーリーはまだありません（sdh new story で作る）
+
+$ sdh story tree --format mermaid --root <ROOT>
+exit: 0
+1|ストーリーはまだありません（sdh new story で作る）
+
+$ sdh migrate --dry-run --root <ROOT>
+exit: 0
+1|移すファイルはありません（すべて今の形式のバージョンです）
+
+$ sdh status --root <ROOT>
+exit: 0
+1|field                  審査：まだ　確認した回数：見直しの後 0 回
+1|strategy               審査：まだ　確認した回数：見直しの後 0 回
+1|model                  承認：まだ　確認した回数：見直しの後 0 回
+1|
+1|次にすること：field の審査（sdh examine field）
+1|審査・承認の任せ方：人が都度行う
+
+$ sdh wording --root <ROOT>
+exit: 0
+1|無理に和語にした言い方は見つかりませんでした
+
+$ sdh wording --list --root <ROOT>
+same: 01-example-valid
+
+$ sdh demo --check --no-voice --root <ROOT>
+exit: 0
+1|デモの台本はまだありません（demo/product.yaml・demo/story-<STORY>.yaml・demo/change-<CHG>.yaml）
+

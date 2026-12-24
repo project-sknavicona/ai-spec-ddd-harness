@@ -1,0 +1,735 @@
+$ sdh check --format text --root <ROOT>
+exit: 1
+1|結果: 不合格（fail）
+1|
+1|[エラー] EXTERNAL-PUBLISHED spec/strategic/context-map.yaml:5  外部 shop の OrderCancelled は、相手の公開するイベントにありません（公開しているのは ordering.OrderConfirmed）
+1|  問い: 相手が公開をやめたか、名前を変えましたか。使う先を直しますか
+1|
+1|[エラー] EXTERNAL-PUBLISHED spec/strategic/context-map.yaml:5  外部 shop の ordering.OrderConfirmed のバージョンが、前提の 2 から 1 に変わっています
+1|  問い: 相手の変更の内容を確認しましたか。使う項目に影響が無ければ、uses の version を上げますか
+1|
+1|[エラー] EXTERNAL-PUBLISHED spec/strategic/context-map.yaml:5  外部 shop の ordering.OrderConfirmed の項目 amount の型が、前提の integer ではなく Money です
+1|  問い: 相手が型を変えましたか。翻訳する層と uses を直しますか
+1|
+1|[エラー] EXTERNAL-PUBLISHED spec/strategic/context-map.yaml:5  外部 shop の ordering.OrderConfirmed の項目 discount は、相手の公開するイベントにありません
+1|  問い: 相手が項目を削除したか、名前を変えましたか。翻訳する層と uses を直しますか
+1|
+1|[エラー] SPEC-SCHEMA spec/strategic/context-map.yaml:5  外部 "shop" の "OrderCancelled" に、使う項目（fields）がありません
+1|  問い: 形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか
+1|
+1|[エラー] SPEC-SCHEMA spec/strategic/context-map.yaml:5  外部 "shop" の "OrderCancelled" に、前提にするイベントの版（version）がありません。写しが ほかの案件の model.yaml のときは必須です（EXTERNAL-PUBLISHED が照合する）
+1|  問い: 形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか
+1|
+1|[エラー] SPEC-SCHEMA spec/strategic/context-map.yaml:5  外部 "shop" の "OrderCancelled" に、翻訳する層の型の名前（type）がありません（EXTERNAL-ACL-FIELDS が照合する）
+1|  問い: 形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか
+1|
+1|[エラー] SPEC-SCHEMA spec/strategic/context-map.yaml:5  外部 "shop" の "OrderConfirmed" に、翻訳する層の型の名前（type）がありません（EXTERNAL-ACL-FIELDS が照合する）
+1|  問い: 形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか
+1|
+1|[エラー] SPEC-SCHEMA spec/strategic/context-map.yaml:5  外部 "shop" の "ordering.OrderConfirmed" に、翻訳する層の型の名前（type）がありません（EXTERNAL-ACL-FIELDS が照合する）
+1|  問い: 形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか
+1|
+1|[警告] EXTERNAL-REFRESH spec/strategic/context-map.yaml:5  外部 shop に、コピーの取得元（source）がありません。コピーが自動で取り直されず、相手の変更に気づけません
+1|  問い: 相手の仕様書の取得元（URL）を source に書きますか。人が手で取り直すと決めたなら、その理由で受け容れますか（sdh accept）
+
+$ sdh check --format json --root <ROOT>
+exit: 1
+1|{
+1|  "verdict": "fail",
+1|  "field": {
+1|    "examined": false,
+1|    "approved": false,
+1|    "digest": "sha256:00d6490f6a4b5defb2da3db8b2cb932390b7b89c9fcb7089d77cef468254da89",
+1|    "contexts": [
+1|      "accounting"
+1|    ]
+1|  },
+1|  "findings": [
+1|    {
+1|      "law": "EXTERNAL-PUBLISHED",
+1|      "gap": "spec",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "外部 shop の OrderCancelled は、相手の公開するイベントにありません（公開しているのは ordering.OrderConfirmed）",
+1|      "question": "相手が公開をやめたか、名前を変えましたか。使う先を直しますか",
+1|      "facts": [],
+1|      "trace": [
+1|        "spec/strategic/context-map.yaml:5",
+1|        "spec/external/shop/model.yaml"
+1|      ]
+1|    },
+1|    {
+1|      "law": "EXTERNAL-PUBLISHED",
+1|      "gap": "spec",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "外部 shop の ordering.OrderConfirmed のバージョンが、前提の 2 から 1 に変わっています",
+1|      "question": "相手の変更の内容を確認しましたか。使う項目に影響が無ければ、uses の version を上げますか",
+1|      "facts": [],
+1|      "trace": [
+1|        "spec/strategic/context-map.yaml:5",
+1|        "spec/external/shop/model.yaml"
+1|      ]
+1|    },
+1|    {
+1|      "law": "EXTERNAL-PUBLISHED",
+1|      "gap": "spec",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "外部 shop の ordering.OrderConfirmed の項目 amount の型が、前提の integer ではなく Money です",
+1|      "question": "相手が型を変えましたか。翻訳する層と uses を直しますか",
+1|      "facts": [],
+1|      "trace": [
+1|        "spec/strategic/context-map.yaml:5",
+1|        "spec/external/shop/model.yaml"
+1|      ]
+1|    },
+1|    {
+1|      "law": "EXTERNAL-PUBLISHED",
+1|      "gap": "spec",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "外部 shop の ordering.OrderConfirmed の項目 discount は、相手の公開するイベントにありません",
+1|      "question": "相手が項目を削除したか、名前を変えましたか。翻訳する層と uses を直しますか",
+1|      "facts": [],
+1|      "trace": [
+1|        "spec/strategic/context-map.yaml:5",
+1|        "spec/external/shop/model.yaml"
+1|      ]
+1|    },
+1|    {
+1|      "law": "SPEC-SCHEMA",
+1|      "gap": "spec",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "外部 \"shop\" の \"OrderCancelled\" に、使う項目（fields）がありません",
+1|      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか",
+1|      "facts": [],
+1|      "trace": [
+1|        "spec/strategic/context-map.yaml:5"
+1|      ]
+1|    },
+1|    {
+1|      "law": "SPEC-SCHEMA",
+1|      "gap": "spec",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "外部 \"shop\" の \"OrderCancelled\" に、前提にするイベントの版（version）がありません。写しが ほかの案件の model.yaml のときは必須です（EXTERNAL-PUBLISHED が照合する）",
+1|      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか",
+1|      "facts": [],
+1|      "trace": [
+1|        "spec/strategic/context-map.yaml:5"
+1|      ]
+1|    },
+1|    {
+1|      "law": "SPEC-SCHEMA",
+1|      "gap": "spec",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "外部 \"shop\" の \"OrderCancelled\" に、翻訳する層の型の名前（type）がありません（EXTERNAL-ACL-FIELDS が照合する）",
+1|      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか",
+1|      "facts": [],
+1|      "trace": [
+1|        "spec/strategic/context-map.yaml:5"
+1|      ]
+1|    },
+1|    {
+1|      "law": "SPEC-SCHEMA",
+1|      "gap": "spec",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "外部 \"shop\" の \"OrderConfirmed\" に、翻訳する層の型の名前（type）がありません（EXTERNAL-ACL-FIELDS が照合する）",
+1|      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか",
+1|      "facts": [],
+1|      "trace": [
+1|        "spec/strategic/context-map.yaml:5"
+1|      ]
+1|    },
+1|    {
+1|      "law": "SPEC-SCHEMA",
+1|      "gap": "spec",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "外部 \"shop\" の \"ordering.OrderConfirmed\" に、翻訳する層の型の名前（type）がありません（EXTERNAL-ACL-FIELDS が照合する）",
+1|      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか",
+1|      "facts": [],
+1|      "trace": [
+1|        "spec/strategic/context-map.yaml:5"
+1|      ]
+1|    },
+1|    {
+1|      "law": "EXTERNAL-REFRESH",
+1|      "gap": "spec",
+1|      "severity": "warning",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "外部 shop に、コピーの取得元（source）がありません。コピーが自動で取り直されず、相手の変更に気づけません",
+1|      "question": "相手の仕様書の取得元（URL）を source に書きますか。人が手で取り直すと決めたなら、その理由で受け容れますか（sdh accept）",
+1|      "facts": [],
+1|      "trace": [
+1|        "spec/strategic/context-map.yaml:5"
+1|      ]
+1|    }
+1|  ],
+1|  "unobserved": [],
+1|  "assumptions": [],
+1|  "non_claims": [
+1|    "振る舞いが正しいこと",
+1|    "テストの内容が受入基準と合っていること",
+1|    "目視に漏れが無いこと",
+1|    "AI の領域が人の領域と意味の上で食い違っていないこと"
+1|  ]
+1|}
+
+$ sdh check --format sarif --root <ROOT>
+exit: 1
+1|{
+1|  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+1|  "version": "2.1.0",
+1|  "runs": [
+1|    {
+1|      "tool": {
+1|        "driver": {
+1|          "name": "sdh",
+1|          "version": "<VERSION>",
+1|          "rules": [
+1|            {
+1|              "id": "EXTERNAL-PUBLISHED",
+1|              "shortDescription": {
+1|                "text": "外部のシステムの約束（uses）が、ほかの案件の model.yaml の公開するイベントと合っているか"
+1|              }
+1|            },
+1|            {
+1|              "id": "EXTERNAL-REFRESH",
+1|              "shortDescription": {
+1|                "text": "外部のコピーを取り直す手立て（取得元と、取り直すワークフロー）があるか"
+1|              }
+1|            },
+1|            {
+1|              "id": "SPEC-SCHEMA",
+1|              "shortDescription": {
+1|                "text": "仕様の形が形式どおりか"
+1|              }
+1|            }
+1|          ]
+1|        }
+1|      },
+1|      "invocations": [
+1|        {
+1|          "executionSuccessful": true
+1|        }
+1|      ],
+1|      "results": [
+1|        {
+1|          "ruleId": "EXTERNAL-PUBLISHED",
+1|          "ruleIndex": 0,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "外部 shop の OrderCancelled は、相手の公開するイベントにありません（公開しているのは ordering.OrderConfirmed）\n問い：相手が公開をやめたか、名前を変えましたか。使う先を直しますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/strategic/context-map.yaml"
+1|                },
+1|                "region": {
+1|                  "startLine": 5
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "relatedLocations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/external/shop/model.yaml"
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "spec",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "EXTERNAL-PUBLISHED",
+1|          "ruleIndex": 0,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "外部 shop の ordering.OrderConfirmed のバージョンが、前提の 2 から 1 に変わっています\n問い：相手の変更の内容を確認しましたか。使う項目に影響が無ければ、uses の version を上げますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/strategic/context-map.yaml"
+1|                },
+1|                "region": {
+1|                  "startLine": 5
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "relatedLocations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/external/shop/model.yaml"
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "spec",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "EXTERNAL-PUBLISHED",
+1|          "ruleIndex": 0,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "外部 shop の ordering.OrderConfirmed の項目 amount の型が、前提の integer ではなく Money です\n問い：相手が型を変えましたか。翻訳する層と uses を直しますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/strategic/context-map.yaml"
+1|                },
+1|                "region": {
+1|                  "startLine": 5
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "relatedLocations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/external/shop/model.yaml"
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "spec",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "EXTERNAL-PUBLISHED",
+1|          "ruleIndex": 0,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "外部 shop の ordering.OrderConfirmed の項目 discount は、相手の公開するイベントにありません\n問い：相手が項目を削除したか、名前を変えましたか。翻訳する層と uses を直しますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/strategic/context-map.yaml"
+1|                },
+1|                "region": {
+1|                  "startLine": 5
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "relatedLocations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/external/shop/model.yaml"
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "spec",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "SPEC-SCHEMA",
+1|          "ruleIndex": 2,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "外部 \"shop\" の \"OrderCancelled\" に、使う項目（fields）がありません\n問い：形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/strategic/context-map.yaml"
+1|                },
+1|                "region": {
+1|                  "startLine": 5
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "spec",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "SPEC-SCHEMA",
+1|          "ruleIndex": 2,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "外部 \"shop\" の \"OrderCancelled\" に、前提にするイベントの版（version）がありません。写しが ほかの案件の model.yaml のときは必須です（EXTERNAL-PUBLISHED が照合する）\n問い：形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/strategic/context-map.yaml"
+1|                },
+1|                "region": {
+1|                  "startLine": 5
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "spec",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "SPEC-SCHEMA",
+1|          "ruleIndex": 2,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "外部 \"shop\" の \"OrderCancelled\" に、翻訳する層の型の名前（type）がありません（EXTERNAL-ACL-FIELDS が照合する）\n問い：形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/strategic/context-map.yaml"
+1|                },
+1|                "region": {
+1|                  "startLine": 5
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "spec",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "SPEC-SCHEMA",
+1|          "ruleIndex": 2,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "外部 \"shop\" の \"OrderConfirmed\" に、翻訳する層の型の名前（type）がありません（EXTERNAL-ACL-FIELDS が照合する）\n問い：形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/strategic/context-map.yaml"
+1|                },
+1|                "region": {
+1|                  "startLine": 5
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "spec",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "SPEC-SCHEMA",
+1|          "ruleIndex": 2,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "外部 \"shop\" の \"ordering.OrderConfirmed\" に、翻訳する層の型の名前（type）がありません（EXTERNAL-ACL-FIELDS が照合する）\n問い：形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/strategic/context-map.yaml"
+1|                },
+1|                "region": {
+1|                  "startLine": 5
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "spec",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "EXTERNAL-REFRESH",
+1|          "ruleIndex": 1,
+1|          "level": "warning",
+1|          "message": {
+1|            "text": "外部 shop に、コピーの取得元（source）がありません。コピーが自動で取り直されず、相手の変更に気づけません\n問い：相手の仕様書の取得元（URL）を source に書きますか。人が手で取り直すと決めたなら、その理由で受け容れますか（sdh accept）"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/strategic/context-map.yaml"
+1|                },
+1|                "region": {
+1|                  "startLine": 5
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "spec",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        }
+1|      ],
+1|      "properties": {
+1|        "verdict": "fail",
+1|        "assumptions": [],
+1|        "non_claims": [
+1|          "振る舞いが正しいこと",
+1|          "テストの内容が受入基準と合っていること",
+1|          "目視に漏れが無いこと",
+1|          "AI の領域が人の領域と意味の上で食い違っていないこと"
+1|        ]
+1|      }
+1|    }
+1|  ]
+1|}
+
+$ sdh observe --root <ROOT>
+exit: 0
+1|{"id":"F-5db17c6518af2cae","kind":"component","axis":"context","subject":"accounting","predicate":"is_context","content":{"value":{"context":"accounting","status":""},"evidence":{"origin":"spec","source":"spec/strategic/context-map.yaml:3","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-cc350cf216b87ba3","kind":"component","axis":"context","subject":"shop","predicate":"is_context","content":{"value":{"context":"shop","status":""},"evidence":{"origin":"spec","source":"spec/strategic/context-map.yaml:5","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-f05dd275cff6d99c","kind":"relation","axis":"context","subject":"accounting","predicate":"depends_on","content":{"value":{"carries":null,"from_context":"accounting","pattern":"conformist","relation":"REL-0001","target":"shop","to_context":"shop"},"evidence":{"origin":"spec","source":"spec/strategic/context-map.yaml:25","observer":"sdh-spec@<VERSION>"}}}
+2|仕様の形の問題が 5 件あります（sdh check で見られます）。読めた範囲の観測事実を出します
+
+$ sdh why --law EXTERNAL-PUBLISHED --root <ROOT>
+exit: 0
+1|[EXTERNAL-PUBLISHED] 外部 shop の OrderCancelled は、相手の公開するイベントにありません（公開しているのは ordering.OrderConfirmed）（spec、主張の強さ：verified）
+1|  位置：spec/strategic/context-map.yaml:5
+1|  位置：spec/external/shop/model.yaml
+1|[EXTERNAL-PUBLISHED] 外部 shop の ordering.OrderConfirmed のバージョンが、前提の 2 から 1 に変わっています（spec、主張の強さ：verified）
+1|  位置：spec/strategic/context-map.yaml:5
+1|  位置：spec/external/shop/model.yaml
+1|[EXTERNAL-PUBLISHED] 外部 shop の ordering.OrderConfirmed の項目 amount の型が、前提の integer ではなく Money です（spec、主張の強さ：verified）
+1|  位置：spec/strategic/context-map.yaml:5
+1|  位置：spec/external/shop/model.yaml
+1|[EXTERNAL-PUBLISHED] 外部 shop の ordering.OrderConfirmed の項目 discount は、相手の公開するイベントにありません（spec、主張の強さ：verified）
+1|  位置：spec/strategic/context-map.yaml:5
+1|  位置：spec/external/shop/model.yaml
+
+$ sdh why --law EXTERNAL-REFRESH --root <ROOT>
+exit: 0
+1|[EXTERNAL-REFRESH] 外部 shop に、コピーの取得元（source）がありません。コピーが自動で取り直されず、相手の変更に気づけません（spec、主張の強さ：verified）
+1|  位置：spec/strategic/context-map.yaml:5
+
+$ sdh why --law SPEC-SCHEMA --root <ROOT>
+exit: 0
+1|[SPEC-SCHEMA] 外部 "shop" の "OrderCancelled" に、使う項目（fields）がありません（spec、主張の強さ：verified）
+1|  位置：spec/strategic/context-map.yaml:5
+1|[SPEC-SCHEMA] 外部 "shop" の "OrderCancelled" に、前提にするイベントの版（version）がありません。写しが ほかの案件の model.yaml のときは必須です（EXTERNAL-PUBLISHED が照合する）（spec、主張の強さ：verified）
+1|  位置：spec/strategic/context-map.yaml:5
+1|[SPEC-SCHEMA] 外部 "shop" の "OrderCancelled" に、翻訳する層の型の名前（type）がありません（EXTERNAL-ACL-FIELDS が照合する）（spec、主張の強さ：verified）
+1|  位置：spec/strategic/context-map.yaml:5
+1|[SPEC-SCHEMA] 外部 "shop" の "OrderConfirmed" に、翻訳する層の型の名前（type）がありません（EXTERNAL-ACL-FIELDS が照合する）（spec、主張の強さ：verified）
+1|  位置：spec/strategic/context-map.yaml:5
+1|[SPEC-SCHEMA] 外部 "shop" の "ordering.OrderConfirmed" に、翻訳する層の型の名前（type）がありません（EXTERNAL-ACL-FIELDS が照合する）（spec、主張の強さ：verified）
+1|  位置：spec/strategic/context-map.yaml:5
+
+$ sdh impact --format text --root <ROOT> REL-0001
+exit: 0
+1|起点：REL-0001
+1|影響あり（仕様）：
+1|  REL-0001
+1|  コンテキスト accounting
+1|影響あり（コード）：
+1|  （なし）
+1|影響あり（テスト）：
+1|  （なし）
+1|再実行するテスト（影響ありの受入基準に結び付いたテスト）：
+1|  （なし）
+1|影響あり（監視）：
+1|  （なし）
+1|たどれない部分：
+1|  （なし）
+1|見直し始める工程：2 戦略設計（strategy の成果物から見直す）。要素ごとの工程：
+1|  REL-0001：2 戦略設計
+1|確認し直す工程成果物：
+1|  strategy（審査。起点の要素があるファイルを含む）
+1|  model（承認。起点の要素があるファイルを含む）
+1|※ 影響範囲は予測ではなく、今の仕様と観測事実の関連からたどった結果です
+1|※ たどれない部分に、影響が無いとは判定していません
+1|※ 見直し始める工程と確認し直す工程成果物は、起点の要素がある場所だけから決めています（変更の内容は見ていません）
+
+$ sdh impact --format text --root <ROOT> --basis 個人情報保護法
+exit: 2
+2|根拠 個人情報保護法 を参照先に含む要素が、仕様にありません（仕様に根拠（basis）が 1 つも書かれていません）
+
+$ sdh external list --format text --root <ROOT>
+exit: 0
+1|shop（店舗注文システムの案件、バージョン 1）：コピーは仕様の前提どおり
+1|  コピー：spec/external/shop/model.yaml
+1|  取得元：（書いていない。コピーは人が取り直す）
+1|  コピーのハッシュ値：sha256:498f0f627ed657db0b1fe2d9c67d922dc0c6ae0daa0fa11fc918aa7c4404b526
+
+$ sdh visual verify --format text --root <ROOT>
+exit: 0
+1|目視 0 件：誤り 0 件、古い 0 件
+
+$ sdh visual plan --format text --root <ROOT>
+exit: 0
+1|目視が要る部分はありません
+
+$ sdh impact --format json --root <ROOT> REL-0001
+exit: 0
+1|{
+1|  "origin": [
+1|    "REL-0001"
+1|  ],
+1|  "basis": [],
+1|  "spec": [
+1|    "REL-0001",
+1|    "コンテキスト accounting"
+1|  ],
+1|  "code": [],
+1|  "tests": [],
+1|  "acceptance": [],
+1|  "retests": [],
+1|  "monitoring": [],
+1|  "untraceable": [],
+1|  "rework": {
+1|    "step": {
+1|      "number": 2,
+1|      "title": "戦略設計",
+1|      "bundle": "strategy"
+1|    },
+1|    "elements": [
+1|      {
+1|        "element": "REL-0001",
+1|        "step": {
+1|          "number": 2,
+1|          "title": "戦略設計",
+1|          "bundle": "strategy"
+1|        }
+1|      }
+1|    ],
+1|    "bundles": [
+1|      {
+1|        "bundle": "strategy",
+1|        "kind": "審査",
+1|        "reason": "起点の要素があるファイルを含む"
+1|      },
+1|      {
+1|        "bundle": "model",
+1|        "kind": "承認",
+1|        "reason": "起点の要素があるファイルを含む"
+1|      }
+1|    ]
+1|  },
+1|  "non_claims": [
+1|    "影響範囲は予測ではなく、今の仕様と観測事実の関連からたどった結果です",
+1|    "たどれない部分に、影響が無いとは判定していません",
+1|    "見直し始める工程と確認し直す工程成果物は、起点の要素がある場所だけから決めています（変更の内容は見ていません）"
+1|  ]
+1|}
+
+$ sdh impact --format json --root <ROOT> --basis 個人情報保護法
+exit: 2
+2|根拠 個人情報保護法 を参照先に含む要素が、仕様にありません（仕様に根拠（basis）が 1 つも書かれていません）
+
+$ sdh external list --format json --root <ROOT>
+exit: 0
+1|{
+1|  "externals": [
+1|    {
+1|      "context": "shop",
+1|      "provider": "店舗注文システムの案件",
+1|      "version": "1",
+1|      "snapshot": "spec/external/shop/model.yaml",
+1|      "source": "",
+1|      "digest": "sha256:498f0f627ed657db0b1fe2d9c67d922dc0c6ae0daa0fa11fc918aa7c4404b526",
+1|      "actual": "sha256:498f0f627ed657db0b1fe2d9c67d922dc0c6ae0daa0fa11fc918aa7c4404b526",
+1|      "status": "ok"
+1|    }
+1|  ]
+1|}
+
+$ sdh visual verify --format json --root <ROOT>
+exit: 0
+1|[]
+
+$ sdh visual plan --format json --root <ROOT>
+exit: 0
+1|[]
+
+$ sdh story --root <ROOT>
+exit: 0
+1|ストーリーはまだありません（sdh new story で作る）
+
+$ sdh story tree --root <ROOT>
+exit: 0
+1|ストーリーはまだありません（sdh new story で作る）
+
+$ sdh story tree --format mermaid --root <ROOT>
+exit: 0
+1|ストーリーはまだありません（sdh new story で作る）
+
+$ sdh migrate --dry-run --root <ROOT>
+exit: 0
+1|移すファイルはありません（すべて今の形式のバージョンです）
+
+$ sdh status --root <ROOT>
+exit: 0
+1|field                  審査：まだ　確認した回数：見直しの後 0 回
+1|strategy               審査：まだ　確認した回数：見直しの後 0 回
+1|model                  承認：まだ　確認した回数：見直しの後 0 回
+1|
+1|次にすること：field の審査（sdh examine field）
+1|審査・承認の任せ方：人が都度行う
+
+$ sdh wording --root <ROOT>
+exit: 0
+1|spec/external/shop/model.yaml:39: 「揃」→ 一致させる・同期する・揃う（数が揃う）
+1|言い換えの候補：1 か所（文脈に合わせて直す。正しい使い方なら .sdh/wording.yaml の allow に書く）
+
+$ sdh wording --list --root <ROOT>
+same: 01-example-valid
+
+$ sdh demo --check --no-voice --root <ROOT>
+exit: 0
+1|デモの台本はまだありません（demo/product.yaml・demo/story-<STORY>.yaml・demo/change-<CHG>.yaml）
+

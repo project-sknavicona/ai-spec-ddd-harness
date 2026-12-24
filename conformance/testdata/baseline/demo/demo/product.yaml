@@ -1,0 +1,12 @@
+format: sdh/demo@1
+kind: product
+title: 貸出管理のお披露目
+summary: 毎朝の一覧ができました
+scenes:
+  - title: 一覧を開く
+    narration: 朝、一覧を開くと、期限切れの貸出が並びます。
+    points: [期限切れだけが出る]
+    screen: { kind: html, body: "<h1>期限切れ 3 件</h1>" }
+  - title: 端末から
+    narration: コマンドでも出せます。
+    screen: { kind: terminal, body: "$ lend overdue\n3 件" }
