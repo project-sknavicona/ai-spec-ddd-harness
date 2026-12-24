@@ -1,6 +1,7 @@
 //! コマンドの引数の振り分けと、コンテキストどうしの接続だけを行う（ADR-0001-ONE-WAY）。
 //! 1 つのプロセスとして動かすのは [`start`]、入出力と人の端末かの確認を差し替えて動かすのは [`run`]。
 
+mod explain_inputs;
 mod gate_inputs;
 mod usage;
 
@@ -14,9 +15,10 @@ use crate::confirmation::presentation::{accept, check, ci, delegate, impact, pan
 use crate::gate::presentation::{contract, hook, status};
 use crate::observation::presentation::{observe, visual};
 use crate::showcase::infrastructure::voice_environment;
-use crate::showcase::presentation::{demo, wording};
+use crate::showcase::presentation::{demo, explain_command, wording};
 use crate::specification::presentation::{external, init, migrate, new, story};
 use crate::verdict::domain::confirmed::SignoffKind;
+use explain_inputs::JudgedInputs;
 use usage::USAGE;
 
 /// 実行している sdh のバージョン。
@@ -25,9 +27,6 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 const EXIT_OK: i32 = 0;
 /// 使い方の誤りか、実行できない状態。
 const EXIT_USAGE: i32 = 2;
-
-/// 書き直しの途中で、まだつないでいないコマンド。できたら [`run`] の振り分けに足し、ここから消す。
-const NOT_CONNECTED: [&str; 1] = ["explain"];
 
 /// プロセスの引数と標準入出力でコマンドを実行し、終了コードを返す。
 pub fn start() -> i32 {
@@ -70,6 +69,7 @@ pub fn run(args: &[String], console: &mut Console) -> i32 {
         "resolve" => resolve::resolve(args, collector, console),
         "ci" => ci::ci(args, console),
         "demo" => demo::demo(args, &voice_environment::current(), out, err),
+        "explain" => explain_command::explain(args, &voice_environment::current(), &|| Box::new(JudgedInputs::new(collector.clone())), out, err),
         "wording" => wording::wording(args, out, err),
         "contract" => contract::contract(args, out, err),
         "hook" => hook::hook(args, collector, &mut console.stdin, out, err),
@@ -81,10 +81,6 @@ pub fn run(args: &[String], console: &mut Console) -> i32 {
         "help" | "-h" | "--help" => {
             let _ = write!(out, "{USAGE}");
             EXIT_OK
-        }
-        name if NOT_CONNECTED.contains(&name) => {
-            let _ = writeln!(err, "sdh {name} は、書き直しの途中で、まだつないでいません");
-            EXIT_USAGE
         }
         other => {
             let _ = write!(err, "不明なコマンドです: {other}\n{USAGE}");

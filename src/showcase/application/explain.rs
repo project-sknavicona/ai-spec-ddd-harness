@@ -59,20 +59,30 @@ pub fn collect(loaded: &LoadedSpec, receipt: &CurrentReceipt, confirmations: &dy
     materials.readings = readings(&loaded.root);
     materials.visual_files = visual_files(&loaded.root);
     for name in bundle_names(&loaded.spec) {
-        let stage = stage_files(loaded, &name).and_then(|files| Ok((files, confirmations.decision_points(loaded, &name)?)));
-        match stage {
-            Ok((files, points)) => {
-                let verified = (name.stage() == Stage::Verify).then(|| verified(loaded, receipt, confirmations));
-                if let Some(shown) = verified.as_ref().and_then(Verified::shown_receipt) {
+        match stage_material(loaded, &name, receipt, confirmations) {
+            Ok(stage) => {
+                if let Some(shown) = stage.verified.as_ref().and_then(Verified::shown_receipt) {
                     materials.test_sources = test_sources(loaded, shown);
                 }
-                let resolutions = confirmations.resolutions(loaded, &name);
-                materials.stages.push(StageMaterial { name, points, files, verified, resolutions });
+                materials.stages.push(stage);
             }
             Err(reason) => collected.failures.push((name, reason)),
         }
     }
     collected
+}
+
+/// 工程成果物 1 つの材料。機能仕様が 1 つも無いときの feature のように、一覧に出ない工程成果物でも作る。作れなければ、その理由。
+pub fn stage_material(
+    loaded: &LoadedSpec,
+    name: &BundleName,
+    receipt: &CurrentReceipt,
+    confirmations: &dyn Confirmations,
+) -> Result<StageMaterial, String> {
+    let files = stage_files(loaded, name)?;
+    let points = confirmations.decision_points(loaded, name)?;
+    let verified = (name.stage() == Stage::Verify).then(|| verified(loaded, receipt, confirmations));
+    Ok(StageMaterial { name: name.clone(), points, files, verified, resolutions: confirmations.resolutions(loaded, name) })
 }
 
 /// 工程成果物のファイルの中身。1 つでも読めなければ、その理由。
@@ -93,7 +103,7 @@ pub fn readings(root: &Path) -> Vec<Reading> {
 }
 
 /// AI の目視の記録のファイル。読めないファイルは、空のものとして出す。
-fn visual_files(root: &Path) -> Vec<SourceText> {
+pub fn visual_files(root: &Path) -> Vec<SourceText> {
     let read = |path: String| SourceText { text: std::fs::read_to_string(join(root, &path)).unwrap_or_default(), path };
     glob(root, ".sdh/visual/*.ndjson").into_iter().map(read).collect()
 }

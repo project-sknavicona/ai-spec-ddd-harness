@@ -5,12 +5,19 @@
 //! | コマンド | 関数 |
 //! |---|---|
 //! | `sdh demo` | [`demo::demo`]（VOICEVOX の処理が使う環境の値も受け取る） |
+//! | `sdh explain` | [`explain_command::explain`]（ほかに、判定の結果を作る関数も受け取る） |
 //! | `sdh wording` | [`wording::wording`] |
 //!
-//! 確認の資料（`sdh explain`）の HTML は [`explain`] が作る。
+//! 確認の資料（`sdh explain`）の HTML は、設計資料を [`explain`]、入口のページを [`portal`] が作り、[`pages`] がまとめる。
+//! サーバーの応答は [`site`]、zip は [`export`] が作る。
 
 pub mod demo;
 pub mod explain;
+pub mod explain_command;
+pub mod export;
+pub mod pages;
+pub mod portal;
+pub mod site;
 pub mod wording;
 
 use crate::foundation::domain::args::ParsedArgs;

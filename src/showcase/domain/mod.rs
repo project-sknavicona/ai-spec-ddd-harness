@@ -19,6 +19,9 @@
 //! | 確認の資料が受け取る値（工程成果物・要判断事項・確認の状態・検証の結果・基点） | [`materials::Materials`]・[`materials::StageMaterial`]・[`materials::Verified`]・[`materials::Baseline`] |
 //! | 資料の表示のハッシュ値 | [`fingerprint::fingerprint`] |
 //! | 多くの要素に共通の理由と、違う理由の要素 | [`reasons::common_reason`]・[`reasons::reasoned_elements`] |
+//! | 資料のサーバーが答える URL、公開してよいファイル | [`page_url::PageUrl`]・[`page_url::public_demo_type`] |
+//! | サーバーの要求と応答 | [`web::Request`]・[`web::Response`] |
+//! | デモの一覧の並び | [`demo_shelf::shelf`] → [`demo_shelf::ShelfRow`] |
 //! | 図の説明を読み上げる文にする、案件で決めた読み | [`figure_speech::figure_speech`]・[`figure_speech::Reading`] |
 //! | 言い換えを調べるファイル、コードの読み方 | [`wording_target`]・[`visible_text::visible_text`] |
 //! | 画面に出す日付 | [`shown_date::japanese_date`] |
@@ -31,16 +34,19 @@ pub mod demo_line;
 pub mod demo_page;
 pub mod demo_place;
 pub mod demo_script;
+pub mod demo_shelf;
 pub mod demo_slides;
 pub mod demo_source;
 pub mod figure_speech;
 pub mod fingerprint;
 pub mod initial_edition;
 pub mod materials;
+pub mod page_url;
 pub mod reasons;
 pub mod shown_date;
 pub mod speech;
 pub mod visible_text;
 pub mod voice_engine;
+pub mod web;
 pub mod wording_dictionary;
 pub mod wording_target;
