@@ -183,7 +183,7 @@ pub fn parse(bundle: &str) -> Result<(Stage, String), String> {
         return Err("工程成果物 change には ID が要ります（例：change:CHG-0003）".into());
     }
     if matches!(name, "feature" | "verify") && !id.is_empty() {
-        return Err(format!("工程成果物 {name} は、機能全部をまとめて確かめます。ID は付けません（{name}）"));
+        return Err(format!("工程成果物 {name} は、機能全部をまとめて確認します。ID は付けません（{name}）"));
     }
     if name != "change" && !id.is_empty() {
         return Err(format!("工程成果物 {name} に ID は付けません"));
@@ -524,7 +524,7 @@ mod tests {
         assert_eq!(previous_bundle("verify"), "feature");
         assert_eq!(previous_bundle("feature"), "model");
         assert_eq!(record_path(KIND_APPROVAL, "feature"), "spec/approvals/feature.yaml");
-        assert_eq!(parse("feature:FEAT-0012").unwrap_err(), "工程成果物 feature は、機能全部をまとめて確かめます。ID は付けません（feature）");
+        assert_eq!(parse("feature:FEAT-0012").unwrap_err(), "工程成果物 feature は、機能全部をまとめて確認します。ID は付けません（feature）");
         assert_eq!(parse("x").unwrap_err(), "工程成果物 \"x\" はありません（field・strategy・model・feature・verify・change:<ID>）");
         assert_eq!(stem("spec/approvals/feature-FEAT-0012.yaml"), "feature:FEAT-0012");
         assert_eq!(stem("spec/approvals/model.yaml"), "model");

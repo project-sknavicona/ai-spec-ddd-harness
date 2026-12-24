@@ -106,6 +106,7 @@ spec_struct!(
         flows: Vec<String> = "flows" optional,
         code: Option<FieldCode> = "code" optional,
         out_of_field: Vec<OutOfField> = "out_of_field" optional,
+        external_contracts: Option<Vec<ExternalContract>> = "external_contracts" optional,
         search: Option<FlowSearch> = "search" optional,
     }
 );
@@ -147,6 +148,41 @@ spec_struct!(OutOfField("outoffield") {
 });
 
 spec_struct!(
+    /// 使っている外部の公開契約（field.yaml の external_contracts）。相手の仕様書のコピーを置いて照合するものは、
+    /// context-map.yaml の external に書く。ここには、コピーを置かないもの（クラウドの API・OS の機能など）を書く。
+    /// 空の一覧（[]）は、使っているものが無いという明記。
+    ExternalContract("externalcontract") {
+        name: String = "name" required,
+        kind: String = "kind" required,
+        provider: String = "provider" required,
+        version: String = "version" optional,
+        contexts: Vec<String> = "contexts" optional,
+        items: Vec<ContractItem> = "items" required,
+        check: String = "check" optional,
+        document: String = "document" optional,
+    }
+);
+
+spec_struct!(
+    /// 外部に公開しているもの（context-map.yaml の public_contracts）。変えると、外の人やプログラムが困るもの。
+    /// 空の一覧（[]）は、公開しているものが無いという明記。
+    PublicContract("publiccontract") {
+        name: String = "name" required,
+        kind: String = "kind" required,
+        used_by: String = "used_by" required,
+        contexts: Vec<String> = "contexts" optional,
+        items: Vec<ContractItem> = "items" required,
+        compatibility: String = "compatibility" optional,
+        document: String = "document" optional,
+    }
+);
+
+spec_struct!(ContractItem("contractitem") {
+    name: String = "name" required,
+    description: String = "description" required,
+});
+
+spec_struct!(
     /// spec/strategic/context-map.yaml。
     ContextMap("contextmap") {
         format: String = "format" required,
@@ -155,6 +191,7 @@ spec_struct!(
         background: String = "background" optional,
         contexts: Vec<Context> = "contexts" required,
         relations: Vec<Relation> = "relations" optional,
+        public_contracts: Option<Vec<PublicContract>> = "public_contracts" optional,
     }
 );
 

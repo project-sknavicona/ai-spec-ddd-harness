@@ -174,7 +174,7 @@ pub struct Vote {
     pub concerns: Vec<String>,
 }
 
-/// 判断票に残っている項目を、そのままでよいとする理由（合議が通ったときに、対処として残す）。
+/// 残っている要判断事項を、そのままでよいとする理由（合議が通ったときに、対処として残す）。
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct PanelItem {
     /// 項目の鍵（規則:場所。sdh resolve で見られる）
@@ -344,7 +344,7 @@ pub fn panel_record_problems(s: &Spec, rec: &Record, git: Option<&dyn Fn(&[&str]
         Err(e) => return vec![e],
     };
     if p.format != PANEL_FORMAT || &p.bundle != bundle {
-        out.push("AI の合議の記録の形（format・bundle）が、置き場所と合っていません".into());
+        out.push("AI の合議の記録の形（format・bundle）が、保存場所と合っていません".into());
     }
     if p.result != RESULT_APPROVED {
         out.push("AI の合議の記録が、通った（approved）ものではありません".into());
@@ -354,7 +354,7 @@ pub fn panel_record_problems(s: &Spec, rec: &Record, git: Option<&dyn Fn(&[&str]
     rf.sort_by(|a, b| a.path.cmp(&b.path));
     pf.sort_by(|a, b| a.path.cmp(&b.path));
     if rf != pf {
-        out.push("AI の合議で確かめた中身と、記録の中身が違います".into());
+        out.push("AI の合議で確認した内容と、記録の内容が違います".into());
     }
     match validate_votes(&p.votes) {
         Ok(n) if majority(n) => {}
@@ -387,7 +387,7 @@ pub fn panel_record_problems(s: &Spec, rec: &Record, git: Option<&dyn Fn(&[&str]
         && not_after(&d.at, &last.at)
         && !not_after(&rec.at, &last.at)
     {
-        out.push(format!("委任は {fin} の確かめ（{}）で使い終わっています。その後の記録です", last.at));
+        out.push(format!("委任は {fin} の確認（{}）で使い終わっています。その後の記録です", last.at));
     }
     if let Some(git) = git {
         // 委任を足したコミットの作者が、委任の by（任せた人）か。AI が委任を書き足していないことを確かめる

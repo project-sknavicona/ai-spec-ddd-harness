@@ -16,8 +16,8 @@
       "severity": "error",
       "degree": 1,
       "strength": "verified",
-      "message": "受入基準 AC-0001-02 を確かめるテストがありません（FEAT-0001 は本番で動いている）",
-      "question": "AC-0001-02 を自動のテストで確かめられますか。確かめられないなら、確かめられる形に受入基準を書き直せますか",
+      "message": "受入基準 AC-0001-02 を確認するテストがありません（FEAT-0001 は本番で動いている）",
+      "question": "AC-0001-02 を自動のテストで確認できますか。確認できないなら、確認できる形に受入基準を書き直せますか",
       "facts": [],
       "trace": [
         "spec/features/FEAT-0001.yaml:15"
@@ -30,7 +30,7 @@
       "degree": 1,
       "strength": "verified",
       "message": "src/payment/application（payment）が src/ordering/domain.Order（ordering）の型 Order を使っていますが、payment から ordering への関係の運ぶ値（carries）に Order がありません",
-      "question": "Order は ordering から payment へ渡す値ですか。渡すなら関係の carries に足しますか。渡さないなら、payment の型に変換して受け取れますか",
+      "question": "Order は ordering から payment へ渡す値ですか。渡すなら関係の carries に追加しますか。渡さないなら、payment の型に変換して受け取れますか",
       "facts": [
         "F-00202395f2ed2745"
       ],
@@ -89,7 +89,7 @@
       "degree": 1,
       "strength": "verified",
       "message": "ドメイン層の src/ordering/domain が、infrastructure 層の src/ordering/infrastructure に依存しています",
-      "question": "ドメイン層がこの部品に頼る理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか",
+      "question": "ドメイン層がこのモジュールに頼る理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか",
       "facts": [
         "F-84bf7a887cbd83a9"
       ],
@@ -104,7 +104,7 @@
       "degree": 1,
       "strength": "verified",
       "message": "集約 Coupon に当たる型（またはプログラム）が、ordering のコードにありません",
-      "question": "Coupon はコードで別の名前になっていますか。仕様とコードのどちらの名前に揃えますか",
+      "question": "Coupon はコードで別の名前になっていますか。仕様とコードのどちらの名前に一致させますか",
       "facts": [],
       "trace": [
         "spec/contexts/ordering/model.yaml:5"
@@ -130,7 +130,7 @@
       "degree": 1,
       "strength": "verified",
       "message": "北極星（aggregate）の src/ordering/domain/order.go が LAYER-DIRECTION に違反しています：ドメイン層の src/ordering/domain が、infrastructure 層の src/ordering/infrastructure に依存しています",
-      "question": "このコードを手本として真似させてよいですか。北極星を直しますか、それとも登録を外しますか",
+      "question": "このコードを手本として真似させてよいですか。北極星を直しますか、それとも登録を解除しますか",
       "facts": [
         "F-84bf7a887cbd83a9"
       ],
@@ -145,7 +145,7 @@
       "degree": 1,
       "strength": "verified",
       "message": "北極星（aggregate）の src/ordering/domain/order.go が CONTEXT-BOUNDARY に違反しています：src/ordering/domain（ordering）が src/payment/domain（payment）に依存していますが、ordering から payment への関係が宣言されていません",
-      "question": "このコードを手本として真似させてよいですか。北極星を直しますか、それとも登録を外しますか",
+      "question": "このコードを手本として真似させてよいですか。北極星を直しますか、それとも登録を解除しますか",
       "facts": [
         "F-e4b7c02120717fb4"
       ],
@@ -202,17 +202,17 @@
     },
     {
       "what": "稼働中の仕様の変更（SPEC-LIVE-CHANGE）",
-      "reason": "比べる基点が無い（sdh check --base <基点> で確かめる）"
+      "reason": "比較する基点が無い（sdh check --base <基点> で確認する）"
     },
     {
       "what": "公開の契約の版（CONTRACT-VERSION）",
-      "reason": "比べる基点が無い（sdh check --base <基点> で確かめる）"
+      "reason": "比較する基点が無い（sdh check --base <基点> で確認する）"
     }
   ],
   "assumptions": [],
   "non_claims": [
     "振る舞いが正しいこと",
-    "テストの中身が受入基準と合っていること",
+    "テストの内容が受入基準と合っていること",
     "目視に漏れが無いこと",
     "AI の領域が人の領域と意味の上で食い違っていないこと"
   ]

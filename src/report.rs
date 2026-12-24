@@ -313,13 +313,13 @@ pub fn to_text(r: &Result) -> String {
         }
     }
     if let Some(c) = &r.comparison {
-        let _ = writeln!(b, "\n基点 {} と比べて：解消 {} 件、新規 {} 件、継続 {} 件", c.base, c.resolved.len(), c.new.len(), c.continued.len());
+        let _ = writeln!(b, "\n基点 {} と比較して：解消 {} 件、新規 {} 件、継続 {} 件", c.base, c.resolved.len(), c.new.len(), c.continued.len());
         for x in &c.interference {
             let _ = writeln!(b, "  干渉の候補：「{}」が解消し、「{}」が生じた（同じ観測事実 {}）", x.resolved, x.new, x.shared_facts.join("・"));
         }
     }
     if !r.unobserved.is_empty() || !r.assumptions.is_empty() {
-        let _ = writeln!(b, "\n未観測 {} 件、仮定 {} 件（中身は --format json で見られます）", r.unobserved.len(), r.assumptions.len());
+        let _ = writeln!(b, "\n未観測 {} 件、仮定 {} 件（内容は --format json で見られます）", r.unobserved.len(), r.assumptions.len());
     }
     b
 }

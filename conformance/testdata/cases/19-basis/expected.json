@@ -17,7 +17,7 @@
       "degree": 1,
       "strength": "verified",
       "message": "basis の kind \"hearsay\" は使えません（使えるのは law・contract・standard・internal-rule・decision）",
-      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式の版を上げる提案をしますか",
+      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか",
       "facts": [],
       "trace": [
         "spec/contexts/ordering/model.yaml:8"
@@ -30,7 +30,7 @@
       "degree": 1,
       "strength": "verified",
       "message": "aggregates[0].invariants[1].basis[0]：必須の項目 \"ref\" がありません",
-      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式の版を上げる提案をしますか",
+      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか",
       "facts": [],
       "trace": [
         "spec/contexts/ordering/model.yaml:17"
@@ -43,7 +43,7 @@
       "degree": 1,
       "strength": "verified",
       "message": "requirements[0].basis[0]：知らない項目 \"article\" です",
-      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式の版を上げる提案をしますか",
+      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか",
       "facts": [],
       "trace": [
         "spec/features/FEAT-0012.yaml:9"
@@ -53,13 +53,13 @@
   "unobserved": [
     {
       "what": "稼働中の仕様の変更（SPEC-LIVE-CHANGE）",
-      "reason": "比べる基点が無い（sdh check --base <基点> で確かめる）"
+      "reason": "比較する基点が無い（sdh check --base <基点> で確認する）"
     }
   ],
   "assumptions": [],
   "non_claims": [
     "振る舞いが正しいこと",
-    "テストの中身が受入基準と合っていること",
+    "テストの内容が受入基準と合っていること",
     "目視に漏れが無いこと",
     "AI の領域が人の領域と意味の上で食い違っていないこと"
   ]

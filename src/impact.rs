@@ -608,15 +608,15 @@ pub fn compute(s: &Spec, facts: &[Fact], unobserved: &[Unobserved], origin: Orig
     }
     res.untraceable.sort();
     res.non_claims = vec![
-        "影響範囲は予測ではなく、今の仕様と観測事実のつながりからたどった結果です".into(),
+        "影響範囲は予測ではなく、今の仕様と観測事実の関連からたどった結果です".into(),
         "たどれない部分に、影響が無いとは言いません".into(),
-        "見直し始める工程と確認し直す工程成果物は、起点の要素がある場所だけから決めています（変更の中身は見ていません）".into(),
+        "見直し始める工程と確認し直す工程成果物は、起点の要素がある場所だけから決めています（変更の内容は見ていません）".into(),
     ];
     Ok(res)
 }
 
 /// つながりに載っていない起点に付ける理由。
-pub const LOOSE: &str = "つながりをたどる規則が無い要素";
+pub const LOOSE: &str = "関連をたどる規則が無い要素";
 
 /// 仕様とコードを観測して、影響範囲を求める（sdh impact と、変更要求の要チェック項目が使う）。
 pub fn observe_and_compute(s: &Spec, tool_version: &str, origin: Origin) -> Result<Impact, String> {

@@ -98,16 +98,16 @@ pub fn builtin_title(id: &str) -> Option<&'static str> {
         "CARRIES-TYPE" => "別のコンテキストのドメイン層の型を使うとき、その型が関係の運ぶ値（carries）にあるか",
         "GLOSSARY-CODE-NAME" => "用語集の code_name と、コードの型の名前が一致するか",
         "AC-TEST" => "受入基準ごとに、それを名前に持つテストがあるか",
-        "CONTRACT-VERSION" => "公開するイベントの中身が変わったのに、版が上がっていないか",
-        "EXTERNAL-SNAPSHOT" => "外部のシステムの約束の写しが、仕様が前提にしている指紋と一致するか",
+        "CONTRACT-VERSION" => "公開するイベントの内容が変わったのに、バージョンが上がっていないか",
+        "EXTERNAL-SNAPSHOT" => "外部のシステムの約束のコピーが、仕様が前提にしている指紋と一致するか",
         "EXTERNAL-ACL-FIELDS" => "外部のシステムの約束の項目を、翻訳する層の型が持っているか",
         "EXTERNAL-PUBLISHED" => "外部のシステムの約束（uses）が、ほかの案件の model.yaml の公開するイベントと合っているか",
-        "EXTERNAL-REFRESH" => "外部の写しを取り直す手立て（取得元と、取り直すワークフロー）があるか",
+        "EXTERNAL-REFRESH" => "外部のコピーを取り直す手立て（取得元と、取り直すワークフロー）があるか",
         "STATE-UNDECLARED" => "遷移と終端の状態が、宣言した状態だけを指しているか",
         "STATE-UNREACHABLE" => "最初の状態から着けない状態が無いか",
         "STATE-DEAD-END" => "終端でないのに、出る遷移の無い状態が無いか",
         "FLOW-PAIR" => "変換の from・to が、両側のモデルの規約と一致しているか",
-        "FLOW-THROUGH" => "流れに沿って変換をつなぎ、通しの約束が成り立つか",
+        "FLOW-THROUGH" => "流れに沿って変換を接続し、通しの約束が成り立つか",
         "FLOW-UNTRANSLATED" => "流れが運ぶ値の規約が、変換の宣言なしに変わっていないか",
         "ROUTE-CONSISTENT" => "同じ 2 つのコンテキストを結ぶ道ごとの変換の結果が一致するか",
         "ROUTE-DECL" => "同じ関係に、互いに矛盾する変換が宣言されていないか",
@@ -126,7 +126,7 @@ pub fn implemented() -> Vec<Box<dyn Law>> {
     vec![
         Box::new(ProblemLaw {
             id: "SPEC-SCHEMA",
-            question: "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式の版を上げる提案をしますか",
+            question: "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか",
         }),
         Box::new(ProblemLaw {
             id: "SPEC-ID",
@@ -229,7 +229,7 @@ impl Law for VisualStale {
                     strength: report::STRENGTH_VERIFIED.into(),
                     message: format!("目視の形か出典が違います：{}", e.reason),
                     question:
-                        "この目視を書き直しますか。出典のファイルが消えたなら、目視も消しますか"
+                        "この目視を書き直しますか。出典のファイルが消えたなら、目視も削除しますか"
                             .into(),
                     trace: vec![format!("{}:{}", e.file, e.line)],
                     ..Default::default()
@@ -282,7 +282,7 @@ impl Law for SignoffStale {
                     st.reason
                 ),
                 question: format!(
-                    "変わった内容を確かめ直しますか（sdh {} {}）",
+                    "変わった内容を確認し直しますか（sdh {} {}）",
                     verb, st.bundle
                 ),
                 trace: vec![signoff::record_path(&st.kind, &st.bundle)],

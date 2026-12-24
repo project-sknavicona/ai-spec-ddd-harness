@@ -7,6 +7,7 @@ mod flags;
 mod migrate;
 mod scaffold;
 pub mod democmd;
+pub mod wordingcmd;
 mod signoffcmd;
 pub mod storycmd;
 
@@ -69,6 +70,7 @@ pub fn run(args: &[String], io: &mut Io) -> i32 {
         "panel" => signoffcmd::cmd_panel(rest, io),
         "story" => storycmd::cmd_story(rest, io),
         "demo" => democmd::cmd_demo(rest, io),
+        "wording" => wordingcmd::cmd_wording(rest, io),
         "status" => signoffcmd::cmd_status(rest, io),
         "impact" => cmd_impact(rest, io),
         "external" => externalcmd::cmd_external(rest, io),
@@ -107,33 +109,34 @@ fn usage(w: &mut dyn Write) {
 コマンド:
   init      spec/ のひな型を作る（作った直後に check が通る）
   new story|feature|flow|change|observation|adr   ひな型を、次の ID で作る（story は --as・--want・--so-that で、人の言葉をそのまま書ける）
-  story [list|tree [<STORY-…>]] [--depth <n>] [--format text|mermaid]   ストーリーの一覧と、ストーリーから機能・要求・受入基準・コンテキスト・流れ・変更要求へのつながりを木にして出す
+  story [list|tree [<STORY-…>]] [--depth <n>] [--format text|mermaid]   ストーリーの一覧と、ストーリーから機能・要求・受入基準・コンテキスト・流れ・変更要求への関連を木にして出す
   why --law <法則> [--at <位置>]   指摘の根拠の鎖を出す
   contract <ファイル>...   ファイルを書くときに守る約束（コンテキスト・層・依存してよい先・法則・規則・受入基準・設計判断）を、仕様から出す
-  check     観測 → 判定 → 報告 を行う（--base <基点> で基点と比べる。--new-only で新たな指摘だけ。--today <日付> で受容の見直しの期限を確かめる。--format text|json|sarif）
+  check     観測 → 判定 → 報告 を行う（--base <基点> で基点と比較する。--new-only で新たな指摘だけ。--today <日付> で受容の見直しの期限を確認する。--format text|json|sarif）
   observe   観測事実を集めて出す（判定はしない）
-  visual verify   AI の目視の形・出典・指紋を確かめ、古いものを一覧にする
+  visual verify   AI の目視の形・出典・指紋を確認し、古いものを一覧にする
   visual plan     目視が無い・古い部分を、今の指紋と一緒に一覧にする
   impact <CHG または ID>   影響範囲と、見直し始める工程・確認し直す工程成果物を求める（--basis <根拠の参照先> で、法令・契約などの根拠から引く）
-  external list [--format text|json]   外部のシステムの約束の写しと、取得元・指紋の状態（ok・changed・missing）を一覧にする（sdh は取得しない。CI が読んで写しを取り直す）
+  external list [--format text|json]   外部のシステムの約束のコピーと、取得元・指紋の状態（ok・changed・missing）を一覧にする（sdh は取得しない。CI が読んでコピーを取り直す）
   status    工程のどこにいるか、審査・承認の状態と回数、次にすること、見直しの提案、どの変更要求の出典にもなっていない観測記録
-  explain   サーバーを立て、ブラウザーで、工程成果物の中身と解説（音声付き）を見る。--targets|--check|--kana <工程成果物> は台本を書くため
+  explain   サーバーを立て、ブラウザーで、工程成果物の内容と解説（音声付き）を見る。--targets|--check|--kana <工程成果物> は台本を書くため
   examine <工程成果物>   審査する（人の端末だけ。書いた本人でもできる。承認の工程は、一人で通す条件を満たすときだけ。-y で確認を飛ばす）
   approve <工程成果物>   承認する（人の端末だけ。書いた人以外。-y で確認を飛ばす）
   delegate --story <STORY-…> [--change] [-y]   この作業（1 サイクル）の審査・承認を、AI の合議に任せる（人の端末だけ。--revoke でやめる）
   panel --from <票のファイル> <工程成果物>   AI の合議（賛成派 2・中立 1・反対派 2）の票を検査し、過半数が賛成なら審査・承認を記録する（任されている間だけ）
-  demo [--check] [--no-voice] [<デモの台本>...]   デモの台本（demo/*.yaml）から、HTML と CSS だけのデモ（demo/*.html）と、VOICEVOX の読み上げの音声（demo/audio/。既定の声は四国めたん。場面ごとの気分で声と抑揚を変える）を作る。ストーリーのデモを初めて書き直したときは、前の版（HEAD）を初期版（demo/story-<STORY>-initial.yaml）として残す。--check は、台本の形・HTML が台本と合っているか・音声がそろっているかだけを確かめる
-  review [--from <結果のファイル>] <工程成果物>   AI レビュアーの結果を、中身の指紋と一緒に記録する（一人で通すときの証拠）
-  resolve [--note <直したこと>] <工程成果物> [<番号|鍵>]   判断票の項目を直して対処したことを残す（項目を省くと、項目と前の対処の一覧）
+  demo [--check] [--no-voice] [<デモの台本>...]   デモの台本（demo/*.yaml）から、HTML と CSS だけのデモ（demo/*.html）と、VOICEVOX の読み上げの音声（demo/audio/。既定の声は四国めたん）を作る。ストーリーのデモを初めて書き直したときは、前のバージョン（HEAD）を初期版（demo/story-<STORY>-initial.yaml）として残す。--check は、台本の形・HTML が台本と合っているか・音声が揃っているかだけを確認する
+  wording [--list] [<ファイル>...]   無理に和語にした言い方（「写す」「版」など、技術用語として一般的な表記があるもの）を、言い換えの辞書で探す（既定はストーリー・仕様・デモと解説の台本）。--list は辞書の一覧。案件の語は .sdh/wording.yaml
+  review [--from <結果のファイル>] <工程成果物>   AI レビュアーの結果を、内容の指紋と一緒に記録する（一人で通すときの証拠）
+  resolve [--note <直したこと>] <工程成果物> [<番号|鍵>]   要判断事項を直して対処したことを残す（項目を省くと、項目と前の対処の一覧）
   accept --law <法則> --at <位置> --reason <理由> [--until <日付>]   警告を受け容れる（人の端末だけ。--until は見直しの期限）
-  restart [<工程>] --reason <理由>   工程を一から見直す（人の端末だけ。工程を省くと直しの起点から。その工程から後の確かめの回数を 0 に戻す）
-  undo [-y]   いちばん新しい審査・承認を取り消し、前の記録に戻す（人の端末だけ。記録した本人だけ。新しいものから順に戻せる）
+  restart [<工程>] --reason <理由>   工程を一から見直す（人の端末だけ。工程を省くと直しの起点から。その工程から後の確認の回数を 0 にする）
+  undo [-y]   いちばん新しい審査・承認を取り消し、前の記録に復元する（人の端末だけ。記録した本人だけ。新しいものから順に復元できる）
   attest -- <テストのコマンド>   テストを実行して受領証を残す
   recheck [--n <数>]   CI で、受領証のテストの一部を再実行して照合する
-  ci signoffs   CI で、足された審査・承認の記録を確かめる（承認した人と書いた人が別か。一人で通した記録は、条件・信頼する作者・AI レビューの記録）
-  migrate   仕様の形式を新しい版に移す
+  ci signoffs   CI で、追加された審査・承認の記録を確認する（承認した人と書いた人が別か。一人で通した記録は、条件・信頼する作者・AI レビューの記録）
+  migrate   仕様の形式を新しいバージョンに移す
   hook pre-tool-use|post-tool-use|stop   Claude Code のフックから呼ばれ、許可・拒否を返す
-  version   sdh コマンドの版を出す
+  version   sdh コマンドのバージョンを出す
 
 共通のオプション:
   --root <パス>   リポジトリの根（spec/ の親）。既定はカレント
@@ -147,7 +150,7 @@ fn root_of(f: &Flags) -> PathBuf {
 }
 
 /// --today の説明。
-const TODAY_USAGE: &str = "今日の日付（YYYY-MM-DD）。受容の見直しの期限を過ぎたかを、この日付と比べる。渡さなければ確かめず、未観測として出す";
+const TODAY_USAGE: &str = "今日の日付（YYYY-MM-DD）。受容の見直しの期限を過ぎたかを、この日付と比較する。渡さなければ確認せず、未観測として出す";
 
 /// --today（今日の日付）を読む。渡されていなければ None。日付として読めなければ、誤りを書いて Err。
 fn today_of(f: &Flags, stderr: &mut dyn Write) -> Result<Option<String>, ()> {
@@ -186,19 +189,20 @@ fn cmd_explain(args: &[String], io: &mut Io) -> i32 {
         .string("runtime", "", "VOICEVOX を起動するコンテナの実行環境（docker・podman・nerdctl）。既定は、動いているものを順に探す")
         .int("wait", 180, "VOICEVOX の起動を待つ秒数（イメージの取得の時間は含まない）")
         .bool("targets", "台本を書くために、本文の指紋と、台本が指せる本文の場所（id と見出し）を出す（工程成果物を指定）")
-        .string("base", "", "--targets で、変える前と比べる基点（git のコミット・枝・タグ）。変更の解説を書くときに使う")
-        .bool("check", "台本の形と指紋を確かめる（工程成果物を指定）")
+        .string("base", "", "--targets で、変える前と比較する基点（git のコミット・枝・タグ）。変更の解説を書くときに使う")
+        .bool("check", "台本の形と指紋を確認する（工程成果物を指定）")
         .bool("kana", "台本の読み（カナ）を出す。読み違いを探す（工程成果物を指定。VOICEVOX を使う）")
-        .bool("stop", "sdh コマンドが起動した VOICEVOX（コンテナ、またはこの PC に入れたもの）を止める")
-        .bool("export", "全部の工程成果物の全体解説・要チェック項目を、音声ごと 1 つの zip に書き出す（持ち出して、サーバー無しで読める）")
-        .string("out", "", "--export で書き出す zip（既定は .sdh/explain/export/sdh-explain.zip）");
+        .bool("stop", "sdh コマンドが起動した VOICEVOX（コンテナ、またはこの PC に入れたもの）を停止する")
+        .bool("export", "全部の工程成果物の全体解説・要チェック項目を、音声ごと 1 つの zip に出力する（持ち出して、サーバー無しで読める）")
+        .bool("no-voice", "--export で、解説と図の読み上げの音声を作らず、入れない（デモの音声は入れる）")
+        .string("out", "", "--export で出力する zip（既定は .sdh/explain/export/sdh-explain.zip）");
     if !fs.parse(args, io.stderr) {
         return EXIT_USAGE;
     }
     let usage = "使い方: sdh explain（サーバーを立てる）| sdh explain --export | sdh explain --targets|--check|--kana <工程成果物> | sdh explain --stop";
     if fs.flag("stop") {
         if voice::stop(&fs.str("runtime")) {
-            let _ = writeln!(io.stderr, "止めました：{}", voice::CONTAINER);
+            let _ = writeln!(io.stderr, "停止しました：{}", voice::CONTAINER);
         } else {
             let _ = writeln!(io.stderr, "sdh コマンドが起動したコンテナ（{}）は動いていません", voice::CONTAINER);
         }
@@ -220,7 +224,7 @@ fn cmd_explain(args: &[String], io: &mut Io) -> i32 {
     };
     if fs.flag("export") {
         if !fs.args().is_empty() {
-            let _ = writeln!(io.stderr, "{usage}（--export は、全部の工程成果物を書き出すので、工程成果物を指定しません）");
+            let _ = writeln!(io.stderr, "{usage}（--export は、全部の工程成果物を出力するので、工程成果物を指定しません）");
             return EXIT_USAGE;
         }
         let out = if fs.str("out").is_empty() {
@@ -228,16 +232,16 @@ fn cmd_explain(args: &[String], io: &mut Io) -> i32 {
             // 書き出したものはコミットしない（フォルダーの中の .gitignore で、フォルダーごと外す）
             let _ = std::fs::create_dir_all(&d).and_then(|_| {
                 let g = d.join(".gitignore");
-                if g.exists() { Ok(()) } else { std::fs::write(g, "# sdh explain --export が置く。書き出した zip はコミットしない\n*\n") }
+                if g.exists() { Ok(()) } else { std::fs::write(g, "# sdh explain --export が置く。出力した zip はコミットしない\n*\n") }
             });
             d.join("sdh-explain.zip")
         } else {
             std::path::PathBuf::from(fs.str("out"))
         };
         let cfg = serve::Config { root, version: VERSION.to_string(), url: u, auto, runtime: fs.str("runtime"), wait };
-        return match serve::export(cfg, &out, io.stderr) {
+        return match serve::export(cfg, fs.flag("no-voice"), &out, io.stderr) {
             Ok((pages, fail)) => {
-                let _ = writeln!(io.stdout, "書き出しました：{}（ページ {pages}。展開して index.html を開くと、サーバー無しで読めます）", out.display());
+                let _ = writeln!(io.stdout, "出力しました：{}（ページ {pages}。展開して index.html を開くと、サーバー無しで読めます）", out.display());
                 if fail > 0 {
                     let _ = writeln!(io.stderr, "エラー：音声を {fail} 件作れませんでした（そのセリフは字幕だけで進みます）");
                     EXIT_FAIL
@@ -267,9 +271,9 @@ fn cmd_explain(args: &[String], io: &mut Io) -> i32 {
         };
         let addr = l.local_addr().map(|a| a.port()).unwrap_or(port);
         let page = format!("http://127.0.0.1:{addr}/");
-        let _ = writeln!(io.stdout, "{page} を開いてください（止めるときは Ctrl+C。起動した VOICEVOX は、音声を作り終えたら止めます。音声を作っている途中で止めて VOICEVOX が残ったときは sdh explain --stop）");
+        let _ = writeln!(io.stdout, "{page} を開いてください（停止するときは Ctrl+C。起動した VOICEVOX は、音声を作り終えたら停止します。音声を作っている途中で停止して VOICEVOX が残ったときは sdh explain --stop）");
         let lan = lan_ip().map_or_else(|| "<この PC のアドレス>".to_string(), |a| a.to_string());
-        let _ = writeln!(io.stdout, "LAN 内のほかの PC からは http://{lan}:{addr}/ で見られます（中身は認証なしで見えます）");
+        let _ = writeln!(io.stdout, "LAN 内のほかの PC からは http://{lan}:{addr}/ で見られます（内容は認証なしで見えます）");
         let _ = io.stdout.flush();
         if !fs.flag("no-open") {
             open_browser(&page);
@@ -367,6 +371,14 @@ fn cmd_explain(args: &[String], io: &mut Io) -> i32 {
     };
     if fs.flag("check") {
         let _ = writeln!(io.stdout, "台本の形と指紋は合っています：{}（{} セリフ）", path.display(), e.steps.len());
+        // 無理に和語にした言い方（警告。判定は変えない）
+        if let Ok(d) = crate::wording::load(&root) {
+            for (n, st) in e.steps.iter().enumerate() {
+                for h in crate::wording::scan(&d, &st.text) {
+                    let _ = writeln!(io.stdout, "[言い換え] セリフ {}：「{}」→ {}{}", n + 1, h.found, h.r#use, if h.note.is_empty() { String::new() } else { format!("（{}）", h.note) });
+                }
+            }
+        }
         return EXIT_OK;
     }
     // --kana
@@ -403,7 +415,7 @@ fn cmd_explain(args: &[String], io: &mut Io) -> i32 {
     if let Some(rt) = started
         && voice::stop(&rt)
     {
-        let _ = writeln!(io.stderr, "起動した VOICEVOX を止めました");
+        let _ = writeln!(io.stderr, "起動した VOICEVOX を停止しました");
     }
     if bad > 0 { EXIT_FAIL } else { EXIT_OK }
 }
@@ -439,7 +451,7 @@ fn cmd_check(args: &[String], io: &mut Io) -> i32 {
     let mut fs = Flags::new("check");
     fs.string("root", ".", "リポジトリの根")
         .string("format", "text", "出力の形（text / json / sarif）。sarif は SARIF 2.1.0（GitHub の code scanning などに載せる）")
-        .string("base", "", "比べる基点（git のコミット・枝・タグ）")
+        .string("base", "", "比較する基点（git のコミット・枝・タグ）")
         .bool("new-only", "基点から新たに生じた指摘だけを出す（基点の既定は HEAD）")
         .string("today", "", TODAY_USAGE);
     if !fs.parse(args, io.stderr) {

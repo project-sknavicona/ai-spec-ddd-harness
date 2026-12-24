@@ -157,7 +157,15 @@ pub fn find_receipt(root: &Path, git: &dyn Fn(&[&str]) -> Result<String, String>
     Err(NONE.into())
 }
 
-/// テストの結果を変えないファイル（受領証・審査・承認・AI レビュー・判断票の項目の対処の記録と、解説の台本）。これだけを足したコミットなら、前のコミットの受領証を使ってよい。
+/// いちばん新しい受領証（日時で比べる）。今のコミットのものとは限らないので、見せるためだけに使う。
+pub fn latest_receipt(root: &Path) -> Option<Receipt> {
+    crate::util::glob(root, &format!("{DIR}/*.json"))
+        .into_iter()
+        .filter_map(|f| load_receipt(root, crate::util::base(&f).trim_end_matches(".json")).ok())
+        .max_by(|a, b| a.at.cmp(&b.at))
+}
+
+/// テストの結果を変えないファイル（受領証・審査・承認・AI レビュー・要判断事項の対処の記録と、解説の台本）。これだけを足したコミットなら、前のコミットの受領証を使ってよい。
 fn record_path(f: &str) -> bool {
     f.starts_with(&format!("{DIR}/"))
         || f.starts_with("spec/approvals/")

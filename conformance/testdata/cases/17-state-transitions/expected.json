@@ -17,7 +17,7 @@
       "degree": 1,
       "strength": "verified",
       "message": "集約 Order の操作 hold に to だけがあります。遷移は from（遷移元）と to（遷移先）の両方を書きます（from がありません）",
-      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式の版を上げる提案をしますか",
+      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか",
       "facts": [],
       "trace": [
         "spec/contexts/ordering/model.yaml:24"
@@ -64,7 +64,7 @@
       "degree": 1,
       "strength": "verified",
       "message": "集約 ordering.Order の操作 refund の遷移先 refunded は、states に宣言されていません",
-      "question": "この状態は、名前を変えたか、消しましたか。states に足しますか、それとも遷移のほうを直しますか",
+      "question": "この状態は、名前を変えたか、削除しましたか。states に追加しますか、それとも遷移のほうを直しますか",
       "facts": [
         "F-d539b702a24509fa",
         "F-5c0e6bad720cdf36"
@@ -81,7 +81,7 @@
       "degree": 1,
       "strength": "verified",
       "message": "集約 ordering.Order の終端の状態 closed は、states に宣言されていません",
-      "question": "この状態は、名前を変えたか、消しましたか。states に足しますか、それとも遷移のほうを直しますか",
+      "question": "この状態は、名前を変えたか、削除しましたか。states に追加しますか、それとも遷移のほうを直しますか",
       "facts": [
         "F-bdb92ac3803297b3",
         "F-5c0e6bad720cdf36"
@@ -98,7 +98,7 @@
       "degree": 1,
       "strength": "verified",
       "message": "集約 ordering.Order の状態 shipped に、最初の状態 draft から遷移をたどって着けません",
-      "question": "この状態には、どの状態から、どの操作で移りますか。使わない状態なら、states から外しますか",
+      "question": "この状態には、どの状態から、どの操作で移りますか。使わない状態なら、states から削除しますか",
       "facts": [
         "F-5c0e6bad720cdf36"
       ],
@@ -113,7 +113,7 @@
       "degree": 1,
       "strength": "verified",
       "message": "集約 ordering.Order の状態 archived に、最初の状態 draft から遷移をたどって着けません",
-      "question": "この状態には、どの状態から、どの操作で移りますか。使わない状態なら、states から外しますか",
+      "question": "この状態には、どの状態から、どの操作で移りますか。使わない状態なら、states から削除しますか",
       "facts": [
         "F-5c0e6bad720cdf36",
         "F-248b21ff1955f840"
@@ -133,7 +133,7 @@
   "assumptions": [],
   "non_claims": [
     "振る舞いが正しいこと",
-    "テストの中身が受入基準と合っていること",
+    "テストの内容が受入基準と合っていること",
     "目視に漏れが無いこと",
     "AI の領域が人の領域と意味の上で食い違っていないこと"
   ]

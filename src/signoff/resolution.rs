@@ -1,11 +1,11 @@
-//! 判断票の項目ごとの対処の記録（spec/resolutions/<工程成果物>.yaml）。
-//! 判断票の項目（sdh コマンドの規則が見つけた、人が決めること）は、仕様から毎回作り直すので、それだけでは
+//! 要判断事項ごとの対処の記録（spec/resolutions/<工程成果物>.yaml）。
+//! 要判断事項（sdh コマンドの規則が見つけた、人が決めること）は、仕様から毎回作り直すので、それだけでは
 //! 「前に同じ問題にどう対処したか」が残らない。そこで、項目ごとの対処を、消さずに足していく形で残す。
 //!
 //! - 直した（fixed）：仕様などを直して、項目に対処した。直した人（AI を含む）が `sdh resolve` で残す
 //! - そのまま認めた（accepted）：直さずに、そのままでよいと決めた。人が `sdh examine`・`sdh approve` で残す
 //!
-//! 項目は「規則:本文の場所」（例：`F4:field-reader-go`）で見分ける。同じ項目がまた出たとき、判断票に前の対処を添える。
+//! 項目は「規則:本文の場所」（例：`F4:field-reader-go`）で見分ける。同じ項目がまた出たとき、要判断事項の一覧に前の対処を添える。
 
 use crate::spec::Spec;
 use crate::util::join;
@@ -136,7 +136,7 @@ mod tests {
             format: RESOLUTIONS_FORMAT.into(),
             bundle: "field".into(),
             entries: vec![
-                Resolution { key: "F4:field-reader-go".into(), rule: "F4".into(), title: "AI の読み取りを確かめますか".into(), how: HOW_FIXED.into(), note: "読み方を telescope にした".into(), by: "a@example.com".into(), at: "2026-12-01T09:00:00+09:00".into(), via: "resolve".into() },
+                Resolution { key: "F4:field-reader-go".into(), rule: "F4".into(), title: "AI の読み取りを確認しますか".into(), how: HOW_FIXED.into(), note: "読み方を telescope にした".into(), by: "a@example.com".into(), at: "2026-12-01T09:00:00+09:00".into(), via: "resolve".into() },
                 Resolution { key: "F4:field-reader-go".into(), rule: "F4".into(), title: "x".into(), how: HOW_ACCEPTED.into(), note: String::new(), by: "b@example.com".into(), at: "2026-12-02T09:00:00+09:00".into(), via: "approve".into() },
             ],
         };

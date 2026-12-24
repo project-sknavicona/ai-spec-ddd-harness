@@ -1,4 +1,4 @@
-//! 判断票の「要点」。ページを開いて最初の画面で、結論・どこを見るか・全体の形が分かるようにする。
+//! 要判断事項の一覧の「要点」。ページを開いて最初の画面で、結論・どこを見るか・全体の形が分かるようにする。
 //!
 //! 根拠にした手法：
 //!   - 結論を先に（BLUF・逆ピラミッド、公用文作成の考え方「結論は最初の段落で」）
@@ -41,7 +41,7 @@ pub(super) fn cat(q: &Question) -> Cat {
     match q.rule {
         "M4" | "R6" => Cat::Bulk,
         "S4" if q.title.contains("まとめて") => Cat::Bulk,
-        "S8" | "R9" | "R1" | "R3" | "R7" | "R8" | "M5" | "F7" | "S5" | "V2" | "V5" | "V6" | "V7" | "V8" | "V10" | "M1" | "R2" | "R5" => Cat::Watch,
+        "F8" | "S9" | "S8" | "R9" | "R1" | "R3" | "R7" | "R8" | "M5" | "F7" | "S5" | "V2" | "V5" | "V6" | "V7" | "V8" | "V10" | "M1" | "R2" | "R5" => Cat::Watch,
         _ => Cat::Check,
     }
 }
@@ -50,7 +50,7 @@ pub(super) fn cat_badge(c: Cat) -> &'static str {
     match c {
         Cat::Watch => "<span class=\"cat watch\">⚠ 気になる所</span>",
         Cat::Bulk => "<span class=\"cat bulk\">▤ まとめて引き受ける</span>",
-        Cat::Check => "<span class=\"cat check\">？ 確かめる</span>",
+        Cat::Check => "<span class=\"cat check\">？ 確認する</span>",
     }
 }
 
@@ -77,7 +77,7 @@ pub(super) fn point(s: &Spec, v: &View, how: &str, kind: &str, blocked: &[String
         parts.push(format!("<span class=\"cat bulk\">▤ まとめて引き受ける</span> {} 件（{}）", b.len(), list(&b)));
     }
     if !c.is_empty() {
-        parts.push(format!("<span class=\"cat check\">？ 確かめる</span> {} 件（{}）", c.len(), list(&c)));
+        parts.push(format!("<span class=\"cat check\">？ 確認する</span> {} 件（{}）", c.len(), list(&c)));
     }
     let head = if qs.is_empty() { format!("この{how}で決めることはありません。") } else { format!("この{how}で決めることは <b>{} 件</b>です。", qs.len()) };
     o.push_str(&format!("<div class=\"bluf\"><p class=\"bluf-main\">{head}</p>"));
@@ -90,10 +90,10 @@ pub(super) fn point(s: &Spec, v: &View, how: &str, kind: &str, blocked: &[String
     let cmd = if how == "審査" { "examine" } else { "approve" };
     o.push_str(&format!("<p class=\"bluf-rec\">決めたら：よければ端末で <code>sdh {cmd} {}</code> を打って記録（AI のセッションの中では打てません）。直してほしいときは、決めることの番号を添えて書いた人へ。</p>", esc(&v.bundle)));
     if !blocked.is_empty() {
-        o.push_str(&format!("<p class=\"bluf-block\">【待ち】今はまだ記録できません。先に {} が有効になる必要があります。判断票は今から読めます。</p>", blocked.join("、")));
+        o.push_str(&format!("<p class=\"bluf-block\">【待ち】今はまだ記録できません。先に {} が有効になる必要があります。要判断事項の一覧は今から読めます。</p>", blocked.join("、")));
     }
     o.push_str("</div>");
-    // 判断票には、決めることだけを書く（コンテキスト・機能などの設計の中身は、設計書に書く）。工程の状態は、判断票の先頭にまとめて出す
+    // 要判断事項の一覧には、決めることだけを書く（コンテキスト・機能などの設計の中身は、概要に書く）。工程の状態は、要判断事項の一覧の先頭にまとめて出す
     let _ = (s, kind);
     // 4. 決めることの早見表
     if !qs.is_empty() {
@@ -114,7 +114,7 @@ pub(super) fn point(s: &Spec, v: &View, how: &str, kind: &str, blocked: &[String
     o
 }
 
-/// 設計書の先頭：主役の図（決めることの印は付けない）と、主な言葉の例え。
+/// 概要の先頭：主役の図（決めることの印は付けない）と、主な言葉の例え。
 pub(super) fn design_head(s: &Spec, v: &View, kind: &str) -> String {
     let fig = match kind {
         // 視野：このシステムと、外のもの（視野外）の境目を、システム関連図で先に見せる
@@ -145,7 +145,7 @@ fn field_fig(s: &Spec, qs: &[Question]) -> String {
     let Some(d) = &s.field else { return String::new() };
     let f = &d.value;
     let code = f.code.clone().unwrap_or_default();
-    // 判断票では、検査するフォルダーの全体図は出さない（設計書で見る）。決めることに関わる例外と視野外だけを出す
+    // 要判断事項の一覧では、検査するフォルダーの全体図は出さない（概要で見る）。決めることに関わる例外と視野外だけを出す
     let mut html = if qs.is_empty() { figure(&super::html::scope_svg(f, &code), "緑の枠の中が、sdh コマンドが検査するフォルダーです。枠の中の箱が、コンテキストと、その中の層です。枠の外は検査しません（視野外）。") } else { String::new() };
     // 置き場所の対応のうち、多数の形（先頭のフォルダーがいちばん多いもの）と違う「例外」を、矢印で見せる
     let mut heads: BTreeMap<&str, usize> = BTreeMap::new();
@@ -169,7 +169,7 @@ fn field_fig(s: &Spec, qs: &[Question]) -> String {
             })
             .collect();
         html.push_str(&format!(
-            "<div class=\"flows\"><div class=\"glance-h\">ふつうの置き場所（<code>{main}/{{コンテキスト}}/{{層}}/**</code>）と違う、例外の割り当て {} 件</div><ul class=\"exl\">{rows}</ul></div>",
+            "<div class=\"flows\"><div class=\"glance-h\">ふつうの保存場所（<code>{main}/{{コンテキスト}}/{{層}}/**</code>）と違う、例外の割り当て {} 件</div><ul class=\"exl\">{rows}</ul></div>",
             ex.len()
         ));
     }
@@ -181,7 +181,7 @@ fn field_fig(s: &Spec, qs: &[Question]) -> String {
             .enumerate()
             .map(|(i, o)| {
                 let long = qs.iter().position(|q| q.rule == "F7" && q.title.contains(&format!("{} 件目", i + 1)));
-                let mark = long.map(|n| format!(" <a class=\"cat watch\" href=\"#q-{}\">⚠ 決めること {}：{} 字。別の決まりが混ざっていそう</a>", n + 1, n + 1, o.item.chars().count())).unwrap_or_default();
+                let mark = long.map(|n| format!(" <a class=\"cat watch\" href=\"#q-{}\">⚠ 決めること {}：{} 字。別のルールが混ざっていそう</a>", n + 1, n + 1, o.item.chars().count())).unwrap_or_default();
                 format!("<li><b>{}</b>　{}{mark}</li>", i + 1, esc(&super::head_of(&super::first_sentence(&o.item), 48)))
             })
             .collect();
@@ -192,7 +192,7 @@ fn field_fig(s: &Spec, qs: &[Question]) -> String {
 
 fn layer_word(l: &str) -> String {
     match l {
-        "presentation" => "表示・入口".into(),
+        "presentation" => "表示・エントリーポイント".into(),
         "domain" => "業務の規則".into(),
         "application" => "手順".into(),
         "infrastructure" => "外とのやり取り".into(),
@@ -294,6 +294,8 @@ fn map_core(s: &Spec, qs: &[Question], full: bool) -> String {
     // 何を渡すか（値の数）は、矢印のすぐ脇に書く（図の下の一覧と行き来させない）。
     // 文字は線の外側へ、文字の幅の分だけ離して置く（斜めの線でも文字が線に掛からない）
     let mut labels = String::new();
+    // 置いた文字の場所（中心・幅・高さ）。交差する矢印の文字どうしが重ならないよう、空いている所を選ぶ
+    let mut placed: Vec<(f64, f64, f64, f64)> = vec![];
     let mut tpls: Vec<(String, String)> = vec![];
     for r in rels.iter() {
         let (Some(u), Some(dn)) = (idx(&r.upstream), idx(&r.downstream)) else { continue };
@@ -326,7 +328,12 @@ fn map_core(s: &Spec, qs: &[Question], full: bool) -> String {
         // 線の法線（両方向なら、ずらした側＝外側）
         let (nx, ny) = (-uy, ux);
         let reach = 6.0 + (nx.abs() * tw / 2.0) + (ny.abs() * th / 2.0);
-        let (mx, my) = ((x1 + x2) / 2.0 + nx * reach, (y1 + y2) / 2.0 + ny * reach);
+        let at = |t: f64| (x1 + (x2 - x1) * t + nx * reach, y1 + (y2 - y1) * t + ny * reach);
+        let free = |(x, y): &(f64, f64)| {
+            placed.iter().all(|(px, py, pw, ph)| (x - px).abs() > (tw + pw) / 2.0 + 6.0 || (y - py).abs() > (th + ph) / 2.0 + 4.0)
+        };
+        let (mx, my) = [0.5, 0.32, 0.68, 0.22, 0.78].into_iter().map(at).find(free).unwrap_or_else(|| at(0.5));
+        placed.push((mx, my, tw, th));
         let lc = if both { "plbl warn" } else { "plbl" };
         let body = if full { format!("{}（{text}）", esc(&head)) } else { text.clone() };
         labels.push_str(&format!("<text x=\"{mx:.1}\" y=\"{:.1}\" class=\"{lc}\" data-l=\"{layer}\" data-k=\"{}\"{wa}>{body}</text>", my + 4.5, esc(&kk)));
@@ -360,7 +367,7 @@ fn map_core(s: &Spec, qs: &[Question], full: bool) -> String {
     let warn = if both_n > 0 {
         format!(
             "<span class=\"lg warn\">⇄ 赤の破線</span>は両方向の関係（{both_n} 組）。両方向の関係にした 2 つのコンテキストは、互いのコードを参照してよいことになり、sdh コマンドは、その参照を境界の違反（CONTEXT-BOUNDARY）として報告しません{}。要求を送る向きと結果を返す向きを別の関係として数えるので、要求と結果をやり取りする 2 つのコンテキストは両方向になります。",
-            s7.map(|n| format!("（<a href=\"#q-{n}\">決めること {n}</a> で確かめる）")).unwrap_or_default()
+            s7.map(|n| format!("（<a href=\"#q-{n}\">決めること {n}</a> で確認する）")).unwrap_or_default()
         )
     } else {
         String::new()
@@ -368,7 +375,7 @@ fn map_core(s: &Spec, qs: &[Question], full: bool) -> String {
     // 層：1 コンテキスト → 2 関係の向き → 3 両方向（あれば）→ 4 流れを動かす（流れがあれば）
     let one = rels.iter().filter(|a| !rels.iter().any(|b| b.upstream == a.downstream && b.downstream == a.upstream)).count();
     let mut layers: Vec<(String, String)> = vec![
-        ("コンテキスト".into(), super::interact::span(s, &format!("業務を <b>{n} つのコンテキスト</b>に分けています。コンテキストごとに、言葉と規則を持ちます。箱にマウスを載せると、そのコンテキストの受け持ちが右に出ます。"), &format!("業務を{n}つのコンテキストに分けています。コンテキストごとに、使う言葉と規則を決めています。"))),
+        ("コンテキスト".into(), super::interact::span(s, &format!("業務を <b>{n} つのコンテキスト</b>に分けています。コンテキストごとに、用語と規則を持ちます。箱にマウスを載せると、そのコンテキストの責務が右に出ます。"), &format!("業務を{n}つのコンテキストに分けています。コンテキストごとに、使う用語と規則を決めています。"))),
         ("関係の向き".into(), super::interact::span(s, &format!("コンテキストどうしは、<b>矢印の向きにだけ</b>値を渡します（片方向の関係 {one} 件）。脇の{}は渡す値の数です。矢印にマウスを載せると、何を渡すかが出ます。", if full { "文字は関係の ID と、" } else { "数" }), &format!("コンテキストのあいだでは、矢印の向きにだけ値を渡します。片方向の関係は{one}件です。"))),
     ];
     if both_n > 0 {
@@ -381,7 +388,7 @@ fn map_core(s: &Spec, qs: &[Question], full: bool) -> String {
         let fl = layers.len() + 1;
         layers.push((
             "流れを再生".into(),
-            super::interact::span(s, "値がコンテキストからコンテキストへ<b>受け渡される順番</b>を、印の移動と音で示します。流れを選んで「▶ 再生」を押してください。つまみを動かすと、1 手順ずつ前後に移れます。", "流れを選んで再生を押すと、値を受け渡す順番を、印の移動で示します。"),
+            super::interact::span(s, "値がコンテキストからコンテキストへ<b>やり取りされる順番</b>を、マーカーの移動と音で示します。流れを選んで「▶ 再生」を押してください。つまみを動かすと、1 手順ずつ前後に移れます。", "流れを選んで再生を押すと、値をやり取りする順番を、マーカーの移動で示します。"),
         ));
         let opts: String = s.flows.iter().map(|d| format!("<option value=\"{}\">{} {}</option>", esc(&d.value.id), esc(&d.value.id), esc(&super::head_of(&d.value.title, 24)))).collect();
         bar = format!("<span class=\"iflow-ui\" data-l=\"{fl}\" data-only><select class=\"iflow-sel\" aria-label=\"流れを選ぶ\">{opts}</select><button type=\"button\" class=\"iflow-p\">▶ 再生</button><input type=\"range\" class=\"iflow-r\" min=\"0\" max=\"1\" value=\"0\" aria-label=\"流れの手順\"></span>");
@@ -397,8 +404,8 @@ fn map_core(s: &Spec, qs: &[Question], full: bool) -> String {
         hint: String::new(),
         tpls,
         tail,
-        caption: format!("コンテキスト {n} つと、コンテキストどうしの関係 {} 件。図の上のボタンで、見る層を切り替えます。", rels.len()),
-        attrs,
+        caption: format!("コンテキスト {n} つと、コンテキストどうしの関係 {} 件。図の上のボタンで、表示する範囲を切り替えます。", rels.len()),
+        attrs: format!("{attrs} data-g=\"ctx\""),
     })
 }
 
@@ -449,8 +456,8 @@ fn flow_json(s: &Spec, fl: &crate::spec::Flow) -> String {
         steps.push(format!("{{\"c\":{},\"v\":{},\"w\":{},\"h\":{}}}", super::interact::js(&st.context), super::interact::js(&st.via), warn, super::interact::js(&h)));
         prev = st.context.clone();
     }
-    let end = format!("端まで届きました。この道筋で守る通しの約束は {} 件です。", fl.end_to_end.len());
-    format!("{{\"id\":{},\"t\":{},\"e\":{},\"end\":{},\"steps\":[{}]}}", super::interact::js(&fl.id), super::interact::js(&fl.title), super::interact::js(&end), super::interact::say_json(s, &format!("最後まで受け渡しました。この流れで守る通しの約束は{}件です。", fl.end_to_end.len())), steps.join(","))
+    let end = format!("終点まで進みました。この道筋で守る通しの約束は {} 件です。", fl.end_to_end.len());
+    format!("{{\"id\":{},\"t\":{},\"e\":{},\"end\":{},\"steps\":[{}]}}", super::interact::js(&fl.id), super::interact::js(&fl.title), super::interact::js(&end), super::interact::say_json(s, &format!("最後まで値をやり取りしました。この流れで守る通しの約束は{}件です。", fl.end_to_end.len())), steps.join(","))
 }
 
 /// 流れの帯（small multiples）。流れごとに、通るコンテキストを色のラベルで左から並べる。決めることが指す流れには印を付ける。
@@ -464,7 +471,7 @@ fn flow_strips(s: &Spec, qs: &[Question]) -> String {
     let on_sheet = !qs.is_empty();
     for d in &s.flows {
         let f = &d.value;
-        // 判断票では、決めることに関わる流れだけを出す（全部の流れは設計書で見る）
+        // 要判断事項の一覧では、決めることに関わる流れだけを出す（全部の流れは概要で見る）
         if on_sheet && !s5_ids.contains(&f.id) {
             continue;
         }
@@ -482,7 +489,7 @@ fn flow_strips(s: &Spec, qs: &[Question]) -> String {
         }
         let flag = if s5_ids.contains(&f.id) { s5.map(|n| format!(" <a class=\"cat watch\" href=\"#q-{n}\">⚠ 決めること {n}：コンテキストをまたがない</a>")).unwrap_or_default() } else { String::new() };
         rows.push_str(&format!(
-            "<li><span class=\"fid\">{}<br><button type=\"button\" class=\"iplay\" data-play-flow=\"{}\" title=\"上の図で、値が受け渡される順番を再生する\">▶ 図で再生</button></span><span class=\"fti\">{}</span><span class=\"fch\">{chain}</span><span class=\"fn\">約束 {} 件</span>{flag}</li>",
+            "<li><span class=\"fid\">{}<br><button type=\"button\" class=\"iplay\" data-play-flow=\"{}\" title=\"上の図で、値がやり取りされる順番を再生する\">▶ 図で再生</button></span><span class=\"fti\">{}</span><span class=\"fch\">{chain}</span><span class=\"fn\">約束 {} 件</span>{flag}</li>",
             esc(&f.id),
             esc(&f.id),
             esc(&super::head_of(&f.title, 30)),
@@ -492,7 +499,7 @@ fn flow_strips(s: &Spec, qs: &[Question]) -> String {
     if rows.is_empty() {
         return String::new();
     }
-    let head = if on_sheet { "決めることに関わる流れ（全部の流れは設計書で見る）".to_string() } else { format!("流れ {} 本：値が、どのコンテキストを順に通るか", s.flows.len()) };
+    let head = if on_sheet { "決めることに関わる流れ（全部の流れは概要で見る）".to_string() } else { format!("流れ {} 本：値が、どのコンテキストを順に通るか", s.flows.len()) };
     format!("<div class=\"flows\"><div class=\"glance-h\">{head}</div><ul>{rows}</ul></div>")
 }
 
@@ -510,7 +517,7 @@ fn model_fig(s: &Spec, v: &View, qs: &[Question]) -> String {
     let mut cards = String::new();
     for d in &ms {
         let m = &d.value;
-        // 判断票では、決めることに関わるコンテキスト（違う理由の要素があるコンテキスト）だけを出す
+        // 要判断事項の一覧では、決めることに関わるコンテキスト（違う理由の要素があるコンテキスト）だけを出す
         if !qs.is_empty() {
             let has_odd = m.aggregates.iter().flat_map(|a| a.invariants.iter().map(|i| i.rationale.as_str())).chain(m.policies.iter().map(|p| p.rationale.as_str())).any(|r| super::classify(r, common.as_deref()) == super::Why::Other);
             if !has_odd {
@@ -544,7 +551,7 @@ fn model_fig(s: &Spec, v: &View, qs: &[Question]) -> String {
     if cards.is_empty() {
         return String::new();
     }
-    let cap = if qs.is_empty() { "コンテキストごとの、集約（一緒に扱うまとまり）と、決まりの数。棒の長さは数の多さです。" } else { "違う理由で決めた要素があるコンテキストだけを出しています（全部のコンテキストは設計書で見る）。" };
+    let cap = if qs.is_empty() { "コンテキストごとの、集約（一緒に扱うまとまり）と、ルールの数。棒の長さは数の多さです。" } else { "違う理由で決めた要素があるコンテキストだけを出しています（全部のコンテキストは概要で見る）。" };
     figure(&format!("<div class=\"mcards\">{cards}</div>"), cap)
 }
 
@@ -581,7 +588,7 @@ fn feature_fig(s: &Spec, v: &View, qs: &[Question]) -> String {
     let mut rows = String::new();
     for d in &feats {
         let f = &d.value;
-        // 判断票では、決めることに関わる機能の行だけを出す（全部の機能は設計書で見る）
+        // 要判断事項の一覧では、決めることに関わる機能の行だけを出す（全部の機能は概要で見る）
         if with_q && !hits.contains_key(&f.id) {
             continue;
         }
@@ -610,16 +617,16 @@ fn feature_fig(s: &Spec, v: &View, qs: &[Question]) -> String {
         rows.push_str(&format!("<tr><th class=\"hf\" data-k=\"feat:{}\"><a href=\"{}\">{}</a> <span class=\"dim\">{}</span></th>{cells}{mcol}</tr>", esc(&f.id), super::html::detail_href(&v.bundle, &f.id, ""), esc(&f.id), esc(&super::head_of(&f.title, 22))));
     }
     let stage = format!("<div class=\"scroll\"><table class=\"heat\"><thead><tr><th></th>{head}{}</tr></thead><tbody>{rows}</tbody></table></div>", if with_q { "<th class=\"hq\">決めること</th>" } else { "" });
-    let cap = if with_q { "決めることに関わる機能だけを出しています（全部の機能は設計書で見る）。列がコンテキストで、色が濃いほど、そのコンテキストに関わる要求が多い。右端の番号は、その機能に関わる決めること（⚠ は気になる所）。" } else { "行が機能、列がコンテキスト。色が濃いほど、そのコンテキストに関わる要求が多い（数は要求の数）。機能の ID から、その機能の全文を開けます。" };
+    let cap = if with_q { "決めることに関わる機能だけを出しています（全部の機能は概要で見る）。列がコンテキストで、色が濃いほど、そのコンテキストに関わる要求が多い。右端の番号は、その機能に関わる決めること（⚠ は気になる所）。" } else { "行が機能、列がコンテキスト。色が濃いほど、そのコンテキストに関わる要求が多い（数は要求の数）。機能の ID から、その機能の全文を開けます。" };
     super::interact::render(super::interact::Fig {
         layers: vec![],
         bar: String::new(),
         stage,
-        hint: "マス目にマウスを載せると、その機能がそのコンテキストに関わる<b>要求の中身</b>が出ます。列の見出し（コンテキスト）にマウスを載せるとその列が、機能の名前にマウスを載せるとその行を強調します。".into(),
+        hint: "マス目にマウスを載せると、その機能がそのコンテキストに関わる<b>要求の内容</b>が出ます。列の見出し（コンテキスト）にマウスを載せるとその列が、機能の名前にマウスを載せるとその行を強調します。".into(),
         tpls,
         tail: String::new(),
         caption: cap.into(),
-        attrs: String::new(),
+        attrs: " data-g=\"heat\"".into(),
     })
 }
 
@@ -636,7 +643,7 @@ fn verify_fig(s: &Spec, v: &View, qs: &[Question]) -> String {
     let (pass, fail, not_run) = (get("pass"), get("fail"), get("not_run"));
     let none = acs.len().saturating_sub(pass + fail + not_run);
     let pct = |n: usize| n as f64 * 100.0 / acs.len().max(1) as f64;
-    let caution = qs.iter().position(|q| matches!(q.rule, "V6" | "V2" | "V5")).map(|i| format!("<p class=\"mcaut\">⚠ この数には確かめが要る所があります → <a href=\"#q-{}\">決めること {}</a></p>", i + 1, i + 1)).unwrap_or_default();
+    let caution = qs.iter().position(|q| matches!(q.rule, "V6" | "V2" | "V5")).map(|i| format!("<p class=\"mcaut\">⚠ この数には確認が要る箇所があります → <a href=\"#q-{}\">決めること {}</a></p>", i + 1, i + 1)).unwrap_or_default();
     let bar = format!(
         "<div class=\"meter ianim\"><div class=\"mbig\"><b data-count=\"{pass}\">{pass}</b> / {} 件 合格</div><div class=\"mbar\" role=\"img\" aria-label=\"合格 {pass}・不合格 {fail}・未実行 {not_run}・結果なし {none}\"><span class=\"p\" style=\"width:{:.2}%\"></span><span class=\"f\" style=\"width:{:.2}%\"></span><span class=\"n\" style=\"width:{:.2}%\"></span><span class=\"z\" style=\"width:{:.2}%\"></span></div>\
 <div class=\"mleg\"><span class=\"p\">✓ 合格 {pass}</span><span class=\"f\">× 不合格 {fail}</span><span class=\"n\">－ 未実行 {not_run}</span><span class=\"z\">？ 結果なし {none}</span></div>{caution}</div>",
@@ -655,8 +662,8 @@ fn quality_fig(s: &Spec, v: &View) -> String {
     let full = super::html::detail_href(&v.bundle, "quality", "");
     let (with, all) = super::html::evidence_count(s, rc);
     let ev = format!(
-        "<div class=\"qcard\"><div class=\"qh\">合格の根拠</div><div class=\"mbig\"><b data-count=\"{with}\">{with}</b> / {all} 件</div><p>テストが、確かめた実際の値を出力し、受領証に残っている受入基準の数。{}</p></div>",
-        if with < all { "<span class=\"whymiss\">残りは、何を確かめて合格としたかを辿れません。</span>" } else { "" }
+        "<div class=\"qcard\"><div class=\"qh\">合格の根拠</div><div class=\"mbig\"><b data-count=\"{with}\">{with}</b> / {all} 件</div><p>テストが、確認した実際の値を出力し、受領証に残っている受入基準の数。{}</p></div>",
+        if with < all { "<span class=\"whymiss\">残りは、何を確認して合格としたかを辿れません。</span>" } else { "" }
     );
     let cov = match &rc.coverage {
         None => "<div class=\"qcard\"><div class=\"qh\">カバレッジ</div><p class=\"whymiss\">記録していません（sdh attest --coverage）。</p></div>".to_string(),
@@ -704,28 +711,28 @@ fn quality_fig(s: &Spec, v: &View) -> String {
 fn analogies(kind: &str) -> String {
     let set: &[(&str, &str, &str, &str)] = match kind {
         "field" => &[
-            ("視野", "健康診断の「受ける検査の一覧」", "何を検査し、何を検査しないかを、最初に決めておく。", "検査しないもの（視野外）にも、代わりにどう確かめるかを書き添える。"),
+            ("視野", "健康診断の「受ける検査の一覧」", "何を検査し、何を検査しないかを、最初に決めておく。", "検査しないもの（視野外）にも、代わりにどう確認するかを書き添える。"),
             ("層", "建物の階", "上の階は下の階を使ってよいが、下の階は上の階を知らない（依存は一方向）。", "階の数は 4 つに決まっていて、どの階に置くかはフォルダーの場所で決まる。"),
-            ("目視", "手書きの書類を読んで台帳に写す係", "機械で読めないファイルを読み、読んだ結果を出典（ファイルと行）付きで残す。", "読むのは人ではなく AI。だから人が 1〜2 件、元のファイルと照らして確かめる。"),
+            ("目視", "手書きの書類を読んで台帳に書き写す係", "機械で読めないファイルを読み、読んだ結果を出典（ファイルと行）付きで残す。", "読むのは人ではなく AI。だから人が 1〜2 件、元のファイルと照らして確認する。"),
         ],
         "strategy" => &[
-            ("コンテキスト", "会社の部署", "同じ言葉でも部署ごとに意味が違う（経理の「伝票」と倉庫の「伝票」）。コンテキストごとに言葉と規則を持つ。", "部署どうしは自由に話せるが、コンテキストのコードは、宣言した関係の向きにしか参照できない。"),
-            ("関係", "部署のあいだの書類の受け渡し窓口", "何を渡すか（値）と、どちらからどちらへ渡すか（向き）が決まっている。", "両方向に関係を作ると、どちらのコードからも相手のコードを参照できるようになり、分けた意味が小さくなる（図の赤の破線）。"),
-            ("流れと通しの約束", "宅配便の追跡番号", "荷物（値）が部署から部署へ受け渡されても、最初から最後まで同じ番号で追える。", "追跡番号だけでなく、値の書き方や丸め方まで「ずれを許さない」と約束する（許容差）。"),
+            ("コンテキスト", "会社の部署", "同じ用語でも部署ごとに意味が違う（経理の「伝票」と倉庫の「伝票」）。コンテキストごとに用語と規則を持つ。", "部署どうしは自由に話せるが、コンテキストのコードは、宣言した関係の向きにしか参照できない。"),
+            ("関係", "部署のあいだの書類のやり取りの窓口", "何を渡すか（値）と、どちらからどちらへ渡すか（向き）が決まっている。", "両方向に関係を作ると、どちらのコードからも相手のコードを参照できるようになり、分けた意味が小さくなる（図の赤の破線）。"),
+            ("流れと通しの約束", "宅配便の追跡番号", "荷物（値）が部署から部署へ転送されても、最初から最後まで同じ番号で追える。", "追跡番号だけでなく、値の書き方や丸め方まで「ずれを許さない」と約束する（許容差）。"),
         ],
         "model" => &[
             ("集約", "銀行の口座", "残高と入出金の記録は、一緒に扱わないと辻褄が合わなくなる。そのまとまりが集約。", "お金とは限らない。そのシステムが管理する物（注文・予約・環境など）が、まとまりの単位になる。"),
-            ("不変条件", "「残高はマイナスにならない」という口座の決まり", "いつ見ても成り立っていなければならない決まり。", "「〜のときだけ〜できる」のように、条件付きの決まりも多い。"),
+            ("不変条件", "「残高はマイナスにならない」という口座のルール", "いつ見ても成り立っていなければならないルール。", "「〜のときだけ〜できる」のように、条件付きのルールも多い。"),
             ("方針", "窓口の手順書", "どの順に、何をするかを決める。", "結果としていつも成り立つこと（不変条件）とは分けて書く。手順を変えても不変条件は守る。"),
         ],
         "feature" => &[
             ("要求", "注文書の 1 行", "システムがしなければならないことを、1 つずつ書く。", "「〜とき、システムは〜しなければならない」の決まった形で書く。"),
-            ("受入基準", "検品の合格条件", "前提・操作・結果がそろえば合格、と決めておく。", "確かめるのは人ではなく自動のテスト。受入基準ごとに、その名前のテストが要る。"),
-            ("共通の理由", "まとめての稟議（りんぎ）", "同じ理由のものを、1 つずつではなく、まとめて決裁する。", "まとめた中に別の判断（補足に書いた決定）が無いかは、別に確かめる。"),
+            ("受入基準", "検品の合格条件", "前提・操作・結果が揃えば合格、と決めておく。", "確認するのは人ではなく自動のテスト。受入基準ごとに、その名前のテストが要る。"),
+            ("共通の理由", "まとめての稟議（りんぎ）", "同じ理由のものを、1 つずつではなく、まとめて決裁する。", "まとめた中に別の判断（補足に書いた決定）が無いかは、別に確認する。"),
         ],
         "verify" => &[
             ("受領証", "検品の記録票", "いつ、どのコミットで、どの受入基準が合格したかを残す。", "記録したコマンドが、別の所で作った結果を読み込むと、その分は誰がどこで検品したか分からない。"),
-            ("受入基準", "検品の合格条件", "前提・操作・結果がそろえば合格。", "1 つでも不合格や未実行があれば、承認できない。"),
+            ("受入基準", "検品の合格条件", "前提・操作・結果が揃えば合格。", "1 つでも不合格や未実行があれば、承認できない。"),
             ("AI レビュー", "社内の別の担当者による下読み", "書いた人とは別の目で、食い違いや抜けを指摘する。", "指摘を直さずに残すこともある。残すなら、その理由を人が受け入れるかを決める。"),
         ],
         _ => &[],
@@ -737,7 +744,7 @@ fn analogies(kind: &str) -> String {
         .iter()
         .map(|(t, a, like, unlike)| format!("<div class=\"an\"><div class=\"an-t\">{}</div><div class=\"an-a\">例えるなら：<b>{}</b></div><div class=\"an-l\">✓ 似ている所：{}</div><div class=\"an-u\">× 当てはまらない所：{}</div></div>", esc(t), esc(a), esc(like), esc(unlike)))
         .collect();
-    format!("<details class=\"ans\" open><summary>はじめての人へ：このページの主な言葉を、例えで</summary><div class=\"an-g\">{cards}</div></details>")
+    format!("<details class=\"ans\" open><summary>はじめての人へ：このページの主な用語を、例えで</summary><div class=\"an-g\">{cards}</div></details>")
 }
 
 // ---------------------------------------------------------------- 安全の組み合わせ
@@ -786,7 +793,7 @@ pub(super) fn security_chain(q: &Question) -> String {
         })
         .collect();
     format!(
-        "<div class=\"secchain\" role=\"img\" aria-label=\"安全の設定が重なったときの段\"><div class=\"sch\">重なると何が起きるか（1 件ずつは小さくても、段がそろうと隔離が弱まる）</div><div class=\"scr\">{}<span class=\"scar\">→</span><div class=\"sc res\">コンテナの中の AI が、<strong>ホストを操作できる</strong>おそれ</div></div><div class=\"scn\">それぞれの段に当たる要求と、いつ効くか（要求の文の「〜とき」）を出しています。段がそろって同時に効くなら、組み合わせても受け入れてよい理由（使う場面を絞る、など）が仕様にあるかを確かめます。</div></div>",
+        "<div class=\"secchain\" role=\"img\" aria-label=\"安全の設定が重なったときの段\"><div class=\"sch\">重なると何が起きるか（1 件ずつは小さくても、段が揃うと隔離が弱まる）</div><div class=\"scr\">{}<span class=\"scar\">→</span><div class=\"sc res\">コンテナの中の AI が、<strong>ホストを操作できる</strong>おそれ</div></div><div class=\"scn\">それぞれの段に当たる要求と、いつ効くか（要求の文の「〜とき」）を出しています。段が揃って同時に効くなら、組み合わせても受け入れてよい理由（使う場面を絞る、など）が仕様にあるかを確認します。</div></div>",
         boxes.join("<span class=\"scar\">→</span>")
     )
 }
@@ -968,7 +975,7 @@ pub(super) fn system_context(s: &Spec) -> String {
     o.push_str(&format!("<g data-l=\"1\"><rect x=\"{cx0}\" y=\"{cy0:.1}\" width=\"{cw}\" height=\"{center_h:.1}\" rx=\"10\" class=\"usys\"/><text x=\"{:.1}\" y=\"{:.1}\" class=\"usyst\">{}</text><text x=\"{:.1}\" y=\"{:.1}\" class=\"usyss\">このシステム（sdh が検査する範囲）</text></g>", cx0 + cw / 2.0, cy0 + 24.0, esc(&sys), cx0 + cw / 2.0, cy0 + 42.0));
     for (i, (name, t, col)) in ctxs.iter().enumerate() {
         let y = cy0 + 52.0 + i as f64 * (chip_h + 6.0);
-        o.push_str(&format!("<g data-l=\"1\" data-k=\"ctx:{}\"><rect x=\"{:.1}\" y=\"{y:.1}\" width=\"{:.1}\" height=\"{chip_h}\" rx=\"6\" style=\"fill:{col};fill-opacity:.14;stroke:{col}\"/><text x=\"{:.1}\" y=\"{:.1}\" class=\"uchip\">{}</text></g>", esc(name), cx0 + 16.0, cw - 32.0, cx0 + cw / 2.0, y + 20.0, esc(t)));
+        o.push_str(&format!("<g data-l=\"1\" data-k=\"ctx:{}\"><rect x=\"{:.1}\" y=\"{y:.1}\" width=\"{:.1}\" height=\"{chip_h}\" rx=\"6\" style=\"fill:{col};fill-opacity:.14;stroke:{col}\"/><text x=\"{:.1}\" y=\"{:.1}\" class=\"uchip\" style=\"font-size:{:.1}px\">{}</text></g>", esc(name), cx0 + 16.0, cw - 32.0, cx0 + cw / 2.0, y + 20.0, fit(t, cw - 48.0, 14.0), esc(t)));
         tpls.push((format!("ctx:{name}"), ctx_tpl(s, name)));
     }
     // 使う人（層 2）
@@ -1003,24 +1010,24 @@ pub(super) fn system_context(s: &Spec) -> String {
                 "{}{}{}",
                 super::interact::line(s, &format!("<b>{}</b>", esc(n)), &format!("{n}は、このシステムが使う、外のものです。")),
                 super::interact::line(s, &esc(&of.item), ""),
-                super::interact::line(s, &format!("<span class=\"dim\">sdh が検査しない理由：{}</span>", esc(&of.reason)), "中身と、sdhが検査しない理由は、画面にあります。")
+                super::interact::line(s, &format!("<span class=\"dim\">sdh が検査しない理由：{}</span>", esc(&of.reason)), "内容と、sdhが検査しない理由は、画面にあります。")
             ),
         ));
     }
     o.push_str("</svg>");
     super::interact::render(super::interact::Fig {
         layers: vec![
-            ("このシステム".into(), super::interact::span(s, &format!("真ん中の箱が <b>{}</b> です。中の色の箱は、コンテキストです。マウスを載せると、そのコンテキストの受け持ちが右に出ます。", esc(&sys)), &format!("真ん中の箱が{}です。中の色の箱が、コンテキストです。", sys))),
+            ("このシステム".into(), super::interact::span(s, &format!("真ん中の箱が <b>{}</b> です。中の色の箱は、コンテキストです。マウスを載せると、そのコンテキストの責務が右に出ます。", esc(&sys)), &format!("真ん中の箱が{}です。中の色の箱が、コンテキストです。", sys))),
             ("使う人".into(), super::interact::span(s, &format!("左の人形が、使う人です。<b>機能 {feats} 件</b>を使います。人形にマウスを載せると、機能の一覧が出ます。"), &format!("左の人形が、使う人です。機能を{feats}件使います。"))),
-            ("頼る外のもの".into(), super::interact::span(s, &format!("右の点線の箱は、{} が頼る<b>外のもの {} 件</b>です。sdh はここを検査しません（視野外）。箱にマウスを載せると、何を頼り、なぜ検査しないかが出ます。", esc(&sys), exts.len()), &format!("右の点線の箱は、{}が使う、外のもの{}件です。sdhは、ここを検査しません。", sys, exts.len()))),
+            ("外で使うもの".into(), super::interact::span(s, &format!("右の点線の箱は、{} が使う<b>外のもの {} 件</b>です。sdh はここを検査しません（視野外）。箱にマウスを載せると、何を使い、なぜ検査しないかが出ます。", esc(&sys), exts.len()), &format!("右の点線の箱は、{}が使う、外のもの{}件です。sdhは、ここを検査しません。", sys, exts.len()))),
         ],
         bar: String::new(),
         stage: o,
         hint: String::new(),
         tpls,
         tail: String::new(),
-        caption: format!("システム関連図。{} と、使う人と、頼る外のもの。図の上のボタンで、見る層を切り替えます。", esc(&sys)),
-        attrs: String::new(),
+        caption: format!("システム関連図。{} と、使う人と、外で使うもの。図の上のボタンで、表示する範囲を切り替えます。", esc(&sys)),
+        attrs: " data-g=\"sys\"".into(),
     })
 }
 
@@ -1087,8 +1094,8 @@ pub(super) fn use_case(s: &Spec) -> String {
         hint: String::new(),
         tpls,
         tail: String::new(),
-        caption: format!("ユースケース図。使う人と、機能仕様 {n} 件。図の上のボタンで、見る層を切り替えます。"),
-        attrs: String::new(),
+        caption: format!("ユースケース図。使う人と、機能仕様 {n} 件。図の上のボタンで、表示する範囲を切り替えます。"),
+        attrs: " data-g=\"usecase\"".into(),
     })
 }
 
@@ -1122,7 +1129,7 @@ pub(super) fn domain_model(s: &Spec, v: &View) -> String {
                         super::interact::line(s, &format!("<b>{name}</b> <span class=\"dim\">{}の集約</span>", esc(&ctx_title(s, &m.context))), &format!("{name}は、{}の集約です。", ctx_title(s, &m.context))),
                         if a.states.is_empty() { String::new() } else { super::interact::line(s, &format!("状態：{}", esc(&a.states.join(" → "))), &format!("状態は{}つです。", a.states.len())) },
                         if ops.is_empty() { String::new() } else { super::interact::line(s, &format!("操作：{}", esc(&ops.join("・"))), &format!("操作は{}種類です。", ops.len())) },
-                        super::interact::line(s, &format!("不変条件（いつも守る決まり）{} 件：", a.invariants.len()), &if a.invariants.is_empty() { "不変条件はありません。".to_string() } else { format!("不変条件は{}件です。一覧は画面にあります。", a.invariants.len()) }),
+                        super::interact::line(s, &format!("不変条件（いつも守るルール）{} 件：", a.invariants.len()), &if a.invariants.is_empty() { "不変条件はありません。".to_string() } else { format!("不変条件は{}件です。一覧は画面にあります。", a.invariants.len()) }),
                         super::html::detail_href(&v.bundle, "main", &format!("agg-{}-{}", m.context, a.name))
                     ),
                 ));
@@ -1167,25 +1174,25 @@ pub(super) fn domain_model(s: &Spec, v: &View) -> String {
                     "{}{}<ul>{convs}</ul>{}",
                     super::interact::line(s, &format!("<b>{}</b>", super::html::term_of(s, name)), &format!("{}は、値オブジェクトです。", super::html::term_of(s, name))),
                     super::interact::line(s, &format!("{} つのコンテキストに定義があります（強調したラベルが、同じ値オブジェクト）。", cs.len()), &format!("{}つのコンテキストに定義があり、書き方は{}。", cs.len(), if same { "どれも同じです" } else { "コンテキストによって違います" })),
-                    if by.is_empty() { String::new() } else { super::interact::line(s, &format!("この値を受け渡す関係：{}", esc(&by.join("・"))), &format!("この値を受け渡す関係は{}件です。", by.len())) }
+                    if by.is_empty() { String::new() } else { super::interact::line(s, &format!("この値をやり取りする関係：{}", esc(&by.join("・"))), &format!("この値をやり取りする関係は{}件です。", by.len())) }
                 )
             },
         ));
     }
     super::interact::render(super::interact::Fig {
         layers: vec![
-            ("コンテキスト".into(), super::interact::span(s, &format!("色の枠が、コンテキスト <b>{} つ</b>です。コンテキストの名前にマウスを載せると、その受け持ちが右に出ます。", ms.len()), &format!("色の枠が、コンテキスト{}つです。", ms.len()))),
-            ("集約".into(), super::interact::span(s, "白い箱が<b>集約</b>（一緒に整合性を守るまとまり）です。箱にマウスを載せると、状態と、いつも守る決まり（不変条件）が出ます。", &"白い箱が集約です。集約は、一緒に更新しないと不変条件を満たさなくなるデータと処理を、1つにまとめた単位です。".to_string())),
+            ("コンテキスト".into(), super::interact::span(s, &format!("色の枠が、コンテキスト <b>{} つ</b>です。コンテキストの名前にマウスを載せると、その責務が右に出ます。", ms.len()), &format!("色の枠が、コンテキスト{}つです。", ms.len()))),
+            ("集約".into(), super::interact::span(s, "白い箱が<b>集約</b>（一緒に整合性を守るまとまり）です。箱にマウスを載せると、状態と、いつも守るルール（不変条件）が出ます。", &"白い箱が集約です。集約は、一緒に更新しないと不変条件を満たさなくなるデータと処理を、1つにまとめた単位です。".to_string())),
             ("値オブジェクト".into(), super::interact::span(s, "小さなラベルが<b>値オブジェクト</b>です。ラベルにマウスを載せると、<b>ほかのコンテキストにある同じ値</b>も強調し、コンテキストごとの書き方（規約）が出ます。", &"小さなラベルが、値オブジェクトです。同じ値オブジェクトが、ほかのコンテキストにもあれば、マウスを載せたときに一緒に強調します。".to_string())),
-            ("関係と方針".into(), super::interact::span(s, "コンテキストごとの<b>方針</b>（手順の決まり）の数と、<b>値を渡す先</b>です。", &"コンテキストごとの方針の数と、値を渡す先です。".to_string())),
+            ("関係と方針".into(), super::interact::span(s, "コンテキストごとの<b>方針</b>（手順のルール）の数と、<b>値を渡す先</b>です。", &"コンテキストごとの方針の数と、値を渡す先です。".to_string())),
         ],
         bar: String::new(),
         stage: format!("<div class=\"upks\">{pk}</div>"),
         hint: String::new(),
         tpls,
         tail: String::new(),
-        caption: "ドメインモデル図。図の上のボタンで、見る層を切り替えます。".into(),
-        attrs: String::new(),
+        caption: "ドメインモデル図。図の上のボタンで、表示する範囲を切り替えます。".into(),
+        attrs: " data-g=\"domain\"".into(),
     })
 }
 
@@ -1239,12 +1246,12 @@ pub(super) fn object_diagram(s: &Spec, fl: &crate::spec::Flow) -> String {
         tpls,
         tail: String::new(),
         caption: format!(
-            "オブジェクト図（流れ {}：{}）。流れが受け渡す値「{}」の 1 つの実体を、受け取るコンテキストごとに、そのコンテキストの規約（属性 = 値）で書いたものです。矢印の上は、受け渡しに使う関係です。{}",
+            "オブジェクト図（流れ {}：{}）。流れがやり取りする値「{}」の 1 つの実体を、受け取るコンテキストごとに、そのコンテキストの規約（属性 = 値）で書いたものです。矢印の上は、やり取りに使う関係です。{}",
             esc(&fl.id),
             esc(&fl.title),
             super::html::term_of(s, &fl.carries),
             if same { "この流れでは、どのコンテキストでも同じ姿です（書き方を変える変換が無い）。" } else { "" }
         ),
-        attrs: String::new(),
+        attrs: " data-g=\"object\"".into(),
     })
 }

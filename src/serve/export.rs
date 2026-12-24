@@ -1,8 +1,8 @@
 //! sdh explain --export。サーバーで見るのと同じページ（仕様の全体像・全体解説・要チェック項目）を、
 //! 音声ごと 1 つの zip にまとめる。展開して index.html を開けば、サーバーも VOICEVOX も無しで読める（別の PC へ持ち出せる）。
 //!
-//! - 中身：`sdh-explain/index.html`（一覧）・`decisions.html`（判断票）・`map.html`（資料の地図）・`visual.html`（AI の目視）・
-//!   `design/<工程成果物>.html`（設計書）・`fulltext/<工程成果物>--<鍵>.html`（全文）・`source/<工程成果物>.html`（原文）・
+//! - 中身：`sdh-explain/index.html`（一覧）・`decisions.html`（要判断事項の一覧）・`map.html`（資料の地図）・`visual.html`（AI の目視）・
+//!   `design/<工程成果物>.html`（概要）・`fulltext/<工程成果物>--<鍵>.html`（全文）・`source/<工程成果物>.html`（原文）・
 //!   `changes/<変更要求>.html`（変更要求の解説）・`checks/<工程成果物>.html`（要チェック項目）・`adr/<ID>.html`（設計判断の記録）・
 //!   `audio/*.mp3`（音声。sdh の中で MP3 にする。できなかったものだけ `audio/*.wav`）・`はじめに.txt`。立ち絵はページに埋め込む。
 //! - ページは、サーバーの作るものをそのまま使い、サーバーの場所を指すリンク（`/b/…`・`/audio/…` など）を、
@@ -15,7 +15,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use super::*;
 
 /// zip の中の、いちばん上のフォルダー。
-const TOP: &str = "sdh-explain";
+/// 書き出しの中身を入れるフォルダー（zip の一番上には、ここへ案内する「はじめに開く.html」だけを置く）
+const TOP: &str = "資料";
+/// zip の一番上に置く、最初に開くファイル
+const START: &str = "はじめに開く.html";
 
 /// サーバーの場所の頭（1 文字）を、zip の中のフォルダー名（中身が分かる名前）にする。
 fn folder(kind: &str) -> &'static str {
@@ -24,14 +27,14 @@ fn folder(kind: &str) -> &'static str {
         "c" => "checks",   // 要チェック項目
         "d" => "fulltext", // 全文（詳細）
         "r" => "source",   // 原文
-        "s" => "design",   // 設計書
+        "s" => "design",   // 概要
         "a" => "adr",      // 設計判断の記録
         _ => unreachable!("知らない場所の頭：{kind}"),
     }
 }
 
 /// zip の中の一番上に置くページのファイル名。
-const DECISIONS: &str = "decisions.html"; // 判断票（全工程で 1 つ）
+const DECISIONS: &str = "decisions.html"; // 要判断事項の一覧（全工程で 1 つ）
 const MAP: &str = "map.html"; // 資料の地図
 const VISUAL: &str = "visual.html"; // AI の目視の結果
 const SPEC: &str = "spec.html"; // 設計資料の一覧（今までの「仕様の全体像」）
@@ -61,9 +64,9 @@ fn relink(html: &str, bundles: &[String], parts: &BTreeMap<String, Vec<String>>,
     h = regex::Regex::new(r#"href="/st/([^"/]+)""#).expect("正規表現").replace_all(&h, format!("href=\"{up}stories/$1.html\"").as_str()).into_owned();
     h = h.replace("href=\"/\"", &format!("href=\"{up}index.html\"")).replace("\"/audio/", &format!("\"{up}audio/"));
     h = h.replace("data-idx=\"/search.js\"", &format!("data-idx=\"{up}search.js\""));
-    // AI の目視の結果・資料の地図・判断票（一番上のファイル）
+    // AI の目視の結果・資料の地図・要判断事項の一覧（一番上のファイル）
     h = h.replace("href=\"/v/\"", &format!("href=\"{up}{VISUAL}\"")).replace("href=\"/m/\"", &format!("href=\"{up}{MAP}\"")).replace("href=\"/j/\"", &format!("href=\"{up}{DECISIONS}\"")).replace("href=\"/j/#", &format!("href=\"{up}{DECISIONS}#")).replace("href=\"/#", &format!("href=\"{up}index.html#"));
-    // 設計書の全文の入口（/s/<工程>#design-full）と、図の要素を指す行き先（#k=…）は、下の置き換えで s/<工程>.html#… になる
+    // 全文の入口（/s/<工程>#design-full）と、図の要素を指す行き先（#k=…）は、下の置き換えで s/<工程>.html#… になる
     h = regex::Regex::new(r#"href="/a/(ADR-[0-9]+(?:-[A-Z][A-Z0-9]*)*)""#).expect("正規表現").replace_all(&h, format!("href=\"{up}{}/$1.html\"", folder("a")).as_str()).into_owned();
     for b in bundles {
         let (p, f) = (show::url_path(b), file_name(b));
@@ -100,7 +103,8 @@ fn embed_images(st: &State, html: &str, bundle: &str, e: &show::Explain) -> Stri
 }
 
 /// 書き出す。返すのは、zip に入れたページの数と、作れなかった音声の数。
-pub fn export(cfg: Config, out: &Path, log: &mut dyn Write) -> Result<(usize, usize), String> {
+/// `no_voice`：解説と図の読み上げの音声を作らない・入れない（デモの音声は `sdh demo` が作ったものをそのまま入れる）。
+pub fn export(cfg: Config, no_voice: bool, out: &Path, log: &mut dyn Write) -> Result<(usize, usize), String> {
     let s = spec::load(&cfg.root).map_err(|e| e.to_string())?.0;
     let bundles = signoff::all_bundles(&s);
     let mut jobs = vec![];
@@ -143,8 +147,12 @@ pub fn export(cfg: Config, out: &Path, log: &mut dyn Write) -> Result<(usize, us
     let script_audio: BTreeSet<String> = jobs.iter().map(|j| j.audio.clone()).collect();
     let fig: Vec<VoiceJob> = fig_map.into_values().filter(|j| !script_audio.contains(&j.audio)).collect();
     // 音声を作る（足りない分だけ）。作れなければ、字幕だけで進むページにする
-    let missing: Vec<VoiceJob> = jobs.iter().chain(fig.iter()).filter(|j| !dir.join(&j.audio).is_file()).cloned().collect();
-    let mut vv: Option<Result<voice::Url, (Instant, String)>> = None;
+    let fig = if no_voice { vec![] } else { fig };
+    let missing: Vec<VoiceJob> = if no_voice { vec![] } else { jobs.iter().chain(fig.iter()).filter(|j| !dir.join(&j.audio).is_file()).cloned().collect() };
+    if no_voice {
+        let _ = writeln!(log, "解説と図の読み上げの音声は入れません（デモの音声は入れます）");
+    }
+    let mut vv: Option<Result<voice::Url, (Instant, String)>> = no_voice.then(|| Err((Instant::now(), "音声を入れずに書き出しました".to_string())));
     let mut fail = 0;
     if !missing.is_empty() {
         match voice::ensure(&cfg.url, cfg.auto, &cfg.runtime, cfg.wait, log) {
@@ -155,7 +163,7 @@ pub fn export(cfg: Config, out: &Path, log: &mut dyn Write) -> Result<(usize, us
                 if let Some(rt) = r.started
                     && voice::stop(&rt)
                 {
-                    let _ = writeln!(log, "起動した VOICEVOX を止めました");
+                    let _ = writeln!(log, "起動した VOICEVOX を停止しました");
                 }
                 vv = Some(Ok(r.url));
                 let _ = writeln!(log, "（台本の音声と、図の読み上げの音声 {} 件を含む）", fig.len());
@@ -169,11 +177,14 @@ pub fn export(cfg: Config, out: &Path, log: &mut dyn Write) -> Result<(usize, us
     }
     // ページを作る（サーバーと同じ作り方）
     *st.vv.lock().unwrap_or_else(|e| e.into_inner()) = vv;
-    let note = "書き出した時点の内容です（sdh explain --export）。案件・コミット・作成した日時は、下の見出しの直後にあります。";
+    // 読む人に要るのは「いつの資料か」だけ（コマンドの名前や、作る側の情報は出さない）
+    let today = crate::util::now_rfc3339();
+    let note = format!("{} 時点の資料です。", jp_date(&today));
+    let note = note.as_str();
     // 書き出す音声。MP3 にして小さくする（WAV のままだと、解説 40 分で 100 MB を超えるため）。外のコマンドは使わない
     let mut audio: BTreeSet<String> = BTreeSet::new();
     for b in &bundles {
-        if let ScriptState::Ok(e) = show::script_state(&s, b) {
+        if !no_voice && let ScriptState::Ok(e) = show::script_state(&s, b) {
             audio.extend(show::voice_jobs(&e).into_iter().map(|j| j.audio));
         }
     }
@@ -211,7 +222,7 @@ pub fn export(cfg: Config, out: &Path, log: &mut dyn Write) -> Result<(usize, us
             files.push((format!("{TOP}/demo/{rel}"), b));
         }
     }
-    // 判断票（全工程で 1 つ）。変更要求の解説は、工程ごとに b/ に置く
+    // 要判断事項の一覧（全工程で 1 つ）。変更要求の解説は、工程ごとに b/ に置く
     let mut sections: Vec<(String, String)> = vec![];
     for b in &bundles {
         let f = file_name(b);
@@ -258,6 +269,16 @@ pub fn export(cfg: Config, out: &Path, log: &mut dyn Write) -> Result<(usize, us
         }
         show::search_index_js(&es)
     };
+    if no_voice {
+        // 音声が無いので、図の「◉ 読み上げ」と声の名前を出さない（押しても何も鳴らないボタンを残さない）
+        for (_, b) in files.iter_mut() {
+            if let Ok(h) = std::str::from_utf8(b)
+                && h.contains("class=\"ispk\"")
+            {
+                *b = h.replacen("</head>", "<style>.ispk,.icredit{display:none!important}</style></head>", 1).into_bytes();
+            }
+        }
+    }
     let pages = files.len();
     files.push((format!("{TOP}/search.js"), search_js.into_bytes()));
     let mut fig_fail = 0;
@@ -300,9 +321,18 @@ pub fn export(cfg: Config, out: &Path, log: &mut dyn Write) -> Result<(usize, us
         }
     }
     files.extend(sounds);
+    // zip の一番上：最初に開くファイルだけ（中身は「資料」フォルダーへ。開くと、資料の最初のページへ移る）
+    files.push((
+        START.to_string(),
+        format!(
+            "<!doctype html><html lang=\"ja\"><head><meta charset=\"utf-8\"><meta http-equiv=\"refresh\" content=\"0; url={TOP}/index.html\"><title>はじめに開く</title></head>\
+<body style=\"font:16px/1.8 system-ui,sans-serif;padding:32px\"><p>資料を開いています。開かないときは、<a href=\"{TOP}/index.html\">ここを押してください</a>。</p></body></html>\n"
+        )
+        .into_bytes(),
+    ));
     files.push((
         format!("{TOP}/はじめに.txt"),
-        "index.html をブラウザーで開いてください（ダブルクリック）。サーバーや VOICEVOX は要りません。\r\n\r\nファイルとフォルダーの中身：\r\n  index.html      最初に開くページ（ストーリー・設計資料・デモの入口）\r\n  stories/        ストーリーと、それぞれをどう解決したか\r\n  spec.html       設計資料の一覧（仕様の全体像）\r\n  demo.html       デモの一覧と再生（demo/ にデモの HTML と音声）\r\n  decisions.html  判断票（審査・承認で決めること。全工程で 1 つ。音声の解説付き）\r\n  map.html        資料の地図（どこで何が見られるか）\r\n  design/         設計書（工程ごと）\r\n  fulltext/       全文（工程ごとの全文を、読み切れる大きさに分けたもの）\r\n  source/         原文（仕様のファイルの中身）\r\n  changes/        変更要求の解説\r\n  checks/         要チェック項目\r\n  adr/            設計判断の記録\r\n  visual.html     AI の目視の結果\r\n  audio/          音声（ページが使う。直接開く必要はありません）\r\n".as_bytes().to_vec(),
+        "ひとつ上のフォルダーにある「はじめに開く.html」を、ダブルクリックして開いてください。\r\n最初のページが、ブラウザーに表示されます。\r\n\r\nこのフォルダーのほかのファイルは、最初のページからたどって開けます。直接開く必要はありません。\r\n".as_bytes().to_vec(),
     ));
     if let Some(d) = out.parent().filter(|d| !d.as_os_str().is_empty()) {
         std::fs::create_dir_all(d).map_err(|e| format!("{} を作れません：{e}", d.display()))?;
@@ -384,6 +414,15 @@ pub(crate) fn wav_to_mp3(wav: &[u8]) -> Result<Vec<u8>, String> {
         return Err("MP3 が空です".into());
     }
     Ok(out)
+}
+
+/// 「2026-12-22T…」を「2026 年 12 月 22 日」にする。
+pub(crate) fn jp_date(rfc: &str) -> String {
+    let d: Vec<&str> = rfc.get(..10).unwrap_or("").split('-').collect();
+    match d.as_slice() {
+        [y, m, d] => format!("{} 年 {} 月 {} 日", y, m.trim_start_matches('0'), d.trim_start_matches('0')),
+        _ => rfc.to_string(),
+    }
 }
 
 /// 圧縮しない zip（stored）を書く。名前は UTF-8 と印を付ける（日本語の名前のため）。

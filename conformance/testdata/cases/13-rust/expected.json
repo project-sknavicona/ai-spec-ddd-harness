@@ -16,8 +16,8 @@
       "severity": "error",
       "degree": 1,
       "strength": "verified",
-      "message": "受入基準 AC-0001-03 を確かめるテストがありません（FEAT-0001 は本番で動いている）",
-      "question": "AC-0001-03 を自動のテストで確かめられますか。確かめられないなら、確かめられる形に受入基準を書き直せますか",
+      "message": "受入基準 AC-0001-03 を確認するテストがありません（FEAT-0001 は本番で動いている）",
+      "question": "AC-0001-03 を自動のテストで確認できますか。確認できないなら、確認できる形に受入基準を書き直せますか",
       "facts": [],
       "trace": [
         "spec/features/FEAT-0001.yaml:13"
@@ -45,7 +45,7 @@
       "degree": 1,
       "strength": "verified",
       "message": "ドメイン層の src/ordering/domain.rs が、infrastructure 層の src/ordering/infrastructure.rs に依存しています",
-      "question": "ドメイン層がこの部品に頼る理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか",
+      "question": "ドメイン層がこのモジュールに頼る理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか",
       "facts": [
         "F-1b7f10450dac4a11"
       ],
@@ -65,17 +65,17 @@
     },
     {
       "what": "稼働中の仕様の変更（SPEC-LIVE-CHANGE）",
-      "reason": "比べる基点が無い（sdh check --base <基点> で確かめる）"
+      "reason": "比較する基点が無い（sdh check --base <基点> で確認する）"
     },
     {
       "what": "公開の契約の版（CONTRACT-VERSION）",
-      "reason": "比べる基点が無い（sdh check --base <基点> で確かめる）"
+      "reason": "比較する基点が無い（sdh check --base <基点> で確認する）"
     }
   ],
   "assumptions": [],
   "non_claims": [
     "振る舞いが正しいこと",
-    "テストの中身が受入基準と合っていること",
+    "テストの内容が受入基準と合っていること",
     "目視に漏れが無いこと",
     "AI の領域が人の領域と意味の上で食い違っていないこと"
   ]

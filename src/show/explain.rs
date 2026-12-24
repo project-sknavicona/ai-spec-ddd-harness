@@ -80,11 +80,9 @@ pub fn script_path(root: &Path, bundle: &str) -> PathBuf {
     join(root, &format!("{DIR}/{}.yaml", bundle.replace(':', "-")))
 }
 
-/// 音声の名前。話者・速さ・気分・読み上げる文が同じなら同じ名前になる（作った音声を使い回す）。
-/// 抑揚の決め方の版（voice::TONE_VERSION）も入れるので、決め方を変えると作り直す。
-pub fn audio_name(speaker: &str, speed: f64, mood: &str, say: &str) -> String {
-    let mood = if mood.is_empty() { "normal" } else { mood };
-    format!("audio/{}.wav", &sha256_hex(format!("{speaker}\n{speed}\n{}\n{mood}\n{say}", crate::voice::TONE_VERSION).as_bytes())[..16])
+/// 音声の名前。話者・速さ・読み上げる文が同じなら同じ名前になる（作った音声を使い回す。気分は読み上げに使わない）。
+pub fn audio_name(speaker: &str, speed: f64, say: &str) -> String {
+    format!("audio/{}.wav", &sha256_hex(format!("{speaker}\n{speed}\n{}\n{say}", crate::voice::SAY_VERSION).as_bytes())[..16])
 }
 
 fn s(n: &Node, key: &str) -> String {
@@ -167,11 +165,11 @@ pub fn parse_explain(text: &str, bundle: &str, fingerprint: &str, targets: &BTre
                     errs.push(format!("{at}：mood は {} のどれかです（省くと normal）", crate::voice::MOODS.iter().map(|(m, _)| *m).collect::<Vec<_>>().join("・")));
                 }
                 if !targets.contains(&st.target) {
-                    errs.push(format!("{at}：target {} は本文にありません（sdh explain --targets で確かめる）", st.target));
+                    errs.push(format!("{at}：target {} は本文にありません（sdh explain --targets で確認する）", st.target));
                 }
                 match voices.get(&st.who) {
                     None => errs.push(format!("{at}：who {} が voices にありません", st.who)),
-                    Some(v) if !v.speaker.is_empty() => st.audio = audio_name(&v.speaker, v.speed, &st.mood, &st.say),
+                    Some(v) if !v.speaker.is_empty() => st.audio = audio_name(&v.speaker, v.speed, &st.say),
                     Some(_) => {}
                 }
                 let len = st.text.chars().count();

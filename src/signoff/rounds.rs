@@ -340,14 +340,14 @@ pub fn propose(s: &Spec, bundle: &str, fold: &[String]) -> Proposal {
         }
     };
     if l.rounds > 0 {
-        add(&mut p, next > l.rounds, format!("{bundle} を確かめるのは、見直しの後 {next} 回目（目安 {} 回まで）", l.rounds));
+        add(&mut p, next > l.rounds, format!("{bundle} を確認するのは、見直しの後 {next} 回目（目安 {} 回まで）", l.rounds));
     }
     let w = weight(s, bundle, fold);
     if l.max_stages > 0 {
         add(
             &mut p,
             w.stages.len() as i64 >= l.max_stages,
-            format!("1 回の確かめに入る工程：{} 工程（{}。目安 {} 工程以上で提案）", w.stages.len(), w.stages.join("・"), l.max_stages),
+            format!("1 回の確認に入る工程：{} 工程（{}。目安 {} 工程以上で提案）", w.stages.len(), w.stages.join("・"), l.max_stages),
         );
     }
     if !w.has_base {
@@ -357,7 +357,7 @@ pub fn propose(s: &Spec, bundle: &str, fold: &[String]) -> Proposal {
         add(
             &mut p,
             reached(w.changed_lines, w.total_lines, l.diff_percent),
-            format!("前回の確かめからの差分：{}%（{} 行 / {} 行。目安 {}%）", percent(w.changed_lines, w.total_lines), w.changed_lines, w.total_lines, l.diff_percent),
+            format!("前回の確認からの差分：{}%（{} 行 / {} 行。目安 {}%）", percent(w.changed_lines, w.total_lines), w.changed_lines, w.total_lines, l.diff_percent),
         );
     }
     if l.root_percent > 0 && w.root_total > 0 {

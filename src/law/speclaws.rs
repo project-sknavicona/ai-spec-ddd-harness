@@ -179,7 +179,7 @@ impl Law for SpecLiveChange {
         let Some(base) = input.base else {
             res.unobserved.push(Unobserved {
                 what: "稼働中の仕様の変更（SPEC-LIVE-CHANGE）".into(),
-                reason: "比べる基点が無い（sdh check --base <基点> で確かめる）".into(),
+                reason: "比較する基点が無い（sdh check --base <基点> で確認する）".into(),
             });
             return res;
         };
@@ -734,7 +734,7 @@ impl Law for ContractVersion {
         let Some(base) = input.base else {
             res.unobserved.push(Unobserved {
                 what: "公開の契約の版（CONTRACT-VERSION）".into(),
-                reason: "比べる基点が無い（sdh check --base <基点> で確かめる）".into(),
+                reason: "比較する基点が無い（sdh check --base <基点> で確認する）".into(),
             });
             return res;
         };

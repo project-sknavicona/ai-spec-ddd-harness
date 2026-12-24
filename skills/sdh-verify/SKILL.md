@@ -9,7 +9,7 @@ user-invocable: false
 ## 手順
 
 1. 変更をコミットしてから、`sdh attest` でテストを実行し、テストの受領証を作ります。受入基準がすべて pass になるまで直します。受領証もコミットします。
-   - **テストと一緒に、カバレッジと静的解析も必ず実施し、受領証に入れます**（`--coverage`・`--lint`）。どちらかが無いと、判断票に V7・V8 として出ます。静的解析の指摘は、判断票に V9 として出ます（直すか、直さない理由を人に問う）。
+   - **テストと一緒に、カバレッジと静的解析も必ず実施し、受領証に入れます**（`--coverage`・`--lint`）。どちらかが無いと、要判断事項の一覧に V7・V8 として出ます。静的解析の指摘は、要判断事項の一覧に V9 として出ます（直すか、直さない理由を人に問う）。
    - 結果のファイル（`cover.out`・`vet.json` など）は、コミットしない場所に書きます（`.gitignore` に足す）。コミットすると、受領証の後にコードでないファイルが変わり、受領証が使えなくなります。
    - Go（NetCOBOL のテストも Go）：`sdh attest --coverage cover.out --lint vet.json -- sh -c 'go vet -json ./... > vet.json 2>&1; go test -json -coverpkg=./... -coverprofile=cover.out ./...'`（golangci-lint があれば `golangci-lint run --out-format sarif > lint.sarif` を足し、`--lint lint.sarif` も渡す）
    - Rust：`sdh attest --coverage lcov.info --lint clippy.json -- sh -c 'cargo clippy --message-format=json > clippy.json; cargo llvm-cov --lcov --output-path lcov.info -- --show-output'`（cargo-llvm-cov が無ければ入れる。`--show-output` は、合格したテストの出力も残すため）。テストの名前は `cargo test` が出すパス。受入基準の ID は関数の名前 `ac_0012_01_…` か、テストの直前のコメントに書く。`Cargo.lock` は先にコミットしておく（受領証と一緒にコミットすると、受領証が使えなくなる）
@@ -17,16 +17,17 @@ user-invocable: false
    - Python：`sdh attest --junit report.xml --coverage coverage.xml --lint ruff.sarif -- sh -c 'ruff check --output-format sarif > ruff.sarif; pytest --junitxml=report.xml -o junit_logging=all --cov --cov-report=xml'`
    - TypeScript：`sdh attest --junit junit.xml --coverage coverage/lcov.info --lint eslint.json -- sh -c 'npx eslint -f json -o eslint.json .; npx vitest run --coverage --coverage.reporter=lcov --reporter=junit --outputFile=junit.xml'`（jest なら jest-junit と `--coverage`）
    - 言語が混ざるとき（例：Go のバックエンドと TypeScript のフロントエンド）は、1 回にまとめます。標準出力の `go test -json` と、`--junit` の XML の両方を読みます：`sdh attest --junit frontend/junit.xml -- sh -c 'cd backend && go test -json ./...; cd ../frontend && npx vitest run --reporter=junit --outputFile=junit.xml'`
-   - 受領証を作ったときに出る「合格の根拠」が、受入基準の数より少なければ、確かめた実際の値を出力していないテストがあります。sdh-implement の決まりどおりに、テストに出力を足してから、やり直します（判断票に V10 として出ます）。
+   - 受領証を作ったときに出る「合格の根拠」が、受入基準の数より少なければ、確かめた実際の値を出力していないテストがあります。sdh-implement の決まりどおりに、テストに出力を足してから、やり直します（要判断事項の一覧に V10 として出ます）。
    - 受入基準が not_run のままなら、テストに受入基準の ID が書かれているか（Java は `@DisplayName` かコメント、Python は docstring かコメント、TypeScript は題）を確認します。
-2. `sdh check` を実行します。結果が pass か pass_with_boundary（エラーが無い）であることを確認します。
-3. AI レビュアーを起動し、sdh コマンドでは測れない部分を見させます。読み落としによる揺れを減らすため、範囲を分けて、同時に起動します（1 つのメッセージで並べて起動する）。指摘を片付けます。
+2. `sdh wording --code` を実行し、作るものの文言（画面・端末・通知に出る文）に、無理に和語にした言い方が残っていないかを確かめます。残っていれば `sdh:wording-fixer` に直させ（その文言を確かめるテストも直す）、手順 1 からやり直します。
+3. `sdh check` を実行します。結果が pass か pass_with_boundary（エラーが無い）であることを確認します。
+4. AI レビュアーを起動し、sdh コマンドでは測れない部分を見させます。読み落としによる揺れを減らすため、範囲を分けて、同時に起動します（1 つのメッセージで並べて起動する）。指摘を片付けます。
    - `code-reviewer`：`field.yaml` の `contexts` の**コンテキストごとに 1 つずつ**起動し、そのコンテキストを範囲として渡します（そのコンテキストの戦術設計、そのコンテキストに触れる機能仕様と流れ、`code.contexts` でそのコンテキストに当たるコードとテスト）。仕様とコードの食い違いを両方の向き（仕様にあってコードに無い、コードにあって仕様に無い）で、テストの中身が受入基準と合っているか、受け持ちの置き場所を見させます。コンテキストが 1 つだけなら、1 つだけ起動します。
    - `domain-reviewer`：1 つ起動し、verify なのでコードも見ることを伝えます。関係の向きと説明がコードと合っているか、関係の説明に無い呼び出し、宣言だけで使われない型、言葉とコードの名前の揺れを見させます。
    - 起動するときは、`sdh check` の結果（指摘と未観測）も渡し、sdh コマンドが指摘したことは繰り返さないよう伝えます。
-4. AI レビュアーの結果を記録します。コンテキストごとに起動した code-reviewer の結果は、1 つのレビュアー `code-reviewer` にまとめ、指摘の summary の頭にコンテキストの名前を付けます（例：`[engine] …`）。レビュアーごとに、直さずに残した指摘（意図どおりなので直さない `declined`、指摘の誤り `false_positive`）を理由と一緒に YAML に書き（指摘が無いレビュアーも `findings: []` として書く。形は docs/04-tool.md の「AI レビューの記録」。置き場所は `.sdh/log/review-input.yaml`）、`sdh review --from .sdh/log/review-input.yaml verify` を実行して、できた `spec/reviews/` の記録をコミットします。指摘を直したら、中身が変わるので、レビューし直してから記録します。同じ工程成果物のレビューの 1 回目と 2 回目は、レビュアーに見るもの全体を読ませます。3 回目と 4 回目は、前回の指摘と、それを直した箇所（前回のレビューからの差分）だけをレビュアーに渡し、その箇所だけを読ませます（前回の指摘が手元に無いときは、全体を読ませます）。同じ工程成果物のレビューが 4 回で収束しなければ、直し続けずに、進め方を人に問います。ただし、審査・承認を AI の合議に任されているとき（`sdh status` の「審査・承認の任せ方」が「AI の合議に任されています」）は、人に問わずに進めます。残った指摘を `declined` とし、理由に「4 回で収束しないため、直さずに AI の合議の判断に回す」と、その指摘をどう見たかを書いて記録し、`sdh:sdh-panel` で合議にかけます。合議で通らずに直した後のレビューも、収束しなければ同じようにします（止めるのは、合議が 3 回続けて通らなかったときの `sdh panel` です）。verify の記録は、視野のコードの指紋も持つので、コードを直したときも記録し直します。
-5. `sdh status` の「次にすること」を確かめ、そのとおりに進めます。AI に任されていれば（「AI の合議」と出る）、`sdh:sdh-panel` で合議にかけます。任されていなければ、そのとおりに人へ頼みます。実装と検証も、機能 1 つずつではなく、全部の機能をまとめて 1 回確かめます（工程成果物 `verify`。受領証で、全部の機能の受入基準が通っていることを検査します）。審査（`sdh examine verify`）と出れば、一人で通せる工程成果物なので、デベロッパー本人に端末で実行するよう伝えます。承認（`sdh approve verify`）と出れば、ヒューマンレビュアー（書いた人以外）に依頼します。どちらになるかは、sdh コマンドが中身から決めます。AI は決めません。審査でも承認でも、記録の前に、sdh コマンドが受領証を検査します。
-6. 本番系への取り込みは、その後にオーソライザーが許可します。
+5. AI レビュアーの結果を記録します。コンテキストごとに起動した code-reviewer の結果は、1 つのレビュアー `code-reviewer` にまとめ、指摘の summary の頭にコンテキストの名前を付けます（例：`[engine] …`）。レビュアーごとに、直さずに残した指摘（意図どおりなので直さない `declined`、指摘の誤り `false_positive`）を理由と一緒に YAML に書き（指摘が無いレビュアーも `findings: []` として書く。形は docs/04-tool.md の「AI レビューの記録」。置き場所は `.sdh/log/review-input.yaml`）、`sdh review --from .sdh/log/review-input.yaml verify` を実行して、できた `spec/reviews/` の記録をコミットします。指摘を直したら、中身が変わるので、レビューし直してから記録します。同じ工程成果物のレビューの 1 回目と 2 回目は、レビュアーに見るもの全体を読ませます。3 回目と 4 回目は、前回の指摘と、それを直した箇所（前回のレビューからの差分）だけをレビュアーに渡し、その箇所だけを読ませます（前回の指摘が手元に無いときは、全体を読ませます）。同じ工程成果物のレビューが 4 回で収束しなければ、直し続けずに、進め方を人に問います。ただし、審査・承認を AI の合議に任されているとき（`sdh status` の「審査・承認の任せ方」が「AI の合議に任されています」）は、人に問わずに進めます。残った指摘を `declined` とし、理由に「4 回で収束しないため、直さずに AI の合議の判断に回す」と、その指摘をどう見たかを書いて記録し、`sdh:sdh-panel` で合議にかけます。合議で通らずに直した後のレビューも、収束しなければ同じようにします（止めるのは、合議が 3 回続けて通らなかったときの `sdh panel` です）。verify の記録は、視野のコードの指紋も持つので、コードを直したときも記録し直します。
+6. `sdh status` の「次にすること」を確かめ、そのとおりに進めます。AI に任されていれば（「AI の合議」と出る）、`sdh:sdh-panel` で合議にかけます。任されていなければ、そのとおりに人へ頼みます。実装と検証も、機能 1 つずつではなく、全部の機能をまとめて 1 回確かめます（工程成果物 `verify`。受領証で、全部の機能の受入基準が通っていることを検査します）。審査（`sdh examine verify`）と出れば、一人で通せる工程成果物なので、デベロッパー本人に端末で実行するよう伝えます。承認（`sdh approve verify`）と出れば、ヒューマンレビュアー（書いた人以外）に依頼します。どちらになるかは、sdh コマンドが中身から決めます。AI は決めません。審査でも承認でも、記録の前に、sdh コマンドが受領証を検査します。
+7. 本番系への取り込みは、その後にオーソライザーが許可します。
 
 ## しないこと
 

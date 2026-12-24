@@ -228,7 +228,7 @@ impl<'a> Emitter<'a> {
         if let Some(prev) = self.units.get(unit) {
             if prev != place {
                 let src = ev.source.clone();
-                self.unread_add(&src, &format!("同じ部品 {unit} の中で、コンテキストか層の対応が違う"));
+                self.unread_add(&src, &format!("同じモジュール {unit} の中で、コンテキストか層の対応が違う"));
                 return false;
             }
             return true;

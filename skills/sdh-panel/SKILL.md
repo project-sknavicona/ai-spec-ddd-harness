@@ -26,7 +26,7 @@ user-invocable: false
 2. 材料をそろえます。どの合議役にも同じものを渡します。
    - ストーリー（`spec/stories/STORY-*.yaml`。`questions` の答えも）と `sdh story tree <STORY-…>` の出力
    - 工程成果物のファイル（`sdh explain --targets <工程成果物>` か、docs/04 の表の中身）。前回の確かめからの差分があれば、それも
-   - `sdh check` の結果（エラー・警告・未観測・仮定）と、判断票の項目（`sdh resolve <工程成果物>`）
+   - `sdh check` の結果（エラー・警告・未観測・仮定）と、要判断事項（`sdh resolve <工程成果物>`）
    - AI レビューの記録（`spec/reviews/<工程成果物>.yaml`。直さずに残した指摘と理由）。4 回で収束せずに合議の判断に回した指摘があれば、それと分かるように示します
    - verify と change では、受領証の結果（`sdh attest` の出力）。verify では、画面のある製品なら画面の写しも
    - 前の合議で通らなかったときは、前の反対の理由と、それをどう直したか
@@ -40,11 +40,11 @@ user-invocable: false
      - { panelist: neutral-1, stance: neutral, vote: approve, reason: … }
      - { panelist: skeptic-1, stance: skeptic, vote: reject, reason: …, concerns: [ … ] }
      - { panelist: skeptic-2, stance: skeptic, vote: approve, reason: … }
-   items:            # 判断票に残っている項目を、そのままでよいとする理由（賛成が過半数のときに要る）
+   items:            # 残っている要判断事項を、そのままでよいとする理由（賛成が過半数のときに要る）
      - { key: "R9:spec/features/FEAT-0001.yaml", reason: 合議でそのままでよいとした理由 }
    ```
 
-   - `items` には、判断票に残っている項目（`sdh resolve <工程成果物>` の鍵）ごとに、合議がそのままでよいとした理由を書きます。理由は、合議役の理由から写します。合議役のだれも触れていない項目は、合議にかけ直して、その項目についての判断を聞きます。
+   - `items` には、残っている要判断事項（`sdh resolve <工程成果物>` の鍵）ごとに、合議がそのままでよいとした理由を書きます。理由は、合議役の理由から写します。合議役のだれも触れていない項目は、合議にかけ直して、その項目についての判断を聞きます。
 5. `sdh panel --from .sdh/log/panel-input.yaml <工程成果物>` を実行します。
    - **通った（賛成 3 票以上）**：審査・承認の記録（確かめた人は `ai-panel`）と、票の記録（`spec/panels/`）ができます。記録をコミットし、次の工程へ進みます。人には止まらずに進めます（止まって確認を頼みません）。
    - **通らなかった**：票の記録だけが残ります。反対の理由を片付けてから（仕様・コードを直し、AI レビューをし直して記録し直す）、もう一度合議にかけます。

@@ -38,7 +38,7 @@ impl Law for LayerDirection {
                 degree: 1.0,
                 strength: strength_of(&[f]),
                 message: format!("ドメイン層の {} が、{} 層の {} に依存しています", f.subject, to, str_of(f, "target")),
-                question: "ドメイン層がこの部品に頼る理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか".into(),
+                question: "ドメイン層がこのモジュールに頼る理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか".into(),
                 facts: vec![f.id.clone()],
                 trace: vec![f.content.evidence.source.clone()],
                 ..Default::default()
@@ -216,7 +216,7 @@ impl Law for ModelCodeName {
                 if !typed_ctx.contains(ctx) && !has_rule {
                     res.unobserved.push(Unobserved {
                         what: format!("{ctx} の{kind} {name} とコードの名前の照らし合わせ（MODEL-CODE-NAME）"),
-                        reason: "型の無い言語（NetCOBOL）の命名の決まりが field.yaml の code.names に無い".into(),
+                        reason: "型の無い言語（NetCOBOL）の命名のルールが field.yaml の code.names に無い".into(),
                     });
                     continue;
                 }
@@ -231,7 +231,7 @@ impl Law for ModelCodeName {
                     degree: 1.0,
                     strength: report::STRENGTH_VERIFIED.into(),
                     message: format!("{kind} {name} に当たる型（またはプログラム）が、{ctx} のコードにありません"),
-                    question: format!("{name} はコードで別の名前になっていますか。仕様とコードのどちらの名前に揃えますか"),
+                    question: format!("{name} はコードで別の名前になっていますか。仕様とコードのどちらの名前に一致させますか"),
                     trace: vec![p],
                     ..Default::default()
                 });
@@ -302,7 +302,7 @@ impl Law for CarriesType {
                     to,
                     ty
                 ),
-                question: format!("{ty} は {to} から {from} へ渡す値ですか。渡すなら関係の carries に足しますか。渡さないなら、{from} の型に変換して受け取れますか"),
+                question: format!("{ty} は {to} から {from} へ渡す値ですか。渡すなら関係の carries に追加しますか。渡さないなら、{from} の型に変換して受け取れますか"),
                 facts: vec![f.id.clone()],
                 trace: vec![f.content.evidence.source.clone()],
                 ..Default::default()
@@ -389,7 +389,7 @@ impl Law for GlossaryCodeName {
                 degree: 1.0,
                 strength: report::STRENGTH_VERIFIED.into(),
                 message: format!("言葉 {} の code_name {} に当たる型（またはプログラム）が、{} のコードにありません", t.term, t.code_name, observed.join("・")),
-                question: format!("{} はコードで別の名前になっていますか。用語集とコードのどちらの名前に揃えますか", t.code_name),
+                question: format!("{} はコードで別の名前になっていますか。用語集とコードのどちらの名前に一致させますか", t.code_name),
                 trace: vec![pos],
                 ..Default::default()
             });
@@ -417,7 +417,7 @@ impl Law for AcTest {
             if !input.spec.features.is_empty() {
                 res.unobserved.push(Unobserved {
                     what: "受入基準とテストの結び付き（AC-TEST）".into(),
-                    reason: "テストを読む望遠鏡が視野に無い（この版で読めるのは Go のテスト）"
+                    reason: "テストを読む望遠鏡が視野に無い（このバージョンで読めるのは Go のテスト）"
                         .into(),
                 });
             }
@@ -460,8 +460,8 @@ impl Law for AcTest {
                     severity: sev.into(),
                     degree: 1.0,
                     strength: report::STRENGTH_VERIFIED.into(),
-                    message: format!("受入基準 {} を確かめるテストがありません（{} は{}）", a.id, ft.value.id, state),
-                    question: format!("{} を自動のテストで確かめられますか。確かめられないなら、確かめられる形に受入基準を書き直せますか", a.id),
+                    message: format!("受入基準 {} を確認するテストがありません（{} は{}）", a.id, ft.value.id, state),
+                    question: format!("{} を自動のテストで確認できますか。確認できないなら、確認できる形に受入基準を書き直せますか", a.id),
                     trace: vec![p],
                     ..Default::default()
                 });

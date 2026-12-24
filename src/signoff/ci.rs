@@ -55,7 +55,7 @@ pub fn check_records(s: &Spec, git: &dyn Fn(&[&str]) -> Result<String, String>, 
             continue;
         }
         if rec.kind != kind || rec.bundle != bundle || rec.format != FORMAT {
-            out.push(p("記録の形（format・kind・bundle）が、置き場所と合っていません。sdh コマンド以外で書かれた疑いがあります".into()));
+            out.push(p("記録の形（format・kind・bundle）が、保存場所と合っていません。sdh コマンド以外で書かれた疑いがあります".into()));
             continue;
         }
         let st = evaluate_record(s, &bundle, kind, tool_version);
@@ -68,7 +68,7 @@ pub fn check_records(s: &Spec, git: &dyn Fn(&[&str]) -> Result<String, String>, 
                 out.push(p(format!("{bundle} の AI の合議の記録は、{}の記録でなければなりません", kind_text(if kind == KIND_APPROVAL { KIND_EXAMINATION } else { KIND_APPROVAL }))));
             }
             for m in panel_record_problems(s, &rec, Some(git)) {
-                out.push(p(format!("{bundle} を AI の合議で確かめていますが、{m}")));
+                out.push(p(format!("{bundle} を AI の合議で確認していますが、{m}")));
             }
             continue;
         }
@@ -100,7 +100,7 @@ pub fn check_records(s: &Spec, git: &dyn Fn(&[&str]) -> Result<String, String>, 
                 && authors.split('\n').any(|a| !a.trim().is_empty() && a.trim().eq_ignore_ascii_case(&rec.by))
             {
                 out.push(p(format!(
-                    "{bundle} を一人で通した人（{}）が、同じ範囲で spec/harness.yaml（一人で通す条件のあるファイル）を変えています。条件の変更は、別の人が確かめてから使います",
+                    "{bundle} を一人で通した人（{}）が、同じ範囲で spec/harness.yaml（一人で通す条件のあるファイル）を変えています。条件の変更は、別の人が確認してから使います",
                     rec.by
                 )));
             }

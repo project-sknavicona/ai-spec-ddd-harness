@@ -55,7 +55,7 @@ impl World<'_> {
             }
             if !unit.is_empty() && !calc.unit.is_empty() && unit != calc.unit {
                 return Err(format!(
-                    "単位が {} から {} に変わる（単位の換算は、この版では計算できない）",
+                    "単位が {} から {} に変わる（単位の換算は、このバージョンでは計算できない）",
                     unit, calc.unit
                 ));
             }
@@ -195,7 +195,7 @@ impl Law for FlowThrough {
                         ctxs[last],
                         o.counter_at[0][last]
                     ),
-                    question: format!("{} の端数処理を {} と揃えない理由はありますか。揃えないなら、通しの約束の許容差を見直しますか", ctxs[last], ctxs[0]),
+                    question: format!("{} の端数処理を {} と一致させない理由はありますか。一致させないなら、通しの約束の許容差を見直しますか", ctxs[last], ctxs[0]),
                     counterexample: Some(Value::map(ce)),
                     facts: w.facts(&subjects),
                     trace: traces(&[w.pos(&fl.id), w.pos(&e.id)]),

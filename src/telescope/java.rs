@@ -295,7 +295,7 @@ fn dynamic(e: &mut Emitter, p: &Parsed) {
         let list: Vec<String> = found.into_iter().collect();
         e.unread_add(
             &format!("{} の実行時の結び付き", p.file),
-            &format!("リフレクションや DI（{}）で、つながる部品がソースから決まらない", list.join("・")),
+            &format!("リフレクションや DI（{}）で、接続するモジュールがソースから決まらない", list.join("・")),
         );
     }
 }

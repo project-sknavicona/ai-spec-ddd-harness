@@ -16,7 +16,7 @@
       "degree": 1,
       "strength": "verified",
       "message": "外部 payment-gateway の authorize の項目 currency を、翻訳する層の型 AuthorizeRequest が持っていません",
-      "question": "型に項目を足しますか。相手の約束から項目が消えたなら、context-map.yaml の uses を直しますか",
+      "question": "型に項目を追加しますか。相手の約束から項目が消えたなら、context-map.yaml の uses を直しますか",
       "facts": [
         "F-23780d884ba08c5b",
         "F-521195f63ce35a7b"
@@ -32,7 +32,7 @@
       "severity": "warning",
       "degree": 1,
       "strength": "verified",
-      "message": "外部 payment-gateway の refund の項目を受け渡す型 RefundRequest が、視野のコードに見つかりません。項目を照合していません",
+      "message": "外部 payment-gateway の refund の項目をやり取りする型 RefundRequest が、視野のコードに見つかりません。項目を照合していません",
       "question": "型をまだ書いていませんか。型の名前を変えたなら、uses の type を直しますか。望遠鏡で読めない言語なら、受け容れますか（sdh accept）",
       "facts": [],
       "trace": [
@@ -46,7 +46,7 @@
       "degree": 1,
       "strength": "verified",
       "message": "翻訳する層の型 AuthorizeRequest の項目 Memo は、外部 payment-gateway の authorize の約束（uses の fields）にありません",
-      "question": "相手の約束にある項目なら、uses の fields に足しますか。相手に無い値なら、この型から外しますか",
+      "question": "相手の約束にある項目なら、uses の fields に追加しますか。相手に無い値なら、この型から削除しますか",
       "facts": [
         "F-ec7aa3315d5f59df"
       ],
@@ -65,7 +65,7 @@
   "assumptions": [],
   "non_claims": [
     "振る舞いが正しいこと",
-    "テストの中身が受入基準と合っていること",
+    "テストの内容が受入基準と合っていること",
     "目視に漏れが無いこと",
     "AI の領域が人の領域と意味の上で食い違っていないこと"
   ]

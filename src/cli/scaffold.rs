@@ -30,7 +30,7 @@ flows: [FLOW-*]
 contexts:
   - name: main
     title: （コンテキストの名前を書く）
-    # status: live            # 本番で動き出したら書く（書く途中・承認済みは、sdh コマンドが審査・承認の記録から決める）
+    # status: live            # 本番で起動したら書く（書く途中・承認済みは、sdh コマンドが審査・承認の記録から決める）
 "),
 ];
 
@@ -146,7 +146,7 @@ pub fn cmd_new(args: &[String], io: &mut Io) -> i32 {
 id: {id}
 title: （機能の名前を書く）
 purpose: （何のための機能か。誰の、どんな困りごとを解くか）
-# stories: [STORY-…]         # この機能が応えるストーリー（sdh story tree でつながりを見られる）
+# stories: [STORY-…]         # この機能が応えるストーリー（sdh story tree で関連を見られる）
 requirements:
   - id: REQ-{num}-01          # 後ろに、この要求を表すキーワードを付ける（例：REQ-{num}-01-SOCKET）
     ears: （〜とき、システムは〜しなければならない）
@@ -204,7 +204,7 @@ steps:
             }
             // 原因の種類は、出典から決める。決まっていなければ、コメントで残す（承認の要チェック項目 C4 に出る）
             let cause_line = if cause.is_empty() {
-                "# cause:                  # 原因の種類。出典から決めて、行頭の # を外して書く：environment / learning / correction".to_string()
+                "# cause:                  # 原因の種類。出典から決めて、行頭の # を取って書く：environment / learning / correction".to_string()
             } else {
                 format!("cause: {cause:<17} # 原因の種類：environment / learning / correction")
             };
@@ -219,7 +219,7 @@ steps:
             (
                 format!("spec/changes/{id}.yaml"),
                 format!(
-                    "format: sdh/change@1\nid: {id}\ntitle: （変更の名前を書く）\n{story_line}sources: [{source}]\nkind: modify              # add / modify / shrink / remove\n{cause_line}\naffects: [{}]\n# rollback:               # 戻し方。変えた後に問題が出たとき、どう戻すか（一人で通す＝書いた本人の審査で確かめるときは必須）\nrationale: （なぜ変えるかを書く）\n",
+                    "format: sdh/change@1\nid: {id}\ntitle: （変更の名前を書く）\n{story_line}sources: [{source}]\nkind: modify              # add / modify / shrink / remove\n{cause_line}\naffects: [{}]\n# rollback:               # ロールバックの方法。変えた後に問題が出たとき、どうロールバックするか（一人で通す＝書いた本人の審査で確認するときは必須）\nrationale: （なぜ変えるかを書く）\n",
                     items.join(", ")
                 ),
             )
