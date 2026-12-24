@@ -135,28 +135,34 @@ const SEARCH_COMMITS: usize = 20;
 
 /// 今のコミットの受領証を探す。受領証をコミットするとコミットの ID が変わるので、
 /// 今のコミットに無ければ、テストの結果を変えないファイル（record_path）しか変えていないコミットをさかのぼって探す（最大 SEARCH_COMMITS）。
+/// マージコミットは、親ごとに比べる。どの親とも、ほかのファイルに差があれば、テストした中身と違うので引き継がない。
 /// 戻り値は、受領証と、受領証のコミット。
 pub fn find_receipt(root: &Path, git: &dyn Fn(&[&str]) -> Result<String, String>) -> Result<(Receipt, String), String> {
     const NONE: &str = "今のコミットのテストの受領証が無い（sdh attest で作り、コミットする）";
-    let commit = git(&["rev-parse", "HEAD"]).unwrap_or_default();
-    let mut commit = commit.trim().to_string();
-    if commit.is_empty() {
+    let head = git(&["rev-parse", "HEAD"]).unwrap_or_default().trim().to_string();
+    if head.is_empty() {
         return Err("git のコミットが無い".into());
     }
-    for _ in 0..SEARCH_COMMITS {
+    // 近いコミットから順に見る。マージコミットは親が 2 つ以上あるので、中身を引き継いだ親（差が record_path だけの親）をすべてたどる
+    let mut queue = vec![head];
+    let mut at = 0;
+    while at < queue.len() && at < SEARCH_COMMITS {
+        let commit = queue[at].clone();
+        at += 1;
         if let Ok(r) = load_receipt(root, &commit) {
             return Ok((r, commit));
         }
-        let prev_ref = format!("{commit}~1");
-        // -z：日本語のパスも引用符で囲まずに受け取る。--no-renames：コードを記録の場所へ移したとき、消えた元のパスも受け取る
-        let Ok(changed) = git(&["diff", "--name-only", "--no-renames", "-z", &prev_ref, &commit]) else { break };
-        for f in changed.split('\0') {
-            if !f.is_empty() && !record_path(f) {
-                return Err(NONE.into());
+        let parents = git(&["rev-parse", &format!("{commit}^@")]).unwrap_or_default();
+        for parent in parents.split_whitespace() {
+            if queue.iter().any(|c| c == parent) {
+                continue;
+            }
+            // -z：日本語のパスも引用符で囲まずに受け取る。--no-renames：コードを記録の場所へ移したとき、消えた元のパスも受け取る
+            let Ok(changed) = git(&["diff", "--name-only", "--no-renames", "-z", parent, &commit]) else { continue };
+            if changed.split('\0').all(|f| f.is_empty() || record_path(f)) {
+                queue.push(parent.to_string());
             }
         }
-        let Ok(prev) = git(&["rev-parse", &prev_ref]) else { break };
-        commit = prev.trim().to_string();
     }
     Err(NONE.into())
 }
@@ -265,10 +271,10 @@ mod tests {
         let git = |args: &[&str]| -> Result<String, String> {
             match args {
                 ["rev-parse", "HEAD"] => Ok("c3\n".into()),
-                ["diff", "--name-only", "--no-renames", "-z", "c3~1", "c3"] => Ok("spec/approvals/verify.yaml\0spec/panels/verify.yaml\0".into()),
-                ["rev-parse", "c3~1"] => Ok("c2".into()),
-                ["diff", "--name-only", "--no-renames", "-z", "c2~1", "c2"] => Ok(".sdh/attest/c1.json".into()),
-                ["rev-parse", "c2~1"] => Ok("c1".into()),
+                ["diff", "--name-only", "--no-renames", "-z", "c2", "c3"] => Ok("spec/approvals/verify.yaml\0spec/panels/verify.yaml\0".into()),
+                ["rev-parse", "c3^@"] => Ok("c2".into()),
+                ["diff", "--name-only", "--no-renames", "-z", "c1", "c2"] => Ok(".sdh/attest/c1.json".into()),
+                ["rev-parse", "c2^@"] => Ok("c1".into()),
                 _ => Err("x".into()),
             }
         };
@@ -277,6 +283,7 @@ mod tests {
         let git2 = |args: &[&str]| -> Result<String, String> {
             match args {
                 ["rev-parse", "HEAD"] => Ok("c3".into()),
+                ["rev-parse", "c3^@"] => Ok("c1".into()),
                 ["diff", ..] => Ok("src/a.go".into()),
                 _ => Err("x".into()),
             }
