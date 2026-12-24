@@ -215,7 +215,7 @@ fn ac_0009_11_list_in_json() {
 fn ac_0009_12_no_digest() {
     let without = external(COPY, ZEROS).replace(&format!("digest: \"{ZEROS}\", "), "");
     let p = with_external(&without).with(COPY, "openapi: 3.0.0\n");
-    p.expect(&[&format!("SPEC-SCHEMA spec/strategic/context-map.yaml:5 contexts[1].external：必須の項目 \"digest\" がありません")]);
+    p.expect(&["SPEC-SCHEMA spec/strategic/context-map.yaml:5 contexts[1].external：必須の項目 \"digest\" がありません"]);
     let w = p.on_disk();
     let list = listed(&w);
     assert_eq!((text(&list[0], "status"), text(&list[0], "digest")), ("changed", ""));

@@ -74,11 +74,6 @@ pub fn sentence(story: &Story) -> String {
     format!("{title}{}として、{}。なぜなら、{}", story.who, story.want, story.so_that)
 }
 
-/// ストーリー 1 つの木。無い ID なら None。
-pub fn story_tree(spec: &Spec, id: &str) -> Option<TreeNode> {
-    spec.stories.iter().find(|s| s.value.id == id).map(|s| story_node(spec, &s.value))
-}
-
 /// すべてのストーリーの木（ファイルの順）。どのストーリーにも関連していない機能仕様と変更要求があれば、最後にまとめて加える。
 pub fn all_trees(spec: &Spec) -> Vec<TreeNode> {
     let mut trees: Vec<TreeNode> = spec.stories.iter().map(|s| story_node(spec, &s.value)).collect();
@@ -91,7 +86,8 @@ pub fn all_trees(spec: &Spec) -> Vec<TreeNode> {
     trees
 }
 
-fn story_node(spec: &Spec, story: &Story) -> TreeNode {
+/// ストーリー 1 つの木。
+pub fn story_node(spec: &Spec, story: &Story) -> TreeNode {
     let id = &story.id;
     let features: Vec<&Feature> = spec.features.iter().map(|f| &f.value).filter(|f| f.stories.contains(id)).collect();
     let changes = spec.changes.iter().map(|c| &c.value).filter(|c| c.story == *id);

@@ -22,7 +22,7 @@ pub struct Share {
 impl Share {
     /// 四捨五入した百分率。表示に使う。
     pub fn percent(self) -> usize {
-        if self.total == 0 { 0 } else { (self.count * 100 + self.total / 2) / self.total }
+        (self.count * 100 + self.total / 2).checked_div(self.total).unwrap_or(0)
     }
 
     /// 割合が limit（百分率）以上か。四捨五入しない値で比較する。

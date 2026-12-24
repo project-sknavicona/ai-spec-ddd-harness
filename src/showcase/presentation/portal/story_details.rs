@@ -11,7 +11,7 @@ use crate::specification::domain::bundle::{BundleName, Stage};
 use crate::specification::domain::change::Change;
 use crate::specification::domain::feature::{Feature, Requirement};
 use crate::specification::domain::story::Story;
-use crate::specification::domain::story_tree::story_tree;
+use crate::specification::domain::story_tree::story_node;
 
 /// 要求の文を出す長さの上限（字）。
 const SHOWN_REQUIREMENT: usize = 120;
@@ -38,11 +38,9 @@ pub(super) fn developer_details(given: &Materials, story: &Story, tested: &TestR
             story.questions.len()
         ));
     }
-    if let Some(tree) = story_tree(&given.spec, &story.id) {
-        // コマンドの使い方は、画面で読む人には要らない
-        let tree = tree.limited(TREE_DEPTH).to_text().replace("。--depth を増やすと出る", "");
-        html.push_str(&format!("<details class=\"box\"><summary><b>ストーリーから機能・要求への関連</b></summary><pre>{}</pre></details>", esc(&tree)));
-    }
+    // コマンドの使い方は、画面で読む人には要らない
+    let tree = story_node(&given.spec, story).limited(TREE_DEPTH).to_text().replace("。--depth を増やすと出る", "");
+    html.push_str(&format!("<details class=\"box\"><summary><b>ストーリーから機能・要求への関連</b></summary><pre>{}</pre></details>", esc(&tree)));
     html + "</details>"
 }
 

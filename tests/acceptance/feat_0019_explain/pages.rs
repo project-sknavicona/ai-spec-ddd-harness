@@ -1,14 +1,13 @@
 //! 例の案件の資料のページを作る。サーバーのパスごとに、同じ中身を返す関数を置く。
 
 use regex::Regex;
+use sdh::attestation::application::old_links::OldLinks;
 use sdh::attestation::application::receipts::current_receipt;
-use sdh::confirmation::application::project::ConfirmedProject;
-use sdh::observation::application::observe::observe;
-use sdh::observation::domain::fact::Fact;
-use sdh::showcase::application::explain::{Collected, Confirmations, collect};
+use sdh::showcase::application::explain::{Collected, collect};
 use sdh::showcase::application::explain_base::baseline;
+use sdh::showcase::application::judged_inputs::JudgedInputs;
 use sdh::showcase::domain::materials::{
-    Baseline, Materials, PastResolution, RecordedFile, ReviewRecord, Signoff, SignoffRecord, StageMaterial,
+    Baseline, Materials, StageMaterial,
 };
 use sdh::showcase::presentation::explain::detail::compared_page;
 use sdh::showcase::presentation::explain::frame::with_notice;
@@ -17,72 +16,24 @@ use sdh::showcase::presentation::explain::sheet::checks::checks_page;
 use sdh::showcase::presentation::explain::sheet::combined::combined_sheet;
 use sdh::showcase::presentation::explain::sheet::sheet_page;
 use sdh::specification::application::load::{LoadedSpec, load};
-use sdh::specification::domain::bundle::{BundleName, Stage, bundle_names};
-use sdh::specification::domain::content_digest::ContentDigest;
-use sdh::verdict::domain::decision_point::DecisionPoint;
+use sdh::specification::domain::bundle::Stage;
 
-use crate::support::confirming::{Confirming, VERSION, bundle, collector};
-
-/// 判定の結果と確認の記録を、confirmation から受け取って、資料の型に直す。
-struct FromConfirmation;
-
-impl Confirmations for FromConfirmation {
-    fn signoffs(&self, loaded: &LoadedSpec) -> Vec<Signoff> {
-        let project = ConfirmedProject::new(loaded);
-        let signoff = |name: &BundleName| {
-            let evaluated = project.evaluate(name);
-            let record = evaluated.record.as_ref().map(|record| SignoffRecord {
-                kind: record.signoff_kind(),
-                by: record.by.clone(),
-                at: record.at.clone(),
-                files: record.files.iter().map(|file| RecordedFile { path: file.path.clone(), digest: ContentDigest::written(&file.blob) }).collect(),
-            });
-            Signoff { state: evaluated.to_state(name), record }
-        };
-        bundle_names(&loaded.spec).iter().map(signoff).collect()
-    }
-
-    fn is_delegated(&self, _: &LoadedSpec) -> bool {
-        false
-    }
-
-    fn decision_points(&self, loaded: &LoadedSpec, bundle: &BundleName) -> Result<Vec<DecisionPoint>, String> {
-        collector().judged(loaded, None).decision_points(bundle)
-    }
-
-    fn resolutions(&self, loaded: &LoadedSpec, bundle: &BundleName) -> Vec<PastResolution> {
-        let records = ConfirmedProject::new(loaded).records.resolutions(bundle).unwrap();
-        let past = |r: &sdh::confirmation::domain::resolution::Resolution| PastResolution {
-            key: r.key.clone(),
-            fixed: !r.is_accepted(),
-            note: r.note.clone(),
-            by: r.by.clone(),
-            at: r.at.clone(),
-        };
-        records.entries.iter().map(past).collect()
-    }
-
-    fn review(&self, _: &LoadedSpec) -> Option<ReviewRecord> {
-        None
-    }
-
-    fn facts(&self, loaded: &LoadedSpec) -> Vec<Fact> {
-        observe(loaded, VERSION).facts
-    }
-}
+use crate::support::confirming::{Confirming, bundle, collector};
 
 /// 今の案件から集めた材料。
 pub struct Viewed {
     loaded: LoadedSpec,
     collected: Collected,
+    inputs: JudgedInputs,
 }
 
 impl Viewed {
     pub fn new(project: &Confirming) -> Viewed {
         let loaded = load(project.0.path()).unwrap_or_else(|_| panic!("spec/ がありません"));
-        let collected = collect(&loaded, &current_receipt(project.0.path()), &FromConfirmation);
+        let inputs = JudgedInputs::new(collector(), OldLinks::default());
+        let collected = collect(&loaded, &current_receipt(project.0.path()), &inputs);
         assert!(collected.failures.is_empty(), "資料を作れない工程がある: {:?}", collected.failures);
-        Viewed { loaded, collected }
+        Viewed { loaded, collected, inputs }
     }
 
     pub fn given(&self) -> &Materials {
@@ -94,7 +45,7 @@ impl Viewed {
     }
 
     fn base(&self, stage: &StageMaterial) -> Option<Baseline> {
-        baseline(&self.loaded, self.given(), stage, None, &FromConfirmation).unwrap()
+        baseline(&self.loaded, self.given(), stage, None, &self.inputs).unwrap()
     }
 
     /// `/j/`：全部の工程の要判断事項の一覧。

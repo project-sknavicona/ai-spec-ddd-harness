@@ -117,7 +117,7 @@ fn ac_0002_04_content_is_the_same_as_the_detail() {
     let adr = w.read("spec/decisions/ADR-0001.md");
     let day = line(&adr, "- 日付：").unwrap();
     println!("実際: 日付={day}");
-    assert!(days.iter().any(|d| d.to_string() == day));
+    assert!(days.iter().any(|d| d == day));
     let in_detail = template("new adr");
     assert_eq!(adr, in_detail.replace(line(&in_detail, "- 日付：").unwrap(), day));
 

@@ -3,7 +3,6 @@
 use crate::confirmation::domain::signoff::Standing;
 use crate::gate::application::status_reads::{BundleStatus, Entrusted, Fold, RestartNotice, SoloStatus, StatusReads};
 use crate::gate::domain::unclaimed_observation::UnclaimedObservation;
-use crate::showcase::application::explain::tracked_audio;
 use crate::verdict::domain::correction::Corrections;
 
 const OLD_RECORDS: &str = "前のバージョンの、機能ごとの審査・承認の記録は使いません（機能仕様と実装と検証は、機能全部をまとめて確認します。確認し直した後に削除してください）";
@@ -12,7 +11,7 @@ const UNCLAIMED: &str = "どの変更要求の出典（sources）にもなって
 
 /// 案件の工程の状態を、人と AI が読む文字にする。
 pub fn status_text(status: &StatusReads) -> String {
-    let (spec, root) = (&status.loaded.spec, &status.loaded.root);
+    let spec = &status.loaded.spec;
     let entrusted = status.entrusted();
     let is_entrusted = matches!(entrusted, Entrusted::ToPanel { .. });
     let mut lines: Vec<String> = status.bundles.iter().map(bundle_line).collect();
@@ -42,7 +41,7 @@ pub fn status_text(status: &StatusReads) -> String {
     lines.extend(listed(ANYTIME, open_changes));
     lines.extend(status.solo().iter().flat_map(solo_lines));
     lines.extend(correction_lines(&Corrections::count(spec)));
-    let audio = tracked_audio(root);
+    let audio = status.tracked_audio();
     if let Some(first) = audio.first() {
         let how = "音声は sdh で作り直せるので、git に入れません（git rm --cached で外す。手元のファイルは残る）";
         lines.push(format!("git に入っている音声：{} 件（{first} など）。{how}", audio.len()));

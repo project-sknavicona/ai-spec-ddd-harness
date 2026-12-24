@@ -50,7 +50,7 @@ impl Node {
 
     /// 表のキーと値の組を、書いてある順に返す。
     pub fn pairs(&self) -> impl Iterator<Item = (&Node, &Node)> {
-        self.content.chunks_exact(2).map(|c| (&c[0], &c[1]))
+        self.content.as_chunks::<2>().0.iter().map(|[key, value]| (key, value))
     }
 
     /// 表から値を引く。同じキーが 2 つあれば、先のものを返す。表でなければ None。

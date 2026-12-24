@@ -6,7 +6,9 @@ use std::path::Path;
 
 use super::judging::Judging;
 use super::project::ConfirmedProject;
-use crate::attestation::application::receipts::current_receipt;
+use crate::attestation::application::old_links::OldLinks;
+use crate::attestation::application::receipts::{acceptance_ids, current_receipt};
+use crate::attestation::domain::current_receipt::ReceiptState;
 use crate::foundation::infrastructure::git::{ExportError, export_tree};
 use crate::observation::application::observe::observe;
 use crate::observation::application::visual;
@@ -53,6 +55,17 @@ impl OneCollector {
     /// 案件を判定する。基点とは比較しない。today は、`--today` で受け取った今日の日付。
     pub fn judged(&self, loaded: &LoadedSpec, today: Option<&str>) -> JudgedProject {
         JudgedProject::of(self.collect(loaded, today, None))
+    }
+
+    /// 案件を判定し、判定に使った古い受領証に結び付きを補う。要判断事項を、資料に出すものと同じ結び付きから求めるため。
+    pub fn judged_with_links(&self, loaded: &LoadedSpec, links: &OldLinks) -> JudgedProject {
+        let mut judged = self.judged(loaded, None);
+        let state = judged.input.receipt.as_mut().map(|receipt| &mut receipt.state);
+        if let Some(ReceiptState::Usable(found) | ReceiptState::Dirty(found)) = state {
+            let facts = || judged.input.observed.facts.clone();
+            links.fill(&loaded.root, &mut found.receipt, &acceptance_ids(&loaded.spec), facts);
+        }
+        judged
     }
 
     /// git のコミット reference を一時フォルダーに取り出し、今の案件と同じ処理で判定する。取り出せなければ、その理由。

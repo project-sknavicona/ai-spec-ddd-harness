@@ -137,15 +137,15 @@ impl<'a> FactCollector<'a> {
         self.modules.get(module)
     }
 
-    /// モジュールの場所を登録する。初めてなら真を返す。前に別の場所で登録していれば Err。
-    pub fn register(&mut self, module: &str, place: &CodePlace) -> Result<bool, ()> {
+    /// モジュールの場所を登録する。初めてなら真を返す。前に別の場所で登録していれば None。
+    pub fn register(&mut self, module: &str, place: &CodePlace) -> Option<bool> {
         match self.modules.get(module) {
             None => {
                 self.modules.insert(module.to_string(), place.clone());
-                Ok(true)
+                Some(true)
             }
-            Some(known) if known == place => Ok(false),
-            Some(_) => Err(()),
+            Some(known) if known == place => Some(false),
+            Some(_) => None,
         }
     }
 
@@ -154,13 +154,13 @@ impl<'a> FactCollector<'a> {
     pub fn module(&mut self, module: &str, place: &CodePlace, name: &str, file: &SourceFile) -> bool {
         let evidence = self.evidence(file, 1);
         match self.register(module, place) {
-            Ok(false) => true,
-            Ok(true) => {
+            Some(false) => true,
+            Some(true) => {
                 let value = json_map! {"lang" => self.lang, "name" => name, "context" => place.context, "layer" => place.layer};
                 self.add((FactKind::Component, "code"), module, "is_unit", value, evidence);
                 true
             }
-            Err(()) => {
+            None => {
                 let reason = format!("同じモジュール {module} の中で、コンテキストか層の対応が違う");
                 self.unobserved(evidence.source.as_str(), reason);
                 false

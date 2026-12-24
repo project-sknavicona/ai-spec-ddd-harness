@@ -105,8 +105,8 @@ impl GoReading<'_> {
     /// パッケージを登録し、初めてなら is_package を加える。前と場所が違えば偽。
     fn package(&mut self, folder: &str, place: &CodePlace, syntax: &GoFile, file: &SourceFile) -> bool {
         match self.out.register(folder, place) {
-            Ok(false) => true,
-            Ok(true) => {
+            Some(false) => true,
+            Some(true) => {
                 let name = &syntax.package.name;
                 self.packages.insert(folder.to_string(), GoPackage { name: name.clone(), types: BTreeSet::new() });
                 let value = json_map! {"lang" => "go", "name" => *name, "context" => place.context, "layer" => place.layer};
@@ -114,7 +114,7 @@ impl GoReading<'_> {
                 self.out.add((FactKind::Component, "code"), folder, "is_package", value, evidence);
                 true
             }
-            Err(()) => {
+            None => {
                 self.out.unobserved(&file.path, format!("同じパッケージ {folder} の中で、コンテキストか層の対応が違う"));
                 false
             }

@@ -9,6 +9,7 @@ use crate::confirmation::domain::signoff::{Evaluated, Standing};
 use crate::confirmation::domain::solo::{Method, corrections_in, policy};
 use crate::foundation::infrastructure::files;
 use crate::showcase::application::demo_problems::demo_problems;
+use crate::showcase::application::explain::tracked_audio;
 use crate::showcase::domain::demo_place::{OLD_PRODUCT_SCRIPT, PRODUCT_SCRIPT, change_script, story_script};
 use crate::specification::application::load::LoadedSpec;
 use crate::specification::domain::bundle::{BundleName, Stage, bundle_names};
@@ -21,6 +22,13 @@ pub struct StatusReads<'a> {
     /// 工程成果物ごとの状態。工程の順で、変更要求はその後
     pub bundles: Vec<BundleStatus>,
     project: ConfirmedProject<'a>,
+}
+
+impl StatusReads<'_> {
+    /// git に入っている音声のファイル。
+    pub fn tracked_audio(&self) -> Vec<String> {
+        tracked_audio(&self.loaded.root)
+    }
 }
 
 /// 工程成果物 1 つの状態。

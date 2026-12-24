@@ -4,13 +4,12 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use crate::attestation::application::old_links::OldLinks;
-use crate::attestation::application::receipts::{acceptance_ids, latest_receipt};
+use crate::attestation::application::receipts::latest_receipt;
 use crate::attestation::domain::current_receipt::CurrentReceipt;
 use crate::attestation::domain::receipt::Receipt;
 use crate::foundation::infrastructure::files::{glob, join};
 use crate::foundation::infrastructure::git;
-use crate::observation::domain::fact::Fact;
+use crate::observation::domain::source_files::VISUAL_DIR;
 use crate::showcase::domain::figure_speech::{Reading, parse_readings};
 use crate::showcase::domain::materials::{LaterCommit, Materials, PastResolution, ReviewRecord, Signoff, SourceText, StageMaterial, Verified};
 use crate::specification::application::bundles;
@@ -37,13 +36,8 @@ pub trait Confirmations {
     /// 実装と検証の、AI レビューの記録。
     fn review(&self, loaded: &LoadedSpec) -> Option<ReviewRecord>;
 
-    /// 今の案件の観測事実。受入基準との結び付きを残していない、古い受領証にだけ使う。
-    fn facts(&self, loaded: &LoadedSpec) -> Vec<Fact>;
-
     /// 古い受領証に、受入基準とテストの結び付きを補う。結び付きがあれば何もしない。
-    fn fill_links(&self, loaded: &LoadedSpec, receipt: &mut Receipt) {
-        OldLinks::default().fill(&loaded.root, receipt, &acceptance_ids(&loaded.spec), || self.facts(loaded));
-    }
+    fn fill_links(&self, loaded: &LoadedSpec, receipt: &mut Receipt);
 }
 
 /// 集めた材料と、資料を作れない工程成果物。
@@ -110,7 +104,7 @@ pub fn readings(root: &Path) -> Vec<Reading> {
 /// AI の目視の記録のファイル。読めないファイルは、空のものとして出す。
 pub fn visual_files(root: &Path) -> Vec<SourceText> {
     let read = |path: String| SourceText { text: std::fs::read_to_string(join(root, &path)).unwrap_or_default(), path };
-    glob(root, ".sdh/visual/*.ndjson").into_iter().map(read).collect()
+    glob(root, &format!("{VISUAL_DIR}/*.ndjson")).into_iter().map(read).collect()
 }
 
 /// 受領証に書いてあるテストのファイル。今の中身を読む。

@@ -1,26 +1,24 @@
 //! コマンドの引数の振り分けと、コンテキストどうしの接続だけを行う（ADR-0001-ONE-WAY）。
 //! 1 つのプロセスとして動かすのは [`start`]、入出力と人の端末かの確認を差し替えて動かすのは [`run`]。
 
-mod explain_inputs;
-mod gate_inputs;
 mod usage;
 
 use std::io::Write;
 
+use crate::attestation::application::old_links::OldLinks;
 use crate::attestation::presentation::{attest, recheck};
 use crate::confirmation::application::one_collector::OneCollector;
 use crate::confirmation::infrastructure::human_terminal::check_human;
 use crate::confirmation::presentation::console::Console;
-use crate::attestation::application::old_links::OldLinks;
 use crate::confirmation::presentation::{accept, check, ci, delegate, impact, panel, resolve, restart, review, sign, undo, why};
 use crate::gate::presentation::{contract, hook, status};
 use crate::observation::presentation::{observe, visual};
+use crate::showcase::application::judged_inputs::JudgedInputs;
 use crate::showcase::application::viewed_project::ExplainInputs;
 use crate::showcase::infrastructure::voice_environment;
 use crate::showcase::presentation::{demo, explain_command, wording};
 use crate::specification::presentation::{external, init, migrate, new, story};
 use crate::verdict::domain::confirmed::SignoffKind;
-use explain_inputs::JudgedInputs;
 use usage::USAGE;
 
 /// 実行している sdh のバージョン。

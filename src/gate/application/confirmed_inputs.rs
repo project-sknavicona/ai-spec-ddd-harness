@@ -1,4 +1,4 @@
-//! 工程の制御（gate）に、審査・承認（confirmation）の結果を渡す。
+//! 審査・承認と判定の結果を、confirmation から受け取り、フックの判定に使う形に直す。
 
 use std::path::Path;
 
@@ -33,6 +33,9 @@ impl ConfirmedStages for Stages<'_> {
     }
 }
 
+/// 作業の終わりに、新たに生じたかを調べるときの基点。最後のコミット
+const LAST_COMMIT: &str = "HEAD";
+
 impl GateInputs for OneCollector {
     fn confirmed<'s>(&'s self, loaded: &'s LoadedSpec) -> Box<dyn ConfirmedStages + 's> {
         Box::new(Stages(ConfirmedProject::new(loaded)))
@@ -43,7 +46,7 @@ impl GateInputs for OneCollector {
     }
 
     fn new_findings(&self, root: &Path) -> Option<Vec<Finding>> {
-        let base = self.judged_baseline(root, "HEAD", None).ok()?;
+        let base = self.judged_baseline(root, LAST_COMMIT, None).ok()?;
         Some(self.compared(&load(root).ok()?, None, base).new_only().findings)
     }
 }

@@ -34,7 +34,8 @@ impl Node {
 
     /// 起点に書いた文字列を、そのまま節点とみなす。`ctx:` などを前に付けて種類を指定した書き方も受け取る（0.9.19 と同じ）。
     fn written(text: &str) -> Node {
-        let kinds: [(&str, fn(String) -> Node); 6] =
+        type Kind = fn(String) -> Node;
+        let kinds: [(&str, Kind); 6] =
             [("ctx:", Node::Context), ("el:", Node::Element), ("con:", Node::Contract), ("mon:", Node::Goal), ("code:", Node::Code), ("test:", Node::Test)];
         let of_kind = kinds.iter().find_map(|(prefix, node)| Some(node(text.strip_prefix(prefix)?.to_string())));
         of_kind.unwrap_or_else(|| Node::Id(text.to_string()))

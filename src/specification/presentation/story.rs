@@ -5,7 +5,7 @@ use std::io::Write;
 use super::{EXIT_FAIL, EXIT_OK, EXIT_USAGE, ROOT_HELP, load_or_report};
 use crate::foundation::domain::args::CommandOptions;
 use crate::specification::domain::spec::Spec;
-use crate::specification::domain::story_tree::{TreeNode, all_trees, mermaid, sentence, story_tree};
+use crate::specification::domain::story_tree::{TreeNode, all_trees, mermaid, sentence, story_node};
 
 const USAGE: &str = "使い方: sdh story [list]　／　sdh story tree [<STORY-…>] [--format text|mermaid]";
 const NO_STORY: &str = "ストーリーはまだありません（sdh new story で作る）";
@@ -74,5 +74,6 @@ fn requested_trees(spec: &Spec, ids: &[String]) -> Result<Vec<TreeNode>, String>
     if let Some(unknown) = ids.iter().find(|id| !known.contains(&id.as_str())) {
         return Err(format!("ストーリー {unknown} はありません"));
     }
-    Ok(known.into_iter().filter(|id| ids.iter().any(|want| want == id)).filter_map(|id| story_tree(spec, id)).collect())
+    // 同じ ID のストーリーが 2 つあれば、それぞれの木を出す
+    Ok(spec.stories.iter().map(|s| &s.value).filter(|story| ids.contains(&story.id)).map(|story| story_node(spec, story)).collect())
 }

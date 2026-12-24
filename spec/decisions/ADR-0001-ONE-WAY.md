@@ -38,6 +38,8 @@ foundation → specification → observation → attestation → verdict → con
 
 `src/entry/` は、コマンドの引数の振り分けと、コンテキストどうしを接続することだけを行う。
 
+confirmation の結果を資料（showcase）とフック（gate）の形に直す処理は、`src/entry/` ではなく、受け取る側の application 層に置く。`src/entry/` は境界の検査の対象ではなく、そこに置くと依存が検査に出ないため。
+
 - `src/lib.rs` にはモジュールの宣言だけを書き、別名での再公開（`pub use`）をしない。再公開すると、コンテキストをまたぐ依存が境界の検査に出ない。公開するマクロ（`#[macro_export]`）も同じ理由で、foundation のものだけにする。
 - どのコンテキストからも `src/entry/` を使わない。
 - procedure が使うコマンドの一覧は、引数で受け取る。`src/entry/` の一覧は、テストが渡す。
@@ -45,7 +47,7 @@ foundation → specification → observation → attestation → verdict → con
 
 foundation には、業務の規則を置かない。置くのは、YAML・JSON・ハッシュ値・git・ファイル操作（パスの照合と一時フォルダーを含む）・GitHub に固有の処理と、コマンドの引数の読み取り（`--名前 値` の書き方と、誤りの表示）だけで、ほかのコンテキストには依存しない。どのオプションを受け付けるかは、各コンテキストの presentation 層が決める。
 
-基点のファイルの取り出しは、verdict の infrastructure 層に置き、foundation の git の処理を使う。confirmation の application 層にある、値を集める処理が、判定を呼ぶ前にこれを呼ぶ。判定そのもの（verdict の domain 層と application 層）は、git もファイルも読まない。
+基点のファイルは、confirmation の application 層にある、値を集める処理が、判定を呼ぶ前に foundation の git の処理で取り出す。verdict に infrastructure 層は置かない。判定そのもの（verdict の domain 層と application 層）は、git もファイルも読まない。
 
 ## 選ばなかったもの
 

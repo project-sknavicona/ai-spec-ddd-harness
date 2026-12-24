@@ -59,7 +59,7 @@ impl ConfirmedProject<'_> {
     }
 
     /// 残っている要判断事項を、合議の理由でそのままでよいとする対処。前にそのままでよいとした項目は除く。
-    /// 理由の無い項目が 1 つでもあれば、受け付けない（INV-0614-REASON-ITEMS）。
+    /// 理由の無い項目が 1 つでもあれば、受け付けない（INV-0612-MAJORITY）。
     pub fn panel_answers(&self, bundle: &BundleName, points: &[DecisionPoint], input: &PanelInput, at: &str) -> Result<Vec<Resolution>, Refusal> {
         let past = self.records.resolutions(bundle).ok();
         let is_settled = |point: &&DecisionPoint| past.as_ref().is_some_and(|past| past.settled(&point.key).is_some());
