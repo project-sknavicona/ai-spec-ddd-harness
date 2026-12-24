@@ -1,0 +1,35 @@
+//! 確認する内容の表示：前回の確認からの差分か、ファイルの一覧と行数。
+
+use std::collections::BTreeMap;
+use std::path::Path;
+
+use crate::confirmation::domain::line_diff::LineDiff;
+use crate::confirmation::domain::signoff::RecordedFile;
+use crate::foundation::infrastructure::{files, git};
+
+/// ファイルごとに、previous（前回の記録）からの差分を文字にする。
+pub fn content_text(root: &Path, current: &[RecordedFile], previous: &[RecordedFile]) -> String {
+    let previous: BTreeMap<&str, &str> = previous.iter().map(|f| (f.path.as_str(), f.blob.as_str())).collect();
+    current.iter().map(|file| file_text(root, file, previous.get(file.path.as_str()).copied())).collect()
+}
+
+fn file_text(root: &Path, file: &RecordedFile, previous: Option<&str>) -> String {
+    let path = &file.path;
+    if file.is_derived() {
+        return format!("  {path}（受容した警告）\n");
+    }
+    let bytes = std::fs::read(files::join(root, path)).unwrap_or_default();
+    let now = String::from_utf8_lossy(&bytes);
+    match previous {
+        None => format!("  {path}（{} 行。前回の確認に無いファイル）\n", now.matches('\n').count()),
+        Some(blob) if blob == file.blob => format!("  {path}（前回から変わっていない）\n"),
+        Some(blob) => match git::blob_text(root, blob) {
+            None => format!("  {path}（変わった。前回の内容を git から取り出せないので、差分は示せない）\n"),
+            Some(old) => {
+                let diff = LineDiff::between(&old, now.trim_end_matches('\n'));
+                let lines: String = diff.text.trim_end_matches('\n').split('\n').map(|line| format!("    {line}\n")).collect();
+                format!("  {path}（+{} 行 / -{} 行）\n{lines}", diff.added, diff.removed)
+            }
+        },
+    }
+}

@@ -12,12 +12,14 @@
 //! | 仕様だけの例の案件を用意し、形の誤りを調べる | [`spec_project::SpecProject`] |
 //! | 例の案件を判定し、指摘を調べる | [`judging::judged_project`]・[`judging::messages`]・[`judging::Want`] |
 //! | コードのある例の案件を用意し、基点とも比べて判定する | [`code_project::code_project`]・[`code_project::judged_against`] |
+//! | 例の案件で審査・承認のコマンドを動かし、記録と状態を調べる | [`confirming::Confirming`] |
 //! | シェルスクリプトを、コマンドをまねて実行する | [`scripts::ScriptRun`] |
 
 // 後の機能のテストが使う処理も先に置くので、まだ使っていないものへの警告を止める
 #![allow(dead_code)]
 
 pub mod code_project;
+pub mod confirming;
 pub mod judging;
 pub mod rust_source;
 pub mod scripts;

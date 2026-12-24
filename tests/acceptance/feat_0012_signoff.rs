@@ -1,4 +1,12 @@
-//! FEAT-0012-SIGNOFF の受入テスト：工程成果物の名前と、入るファイル。
+//! FEAT-0012-SIGNOFF の受入テスト。このファイルには工程成果物の名前と入るファイルを置き、ほかは下のモジュールに分ける。
+
+mod confirm;
+pub mod receipt;
+mod record;
+mod review;
+mod sign;
+pub mod solo;
+mod undo;
 
 use sdh::specification::domain::bundle::{Bundle, BundleName};
 

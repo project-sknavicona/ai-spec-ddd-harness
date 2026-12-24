@@ -45,4 +45,11 @@ pub mod showcase {
     pub mod presentation;
 }
 
+pub mod confirmation {
+    pub mod application;
+    pub mod domain;
+    pub mod infrastructure;
+    pub mod presentation;
+}
+
 pub mod entry;
