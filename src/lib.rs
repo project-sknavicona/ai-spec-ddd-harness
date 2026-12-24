@@ -52,4 +52,11 @@ pub mod confirmation {
     pub mod presentation;
 }
 
+pub mod gate {
+    pub mod application;
+    pub mod domain;
+    pub mod infrastructure;
+    pub mod presentation;
+}
+
 pub mod entry;
