@@ -178,7 +178,7 @@ fn load_decision(l: &mut Loader, root: &Path, rel: &str) -> Option<Doc<Decision>
 
 /// Markdown の先頭の --- と --- の間を返す。無ければ None。
 pub fn front_matter(src: &str) -> Option<String> {
-    let mut lines = src.split('\n');
+    let mut lines = src.strip_prefix('\u{feff}').unwrap_or(src).split('\n');
     if lines.next()?.trim_end_matches('\r') != "---" {
         return None;
     }

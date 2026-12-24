@@ -28,7 +28,7 @@ pub use search::{Entry as SearchEntry, entries as search_entries, index_js as se
 pub use point::system_overview;
 pub use html::{combine_sheets, render_map, sheet_links, why_box};
 pub use interact::fig_jobs;
-pub use storyfig::{story_figure, story_page_shell};
+pub use storyfig::{story_figure, story_page_shell, tested_text};
 
 pub use explain::{DIR as EXPLAIN_DIR, Explain, VoiceJob, audio_name, estimate_seconds, load_explain, mascot, parse_explain, script_path, voice_jobs};
 
@@ -40,7 +40,7 @@ use crate::util::{join, sha256_hex};
 use crate::yaml;
 
 pub use html::{IndexInfo, IndexRow, Rendered, bundle_name, checks_page, detail_href, detail_parts, index_page, page, part_of, render, render_adr, render_design, render_detail, render_raw, render_visual, targets, text_len, text_len_all, with_no, with_notice};
-pub use html::{ac_tests_match, escape as html_escape, pct as url_path};
+pub use html::{escape as html_escape, pct as url_path};
 
 // 01 の P7「人が決めることの基準」の 4 つの種類。
 pub const P7_OUTSIDE: &str = "正解が仕様とコードの外にある";
@@ -188,7 +188,7 @@ fn load_verify(s: &Spec, bundle: &str) -> VerifyInfo {
         Ok((r, c)) => {
             vi.receipt = Some(r);
             if c != vi.head {
-                let log = crate::gitx::run(root, &["log", "--format=%x01%h%x02%s", "--name-only", &format!("{c}..HEAD")]).unwrap_or_default();
+                let log = crate::gitx::run(root, &["-c", "core.quotepath=false", "log", "--relative", "--format=%x01%h%x02%s", "--name-only", &format!("{c}..HEAD")]).unwrap_or_default();
                 for chunk in log.split('\u{1}').filter(|x| !x.trim().is_empty()) {
                     let mut lines = chunk.lines();
                     let head = lines.next().unwrap_or("");
@@ -203,20 +203,31 @@ fn load_verify(s: &Spec, bundle: &str) -> VerifyInfo {
             vi.latest = crate::attest::latest_receipt(root);
         }
     }
-    vi.review = signoff::load_review(root, bundle).ok().flatten();
-    // -z で、日本語のパスも引用符で囲まずに受け取る（名前を変えたものは、次の項目が元の名前なので飛ばす）
-    let st = crate::gitx::run(root, &["status", "--porcelain", "-z", "--untracked-files=no"]).unwrap_or_default();
-    let mut it = st.split('\0').filter(|x| !x.is_empty());
-    while let Some(e) = it.next() {
-        let (code, p) = (e.get(..2).unwrap_or(""), e.get(3..).unwrap_or(""));
-        if code.contains('R') || code.contains('C') {
-            it.next();
-        }
-        if !p.starts_with("spec/") && !p.starts_with(".sdh/") {
-            vi.uncommitted.push(p.to_string());
-        }
+    for r in vi.receipt.iter_mut().chain(vi.latest.iter_mut()).filter(|r| r.links.is_empty()) {
+        r.links = old_links(s, r);
     }
+    vi.review = signoff::load_review(root, bundle).ok().flatten();
+    // sdh attest と同じ数え方（git に入れていない新しいファイルも数える）
+    vi.uncommitted = crate::gitx::uncommitted(root).into_iter().filter(|p| !p.starts_with("spec/") && !p.starts_with(".sdh/") && !crate::attest::record_path(p)).collect();
     vi
+}
+
+/// 対応を残していない古い受領証の、受入基準とテストの対応。今のテストのコードから読む（コードを読むのは重いので、受領証ごとに 1 回）。
+fn old_links(s: &Spec, r: &crate::attest::Receipt) -> BTreeMap<String, Vec<String>> {
+    type Cache = std::collections::HashMap<(std::path::PathBuf, String), BTreeMap<String, Vec<String>>>;
+    static CACHE: std::sync::Mutex<Option<Cache>> = std::sync::Mutex::new(None);
+    let key = (s.root.clone(), format!("{} {}", r.commit, r.at));
+    if let Some(x) = CACHE.lock().ok().and_then(|c| c.as_ref().and_then(|m| m.get(&key).cloned())) {
+        return x;
+    }
+    let acs: Vec<String> = all_acceptance(s).into_iter().map(|(_, a)| a).collect();
+    let facts = crate::check::observe(&s.root, env!("CARGO_PKG_VERSION")).map(|(f, _)| f).unwrap_or_default();
+    let mut rc = r.clone();
+    crate::attest::fill_links(&mut rc, &acs, &crate::attest::test_refs(&facts, &acs));
+    if let Ok(mut c) = CACHE.lock() {
+        c.get_or_insert_with(Default::default).insert(key, rc.links.clone());
+    }
+    rc.links
 }
 
 /// 仕様のすべての受入基準の ID（機能仕様の順）。
@@ -552,6 +563,10 @@ fn rules_field(s: &Spec) -> Vec<Question> {
     // F1：含める範囲の最上位のフォルダーに、コンテキストへの対応が 1 つも無い（未観測になる）
     for inc in &code.include {
         let root = top(inc);
+        // 最上位を * で書いた範囲（**/*.go など）は、フォルダーでは比べられない。割り当てが 1 つでもあれば聞かない
+        if (root.contains('*') && !maps.is_empty()) || maps.iter().any(|m| top(&m.r#match).contains('*')) {
+            continue;
+        }
         if !maps.iter().any(|m| top(&m.r#match) == root) {
             qs.push(Question {
                 rule: "F1",
@@ -1495,7 +1510,7 @@ fn rules_verify(s: &Spec, vi: &VerifyInfo) -> Vec<Question> {
         let no_ev: Vec<(String, String)> = all_acceptance(s)
             .into_iter()
             .filter(|(_, ac)| r.results.get(ac).map(String::as_str) == Some("pass"))
-            .filter(|(_, ac)| !html::ac_tests(ac, &r.tests).iter().any(|(n, _)| r.evidence.contains_key(n)))
+            .filter(|(_, ac)| !r.has_evidence(ac))
             .map(|(_, ac)| (ac, "合格（実際の値の記録なし）".to_string()))
             .collect();
         if !no_ev.is_empty() {
@@ -1956,8 +1971,17 @@ pub fn render_with_base(s: &Spec, v: &View, base_ref: &str, ex: Option<&Explain>
     let mut now = render(s, v, ex);
     let Some((sb, vb, _dir, label)) = base_for(s, v, base_ref)? else {
         // 比べる前回が無くても、節は置く（台本が「前回から変わったもの」を指していても、承認した後に壊れないように）
-        let section = "<h2 id=\"diff\">前回から変わったもの</h2><p class=\"lead2\">比較する前回の記録がありません（まだ一度も審査・承認していないため）。初めての審査・承認なので、上の「決めること」だけを見ればよい。</p>";
-        now.html = now.html.replace(html::CHANGES_MARK, section);
+        let st = signoff::evaluate(s, &v.bundle, crate::cli::VERSION);
+        let why = match st.status.as_str() {
+            signoff::VALID => "今の内容は、前回の審査・承認のときから変わっていません。".to_string(),
+            signoff::STALE if st.changed.is_empty() => {
+                format!("この工程の内容は、前回の審査・承認のときから変わっていません。{}ため、確認し直しになっています。", html::escape(&st.reason).trim_end_matches('。').replace("有効でない", "有効でなくなった"))
+            }
+            signoff::STALE => format!("前回の記録の中身を git から取り出せないので、比較できません。前回から変わったファイル：{}", st.changed.iter().map(|f| html::escape(f)).collect::<Vec<_>>().join("、")),
+            _ => "比較する前回の記録がありません（まだ一度も審査・承認していないため）。初めての審査・承認なので、上の「決めること」だけを見ればよい。".to_string(),
+        };
+        let section = format!("<h2 id=\"diff\">前回から変わったもの</h2><p class=\"lead2\">{why}</p>");
+        now.html = now.html.replace(html::CHANGES_MARK, &section);
         let at = now.targets.iter().position(|(id, _)| id.starts_with("verify-") || id == "sheet-details").unwrap_or(now.targets.len());
         now.targets.insert(at, ("diff".into(), "前回から変わったもの".into()));
         return Ok(now);

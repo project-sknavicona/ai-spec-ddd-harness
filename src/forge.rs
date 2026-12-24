@@ -27,9 +27,33 @@ fn get_str(v: &Value, name: &str) -> Result<String, String> {
     }
 }
 
-/// このイベントで確かめるコミットの範囲（基点と先端）を返す。
-/// push は before..after、pull_request は base..head。基点が無い（新しい枝の最初の push）ときは base を空で返す。
-pub fn range() -> Result<(String, String), String> {
+/// 確かめるコミットの範囲。
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Range {
+    /// 基点。新しい枝の最初の push では空
+    pub base: String,
+    pub head: String,
+    /// 既定の枝の名前。既定の枝への push では空
+    pub default_branch: String,
+}
+
+impl Range {
+    /// 使える基点を返す。基点が無い（新しい枝の最初の push）か、履歴に無い（履歴を書き換えて push した）ときは、
+    /// 既定の枝から分かれたところ。それも分からなければ空（全履歴を確かめる）。
+    pub fn base_in(&self, git: &dyn Fn(&[&str]) -> Result<String, String>) -> String {
+        if !self.base.is_empty() && git(&["cat-file", "-e", &format!("{}^{{commit}}", self.base)]).is_ok() {
+            return self.base.clone();
+        }
+        if self.default_branch.is_empty() {
+            return String::new();
+        }
+        let head = if self.head.is_empty() { "HEAD" } else { &self.head };
+        git(&["merge-base", head, &format!("refs/remotes/origin/{}", self.default_branch)]).unwrap_or_default().trim().to_string()
+    }
+}
+
+/// このイベントで確かめるコミットの範囲を返す。push は before..after、pull_request は base..head。
+pub fn range() -> Result<Range, String> {
     let path = std::env::var("GITHUB_EVENT_PATH").unwrap_or_default();
     if path.is_empty() {
         return Err("GITHUB_EVENT_PATH がありません".into());
@@ -38,7 +62,7 @@ pub fn range() -> Result<(String, String), String> {
 }
 
 /// イベントのファイルから範囲を読む（range の中身）。
-pub fn range_file(path: &std::path::Path) -> Result<(String, String), String> {
+pub fn range_file(path: &std::path::Path) -> Result<Range, String> {
     let b = std::fs::read(path).map_err(|e| e.to_string())?;
     let bad = |e: String| format!("イベントのファイルを読めません: {e}");
     let ev = gojson::parse(&String::from_utf8_lossy(&b)).map_err(bad)?;
@@ -55,16 +79,19 @@ pub fn range_file(path: &std::path::Path) -> Result<(String, String), String> {
                     Some(_) => Err(bad(format!("{k} がオブジェクトではありません"))),
                 }
             };
-            return Ok((sha("base")?, sha("head")?));
+            return Ok(Range { base: sha("base")?, head: sha("head")?, default_branch: String::new() });
         }
         Some(_) => return Err(bad("pull_request がオブジェクトではありません".into())),
     }
     let before = get_str(&ev, "before").map_err(bad)?;
     let after = get_str(&ev, "after").map_err(bad)?;
-    if before.trim_matches('0').is_empty() {
-        return Ok((String::new(), after));
-    }
-    Ok((before, after))
+    let default = match get(&ev, "repository") {
+        Some(r @ Value::Obj(_)) => get_str(r, "default_branch").map_err(bad)?,
+        _ => String::new(),
+    };
+    let on_default = get_str(&ev, "ref").map_err(bad)? == format!("refs/heads/{default}");
+    let base = if before.trim_matches('0').is_empty() { String::new() } else { before };
+    Ok(Range { base, head: after, default_branch: if on_default { String::new() } else { default } })
 }
 
 /// GitHub Actions の注記（画面のファイルの行に出るエラー）を出す。
@@ -97,11 +124,28 @@ mod tests {
         let p = std::env::temp_dir().join(format!("sdh-ev-{}.json", std::process::id()));
         let r = |s: &str| {
             std::fs::write(&p, s).unwrap();
-            range_file(&p)
+            range_file(&p).map(|r| (r.base, r.head))
         };
         assert_eq!(r(r#"{"before":"a1","after":"b2"}"#).unwrap(), ("a1".into(), "b2".into()));
         assert_eq!(r(r#"{"before":"0000","after":"b2"}"#).unwrap(), ("".into(), "b2".into()));
         assert_eq!(r(r#"{"before":"x","pull_request":{"base":{"sha":"B"},"head":{"sha":"H"}}}"#).unwrap(), ("B".into(), "H".into()));
+        // 基点が使えないときは、既定の枝から分かれたところ。既定の枝への push では、全履歴（空）
+        let git = |a: &[&str]| -> Result<String, String> {
+            match a[0] {
+                "merge-base" => Ok(format!("fork-of-{}", a[2])),
+                _ if a[2].starts_with("a1") => Ok(String::new()),
+                _ => Err("無い".into()),
+            }
+        };
+        let b = |s: &str| {
+            std::fs::write(&p, s).unwrap();
+            range_file(&p).unwrap().base_in(&git)
+        };
+        let repo = r#""after":"b2","repository":{"default_branch":"main"}"#;
+        assert_eq!(b(&format!(r#"{{"before":"a1","ref":"refs/heads/x",{repo}}}"#)), "a1");
+        assert_eq!(b(&format!(r#"{{"before":"0000","ref":"refs/heads/x",{repo}}}"#)), "fork-of-refs/remotes/origin/main");
+        assert_eq!(b(&format!(r#"{{"before":"gone","ref":"refs/heads/x",{repo}}}"#)), "fork-of-refs/remotes/origin/main");
+        assert_eq!(b(&format!(r#"{{"before":"gone","ref":"refs/heads/main",{repo}}}"#)), "");
         assert!(r("{").unwrap_err().starts_with("イベントのファイルを読めません: "));
         let _ = std::fs::remove_file(&p);
     }

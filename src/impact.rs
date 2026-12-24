@@ -522,6 +522,12 @@ pub fn compute(s: &Spec, facts: &[Fact], unobserved: &[Unobserved], origin: Orig
     }
     // 変更要求が起点なら、たどれる要素が 1 つも無くても、見直し始める工程とたどれない部分は出す
     if nodes.is_empty() && !from_change {
+        if s.id_pos.contains_key(origin)
+            || s.name_pos.keys().any(|k| k.split_once(':').is_some_and(|(_, n)| n == origin))
+            || s.models.iter().any(|m| m.value.policies.iter().any(|p| p.name == origin))
+        {
+            return Err(format!("起点 {origin} は仕様にありますが、影響をたどる規則がありません（コンテキスト・集約・値オブジェクトの名前か、関係・流れ・要求・機能などの ID で指定してください）"));
+        }
         return Err(format!("起点 {origin} が、仕様にも変更要求にもありません"));
     }
     // 起点が要求なら、その要求が触れるコンテキストのコードにも及ぶ。

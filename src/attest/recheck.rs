@@ -96,7 +96,9 @@ pub fn run_filter(command: &[String], tests: &[String]) -> Option<Vec<String>> {
     if command.len() < 2 || command[0] != "go" || command[1] != "test" {
         return None;
     }
-    let quoted: Vec<String> = tests.iter().map(|t| quote_meta(t)).collect();
+    // 「パッケージ#名前」（同じ名前のテストが複数のパッケージにあるとき）は、-run には名前だけを渡す
+    let names: std::collections::BTreeSet<&str> = tests.iter().map(|t| t.rsplit_once('#').map_or(t.as_str(), |(_, n)| n)).collect();
+    let quoted: Vec<String> = names.into_iter().map(quote_meta).collect();
     let mut out: Vec<String> = vec!["go".into(), "test".into()];
     let mut skip = false;
     for a in &command[2..] {
@@ -125,6 +127,15 @@ pub fn run_filter(command: &[String], tests: &[String]) -> Option<Vec<String>> {
     Some(filtered)
 }
 
+/// 受領証のテストのうち、コマンドを再実行すれば結果が出るもの。go test・cargo test に JUnit の XML を合わせた受領証には、
+/// ほかの言語のテスト（「クラス名#テスト名」）も入っているので除く（再実行の出力に出ないので、合わないことになってしまう）。
+pub fn rerunnable(command: &[String], test: &str) -> bool {
+    match test.rsplit_once('#') {
+        None => true,
+        Some((pkg, name)) => cargo_test_at(command).is_none() && !pkg.contains(' ') && ["Test", "Example", "Fuzz"].iter().any(|p| name.starts_with(p)),
+    }
+}
+
 /// 再実行の出力から、テストごとの結果を読む（cargo test なら cargo test の出力、それ以外は go test -json）。
 pub fn rerun_results(command: &[String], out: &[u8]) -> BTreeMap<String, String> {
     if cargo_test_at(command).is_some() { cargo_test(out) } else { go_test_json(out) }
@@ -144,6 +155,7 @@ pub fn find_receipt(root: &Path, git: &dyn Fn(&[&str]) -> Result<String, String>
         return Err("git のコミットが無い".into());
     }
     // 近いコミットから順に見る。マージコミットは親が 2 つ以上あるので、中身を引き継いだ親（差が record_path だけの親）をすべてたどる
+    let pre = crate::gitx::prefix(git);
     let mut queue = vec![head];
     let mut at = 0;
     while at < queue.len() && at < SEARCH_COMMITS {
@@ -159,7 +171,7 @@ pub fn find_receipt(root: &Path, git: &dyn Fn(&[&str]) -> Result<String, String>
             }
             // -z：日本語のパスも引用符で囲まずに受け取る。--no-renames：コードを記録の場所へ移したとき、消えた元のパスも受け取る
             let Ok(changed) = git(&["diff", "--name-only", "--no-renames", "-z", parent, &commit]) else { continue };
-            if changed.split('\0').all(|f| f.is_empty() || record_path(f)) {
+            if changed.split('\0').all(|f| f.is_empty() || crate::gitx::under(&pre, f).is_some_and(record_path)) {
                 queue.push(parent.to_string());
             }
         }
@@ -177,7 +189,7 @@ pub fn latest_receipt(root: &Path) -> Option<Receipt> {
 
 /// テストの結果を変えないファイル（受領証・審査・承認・AI レビュー・要判断事項の対処・委任・合議の記録と、解説の台本・デモ）。
 /// これだけを変えたコミットなら、前のコミットの受領証を使ってよい。
-fn record_path(f: &str) -> bool {
+pub fn record_path(f: &str) -> bool {
     f.starts_with(&format!("{DIR}/"))
         || f.starts_with("spec/approvals/")
         || f.starts_with("spec/examinations/")
@@ -226,6 +238,11 @@ mod tests {
             v(&["cargo", "test", "--workspace", "--", "--test-threads=2", "--exact", "tests::a", "b"])
         );
         assert_eq!(run_filter(&v(&["cargo", "+nightly", "test"]), &v(&["a"])).unwrap(), v(&["cargo", "+nightly", "test", "--", "--exact", "a"]));
+        assert_eq!(run_filter(&v(&["go", "test", "-json"]), &v(&["ex.com/a#TestX", "ex.com/b#TestX"])).unwrap(), v(&["go", "test", "-json", "-run", "^(TestX)$"]));
+        // JUnit の XML から読んだテストは、go test・cargo test の再実行では出てこない
+        let go = v(&["go", "test"]);
+        assert!(rerunnable(&go, "TestX") && rerunnable(&go, "ex.com/a#TestX") && !rerunnable(&go, "Pay approves#Pay approves"));
+        assert!(rerunnable(&v(&["cargo", "test"]), "tests::a") && !rerunnable(&v(&["cargo", "test"]), "com.shop.OrderTest#x"));
         assert!(run_filter(&v(&["mvn", "test"]), &v(&["a"])).is_none());
         assert!(run_filter(&v(&["cargo", "build"]), &v(&["a"])).is_none());
     }

@@ -94,7 +94,7 @@ pub fn id_tips(s: &Spec, html: &str) -> String {
 }
 
 fn apply(tips: &BTreeMap<String, String>, html: &str) -> String {
-    let re = regex::Regex::new(r"\b[A-Z][A-Z0-9]*-[0-9]+(?:-[0-9]+)*(?:-[A-Z][A-Z0-9]*)?\b").expect("正規表現");
+    let re = regex::Regex::new(r"(?-u:\b)[A-Z][A-Z0-9]*-[0-9]+(?:-[0-9]+)*(?:-[A-Z][A-Z0-9]*)*(?-u:\b)").expect("正規表現");
     let mut out = String::with_capacity(html.len() + html.len() / 8);
     // 中を見ない要素（スクリプト・スタイル・題）と、図の中か
     let mut skip: Option<&'static str> = None;

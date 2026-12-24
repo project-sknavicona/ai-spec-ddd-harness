@@ -85,7 +85,7 @@ pub(super) fn spoken(s: &crate::spec::Spec, text: &str) -> String {
     use std::sync::LazyLock;
     static TAG: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new(r"(?s)<[^>]+>").expect("正規表現"));
     static PAREN: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new(r"（[\x00-\x7F]*）|\([\x00-\x7F]*\)").expect("正規表現"));
-    static ID: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new(r"\b[A-Z][A-Z0-9]*-[0-9]+(?:-[0-9]+)*(?:-[A-Z][A-Z0-9]*)*\b").expect("正規表現"));
+    static ID: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new(r"(?-u:\b)[A-Z][A-Z0-9]*-[0-9]+(?:-[0-9]+)*(?:-[A-Z][A-Z0-9]*)*(?-u:\b)").expect("正規表現"));
     static GAP: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new(r"([^\x00-\x7F]|[0-9])[ \u{a0}\u{3000}]+([^\x00-\x7F]|[0-9])").expect("正規表現"));
     static SP: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new(r"\s+").expect("正規表現"));
     let t = super::html::unescape(&TAG.replace_all(text, " "));

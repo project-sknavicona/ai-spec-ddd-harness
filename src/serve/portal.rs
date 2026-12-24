@@ -86,29 +86,34 @@ fn sentence(st: &spec::Story) -> String {
     )
 }
 
-/// テストの結果を、初めて読む人の言葉で言う。
-fn tested(pass: usize, all: usize) -> String {
-    if all == 0 {
-        "テストはまだありません".into()
-    } else if pass == 0 {
-        format!("テスト {all} 件（まだ合格していません）")
-    } else if pass == all {
-        format!("テスト {all} 件すべて合格")
-    } else {
-        format!("テスト {all} 件のうち {pass} 件が合格")
+/// 受入基準の結果を数えて、文にする。
+fn tested<'a>(results: &std::collections::BTreeMap<String, String>, acs: impl Iterator<Item = &'a String>) -> String {
+    let (mut pass, mut fail, mut all) = (0, 0, 0);
+    for a in acs {
+        all += 1;
+        match results.get(a).map(String::as_str) {
+            Some("pass") => pass += 1,
+            Some("fail") => fail += 1,
+            _ => {}
+        }
     }
+    crate::show::tested_text(pass, fail, all)
 }
 
 fn story_title(st: &spec::Story) -> String {
     if st.title.is_empty() { st.want.clone() } else { st.title.clone() }
 }
 
+/// コミットしていない変更がある状態で作った受領証の断り書き（要判断事項の V2 と同じこと）。
+const DIRTY_RESULTS: &str = "保存（コミット）していない変更がある状態で確認した結果なので、今の内容の結果とは限りません";
+
 /// 受入基準の結果。今のコミットの受領証があればそれ、無ければいちばん新しい受領証から。
 /// 返すのは、結果と、どの時点の結果かの説明（今のコミットのものなら空）。
 fn receipt_results(root: &Path) -> (std::collections::BTreeMap<String, String>, String) {
     let git = |args: &[&str]| crate::gitx::run(root, args);
     if let Ok((r, _)) = crate::attest::find_receipt(root, &git) {
-        return (r.results, String::new());
+        let when = if r.dirty { DIRTY_RESULTS.to_string() } else { String::new() };
+        return (r.results, when);
     }
     let latest = crate::attest::latest_receipt(root);
     match latest {
@@ -124,6 +129,9 @@ fn receipt_results(root: &Path) -> (std::collections::BTreeMap<String, String>, 
 fn old_results_note(root: &Path, when: &str) -> String {
     if when.is_empty() {
         return String::new();
+    }
+    if when == DIRTY_RESULTS {
+        return format!("<p class=\"mute\">テストの結果は、{DIRTY_RESULTS}。</p>");
     }
     let Some(r) = crate::attest::latest_receipt(root) else { return String::new() };
     let c: String = r.commit.chars().take(10).collect();
@@ -141,6 +149,7 @@ fn result_label(results: &std::collections::BTreeMap<String, String>, ac: &str) 
 }
 
 /// デモの台本 1 つ（木に出す分）。
+#[derive(Default)]
 struct DemoEntry {
     /// demo/ からの HTML の場所（例：product.html）
     html: String,
@@ -159,9 +168,19 @@ struct DemoEntry {
     seconds: i64,
     /// 変えた日・最初に作った日（YYYY-MM-DD。分からなければ空）
     date: String,
+    /// 読み上げの声のクレジット
+    credit: String,
+    /// 台本を読めない
+    broken: bool,
 }
 
 impl DemoEntry {
+    /// 通しで流したときの、およその長さ（最初のページとデモのページで同じ書き方にする）。
+    fn length(&self) -> String {
+        let min = (self.seconds + 30) / 60;
+        if min >= 1 { format!("約 {min} 分") } else { format!("約 {} 秒", self.seconds) }
+    }
+
     fn is_product(&self) -> bool {
         self.kind == crate::cli::democmd::KIND_PRODUCT || self.kind == crate::cli::democmd::KIND_FULL
     }
@@ -279,26 +298,26 @@ fn demo_key(d: &DemoEntry) -> String {
 /// 押すと、一覧の下で、そのデモを最初から再生する。最初の版と変更点のデモは、要望のカードの中の小さなボタンにする。
 /// 見出しには、台本の題ではなく、ストーリーの名前（平易な言葉）を使う。sdh の用語（製品のデモ・ストーリー・木・章）は出さない。
 fn demo_tree(s: &Spec, ds: &[DemoEntry], rows: &[TreeRow]) -> String {
-    let len = |d: &DemoEntry| {
-        let min = (d.seconds + 30) / 60;
-        if min >= 1 { format!("約 {min} 分") } else { format!("約 {} 秒", d.seconds) }
+    // まだ作っていないデモは、押せないボタンにする（開くファイルが無いため）
+    let src = |d: &DemoEntry| if d.built { format!(" data-src=\"/demo/{}\"", esc(&d.html)) } else { " disabled".to_string() };
+    let play = |d: &DemoEntry| match (&d.broken, d.built) {
+        (true, _) => "<span class=\"bad\">台本に誤りがあり、再生できません</span>".to_string(),
+        (_, false) => "<span class=\"bad\">まだ作られていません</span>".to_string(),
+        _ => format!("<span class=\"dt-m\">▶ 再生する（スライド {} 枚・{}）</span>", d.slides, d.length()),
     };
-    let note = |d: &DemoEntry| if d.built { String::new() } else { "<span class=\"bad\">まだ作られていません</span>".to_string() };
     let sentences = |t: &str| -> String { t.split_inclusive('。').map(|x| x.trim()).filter(|x| !x.is_empty()).map(|x| format!("<span style=\"display:block\">{}</span>", esc(x))).collect() };
     let card = |i: usize, title: &str, text: &str, extra: &str| {
         let d = &ds[i];
         format!(
-            "<div class=\"dt-card\"><button type=\"button\" class=\"dt-item\" data-key=\"{}\" data-src=\"/demo/{}\" aria-pressed=\"false\"><span class=\"dt-t\">{}</span><span class=\"dt-s\">{}</span><span class=\"dt-m\">▶ 再生する（スライド {} 枚・{}）</span>{}</button>{extra}</div>",
+            "<div class=\"dt-card\"><button type=\"button\" class=\"dt-item\" data-key=\"{}\"{} aria-pressed=\"false\"><span class=\"dt-t\">{}</span><span class=\"dt-s\">{}</span>{}</button>{extra}</div>",
             esc(&demo_key(d)),
-            esc(&d.html),
+            src(d),
             esc(title),
             text.split_inclusive('。').map(str::trim).filter(|p| !p.is_empty()).collect::<Vec<_>>().join("<br>"),
-            d.slides,
-            len(d),
-            note(d)
+            play(d)
         )
     };
-    let small = |i: usize, label: &str| format!("<button type=\"button\" class=\"dt-item dt-small\" data-key=\"{}\" data-src=\"/demo/{}\" aria-pressed=\"false\">{}<span class=\"dt-t\">{}</span><span class=\"dt-s\" hidden>{}</span></button>", esc(&demo_key(&ds[i])), esc(&ds[i].html), date_html(&ds[i]), esc(label), esc(&ds[i].summary));
+    let small = |i: usize, label: &str| format!("<button type=\"button\" class=\"dt-item dt-small\" data-key=\"{}\"{} aria-pressed=\"false\">{}<span class=\"dt-t\">{}</span><span class=\"dt-s\" hidden>{}</span></button>", esc(&demo_key(&ds[i])), src(&ds[i]), date_html(&ds[i]), esc(label), esc(&ds[i].summary));
     let name = crate::show::system_name(s).unwrap_or_default();
     let mut top = String::new();
     let mut stories = String::new();
@@ -343,13 +362,26 @@ fn demo_tree(s: &Spec, ds: &[DemoEntry], rows: &[TreeRow]) -> String {
 fn demos(root: &Path) -> Vec<DemoEntry> {
     let mut out = vec![];
     for rel in glob(root, "demo/*.yaml") {
-        let Ok(crate::cli::democmd::Loaded { demo: d, .. }) = crate::cli::democmd::load_demo(root, &rel) else { continue };
         let html = format!("{}.html", crate::util::base(&rel).trim_end_matches(".yaml"));
+        let Ok(crate::cli::democmd::Loaded { demo: d, .. }) = crate::cli::democmd::load_demo(root, &rel) else {
+            // 読めない台本も、黙って消さずに一覧に出す。種類とストーリーは、決まった名前（product・story-<STORY>・change-<CHG>）から分かる
+            let stem = html.trim_end_matches(".html").to_string();
+            let (kind, story) = if stem == "product" {
+                (crate::cli::democmd::KIND_PRODUCT, String::new())
+            } else if let Some(x) = stem.strip_prefix("story-").filter(|x| !x.ends_with("-initial")) {
+                (crate::cli::democmd::KIND_STORY, x.to_string())
+            } else {
+                ("", String::new())
+            };
+            out.push(DemoEntry { title: stem, html, kind: kind.to_string(), story, broken: true, ..Default::default() });
+            continue;
+        };
         let built = join(root, &format!("demo/{html}")).exists();
+        let credit = d.voice().credit;
         let (slides, seconds) = (d.pages().len(), d.seconds());
         let dated = d.is_initial() || d.kind == crate::cli::democmd::KIND_CHANGE;
         let date = if d.date.is_empty() && dated { crate::cli::democmd::first_commit_date(root, &rel).unwrap_or_default() } else { d.date };
-        out.push(DemoEntry { date, html, summary: d.summary, title: d.title, kind: d.kind, edition: d.edition, change: d.change, story: d.story, built, slides, seconds, about: d.about });
+        out.push(DemoEntry { date, html, summary: d.summary, title: d.title, kind: d.kind, edition: d.edition, change: d.change, story: d.story, built, slides, seconds, about: d.about, credit, broken: false });
     }
     out
 }
@@ -371,7 +403,7 @@ pub fn top_page(s: &Spec) -> String {
     // 紹介文は 1 文ずつ改行して出す（長い 1 段落にしない）
     let lead_html: String = lead.split_inclusive('。').map(|x| x.trim()).filter(|x| !x.is_empty()).map(|x| format!("<span style=\"display:block\">{}</span>", esc(x))).collect();
     let who = if name.is_empty() { "この製品".to_string() } else { name.clone() };
-    let len = product.map(|d| format!("（約 {} 分）", ((d.seconds + 59) / 60).max(1))).unwrap_or_default();
+    let len = product.filter(|d| d.built).map(|d| format!("（{}）", d.length())).unwrap_or_default();
     let body = format!(
         "<style>main>.notice{{max-width:960px;margin-left:auto;margin-right:auto}}</style><div style=\"max-width:960px;margin:0 auto\"><h1>{}</h1><p class=\"lead\" style=\"font-size:17px;color:var(--fg);line-height:1.9\">{}</p>\
 <p class=\"lead\">初めての方は、<b>① デモ → ② 要望 → ③ 設計資料</b> の順に読んでください。</p><div class=\"cards\">\
@@ -404,14 +436,13 @@ pub fn stories_page(s: &Spec) -> String {
         let v = &st.value;
         let feats: Vec<&spec::Feature> = s.features.iter().map(|f| &f.value).filter(|f| f.stories.contains(&v.id)).collect();
         let acs: Vec<&String> = feats.iter().flat_map(|f| f.acceptance.iter().map(|a| &a.id)).collect();
-        let pass = acs.iter().filter(|a| results.get(**a).map(String::as_str) == Some("pass")).count();
         body += &format!(
             "<a class=\"card\" href=\"/st/{}\"><h2>{}</h2><div>{}</div><p style=\"margin-top:10px\"><span class=\"tag\">できるようになったこと {} 件</span><span class=\"tag\">{}</span></p></a>",
             crate::show::url_path(&v.id),
             esc(&story_title(v)),
             sentence(v),
             feats.len(),
-            tested(pass, acs.len())
+            tested(&results, acs.iter().copied())
         );
     }
     body += "</div>";
@@ -443,7 +474,6 @@ pub fn story_page(s: &Spec, version: &str, id: &str) -> (u16, String) {
     let (results, when) = receipt_results(&s.root);
     let feats: Vec<&spec::Feature> = s.features.iter().map(|f| &f.value).filter(|f| f.stories.contains(&v.id)).collect();
     let changes: Vec<&spec::Change> = s.changes.iter().map(|c| &c.value).filter(|c| c.story == v.id).collect();
-    let passed = |f: &spec::Feature| f.acceptance.iter().filter(|a| results.get(&a.id).map(String::as_str) == Some("pass")).count();
     // ---- 初めて読む人のところ：要望 → デモ → できるようになったこと ----
     let mut body = format!("<div class=\"read\"><p><a href=\"/st/\">← 要望の一覧</a></p><h1>{}</h1><div class=\"box story\">{}</div>", esc(&story_title(v)), sentence(v));
     let (all, rows) = ordered_demos(s);
@@ -472,7 +502,7 @@ pub fn story_page(s: &Spec, version: &str, id: &str) -> (u16, String) {
         }
         body += "<ul class=\"done\">";
         for f in &feats {
-            body += &format!("<li><b>{}</b><br><span class=\"mute\">{}</span></li>", esc(&f.title), tested(passed(f), f.acceptance.len()));
+            body += &format!("<li><b>{}</b><br><span class=\"mute\">{}</span></li>", esc(&f.title), tested(&results, f.acceptance.iter().map(|a| &a.id)));
         }
         for c in &plain {
             body += &format!("<li><b>{}</b><br><span class=\"mute\">後から変えたこと</span></li>", esc(&c.title));
@@ -565,11 +595,16 @@ pub fn demo_page(s: &Spec) -> String {
         return page("デモ", "demo", &body);
     }
     body += &demo_tree(s, &ds, &rows);
+    let credits: std::collections::BTreeSet<&str> = ds.iter().map(|d| d.credit.as_str()).filter(|c| !c.is_empty()).collect();
+    if !ds.iter().any(|d| d.built) {
+        return page("デモ", "demo", &(body + "</div>"));
+    }
+    let credits = credits.into_iter().map(esc).collect::<Vec<_>>().join("・");
     body += &format!(
-        "<section class=\"dplay\" aria-live=\"polite\"><h2 id=\"dp-title\"></h2><p id=\"dp-sum\" class=\"mute\"></p><iframe id=\"player\" aria-label=\"デモの再生\" allow=\"autoplay\" data-src0=\"/demo/{}\"></iframe><p class=\"mute\">Space で再生・一時停止（止めた所から再開します）。← → で前後のセリフ、↑ ↓ で前後のスライド。読み上げは VOICEVOX:四国めたん。</p></section></div>",
-        esc(&ds[0].html)
+        "<section class=\"dplay\" aria-live=\"polite\"><h2 id=\"dp-title\"></h2><p id=\"dp-sum\" class=\"mute\"></p><iframe id=\"player\" aria-label=\"デモの再生\" allow=\"autoplay\" data-src0=\"/demo/{}\"></iframe><p class=\"mute\">Space で再生・一時停止（止めた所から再開します）。← → で前後のセリフ、↑ ↓ で前後のスライド。読み上げは {credits}。</p></section></div>",
+        ds.iter().find(|d| d.built).map(|d| esc(&d.html)).unwrap_or_default()
     );
-    body += r#"<script>(function(){var f=document.getElementById('player'),bs=[].slice.call(document.querySelectorAll('.dt-item')),t=document.getElementById('dp-title'),sm=document.getElementById('dp-sum');
+    body += r#"<script>(function(){var f=document.getElementById('player'),bs=[].slice.call(document.querySelectorAll('.dt-item[data-src]')),t=document.getElementById('dp-title'),sm=document.getElementById('dp-sum');
 function pick(key,scroll){var b=bs.filter(function(x){return x.dataset.key===key})[0]||bs[0];if(!b)return;bs.forEach(function(x){x.setAttribute('aria-pressed',x===b)});
 const same=f.getAttribute('src')===b.dataset.src;if(!same)f.setAttribute('src',b.dataset.src);if(scroll){const go=()=>{try{f.focus();f.contentWindow.postMessage({sdhPlay:1},'*')}catch(e){}};if(same)go();else f.addEventListener('load',go,{once:true});}for(let p=b.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;const dd=b.querySelector('.dt-d');t.textContent=b.querySelector('.dt-t').textContent+(dd?'（'+dd.textContent+'）':'');sm.innerHTML=b.querySelector('.dt-s').innerHTML;
 if(location.hash.slice(1)!==b.dataset.key)history.replaceState(null,'','#'+b.dataset.key);if(scroll)f.scrollIntoView({behavior:'smooth',block:'start'})}
@@ -677,7 +712,15 @@ mod tests {
             assert!(h.contains("テスト 1 件すべて合格") && h.contains("2026 年 12 月 22 日に確認したとき（コミット 0123456789）"), "{h}");
         }
         let demo = demo_page(&s);
-        assert!(demo.contains("data-src=\"/demo/product.html\"") && demo.contains("まだ作られていません"), "{demo}");
+        // まだ作っていないデモは押せない。再生の枠も出さない
+        assert!(!demo.contains("data-src=\"/demo/") && demo.contains(" disabled") && demo.contains("まだ作られていません") && !demo.contains("<iframe"), "{demo}");
+        for f in ["product", "story-STORY-0001", "story-STORY-0001-initial"] {
+            w(&format!("demo/{f}.html"), "<html></html>");
+        }
+        w("demo/story-STORY-0001-initial.yaml", "format: sdh/demo@1\nkind: story\nedition: initial\nstory: STORY-0001\ntitle: 最初の一覧\nvoice: { speaker: \"3\", credit: \"VOICEVOX:ずんだもん\" }\nscenes:\n  - { title: a, narration: b }\n");
+        let demo = demo_page(&s);
+        assert!(demo.contains("data-src=\"/demo/product.html\"") && !demo.contains("まだ作られていません"), "{demo}");
+        assert!(demo.contains("読み上げは VOICEVOX:ずんだもん・VOICEVOX:四国めたん。"), "使った声をすべて出す：{demo}");
         // 木：製品 → ストーリー → 最初の版。木の下に、選んだデモ 1 本を流す枠が 1 つだけある（スライドごとの一覧は出さない）
         let tree = &demo[demo.find("class=\"dtree\"").unwrap()..];
         let (p, l, i) = (tree.find("data-key=\"product\"").unwrap(), tree.find("data-key=\"story-STORY-0001\"").unwrap(), tree.find("data-key=\"story-STORY-0001-initial\"").unwrap());
@@ -688,6 +731,12 @@ mod tests {
         // 区分は平易な言葉で（sdh の用語を出さない）。要望のカードの見出しはストーリーの名前。枚数と長さも出る
         assert!(demo.contains("全体の紹介") && demo.contains("要望ごとの紹介") && demo.contains(">期限切れ<") && demo.contains("スライド 4 枚"), "{demo}");
         assert!(!demo.contains("製品のデモ") && !demo.contains("木から") && !demo.contains("章から"), "{demo}");
+        // 読めない台本は、「まだありません」にせず、誤りがあると伝える
+        w("demo/story-STORY-0001.yaml", "scenes: [\n");
+        let demo = demo_page(&s);
+        assert!(demo.contains("台本に誤りがあり、再生できません") && !demo.contains("紹介のスライドは、まだありません"), "{demo}");
+        // 不合格・未実行があるとき、一覧と図で同じ文を使う
+        assert_eq!(crate::show::tested_text(13, 1, 16), "テスト 16 件のうち 13 件が合格（不合格 1 件・まだ確認していない 2 件）");
     }
 
     #[test]
@@ -695,6 +744,7 @@ mod tests {
         let e = |change: &str, date: &str, edition: &str| DemoEntry {
             html: String::new(), summary: String::new(), title: change.into(), kind: if edition.is_empty() { "change" } else { "story" }.into(), edition: edition.into(),
             change: change.into(), story: String::new(), built: true, about: String::new(), slides: 1, seconds: 1, date: date.into(),
+            ..Default::default()
         };
         // 新しい順。日付の無いもの（まだコミットしていない）が先頭、最初の版が最後
         let ds = vec![e("", "2026-12-21", "initial"), e("C1", "2027-01-10", ""), e("C2", "2027-03-01", ""), e("C3", "", "")];

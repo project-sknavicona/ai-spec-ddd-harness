@@ -54,14 +54,21 @@ fn count(f: &Feature, results: &BTreeMap<String, String>) -> Count {
     Count { pass: f.acceptance.iter().filter(|a| r(&a.id) == "pass").count(), fail: f.acceptance.iter().filter(|a| r(&a.id) == "fail").count(), all: f.acceptance.len() }
 }
 
-fn tested(c: &Count) -> String {
-    match (c.all, c.fail) {
+/// テストの結果を、初めて読む人の言葉で言う。要望の一覧・要望のページ・図は、どれもこの文を使う（別に作ると、食い違うため）。
+pub fn tested_text(pass: usize, fail: usize, all: usize) -> String {
+    let rest = all.saturating_sub(pass + fail);
+    match (all, fail) {
         (0, _) => "テストはまだありません".into(),
-        (a, 0) if c.pass == 0 => format!("テスト {a} 件（まだ合格していません）"),
-        (a, 0) if c.pass == a => format!("テスト {a} 件すべて合格"),
-        (a, 0) => format!("テスト {a} 件のうち {} 件が合格", c.pass),
-        (a, f) => format!("テスト {a} 件のうち {f} 件が不合格"),
+        (_, 0) if pass == 0 => format!("テスト {all} 件（まだ合格していません）"),
+        (_, 0) if pass == all => format!("テスト {all} 件すべて合格"),
+        (_, 0) => format!("テスト {all} 件のうち {pass} 件が合格（まだ確認していない {rest} 件）"),
+        _ if rest == 0 => format!("テスト {all} 件のうち {pass} 件が合格（不合格 {fail} 件）"),
+        _ => format!("テスト {all} 件のうち {pass} 件が合格（不合格 {fail} 件・まだ確認していない {rest} 件）"),
     }
+}
+
+fn tested(c: &Count) -> String {
+    tested_text(c.pass, c.fail, c.all)
 }
 
 fn ctx_title(s: &Spec, c: &str) -> String {

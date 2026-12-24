@@ -66,6 +66,12 @@ fn write_new(root: &Path, rel: &str, content: &str) -> Result<(), String> {
     std::fs::write(&abs, content).map_err(|e| e.to_string())
 }
 
+/// YAML の値として書ける形にする。記号を含む語（#123・GH: 12・@me など）は引用符で囲む。
+fn yaml_word(x: &str) -> String {
+    let plain = x.starts_with(char::is_alphanumeric) && !x.contains([':', '#', '[', ']', '{', '}', '"', '\'', '\\']) && x.parse::<f64>().is_err();
+    if plain { x.to_string() } else { format!("\"{}\"", x.replace('\\', "\\\\").replace('"', "\\\"")) }
+}
+
 /// ID の種類ごとに、使われていない次の番号を返す。消した ID も再利用しないよう、
 /// 今の仕様にある番号の最大の次を使う（廃止は消さずに deprecated にする決まりなので、最大は残っている）。
 fn next_id(s: &Spec, prefix: &str) -> String {
@@ -78,13 +84,11 @@ fn next_id(s: &Spec, prefix: &str) -> String {
             max = max.max(n);
         }
     }
-    // ADR は Markdown なので、ファイル名から数える
-    if prefix == "ADR" {
-        for m in glob(&s.root, "spec/decisions/ADR-*.md") {
-            let name = crate::util::base(&m);
-            if let Some(n) = name.strip_prefix("ADR-").and_then(|x| x.strip_suffix(".md")).and_then(|x| spec::id_core(&format!("ADR-{x}")).trim_start_matches("ADR-").parse::<u64>().ok()) {
-                max = max.max(n);
-            }
+    // ファイル名の番号も数える（Markdown の ADR と、YAML として読めない書きかけのファイル）
+    let re = Regex::new(&format!("^{prefix}-([0-9]{{4,}})(?:[^0-9]|$)")).unwrap();
+    for f in glob(&s.root, &format!("spec/*/{prefix}-*")) {
+        if let Some(n) = re.captures(crate::util::base(&f)).and_then(|m| m[1].parse::<u64>().ok()) {
+            max = max.max(n);
         }
     }
     format!("{prefix}-{:04}", max + 1)
@@ -215,11 +219,12 @@ steps:
             }
             let story_line = if story.is_empty() { String::new() } else { format!("story: {story}\n") };
             let id = with_key(next_id(&s, "CHG"));
+            let sources = source.split(',').map(|x| yaml_word(x.trim())).collect::<Vec<_>>().join(", ");
             let items: Vec<&str> = affects.split(',').map(str::trim).collect();
             (
                 format!("spec/changes/{id}.yaml"),
                 format!(
-                    "format: sdh/change@1\nid: {id}\ntitle: （変更の名前を書く）\n{story_line}sources: [{source}]\nkind: modify              # add / modify / shrink / remove\n{cause_line}\naffects: [{}]\n# rollback:               # ロールバックの方法。変えた後に問題が出たとき、どうロールバックするか（一人で通す＝書いた本人の審査で確認するときは必須）\nrationale: （なぜ変えるかを書く）\n",
+                    "format: sdh/change@1\nid: {id}\ntitle: （変更の名前を書く）\n{story_line}sources: [{sources}]\nkind: modify              # add / modify / shrink / remove\n{cause_line}\naffects: [{}]\n# rollback:               # ロールバックの方法。変えた後に問題が出たとき、どうロールバックするか（一人で通す＝書いた本人の審査で確認するときは必須）\nrationale: （なぜ変えるかを書く）\n",
                     items.join(", ")
                 ),
             )

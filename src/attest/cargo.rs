@@ -2,7 +2,7 @@
 //!
 //! 読む行は「test <パス> ... ok」「... FAILED」「... ignored」「... ignored, <理由>」だけ。
 //! 複数のテストのバイナリ（単体・tests/ の結合テスト）の出力が続いていても、行ごとに読むので、まとめて読める。
-//! 同じパスが複数のバイナリにあるときは、1 つでも落ちていれば fail。
+//! 同じパスが複数のバイナリにあるときは、1 つでも落ちていれば fail、落ちずに実行しないものがあれば skip。
 //! ドキュメントのテスト（test src/lib.rs - f (line 3) ... ok）は、行の番号で名前が変わり、受入基準にも結び付かないので読まない。
 //! --nocapture で、テストの出力が「test x ... 」と結果の間に挟まった行も読まない（並列の実行では、結果は 1 行で出る）。
 
@@ -29,9 +29,8 @@ pub fn cargo_test(out: &[u8]) -> BTreeMap<String, String> {
             "FAILED" => "fail",
             _ => "skip",
         };
-        if res.get(&name).map(String::as_str) != Some("fail") {
-            res.insert(name, st.into());
-        }
+        let st = super::worse(res.get(&name).map_or(st, String::as_str), st).to_string();
+        res.insert(name, st);
     }
     res
 }

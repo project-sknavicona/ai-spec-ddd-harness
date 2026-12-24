@@ -6,7 +6,7 @@ use std::path::Path;
 
 use sha1_smol::Sha1;
 
-use super::{FileBlob, KIND_APPROVAL, KIND_EXAMINATION, blob_id, load, parse, snapshot};
+use super::{FileBlob, KIND_APPROVAL, KIND_EXAMINATION, file_blob_id, load, parse, snapshot};
 use crate::spec::Spec;
 use crate::telescope::Scope;
 use crate::util::join;
@@ -154,9 +154,12 @@ pub fn review_snapshot(s: &Spec, bundle: &str) -> Result<Vec<FileBlob>, String> 
         let mut h = Sha1::new();
         let mut fs = Scope::new(&s.root, Some(code)).files;
         fs.sort();
-        for f in fs {
+        // .gitignore で外したもの（ビルドで作るファイルなど）は、取り出した環境ごとに違うので含めない
+        let ignored = crate::gitx::run(&s.root, &["ls-files", "-z", "--others", "--ignored", "--exclude-standard"]).unwrap_or_default();
+        let ignored: std::collections::BTreeSet<&str> = ignored.split('\0').collect();
+        for f in fs.into_iter().filter(|f| !ignored.contains(f.as_str())) {
             let b = std::fs::read(join(&s.root, &f)).unwrap_or_default();
-            h.update(format!("{f}\0{}\n", blob_id(&b)).as_bytes());
+            h.update(format!("{f}\0{}\n", file_blob_id(&s.root, &b)).as_bytes());
         }
         out.push(FileBlob { path: CODE_ENTRY.into(), blob: h.digest().to_string() });
     }

@@ -196,7 +196,7 @@ fn check(root: &Path, file: &str, n: usize, line: &str, digests: &mut BTreeMap<S
     }
     let (src, src_line) = split_source(source);
     e.source = src.clone();
-    if src.contains("..") || Path::new(&src).is_absolute() {
+    if src.split(['/', '\\']).any(|x| x == "..") || Path::new(&src).is_absolute() {
         e.reason = "出典のパスは、根からの相対パスでなければならない".into();
         return e;
     }

@@ -2047,3 +2047,146 @@ fn ac_test_matches_ids_with_keywords() {
     assert!(!out.contains("仕様に無い受入基準 AC-0001-01 "), "正しいテストに警告しました: {out}");
     assert!(out.contains("仕様に無い受入基準 AC-0009-01 "), "仕様に無い受入基準を指すテストを見逃しました: {out}");
 }
+
+/// 総点検（0.9.15）の土台：Go の案件を dir に作る。
+fn audit_project(dir: &Path) {
+    let w = |rel: &str, text: &str| {
+        let p = dir.join(rel);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(p, text).unwrap();
+    };
+    w("spec/harness.yaml", "format: sdh/harness@1\n");
+    w("spec/field.yaml", "format: sdh/field@1\ncontexts: [a]\nlaws: [builtin/*]\ncode:\n  include: [src/**]\n  readers:\n    - { lang: go, by: telescope }\n");
+    w("spec/strategic/context-map.yaml", "format: sdh/context-map@1\ncontexts:\n  - { name: a }\n");
+    w(
+        "spec/features/FEAT-0001-ONE.yaml",
+        "format: sdh/feature@1\nid: FEAT-0001-ONE\ntitle: t\npurpose: p\nstatus: live\nrequirements:\n  - { id: REQ-0001-01-ONE, ears: x, rationale: y }\nacceptance:\n  - { id: AC-0001-01-ONE, requirement: REQ-0001-01-ONE, given: a, when: b, then: c }\n  - { id: AC-0001-02-TWO, requirement: REQ-0001-01-ONE, given: a, when: b, then: c }\n  - { id: AC-0001-03-THREE, requirement: REQ-0001-01-ONE, given: a, when: b, then: c }\n",
+    );
+    w("go.mod", "module example.com/t // 行末のコメント\n\ngo 1.22\n");
+    w("src/a/a_test.go", "package a\n\nimport \"testing\"\n\nfunc TestAC_0001_01_One(t *testing.T) { t.Logf(\"実際: 1\") }\n\n// AC-0001-02-TWO・AC-0001-03-THREEの確認\nfunc TestAC_0001_02_03_Both(t *testing.T) { t.Logf(\"実際: 2\") }\n");
+}
+
+fn audit_commit(top: &Path) {
+    git(top, &["add", "-A"]);
+    git(top, &["commit", "-q", "-m", "x"]);
+}
+
+// #73：1 つのテストで複数の受入基準を確認しても、どれも「実際の値の記録あり」になる。
+// 案件がリポジトリの途中のフォルダーにあっても、受領証をコミットした後・2 回目の sdh attest の後も、受領証が使える。
+#[test]
+fn attest_links_and_receipt_in_subdirectory() {
+    if !has("git") || !has("go") {
+        return;
+    }
+    let _l = lock();
+    for sub in ["", "proj"] {
+        let tmp = TempDir::new("sdh-audit-").unwrap();
+        let (top, root) = (tmp.path(), if sub.is_empty() { tmp.path().to_path_buf() } else { tmp.path().join(sub) });
+        audit_project(&root);
+        git(top, &["init", "-q"]);
+        git(top, &["config", "user.email", "a@example.invalid"]);
+        git(top, &["config", "user.name", "a"]);
+        audit_commit(top);
+        let r = root.to_str().unwrap();
+        for _ in 0..2 {
+            let (code, out) = sdh("", &["attest", "--root", r, "--", "go", "test", "-json", "./..."]);
+            assert_eq!(code, 0, "{out}");
+            assert!(out.contains("受入基準 3 件のうち 3 件") && !out.contains("[注意]"), "{sub}: {out}");
+        }
+        audit_commit(top);
+        let (code, out) = sdh("", &["recheck", "--root", r]);
+        assert_eq!(code, 0, "{sub}: {out}");
+        // コードを変えたら、受領証は使えない
+        std::fs::write(root.join("src/a/new.go"), "package a\n").unwrap();
+        let (_, out) = sdh("", &["attest", "--root", r, "--", "go", "test", "-json", "./..."]);
+        assert!(out.contains("[注意] コミットしていない変更がある") && out.contains("src/a/new.go"), "{out}");
+    }
+}
+
+// CI は、途中のフォルダーの案件の記録も、マージコミットの中で足した記録も検査する。
+#[test]
+fn ci_checks_records_in_subdirectory_and_merge() {
+    if !has("git") {
+        return;
+    }
+    let _l = lock();
+    for sub in ["", "proj"] {
+        let tmp = TempDir::new("sdh-audit-").unwrap();
+        let (top, root) = (tmp.path(), if sub.is_empty() { tmp.path().to_path_buf() } else { tmp.path().join(sub) });
+        audit_project(&root);
+        git(top, &["init", "-q", "-b", "main"]);
+        git(top, &["config", "user.email", "a@example.invalid"]);
+        git(top, &["config", "user.name", "a"]);
+        audit_commit(top);
+        git(top, &["checkout", "-q", "-b", "b"]);
+        std::fs::write(top.join("b.txt"), "b").unwrap();
+        audit_commit(top);
+        git(top, &["checkout", "-q", "main"]);
+        std::fs::write(top.join("m.txt"), "m").unwrap();
+        audit_commit(top);
+        let r = root.to_str().unwrap();
+        assert_eq!(sdh("", &["ci", "signoffs", "--root", r]).0, 0);
+        git(top, &["merge", "-q", "--no-commit", "--no-ff", "b"]);
+        std::fs::create_dir_all(root.join("spec/examinations")).unwrap();
+        std::fs::write(root.join("spec/examinations/field.yaml"), "x: 1\n").unwrap();
+        audit_commit(top);
+        let (code, out) = sdh("", &["ci", "signoffs", "--root", r]);
+        assert_eq!(code, 1, "{sub}: {out}");
+        assert!(out.contains("spec/examinations/field.yaml"), "{out}");
+    }
+}
+
+// 基点の取り出しは、export-ignore のファイルも含む。稼働中の仕様は、変えたところの ID を affects に書けば変えてよい。
+#[test]
+fn base_includes_export_ignore_and_affects_names_parts() {
+    if !has("git") {
+        return;
+    }
+    let _l = lock();
+    let tmp = TempDir::new("sdh-audit-").unwrap();
+    let root = tmp.path();
+    audit_project(root);
+    std::fs::write(root.join(".gitattributes"), "/src export-ignore\n").unwrap();
+    git(root, &["init", "-q"]);
+    git(root, &["config", "user.email", "a@example.invalid"]);
+    git(root, &["config", "user.name", "a"]);
+    audit_commit(root);
+    let r = root.to_str().unwrap();
+    let check = || sdh("", &["check", "--root", r, "--base", "HEAD", "--new-only"]).1;
+    let test = root.join("src/a/a_test.go");
+    let body = std::fs::read_to_string(&test).unwrap();
+    std::fs::remove_file(&test).unwrap();
+    std::fs::write(root.join("src/a/a.go"), "package a\n").unwrap();
+    assert!(check().contains("AC-TEST"), "{}", check());
+    std::fs::write(&test, body).unwrap();
+    // 受入基準を変える
+    let feat = root.join("spec/features/FEAT-0001-ONE.yaml");
+    let text = std::fs::read_to_string(&feat).unwrap();
+    std::fs::write(&feat, text.replacen("then: c", "then: d", 1)).unwrap();
+    assert!(check().contains("稼働中の AC-0001-01-ONE が、変更要求なしに変わっています"), "{}", check());
+    std::fs::create_dir_all(root.join("spec/changes")).unwrap();
+    let chg = |a: &str| {
+        std::fs::write(root.join("spec/changes/CHG-0001.yaml"), format!("format: sdh/change@1\nid: CHG-0001\ntitle: t\nsources: [\"#1\"]\nkind: modify\naffects: [{a}]\nrationale: r\n")).unwrap();
+    };
+    chg("AC-0001-02-TWO");
+    assert!(check().contains("SPEC-LIVE-CHANGE"), "別の受入基準を書いても、許さない");
+    for a in ["AC-0001-01-ONE", "REQ-0001-01-ONE", "FEAT-0001-ONE"] {
+        chg(a);
+        assert!(!check().contains("SPEC-LIVE-CHANGE"), "{a}: {}", check());
+    }
+    // 稼働中の機能仕様に受入基準を足すのも、変更要求が要る
+    std::fs::remove_file(root.join("spec/changes/CHG-0001.yaml")).unwrap();
+    let added = format!("{text}  - {{ id: AC-0001-04-FOUR, requirement: REQ-0001-01-ONE, given: a, when: b, then: c }}\n");
+    std::fs::write(&feat, &added).unwrap();
+    assert!(check().contains("稼働中の FEAT-0001-ONE が、変更要求なしに変わっています（AC-0001-04-FOUR を追加）"), "{}", check());
+    chg("AC-0001-04-FOUR");
+    assert!(!check().contains("SPEC-LIVE-CHANGE"), "{}", check());
+    std::fs::write(&feat, &text).unwrap();
+    // 当たる法則の無い laws は、黙って無視しない
+    let field = root.join("spec/field.yaml");
+    let text = std::fs::read_to_string(&field).unwrap();
+    std::fs::write(&field, text.replace("builtin/*", "builtin/AC-TETS")).unwrap();
+    assert!(check().contains("builtin/AC-TETS"), "{}", check());
+    std::fs::write(&field, text.replace("builtin/*", "builtin/AC-*")).unwrap();
+    assert!(!check().contains("当たる法則がありません"));
+}

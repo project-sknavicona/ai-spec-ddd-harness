@@ -275,36 +275,77 @@ fn is_test_file(f: &str) -> bool {
     EXTS.iter().any(|x| b.ends_with(&format!(".test{x}")) || b.ends_with(&format!(".spec{x}"))) || format!("/{f}").contains("/__tests__/")
 }
 
+/// toks[i] の ( に対応する ) の次の位置。
+fn after_parens(toks: &[Token], i: usize) -> usize {
+    let mut depth = 0i32;
+    for (j, t) in toks.iter().enumerate().skip(i).filter(|(_, t)| t.kind == Kind::Punct) {
+        match t.text.as_str() {
+            "(" => depth += 1,
+            ")" => {
+                depth -= 1;
+                if depth == 0 {
+                    return j + 1;
+                }
+            }
+            _ => {}
+        }
+    }
+    toks.len()
+}
+
+/// toks[i] から始まる describe・it・test の呼び出しの、名前の前の ( の位置と、describe か。
+/// it.only・test.concurrent・test.describe（Playwright）と、引数を取る it.each([…])・it.each`…`・it.skipIf(…) も読む。
+fn test_call(toks: &[Token], i: usize) -> Option<(usize, bool)> {
+    let word = |k: usize| toks.get(k).filter(|t| t.kind == Kind::Ident).map(|t| t.text.as_str());
+    let is = |k: usize, p: &str| toks.get(k).is_some_and(|t| t.kind == Kind::Punct && t.text == p);
+    let head = word(i).filter(|w| matches!(*w, "describe" | "it" | "test"))?;
+    // ほかのものの .test(…)（正規表現の /x/.test("abc") など）は、テストではない。Deno.test・QUnit.test・t.test は読む
+    if i > 0 && is(i - 1, ".") && !(i > 1 && matches!(word(i - 2), Some("Deno" | "QUnit" | "t"))) {
+        return None;
+    }
+    let mut describe = head == "describe";
+    let mut j = i + 1;
+    while is(j, ".") {
+        let m = word(j + 1)?;
+        describe |= m == "describe";
+        j += 2;
+        if matches!(m, "each" | "for" | "skipIf" | "runIf") {
+            j = if is(j, "(") { after_parens(toks, j) } else { j + 1 };
+        }
+    }
+    (is(j, "(") && toks.get(j + 1).is_some_and(|t| matches!(t.kind, Kind::String | Kind::Template))).then_some((j, describe))
+}
+
 /// describe・it・test の呼び出しと、受入基準の ID を読む。
 /// ID は、呼び出しの最初の文字列（テストの名前）と、直前のコメントから集める。describe の名前に書いた ID は、中のテストすべてに付く。
 fn tests(e: &mut Emitter, f: &str, digest: &str, toks: &[Token]) {
     let mut comments: Vec<String> = vec![];
-    let mut stack: Vec<(Vec<String>, i64)> = vec![]; // describe の ID と、その中の深さ
-    let mut depth: i64 = 0;
-    for i in 0..toks.len() {
-        let t = &toks[i];
+    let mut stack: Vec<(Vec<String>, usize)> = vec![]; // describe の ID と、その呼び出しの ( の位置
+    let mut parens: Vec<usize> = vec![]; // 開いている ( の位置
+    let mut last_line = 0; // 直前の（コメントでない）語の行
+    for (i, t) in toks.iter().enumerate() {
         if t.kind == Kind::Comment {
-            comments.push(t.text.clone());
+            // 行末のコメントは、その行のもの（次のテストのものではない）
+            if t.line != last_line {
+                comments.push(t.text.clone());
+            }
             continue;
-        } else if t.kind == Kind::Punct && t.text == "{" {
-            depth += 1;
-        } else if t.kind == Kind::Punct && t.text == "}" {
-            depth -= 1;
-            while stack.last().is_some_and(|s| s.1 > depth) {
+        }
+        last_line = t.line;
+        if t.kind == Kind::Punct && t.text == "(" {
+            parens.push(i);
+        } else if t.kind == Kind::Punct && t.text == ")" {
+            let open = parens.pop();
+            if stack.last().is_some_and(|s| Some(s.1) == open) {
                 stack.pop();
             }
-        } else if t.kind == Kind::Ident
-            && matches!(t.text.as_str(), "describe" | "it" | "test")
-            && i + 2 < toks.len()
-            && toks[i + 1].text == "("
-            && (toks[i + 2].kind == Kind::String || toks[i + 2].kind == Kind::Template)
-        {
-            let name = &toks[i + 2].text;
+        } else if let Some((open, describe)) = test_call(toks, i) {
+            let name = &toks[open + 1].text;
             let mut texts: Vec<&str> = vec![name];
             texts.extend(comments.iter().map(|s| s.as_str()));
             let mut ids = ac_ids("", &texts);
-            if t.text == "describe" {
-                stack.push((ids, depth + 1));
+            if describe {
+                stack.push((ids, open));
             } else {
                 for s in &stack {
                     ids.extend(s.0.iter().cloned());
@@ -401,6 +442,30 @@ mod tests {
 
     // TypeScript の読み取り：ファイルを部品にし、型の宣言（class・interface・type）・import の依存（相対・tsconfig の別名）・
     // テストと受入基準の結び付き（describe・it・test の題とコメント）・変数で読み込む先を決める import の未観測を出す。
+    // テストの名前の書き方と、ID の付く範囲
+    #[test]
+    fn test_call_forms() {
+        let src = r#"describe("AC-0001-01 opt", { timeout: 5 }, () => {
+  it("in1", () => { expect(/^a/.test("abc")).toBe(true); });
+  it("in2", () => { render(<p>Don't</p>); });
+});
+it("outside", () => {}); // AC-0001-09
+it("next", () => {});
+it.each([[1, (2)]])("AC-0001-02の確認 %i", () => {});
+// AC-0001-03
+test.each`a|b`("table", () => {});
+it.only("テストAC-0001-04", () => {});
+test.describe("AC-0001-05", () => { test("pw", () => {}); });
+"#;
+        let root = tt::write(&[("src/a.test.tsx", src)]);
+        let sc = tt::scope(root.path(), &["src/**"], &[]);
+        let rd = spec::Reader { lang: "typescript".into(), by: "telescope".into(), ..Default::default() };
+        let (facts, _) = observe(&sc, &rd, "0.1.0");
+        let mut got: Vec<String> = facts.iter().filter(|f| f.predicate == "tested_by").map(|f| format!("{} {}", f.subject, f.str_value("test"))).collect();
+        got.sort();
+        assert_eq!(got, ["AC-0001-01 in1", "AC-0001-01 in2", "AC-0001-02 AC-0001-02の確認 %i", "AC-0001-03 table", "AC-0001-04 テストAC-0001-04", "AC-0001-05 pw"]);
+    }
+
     #[test]
     fn observe_typescript() {
         let root = tt::write(&[

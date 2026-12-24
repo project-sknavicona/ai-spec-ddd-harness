@@ -125,7 +125,7 @@ pub fn run_with(root: &Path, tool_version: &str, base_spec: Option<&Spec>, today
         implemented.insert(id);
     }
 
-    let pres = law::project_laws(&input, &|id: &str| selected.contains(&format!("project/{id}")) || selected.contains("project/*"));
+    let pres = law::project_laws(&input, &|id: &str| selected.contains(&format!("project/{id}")));
     r.findings.extend(pres.findings);
     r.unobserved.extend(pres.unobserved);
     if selected.contains("POLESTAR-CLEAN") {
@@ -154,22 +154,18 @@ pub fn run_with(root: &Path, tool_version: &str, base_spec: Option<&Spec>, today
 
 /// 視野の laws（builtin/* ・project/* ・法則の ID）から、走らせる法則を決める。
 fn select_laws(s: &Spec) -> BTreeSet<String> {
-    let mut out = BTreeSet::new();
-    let Some(f) = &s.field else { return out };
-    for pat in &f.value.laws {
-        if pat == "builtin/*" {
-            out.extend(law::BUILTIN.iter().map(|x| x.to_string()));
-        } else if pat == "project/*" {
-            out.insert("project/*".to_string());
-        } else if let Some(id) = pat.strip_prefix("builtin/") {
-            out.insert(id.to_string());
-        } else if pat.starts_with("project/") {
-            out.insert(pat.clone());
-        } else {
-            out.extend(law::BUILTIN.iter().filter(|id| match_glob(pat, id)).map(|x| x.to_string()));
-        }
+    let Some(f) = &s.field else { return BTreeSet::new() };
+    f.value.laws.iter().flat_map(|pat| laws_matching(s, pat)).collect()
+}
+
+/// 視野の laws の 1 つに当たる法則（組み込みは法則の ID、案件の法則は project/<ID>）。* は、builtin/・project/ の後ろでも使える。
+/// 1 つも当たらない書き方（綴りの違いなど）は、SPEC-ID のエラーにする（黙って動かない法則を作らないため）。
+pub(crate) fn laws_matching(s: &Spec, pat: &str) -> Vec<String> {
+    if let Some(p) = pat.strip_prefix("project/") {
+        return s.laws.iter().flat_map(|l| &l.value.laws).filter(|l| match_glob(p, &l.id)).map(|l| format!("project/{}", l.id)).collect();
     }
-    out
+    let p = pat.strip_prefix("builtin/").unwrap_or(pat);
+    law::BUILTIN.iter().filter(|id| match_glob(p, id)).map(|x| x.to_string()).collect()
 }
 
 fn field_info(s: &Spec, r: &mut Report, states: &[signoff::State]) {

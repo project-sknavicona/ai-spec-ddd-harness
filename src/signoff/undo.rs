@@ -51,7 +51,7 @@ fn yaml_files(root: &Path, dir: &str) -> Vec<String> {
 
 /// コミット rev にあるファイルの中身（バイト列そのまま）。無ければ None。
 fn git_file(root: &Path, rev: &str, rel: &str) -> Result<Option<Vec<u8>>, String> {
-    let spec = format!("{rev}:{rel}");
+    let spec = format!("{rev}:./{rel}"); // ./ を付けると、リポジトリの最上位ではなく root からのパスになる
     let exists = Command::new("git").arg("-C").arg(root).args(["cat-file", "-e", &spec]).output().map_err(|e| e.to_string())?;
     if !exists.status.success() {
         return Ok(None);
@@ -76,11 +76,14 @@ fn previous_record(root: &Path, rel: &str) -> Result<Option<(Vec<u8>, Record)>, 
     for c in log.lines().map(str::trim).filter(|l| !l.is_empty()) {
         versions.push((c.to_string(), git_file(root, c, rel)?));
     }
-    let start = versions.iter().rposition(|(_, b)| b.as_deref() == Some(now.as_slice())).map_or(0, |i| i + 1);
+    let start = versions.iter().rposition(|(_, b)| b.as_deref().is_some_and(|b| crate::gitx::same_text(b, &now))).map_or(0, |i| i + 1);
     match versions.get(start) {
         Some((c, Some(b))) => {
             let r: Record = crate::yaml::from_str(&String::from_utf8_lossy(b)).map_err(|e| format!("{c} の {rel} を読めません: {e}"))?;
             Ok(Some((b.clone(), r)))
+        }
+        None if crate::gitx::run(root, &["rev-parse", "--is-shallow-repository"]).is_ok_and(|x| x.trim() == "true") => {
+            Err(format!("git の履歴が途中までしか無い（浅い clone）ので、{rel} の前の記録があるかを確認できません。git fetch --unshallow で全部の履歴を取ってから、やり直してください"))
         }
         // 履歴の始まりか、そのコミットで消えていた：前の記録は無い
         _ => Ok(None),

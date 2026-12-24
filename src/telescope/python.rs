@@ -303,40 +303,64 @@ fn is_test_file(f: &str) -> bool {
     b.starts_with("test_") || b.ends_with("_test.py") || b == "tests.py"
 }
 
+/// from より後で、括弧の外にある語 want の位置（無ければ終わり）。
+fn outside_brackets(toks: &[Tok], from: usize, want: &dyn Fn(&Tok) -> bool) -> usize {
+    let mut depth = 0i32;
+    for (j, t) in toks.iter().enumerate().skip(from) {
+        if depth == 0 && want(t) {
+            return j;
+        }
+        if t.kind == K::Punct {
+            match t.text.as_str() {
+                "(" | "[" | "{" => depth += 1,
+                ")" | "]" | "}" => depth -= 1,
+                _ => {}
+            }
+        }
+    }
+    toks.len()
+}
+
 /// test で始まる関数と、受入基準の ID を読む。ID は、関数の名前、直前のコメント、docstring から集める。
+/// 直前のコメントと関数の間には、デコレーター（引数があってもよい）と async があってよい。
 fn tests(e: &mut Emitter, f: &str, digest: &str, toks: &[Tok]) {
     let mut comments: Vec<String> = vec![];
-    for i in 0..toks.len() {
+    let mut last_line = 0; // 直前の（コメントでも改行でもない）語の行
+    let mut i = 0;
+    while i < toks.len() {
         let t = &toks[i];
-        if t.kind == K::Comment {
-            comments.push(t.text.clone());
-        } else if t.kind == K::Ident && t.text == "def" && i + 1 < toks.len() && toks[i + 1].kind == K::Ident && toks[i + 1].text.starts_with("test") {
-            let name = &toks[i + 1].text;
-            let mut texts = comments.clone();
-            // 関数の頭の : の後の最初の文字列が docstring
-            for j in i + 2..toks.len() {
-                if toks[j].kind == K::Punct && toks[j].text == ":" && j + 1 < toks.len() {
-                    let mut k = j + 1;
-                    while k < toks.len() && (toks[k].kind == K::Newline || toks[k].kind == K::Comment) {
-                        k += 1;
-                    }
-                    if k < toks.len() && toks[k].kind == K::Str {
-                        texts.push(toks[k].text.clone());
-                    }
-                    break;
+        match t.kind {
+            // 行末のコメントは、その行のもの（次のテストのものではない）
+            K::Comment if t.line != last_line => comments.push(t.text.clone()),
+            K::Comment | K::Newline => {}
+            K::Punct if t.text == "@" && (i == 0 || t.line != last_line) => {
+                // デコレーター：行の終わりまで飛ばす。中のコメントは、この関数のもの
+                let end = outside_brackets(toks, i, &|t| t.kind == K::Newline);
+                comments.extend(toks[i..end].iter().filter(|t| t.kind == K::Comment).map(|t| t.text.clone()));
+                i = end;
+                continue;
+            }
+            K::Ident if t.text == "async" => {}
+            K::Ident if t.text == "def" && toks.get(i + 1).is_some_and(|n| n.kind == K::Ident && n.text.starts_with("test")) => {
+                let name = &toks[i + 1].text;
+                let mut texts = std::mem::take(&mut comments);
+                // 関数の頭の : （引数の型の : は括弧の中）の後の最初の文字列が docstring
+                let colon = outside_brackets(toks, i + 2, &|t| t.kind == K::Punct && t.text == ":");
+                if let Some(d) = toks.iter().skip(colon + 1).find(|t| t.kind != K::Newline && t.kind != K::Comment).filter(|t| t.kind == K::Str) {
+                    texts.push(d.text.clone());
+                }
+                let refs: Vec<&str> = texts.iter().map(|s| s.as_str()).collect();
+                for id in ac_ids(name, &refs) {
+                    let ev = e.ev(f, toks[i + 1].line, digest);
+                    e.test(&id, name, f, ev);
                 }
             }
-            let refs: Vec<&str> = texts.iter().map(|s| s.as_str()).collect();
-            for id in ac_ids(name, &refs) {
-                let ev = e.ev(f, toks[i + 1].line, digest);
-                e.test(&id, name, f, ev);
-            }
-            comments.clear();
-        } else if t.kind == K::Newline || (t.kind == K::Punct && t.text == "@") {
-            // デコレーターは、コメントとの間にあってよい
-        } else if t.kind != K::Ident || i == 0 || toks[i - 1].text != "@" {
-            comments.clear();
+            _ => comments.clear(),
         }
+        if t.kind != K::Comment && t.kind != K::Newline {
+            last_line = t.line;
+        }
+        i += 1;
     }
 }
 
@@ -351,6 +375,35 @@ mod tests {
         let rd = spec::Reader { lang: "python".into(), by: "telescope".into(), ..Default::default() };
         let (facts, unread) = observe(&sc, &rd, "0.1.0");
         (tt::lines(&facts), tt::unread(&unread).join("\n"))
+    }
+
+    // テストの書き方と、ID の付く範囲
+    #[test]
+    fn test_forms() {
+        let src = r#"def test_a():
+    x = 1  # AC-0001-09 は別の試験で確認する
+
+def test_b(tmp: Path, n: int = 1) -> dict[str, int]:
+    """AC-0001-01の確認"""
+
+# AC-0001-02
+@pytest.mark.parametrize("a,b", [(1, 2),
+    (3, 4)])
+@pytest.mark.slow
+async def test_c(a, b):
+    pass
+
+def test_ac_0001_03_and_ac_0001_04():
+    pass
+"#;
+        let (lines, _) = probe(&[("src/test_x.py", src)], &[]);
+        let mut got: Vec<&String> = lines.iter().filter(|l| l.contains("tested_by")).collect();
+        got.sort();
+        assert_eq!(got.len(), 4, "{got:?}");
+        tt::has(&lines, &["tested_by", "AC-0001-01", "test=test_b"]);
+        tt::has(&lines, &["tested_by", "AC-0001-02", "test=test_c"]);
+        tt::has(&lines, &["tested_by", "AC-0001-03"]);
+        tt::has(&lines, &["tested_by", "AC-0001-04"]);
     }
 
     // Python の読み取り：ファイルを部品にし、クラスの宣言・import の依存（絶対・相対・from . import）・テストと受入基準の結び付き・

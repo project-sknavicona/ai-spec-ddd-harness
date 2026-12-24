@@ -86,6 +86,7 @@ impl Node {
 
 /// YAML を読み、最初の文書の根を返す。中身が無ければ None。
 pub fn parse(src: &str) -> Result<Option<Node>, String> {
+    let src = src.strip_prefix('\u{feff}').unwrap_or(src); // BOM（Windows のエディターが先頭に付ける印）
     let mut b = Builder { stack: vec![], docs: vec![] };
     let mut p = Parser::new_from_str(src);
     p.load(&mut b, false).map_err(|e| {

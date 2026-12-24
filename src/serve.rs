@@ -478,6 +478,8 @@ fn index(st: &State) -> String {
         Err(e) => return error_page(&e.to_string()),
     };
     let dir = explain_dir(&st.cfg.root);
+    // 審査・承認を AI の合議に任せているか（sdh status と同じ見方）
+    let delegated = signoff::active_delegation(&s).is_some();
     let rows: Vec<IndexRow> = signoff::all_bundles(&s)
         .into_iter()
         .map(|b| {
@@ -515,12 +517,15 @@ fn index(st: &State) -> String {
             let next = match ev.status.as_str() {
                 signoff::VALID => "なし".to_string(),
                 _ if !prev_ok => format!("前の工程（{}）が有効になるのを待つ（担当が別の人なら、その人に先に頼む）。右の「決めること」は、今から読んでよい", show::bundle_name(&prev)),
+                _ if delegated => format!("AI の合議で{how}する（人が AI に任せている。人がすることは無い）"),
                 signoff::STALE if changed > 0 => format!("要判断事項の一覧の「前回から変わったもの」{changed} 件を確認して、{how}し直す（{who}）"),
                 signoff::STALE => format!("右の「決めること」を読んで、{how}し直す（{who}）"),
                 _ => format!("右の「決めること」を読んで{how}する（{who}）"),
             };
             // 済んだ工程は、要判断事項の一覧から項目と解説を外すので、決めることの数・字数・解説の時間を出さない
             let done = ev.status == signoff::VALID && !b.contains(':');
+            // 承認が済んだ変更要求も、決めることは残っていない
+            let checks = if ev.status == signoff::VALID { None } else { checks };
             let (checks, seconds, chars, chars_all) = if done { (None, None, None, None) } else { (checks, seconds, chars, chars_all) };
             let (script, bad) = if done { ("あり".to_string(), false) } else { (script, bad) };
             IndexRow { how: how.to_string(), status: ev.status.clone(), bundle: b, script, script_bad: bad, checks, changed, seconds, chars, chars_all, next }
@@ -599,7 +604,7 @@ fn checks_page(st: &State, bundle: &str) -> (u16, String) {
     };
     match show::build(&s, bundle) {
         Ok(v) => {
-            let html = show::checks_page(&v);
+            let html = show::checks_page(&s, &v);
             let links = format!("<a href=\"/\">← 仕様の全体像</a>　<a href=\"/b/{}\">{} →</a>", show::url_path(bundle), show::html_escape(&page_label(bundle, "要判断事項と要約")));
             (200, show::with_notice(&html, &links))
         }

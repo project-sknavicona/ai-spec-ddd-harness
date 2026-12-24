@@ -1361,16 +1361,7 @@ pub fn cmd_attest(args: &[String], io: &mut Io) -> i32 {
     };
     let Ok((s, _)) = spec::load(&root) else { return EXIT_USAGE };
     let acs: Vec<String> = s.features.iter().flat_map(|f| f.value.acceptance.iter().map(|a| a.id.clone())).collect();
-    let refs: Vec<attest::TestRef> = facts
-        .iter()
-        .filter(|f| f.kind == "trace" && f.predicate == "tested_by")
-        .map(|f| attest::TestRef {
-            // テストは核（AC-0009-01）で指すので、仕様の ID（キーワード付きなら AC-0009-01-SOCKET）に戻す
-            ac: acs.iter().find(|a| spec::id_core(a) == f.subject).cloned().unwrap_or_else(|| f.subject.clone()),
-            test: f.str_value("test").to_string(),
-            file: f.str_value("file").to_string(),
-        })
-        .collect();
+    let refs = attest::test_refs(&facts, &acs);
     // この実行の後に書かれた XML だけを読む。ファイルの時刻が秒単位の環境でも読めるよう、秒に切り捨てた時刻を基点にする
     let started = truncate_to_second(std::time::SystemTime::now());
     let out = match Command::new(&command[0]).args(&command[1..]).current_dir(&root).stdin(Stdio::null()).output() {
@@ -1456,7 +1447,9 @@ pub fn cmd_attest(args: &[String], io: &mut Io) -> i32 {
     }
     let srcs = attest::sources(&refs, &tests);
     let commit = gitx::head(&root);
-    let dirty = gitx::run(&root, &["status", "--porcelain"]).is_ok_and(|st| !st.trim().is_empty());
+    // 記録・解説・デモの変更はテストの結果を変えないので数えない（find_receipt と同じ決まり。sdh attest を 2 回実行したときの、1 回目の受領証も）
+    let uncommitted: Vec<String> = gitx::uncommitted(&root).into_iter().filter(|f| !attest::record_path(f)).collect();
+    let dirty = !uncommitted.is_empty();
     let rec = attest::Receipt {
         format: "sdh/attest@1".into(),
         commit,
@@ -1467,13 +1460,13 @@ pub fn cmd_attest(args: &[String], io: &mut Io) -> i32 {
         tool_version: VERSION.into(),
         reader,
         results: attest::results(&acs, &refs, &tests),
+        links: attest::links(&acs, &refs, &tests),
         tests,
         reports,
         env: format!("{}/{}", std::env::consts::OS, std::env::consts::ARCH),
         evidence: {
             // 受入基準に結び付いたテストの出力だけを残す（受領証を大きくしないため）
-            let keep = &srcs;
-            evidence.into_iter().filter(|(k, _)| keep.contains_key(k) || keep.keys().any(|n| n.ends_with(&format!("#{k}")) || k.ends_with(&format!("::{n}")))).collect()
+            evidence.into_iter().filter(|(k, _)| srcs.contains_key(k)).collect()
         },
         sources: srcs,
         coverage,
@@ -1488,8 +1481,16 @@ pub fn cmd_attest(args: &[String], io: &mut Io) -> i32 {
     };
     let count = |v: &str| rec.results.values().filter(|x| *x == v).count();
     let (pass, fail, not_run) = (count("pass"), count("fail"), count("not_run"));
+    if rec.dirty {
+        let more = if uncommitted.len() > 5 { format!(" ほか {} 件", uncommitted.len() - 5) } else { String::new() };
+        let _ = writeln!(
+            io.stdout,
+            "[注意] コミットしていない変更があるので、この受領証は承認と照合には使えません。コミットしてから、sdh attest をやり直してください：{}{more}",
+            uncommitted.iter().take(5).cloned().collect::<Vec<_>>().join("、")
+        );
+    }
     let _ = writeln!(io.stdout, "受領証：{path}（受入基準 {} 件：pass {pass}、fail {fail}、not_run {not_run}）", rec.results.len());
-    let with_ev = rec.results.keys().filter(|ac| rec.sources.keys().any(|n| crate::show::ac_tests_match(ac, n) && rec.evidence.contains_key(n))).count();
+    let with_ev = rec.results.keys().filter(|ac| rec.has_evidence(ac)).count();
     let _ = writeln!(io.stdout, "  合格の根拠（テストが出力した、確認した値）：受入基準 {} 件のうち {with_ev} 件", rec.results.len());
     match &rec.coverage {
         Some(c) => {
@@ -1578,7 +1579,7 @@ pub fn cmd_recheck(args: &[String], io: &mut Io) -> i32 {
         let _ = writeln!(io.stdout, "受領証は、コミットしていない変更がある状態で作られています。照合に使えません");
         return EXIT_FAIL;
     }
-    let names: Vec<String> = rc.tests.iter().filter(|(_, st)| *st == "pass" || *st == "fail").map(|(t, _)| t.clone()).collect();
+    let names: Vec<String> = rc.tests.iter().filter(|(t, st)| (*st == "pass" || *st == "fail") && attest::rerunnable(&rc.command, t)).map(|(t, _)| t.clone()).collect();
     if names.is_empty() {
         let _ = writeln!(io.stdout, "受領証に、再実行できるテストの結果がありません");
         return EXIT_FAIL;
@@ -1638,11 +1639,11 @@ pub fn cmd_ci(args: &[String], io: &mut Io) -> i32 {
     let (mut base, mut head) = (fs.str("base"), fs.str("head"));
     if base.is_empty() && forge::detected() {
         match forge::range() {
-            Ok((b, h)) => {
-                base = b;
-                if !h.is_empty() {
-                    head = h;
+            Ok(r) => {
+                if !r.head.is_empty() {
+                    head = r.head.clone();
                 }
+                base = r.base_in(&git_fn(&root_of(&fs)));
             }
             Err(e) => {
                 let _ = writeln!(io.stderr, "{e}");
@@ -1659,7 +1660,9 @@ pub fn cmd_ci(args: &[String], io: &mut Io) -> i32 {
     let problems = signoff::check_records(&s, &git, &base, &head, VERSION);
     for p in &problems {
         if forge::detected() {
-            forge::annotate(io.stdout, "error", &p.file, 0, &p.message);
+            // 注記のパスは、リポジトリの最上位から
+            let file = if p.file.is_empty() { String::new() } else { format!("{}{}", gitx::prefix(&git), p.file) };
+            forge::annotate(io.stdout, "error", &file, 0, &p.message);
         } else {
             let _ = writeln!(io.stdout, "[エラー] {}  {}", p.file, p.message);
         }

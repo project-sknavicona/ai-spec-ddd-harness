@@ -234,11 +234,19 @@ fn tests(e: &mut Emitter, p: &Parsed) {
     while i < toks.len() {
         let t = &toks[i];
         if t.kind == Kind::Comment {
-            texts.push(t.text.clone());
+            // 文の終わりと同じ行のコメントは、その行のもの（次のテストのものではない）
+            let trailing = toks[..i].iter().rev().find(|p| p.kind != Kind::Comment).is_some_and(|p| p.line == t.line && matches!(p.text.as_str(), ";" | "{" | "}"));
+            if !trailing {
+                texts.push(t.text.clone());
+            }
         } else if t.kind == Kind::Punct && (t.text == ";" || t.text == "{" || t.text == "}") {
             texts.clear();
             test_anno = false;
         } else if t.kind == Kind::Punct && t.text == "@" && i + 1 < toks.len() {
+            // パッケージから書いた注釈（@org.junit.jupiter.api.Test）は、最後の語が名前
+            while i + 3 < toks.len() && toks[i + 2].text == "." && toks[i + 3].kind == Kind::Ident {
+                i += 2;
+            }
             let name = &toks[i + 1].text;
             if name.ends_with("Test") {
                 test_anno = true;

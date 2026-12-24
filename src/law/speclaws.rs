@@ -19,6 +19,8 @@ struct Element {
     pos: String,
     /// 変更要求の affects で、この要素を指せる書き方
     names: Vec<String>,
+    /// この要素を含む要素の鍵（空なら無し）。含む要素ごと消えたときは、そちらだけを出す
+    parent: String,
 }
 
 /// 中身を比べるための文字列。Go は json.Marshal で比べる。ここでは構造の等しさが同じになる Debug の表記を使う。
@@ -50,6 +52,7 @@ fn elements(s: &Spec) -> BTreeMap<String, Element> {
                     canon: canon(c),
                     pos: p,
                     names: vec![c.name.clone()],
+                    parent: String::new(),
                 },
             );
         }
@@ -66,6 +69,7 @@ fn elements(s: &Spec) -> BTreeMap<String, Element> {
                     canon: canon(&body),
                     pos: pos(&r.id, &cm.path),
                     names: vec![r.id.clone()],
+                    parent: String::new(),
                 },
             );
             for t in &r.translations {
@@ -76,6 +80,7 @@ fn elements(s: &Spec) -> BTreeMap<String, Element> {
                         canon: canon(t),
                         pos: pos(&t.id, &cm.path),
                         names: vec![t.id.clone(), r.id.clone()],
+                        parent: String::new(),
                     },
                 );
             }
@@ -92,19 +97,35 @@ fn elements(s: &Spec) -> BTreeMap<String, Element> {
                     canon: canon(vo),
                     pos: m.path.clone(),
                     names: vec![vo.name.clone(), format!("{ctx}.{}", vo.name)],
+                    parent: String::new(),
                 },
             );
         }
         for a in &m.value.aggregates {
             let mut body = a.clone();
             body.invariants = vec![];
+            body.commands = vec![];
+            let key = format!("aggregate:{ctx}.{}", a.name);
+            for c in &a.commands {
+                out.insert(
+                    format!("command:{ctx}.{}.{}", a.name, c.name),
+                    Element {
+                        live,
+                        canon: canon(c),
+                        pos: m.path.clone(),
+                        names: vec![c.name.clone(), a.name.clone(), format!("{ctx}.{}", a.name)],
+                        parent: key.clone(),
+                    },
+                );
+            }
             out.insert(
-                format!("aggregate:{ctx}.{}", a.name),
+                key.clone(),
                 Element {
                     live,
                     canon: canon(&body),
                     pos: m.path.clone(),
                     names: vec![a.name.clone(), format!("{ctx}.{}", a.name)],
+                    parent: String::new(),
                 },
             );
             for inv in &a.invariants {
@@ -114,7 +135,8 @@ fn elements(s: &Spec) -> BTreeMap<String, Element> {
                         live,
                         canon: canon(inv),
                         pos: pos(&inv.id, &m.path),
-                        names: vec![inv.id.clone(), a.name.clone()],
+                        names: vec![inv.id.clone(), a.name.clone(), format!("{ctx}.{}", a.name)],
+                        parent: key.clone(),
                     },
                 );
             }
@@ -127,6 +149,7 @@ fn elements(s: &Spec) -> BTreeMap<String, Element> {
                     canon: canon(e),
                     pos: m.path.clone(),
                     names: vec![e.name.clone(), format!("{ctx}.{}", e.name)],
+                    parent: String::new(),
                 },
             );
         }
@@ -138,33 +161,73 @@ fn elements(s: &Spec) -> BTreeMap<String, Element> {
                     canon: canon(p),
                     pos: pos(&p.id, &m.path),
                     names: vec![p.id.clone(), p.name.clone()],
+                    parent: String::new(),
                 },
             );
         }
     }
+    // 流れと機能仕様は、本体と、中の通しの約束・要求・受入基準に分けて比べる（affects に、変えたところの ID を書けるように）
+    let child = |out: &mut BTreeMap<String, Element>, id: &str, live: bool, canon: String, path: &str, parent: &str, more: &[&str]| {
+        let names = [id, parent].iter().chain(more).map(|x| x.to_string()).collect();
+        out.insert(id.to_string(), Element { live, canon, pos: pos(id, path), names, parent: parent.to_string() });
+    };
     for f in &s.flows {
+        let live = f.value.status == "live";
+        let mut body = f.value.clone();
+        for x in std::mem::take(&mut body.end_to_end) {
+            child(&mut out, &x.id, live, canon(&x), &f.path, &f.value.id, &[]);
+        }
         out.insert(
             f.value.id.clone(),
             Element {
-                live: f.value.status == "live",
-                canon: canon(&f.value),
+                live,
+                canon: canon(&body),
                 pos: pos(&f.value.id, &f.path),
                 names: vec![f.value.id.clone()],
+                parent: String::new(),
             },
         );
     }
     for f in &s.features {
+        let live = f.value.status == "live";
+        let mut body = f.value.clone();
+        for x in std::mem::take(&mut body.requirements) {
+            child(&mut out, &x.id, live, canon(&x), &f.path, &f.value.id, &[]);
+        }
+        for x in std::mem::take(&mut body.acceptance) {
+            child(&mut out, &x.id, live, canon(&x), &f.path, &f.value.id, &[&x.requirement]);
+        }
         out.insert(
             f.value.id.clone(),
             Element {
-                live: f.value.status == "live",
-                canon: canon(&f.value),
+                live,
+                canon: canon(&body),
                 pos: pos(&f.value.id, &f.path),
                 names: vec![f.value.id.clone()],
+                parent: String::new(),
             },
         );
     }
     out
+}
+
+/// 要素の鍵（「種類:名前」か ID）から、表示の名前を取る。
+fn label(k: &str) -> &str {
+    k.find(':').map_or(k, |i| &k[i + 1..])
+}
+
+fn live_finding(k: &str, what: &str, at: String) -> Finding {
+    Finding {
+        law: "SPEC-LIVE-CHANGE".into(),
+        gap: report::GAP_SPEC.into(),
+        severity: report::SEVERITY_ERROR.into(),
+        degree: 1.0,
+        strength: report::STRENGTH_VERIFIED.into(),
+        message: format!("稼働中の {} が、変更要求なしに{what}", label(k)),
+        question: "この変更は、どの観測記録か課題から来ていますか。変更要求（spec/changes/CHG-*.yaml）の affects に書きますか".into(),
+        trace: vec![at],
+        ..Default::default()
+    }
 }
 
 impl Law for SpecLiveChange {
@@ -201,6 +264,9 @@ impl Law for SpecLiveChange {
             {
                 continue;
             }
+            if a.is_none() && !b.parent.is_empty() && !after.contains_key(&b.parent) {
+                continue;
+            }
             if b.names.iter().any(|n| allowed.contains(n.as_str())) {
                 continue;
             }
@@ -208,21 +274,13 @@ impl Law for SpecLiveChange {
                 None => ("消えています", b.pos.clone()),
                 Some(a) => ("変わっています", a.pos.clone()),
             };
-            let label = match k.find(':') {
-                Some(i) => &k[i + 1..],
-                None => k.as_str(),
-            };
-            res.findings.push(Finding {
-                law: "SPEC-LIVE-CHANGE".into(),
-                gap: report::GAP_SPEC.into(),
-                severity: report::SEVERITY_ERROR.into(),
-                degree: 1.0,
-                strength: report::STRENGTH_VERIFIED.into(),
-                message: format!("稼働中の {label} が、変更要求なしに{what}"),
-                question: "この変更は、どの観測記録か課題から来ていますか。変更要求（spec/changes/CHG-*.yaml）の affects に書きますか".into(),
-                trace: vec![where_],
-                ..Default::default()
-            });
+            res.findings.push(live_finding(k, what, where_));
+        }
+        // 稼働中の要素の中に足したもの（要求・受入基準・通しの約束・操作）。中身を分けて比べるので、本体の違いには出ない
+        for (k, a) in after.iter().filter(|(k, a)| !a.parent.is_empty() && !before.contains_key(*k) && !k.starts_with("INV-")) {
+            if before.get(&a.parent).is_some_and(|p| p.live) && !a.names.iter().any(|n| allowed.contains(n.as_str())) {
+                res.findings.push(live_finding(&a.parent, &format!("変わっています（{} を追加）", label(k)), a.pos.clone()));
+            }
         }
         res
     }
@@ -686,7 +744,7 @@ impl Law for DetailLaw {
                 let Ok(b) = std::fs::read(join(&input.spec.root, &file)) else {
                     continue;
                 };
-                if signoff::blob_id(&b) == d.blob {
+                if signoff::file_blob_id(&input.spec.root, &b) == d.blob || signoff::blob_id(&b) == d.blob {
                     continue;
                 }
                 res.findings.push(Finding {

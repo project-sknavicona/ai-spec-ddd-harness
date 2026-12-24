@@ -105,6 +105,12 @@ pub fn blob_id(b: &[u8]) -> String {
     h.digest().to_string()
 }
 
+/// 手元のファイルのブロブ ID。git が改行を直して入れる設定（Windows の core.autocrlf=true など）なら、
+/// 手元の CRLF を LF にしてから計算する（git の中と同じ ID になり、どの環境で取り出しても記録が失効しない）。
+pub fn file_blob_id(root: &std::path::Path, b: &[u8]) -> String {
+    if crate::gitx::autocrlf(root) { blob_id(&crate::gitx::lf(b)) } else { blob_id(b) }
+}
+
 /// 記録のファイルの置き場所。ファイル名に : は使えない OS があるので - に置き換える。
 pub fn record_path(kind: &str, bundle: &str) -> String {
     let dir = if kind == KIND_EXAMINATION { "spec/examinations" } else { "spec/approvals" };
@@ -298,7 +304,7 @@ pub fn snapshot(s: &Spec, bundle: &str) -> Result<Vec<FileBlob>, String> {
     let mut out = vec![];
     for f in fs {
         let b = std::fs::read(join(&s.root, &f)).map_err(|e| e.to_string())?;
-        out.push(FileBlob { path: f, blob: blob_id(&b) });
+        out.push(FileBlob { path: f, blob: file_blob_id(&s.root, &b) });
     }
     if let Ok(acc) = load_acceptances(&s.root)
         && let Some(fb) = acceptance_blob(&acc, bundle)

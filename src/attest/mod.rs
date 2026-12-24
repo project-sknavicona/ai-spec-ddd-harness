@@ -45,6 +45,8 @@ pub struct Receipt {
     pub evidence: BTreeMap<String, String>,
     /// 受入基準に結び付いたテストの名前 → テストのファイル（根拠として、テストのコードを示すため）
     pub sources: BTreeMap<String, String>,
+    /// 受入基準の ID → 結び付いたテストの名前（合否を決めたときと同じ対応。空なら JSON に出さない。0.9.14 までの受領証には無い）
+    pub links: BTreeMap<String, Vec<String>>,
     /// カバレッジ（None は実施していない）
     pub coverage: Option<Coverage>,
     /// 静的解析（None は実施していない）
@@ -76,6 +78,9 @@ impl ToJson for Receipt {
         }
         if !self.sources.is_empty() {
             kv.push(("sources".into(), self.sources.to_json()));
+        }
+        if !self.links.is_empty() {
+            kv.push(("links".into(), Value::Obj(self.links.iter().map(|(k, v)| (k.clone(), Value::strs(v))).collect())));
         }
         if let Some(c) = &self.coverage {
             kv.push(("coverage".into(), c.to_json()));
@@ -148,10 +153,95 @@ impl Receipt {
             env: s("env")?,
             evidence: map("evidence")?,
             sources: map("sources")?,
+            links: match json_field(v, "links") {
+                None | Some(Value::Null) => BTreeMap::new(),
+                Some(Value::Obj(kv)) => kv
+                    .iter()
+                    .map(|(a, b)| match b {
+                        Value::Arr(x) => x.iter().map(|n| n.as_str().map(String::from)).collect::<Option<Vec<_>>>().map(|n| (a.clone(), n)).ok_or_else(|| bad("links")),
+                        _ => Err(bad("links")),
+                    })
+                    .collect::<Result<_, _>>()?,
+                _ => return Err(bad("links")),
+            },
             coverage: json_field(v, "coverage").and_then(Coverage::from_json),
             lint: json_field(v, "lint").and_then(Lint::from_json),
         })
     }
+}
+
+impl Receipt {
+    /// 受入基準に結び付いたテストの名前と結果。合否・合格の根拠・表示は、すべてこの対応を使う（別の決め方をすると食い違うため）。
+    pub fn tests_of(&self, ac: &str) -> Vec<(String, String)> {
+        let core = crate::spec::id_core(ac);
+        if self.links.is_empty() {
+            // 対応を残していない古い受領証：テストの名前で探す（表示の前に fill_links で補えば、コメントの ID も使える）
+            return self.tests.iter().filter(|(n, _)| name_has_ac(ac, n)).map(|(n, st)| (n.clone(), st.clone())).collect();
+        }
+        self.links
+            .iter()
+            .filter(|(k, _)| crate::spec::id_core(k) == core)
+            .flat_map(|(_, names)| names)
+            .filter_map(|n| self.tests.get(n).map(|st| (n.clone(), st.clone())))
+            .collect()
+    }
+
+    /// 受入基準に結び付いたテストが、確かめた実際の値を出力しているか。
+    pub fn has_evidence(&self, ac: &str) -> bool {
+        self.tests_of(ac).iter().any(|(n, _)| self.evidence.contains_key(n))
+    }
+}
+
+/// 対応を残していない古い受領証（0.9.14 まで）に、今のテストのコードから読んだ対応を補う。表示のためだけに使う。
+pub fn fill_links(rc: &mut Receipt, acs: &[String], refs: &[TestRef]) {
+    if !rc.links.is_empty() {
+        return;
+    }
+    let mut out = links(acs, refs, &rc.tests);
+    for ac in acs {
+        let named: Vec<String> = rc.tests_of(ac).into_iter().map(|(n, _)| n).collect();
+        if !named.is_empty() {
+            let v = out.entry(ac.clone()).or_default();
+            v.extend(named);
+            v.sort();
+            v.dedup();
+        }
+    }
+    rc.links = out;
+}
+
+/// テストの名前が、受入基準の ID を含むか（区切りの記号と大文字・小文字は問わない：AC-0001-01・AC_0001_01・ac000101 など）。
+fn name_has_ac(ac: &str, name: &str) -> bool {
+    let key: String = crate::spec::id_core(ac).chars().filter(|c| c.is_ascii_alphanumeric()).collect::<String>().to_ascii_lowercase();
+    let flat: String = name.chars().filter(|c| c.is_ascii_alphanumeric()).collect::<String>().to_ascii_lowercase();
+    // AC000101 が AC0001010 のような別の ID の頭にならないよう、続く文字が数字なら数えない
+    flat.match_indices(&key).any(|(i, _)| !flat[i + key.len()..].starts_with(|c: char| c.is_ascii_digit()))
+}
+
+/// 受入基準ごとの、結び付いたテストの名前（結果のあるものだけ）。
+pub fn links(acs: &[String], refs: &[TestRef], tests: &BTreeMap<String, String>) -> BTreeMap<String, Vec<String>> {
+    let mut out = BTreeMap::new();
+    for ac in acs {
+        let names: std::collections::BTreeSet<String> = refs.iter().filter(|r| &r.ac == ac).flat_map(|r| lookup_names(tests, r)).collect();
+        if !names.is_empty() {
+            out.insert(ac.clone(), names.into_iter().collect());
+        }
+    }
+    out
+}
+
+/// 望遠鏡が読んだ、テストと受入基準の結び付き。acs は仕様の受入基準の ID。
+/// テストは番号だけ（AC-0009-01）で指すので、仕様の ID（キーワード付きなら AC-0009-01-SOCKET）に戻す。
+pub fn test_refs(facts: &[crate::fact::Fact], acs: &[String]) -> Vec<TestRef> {
+    facts
+        .iter()
+        .filter(|f| f.kind == "trace" && f.predicate == "tested_by")
+        .map(|f| TestRef {
+            ac: acs.iter().find(|a| crate::spec::id_core(a) == f.subject).cloned().unwrap_or_else(|| f.subject.clone()),
+            test: f.str_value("test").to_string(),
+            file: f.str_value("file").to_string(),
+        })
+        .collect()
 }
 
 /// 受入基準に結び付いたテスト。
@@ -164,9 +254,45 @@ pub struct TestRef {
     pub file: String,
 }
 
+/// 結果 a と b が同じ名前のテストのもののとき、残す方：fail > skip > pass。
+/// 読む順で変わらないようにし、実行していないものを合格で隠さない。
+pub(crate) fn worse<'a>(a: &'a str, b: &'a str) -> &'a str {
+    let rank = |s: &str| match s {
+        "fail" => 2,
+        "skip" => 1,
+        _ => 0,
+    };
+    if rank(b) > rank(a) { b } else { a }
+}
+
+/// go test -json の出力で、2 つ以上のパッケージにある名前のテスト。
+/// 名前だけでは区別できないので、「パッケージ#名前」で残す（ほかは名前だけ）。
+pub(crate) fn go_shared_names(out: &[u8]) -> std::collections::BTreeSet<String> {
+    let mut first: BTreeMap<String, String> = BTreeMap::new();
+    let mut shared = std::collections::BTreeSet::new();
+    for line in out.split(|&c| c == b'\n') {
+        let Ok(v) = gojson::parse(String::from_utf8_lossy(line).trim_end_matches('\r')) else { continue };
+        let get = |k: &str| json_field(&v, k).and_then(Value::as_str).unwrap_or("").to_string();
+        let (test, pkg) = (get("Test"), get("Package"));
+        let name = test.split('/').next().unwrap_or("").to_string();
+        if name.is_empty() {
+            continue;
+        }
+        if first.entry(name.clone()).or_insert_with(|| pkg.clone()) != &pkg {
+            shared.insert(name);
+        }
+    }
+    shared
+}
+
+pub(crate) fn go_key(shared: &std::collections::BTreeSet<String>, pkg: &str, name: &str) -> String {
+    if shared.contains(name) { format!("{pkg}#{name}") } else { name.to_string() }
+}
+
 /// go test -json の出力から、テストの名前ごとの結果を読む。
 /// サブテスト（TestX/case）は親の結果に含まれるので、親の名前で見る。
 pub fn go_test_json(out: &[u8]) -> BTreeMap<String, String> {
+    let shared = go_shared_names(out);
     let mut res: BTreeMap<String, String> = BTreeMap::new();
     for line in out.split(|&c| c == b'\n') {
         let line = String::from_utf8_lossy(line);
@@ -181,8 +307,10 @@ pub fn go_test_json(out: &[u8]) -> BTreeMap<String, String> {
         if !matches!(v, Value::Obj(_)) || test.is_empty() || test.contains('/') {
             continue;
         }
-        if matches!(action.as_str(), "pass" | "fail" | "skip") && res.get(&test).map(String::as_str) != Some("fail") {
-            res.insert(test, action);
+        if matches!(action.as_str(), "pass" | "fail" | "skip") {
+            let key = go_key(&shared, &get("Package").unwrap_or_default(), &test);
+            let st = worse(res.get(&key).map_or(action.as_str(), String::as_str), &action).to_string();
+            res.insert(key, st);
         }
     }
     res
@@ -266,6 +394,23 @@ mod tests {
         for (k, v) in [("AC-0001-01", "pass"), ("AC-0001-02", "fail"), ("AC-0001-03", "not_run"), ("AC-0001-04", "not_run")] {
             assert_eq!(got[k], v, "{k}");
         }
+    }
+
+    // 別のパッケージにある同じ名前のテストは、分けて残す。読む順で結果が変わらない
+    #[test]
+    fn go_same_name_in_two_packages() {
+        let a = r#"{"Action":"output","Package":"ex.com/t/src/a","Test":"TestX","Output":"実際: 1\n"}
+{"Action":"pass","Package":"ex.com/t/src/a","Test":"TestX"}"#;
+        let b = r#"{"Action":"skip","Package":"ex.com/t/src/b","Test":"TestX"}"#;
+        for out in [format!("{a}\n{b}\n"), format!("{b}\n{a}\n")] {
+            let tests = go_test_json(out.as_bytes());
+            assert_eq!(tests["ex.com/t/src/a#TestX"], "pass");
+            assert_eq!(tests["ex.com/t/src/b#TestX"], "skip");
+            assert!(evidence_go(out.as_bytes()).contains_key("ex.com/t/src/a#TestX"));
+            let got = results(&acs(&["AC-0001-01", "AC-0001-02"]), &[r("AC-0001-01", "TestX", "src/a/a_test.go"), r("AC-0001-02", "TestX", "src/b/b_test.go")], &tests);
+            assert_eq!((got["AC-0001-01"].as_str(), got["AC-0001-02"].as_str()), ("pass", "not_run"));
+        }
+        assert_eq!(worse("pass", "skip"), worse("skip", "pass"));
     }
 
     /// JUnit の XML：Maven Surefire・Gradle（JUnit 5 の "name()"）・pytest（引数の "[case]"）・jest-junit（"<describe> <title>"）の形を読み、

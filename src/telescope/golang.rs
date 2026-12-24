@@ -95,10 +95,22 @@ impl Observer<'_> {
     fn load_module(&mut self) {
         let Ok(b) = std::fs::read(join(&self.sc.root, "go.mod")) else { return };
         let s = String::from_utf8_lossy(&b);
+        let s = s.strip_prefix('\u{feff}').unwrap_or(&s);
+        let mut block = false;
         for line in s.lines() {
-            let line = line.trim();
-            if let Some(rest) = line.strip_prefix("module ") {
-                self.module = rest.trim().trim_matches('"').to_string();
+            // 行末のコメントと、括弧の形（module ( … )）も読む
+            let line = line.split("//").next().unwrap_or("").trim();
+            if block && !line.is_empty() {
+                self.module = line.trim_matches(['"', '`']).to_string();
+                return;
+            }
+            if let Some(rest) = line.strip_prefix("module").filter(|r| r.starts_with([' ', '\t', '(', '"', '`'])) {
+                let rest = rest.trim();
+                if rest == "(" {
+                    block = true;
+                    continue;
+                }
+                self.module = rest.trim_matches(['"', '`']).to_string();
                 return;
             }
         }
@@ -174,7 +186,7 @@ impl Observer<'_> {
             for m in RE_AC.find_iter(&fd.doc) {
                 ids.insert(crate::spec::id_core(m.as_str()).to_string());
             }
-            if let Some(m) = RE_AC_NAME_GO.captures(&fd.name) {
+            for m in RE_AC_NAME_GO.captures_iter(&fd.name) {
                 ids.insert(format!("AC-{}-{}", &m[1], &m[2]));
             }
             for id in ids {
