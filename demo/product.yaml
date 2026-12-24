@@ -1,0 +1,76 @@
+format: sdh/demo@1
+kind: product
+title: sdh の紹介
+summary: "AI にコードを書かせると、頼んだ仕様とコードが食い違っていても、動かすまで気づきにくいことがあります。sdh を使うと、食い違いを機械で見つけ、人が確認してから先へ進められます。"
+about: "sdh は、AI と一緒にソフトウェアを作る開発者のためのツールです。AI にコードを書かせると、頼んだ仕様とコードが食い違っていても、動かすまで気づきにくいことがあります。sdh を使うと、仕様とコードの食い違いを機械で見つけ、人が確認してから次の工程へ進められます。"
+readings:
+  - { word: sdh, say: エスディーエイチ }
+  - { word: Claude Code, say: クロードコード }
+  - { word: GitHub, say: ギットハブ }
+  - { word: Windows, say: ウィンドウズ }
+  - { word: macOS, say: マックオーエス }
+  - { word: Linux, say: リナックス }
+  - { word: Money, say: マネー }
+  - { word: --export, say: エクスポート }
+  - { word: zip, say: ジップ }
+  - { word: init, say: イニット }
+  - { word: check, say: チェック }
+  - { word: why, say: ホワイ }
+  - { word: attest, say: アテスト }
+  - { word: ci signoffs, say: シーアイ サインオフス }
+  - { word: recheck, say: リチェック }
+  - { word: explain, say: エクスプレイン }
+  - { word: demo, say: デモ }
+  - { word: wording, say: ワーディング }
+  - { word: status, say: ステータス }
+  - { word: observe, say: オブザーブ }
+  - { word: visual, say: ビジュアル }
+  - { word: external, say: エクスターナル }
+  - { word: review, say: レビュー }
+  - { word: migrate, say: マイグレート }
+  - { word: version, say: バージョン }
+chapters:
+  - story: STORY-0001
+    title: sdh を sdh で作り直す
+    narration: "sdh を開発する人は、1 か所を変えると別の所が壊れることに困っていました。モジュール、つまりプログラムの部品どうしが、互いを使っていたためです。そこで、sdh を使って、sdh を作り直しました。"
+scenes:
+  - title: "sdh とは"
+    lines:
+      - { text: "sdh は、AI と一緒にソフトウェアを作る開発者のためのツールです。" }
+      - { text: "はじめに、誰が何に困っているかを、要望として書きます。", focus: "a" }
+      - { text: "次に、何を作るかを、仕様として書きます。", focus: "b" }
+      - { text: "AI がコードを書くと、sdh が、仕様とコードの食い違いを調べます。", focus: "c" }
+      - { text: "最後に人が確認して、次へ進みます。", focus: "d" }
+    points: ["開発者が、AI と一緒に使います", "sdh が、仕様とコードの食い違いを調べます"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.t{width:100%;border-collapse:collapse}.t th,.t td{border:1px solid #b8c4dc;padding:8px 10px;text-align:left;color:#1d2a44;background:#fff}.t th{background:#e6ecf8}code{font-family:monospace}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}.g{grid-template-columns:1fr}}</style><div class=\"w\"><div class=\"b \" data-k=\"a\"><b>要望</b>誰が、何に困っているか</div><div class=\"a\">→</div><div class=\"b \" data-k=\"b\"><b>仕様</b>何を作るか</div><div class=\"a\">→</div><div class=\"b \" data-k=\"c\"><b>コード</b>AI が書き、sdh が調べる</div><div class=\"a\">→</div><div class=\"b \" data-k=\"d\"><b>確認</b>人が見て、先へ進める</div></div>"
+      caption: "要望から確認までの流れ"
+  - from: { story: STORY-0001, scene: 3 }
+  - from: { story: STORY-0001, scene: 4 }
+  - from: { story: STORY-0001, scene: 5 }
+  - from: { story: STORY-0001, scene: 6 }
+  - from: { story: STORY-0001, scene: 7 }
+  - from: { story: STORY-0001, scene: 8 }
+  - from: { story: STORY-0001, scene: 9 }
+  - from: { story: STORY-0001, scene: 10 }
+  - from: { story: STORY-0001, scene: 11 }
+  - from: { story: STORY-0001, scene: 12 }
+  - from: { story: STORY-0001, scene: 13 }
+  - from: { story: STORY-0001, scene: 14 }
+  - from: { story: STORY-0001, scene: 15 }
+  - from: { story: STORY-0001, scene: 16 }
+  - from: { story: STORY-0001, scene: 17 }
+  - title: "まとめ"
+    lines:
+      - { text: "最後に、ここまでの内容をまとめます。" }
+      - { text: "sdh を使うと、仕様とコードの食い違いを、動かす前に見つけられます。", focus: "a" }
+      - { text: "人の確認が済むまで、AI は次の工程へ進めません。", focus: "b" }
+      - { text: "まだ確認していないこともあります。", focus: "c" }
+      - { text: "動かしたのは Linux だけで、Windows と macOS では、これから確認します。", focus: "c" }
+      - { text: "前の sdh から引き継いだ問題もあり、直すかどうかを決めるところです。", focus: "c" }
+    points: ["食い違いを、動かす前に見つけられます", "Windows と macOS では、まだ確認していません"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.t{width:100%;border-collapse:collapse}.t th,.t td{border:1px solid #b8c4dc;padding:8px 10px;text-align:left;color:#1d2a44;background:#fff}.t th{background:#e6ecf8}code{font-family:monospace}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}.g{grid-template-columns:1fr}}</style><div class=\"w\"><div class=\"b good\" data-k=\"a\"><b>食い違いを見つける</b>仕様とコードを、機械で調べる</div><div class=\"b good\" data-k=\"b\"><b>確認して進む</b>人の確認が済むまで、先へ進まない</div><div class=\"b \" data-k=\"c\"><b>これから</b>Windows・macOS での確認<br>引き継いだ問題を直すかの判断</div></div>"
+      caption: "sdh でできることと、これから確認すること"
