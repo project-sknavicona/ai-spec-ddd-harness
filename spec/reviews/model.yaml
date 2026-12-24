@@ -1,13 +1,13 @@
 format: sdh/review@1
 bundle: model
 round: 1
-at: "2026-12-24T16:12:16Z"
+at: "2026-12-24T21:23:29Z"
 tool_version: 0.9.19
 files:
     - path: spec/contexts/attestation/model.yaml
-      blob: 966e57cbe8b85ccbc47a0d348833c6a4c7589859
+      blob: 45660a234d338f2029a72976cc36249e61f3d6fc
     - path: spec/contexts/confirmation/model.yaml
-      blob: 8b8d0ba6f464b53fb070aec39b5729fa218ceb57
+      blob: 898ea02ab01908b81667b02a2a8f43018e587c1c
     - path: spec/contexts/foundation/model.yaml
       blob: 96ce44f1f59bd4068c80509d4f3bd0c3473fab8f
     - path: spec/contexts/gate/model.yaml
@@ -17,7 +17,7 @@ files:
     - path: spec/contexts/procedure/model.yaml
       blob: 935e3132e2555a1c23cbe936e1cfadbc8d806374
     - path: spec/contexts/showcase/model.yaml
-      blob: 0a509386279654bd95bb2b824ac1b15cbf9cfa4b
+      blob: 1681db9661861fdd67484db0b0c39bd455677099
     - path: spec/contexts/specification/model.yaml
       blob: 4ad504c42157fb8e9934814ace7fc89ab6b08ae5
     - path: spec/contexts/verdict/model.yaml
@@ -57,6 +57,10 @@ reviews:
             at: spec/contexts/showcase/model.yaml
             resolution: declined
             reason: 人が規約の文書と箇所を答えていないので、推測で書かない。動きは 0.9.19 と同じで、規約の説明は NOTICE.md にある
+          - summary: POL-0404 の「go test と cargo test のほかのコマンド」は、「go と cargo の、別のコマンド」とも読める（任意。語句）
+            at: spec/contexts/attestation/model.yaml
+            resolution: declined
+            reason: 前の文が go test と cargo test のコマンドの話なので、それ以外のコマンドと読める。直すと、もう一度レビューが要る
     - reviewer: domain-reviewer
       findings:
           - summary: review.solo の記載を元に戻したとき、stale から valid に戻る遷移が restoreSoloValid に無い（任意）
