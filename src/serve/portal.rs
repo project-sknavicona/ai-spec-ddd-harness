@@ -120,6 +120,16 @@ fn receipt_results(root: &Path) -> (std::collections::BTreeMap<String, String>, 
     }
 }
 
+/// 古い受領証の結果を出すときの断り書き（初めて読む人のところ用。sdh の用語を出さない）。今のコミットの結果か、結果が無ければ空。
+fn old_results_note(root: &Path, when: &str) -> String {
+    if when.is_empty() {
+        return String::new();
+    }
+    let Some(r) = crate::attest::latest_receipt(root) else { return String::new() };
+    let c: String = r.commit.chars().take(10).collect();
+    format!("<p class=\"mute\">テストの結果は、{}に確認したとき（コミット {}）のものです。その後に変えた内容では、まだ確認していません。</p>", esc(&crate::serve::export::jp_date(&r.at)), esc(&c))
+}
+
 /// 受入基準の結果の表示。
 fn result_label(results: &std::collections::BTreeMap<String, String>, ac: &str) -> (&'static str, &'static str) {
     match results.get(ac).map(String::as_str) {
@@ -377,7 +387,7 @@ pub fn top_page(s: &Spec) -> String {
 
 /// 要望（ストーリー）の一覧。
 pub fn stories_page(s: &Spec) -> String {
-    let (results, _) = receipt_results(&s.root);
+    let (results, when) = receipt_results(&s.root);
     let name = crate::show::system_name(s).unwrap_or_else(|| "この製品".to_string());
     let mut body = format!(
         "<div class=\"read\"><h1>要望</h1><p class=\"lead\">{} を作るきっかけになった要望です。<br>使う人が、何に困っていて、何をしたいと思ったのかを書いています。<br>要望を選ぶと、何ができるようになったかを読めます。</p>",
@@ -385,6 +395,9 @@ pub fn stories_page(s: &Spec) -> String {
     );
     if s.stories.is_empty() {
         body += "<div class=\"box mute\">要望はまだありません</div>";
+    }
+    if !s.stories.is_empty() {
+        body += &old_results_note(&s.root, &when);
     }
     body += "<div class=\"cards one\">";
     for st in &s.stories {
@@ -454,6 +467,9 @@ pub fn story_page(s: &Spec, version: &str, id: &str) -> (u16, String) {
     } else if feats.is_empty() && plain.is_empty() {
         body += "<p class=\"mute\">下の「これまでの変更」を見てください。</p>";
     } else {
+        if !feats.is_empty() {
+            body += &old_results_note(&s.root, &when);
+        }
         body += "<ul class=\"done\">";
         for f in &feats {
             body += &format!("<li><b>{}</b><br><span class=\"mute\">{}</span></li>", esc(&f.title), tested(passed(f), f.acceptance.len()));
@@ -653,6 +669,13 @@ mod tests {
             }
         }
         assert_eq!(story_page(&s, "0.6.0", "STORY-9999").0, 404);
+        // 今のコミットのものでない結果を出すときは、いつの、どのコミットの結果かを、一覧にも要望のページにも書く
+        assert!(!list.contains("まだ確認していません"), "結果が無いときは断り書きを出さない：{list}");
+        let rc = crate::attest::Receipt { commit: "0123456789abcdef".into(), format: "sdh/attest@1".into(), at: "2026-12-22T10:00:00Z".into(), results: [("AC-0001-01".to_string(), "pass".to_string())].into(), ..Default::default() };
+        crate::attest::save(root, &rc).unwrap();
+        for h in [stories_page(&s), story_page(&s, "0.6.0", "STORY-0001").1.split("<details class=\"dev\">").next().unwrap().to_string()] {
+            assert!(h.contains("テスト 1 件すべて合格") && h.contains("2026 年 12 月 22 日に確認したとき（コミット 0123456789）"), "{h}");
+        }
         let demo = demo_page(&s);
         assert!(demo.contains("data-src=\"/demo/product.html\"") && demo.contains("まだ作られていません"), "{demo}");
         // 木：製品 → ストーリー → 最初の版。木の下に、選んだデモ 1 本を流す枠が 1 つだけある（スライドごとの一覧は出さない）
