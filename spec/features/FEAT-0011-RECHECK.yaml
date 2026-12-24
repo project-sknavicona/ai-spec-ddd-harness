@@ -26,7 +26,7 @@ requirements:
       elements: [POL-0402-SAME-PICK]
       contracts: [sdh コマンド（AI と CI が使うもの）]
   - id: REQ-0011-04-GO-FILTER
-    ears: "go test の受領証を再実行するとき、システムは、元のコマンドの対象と引数を残し、選んだテストの名前を渡す -run を、- で始まらない最初の引数の前に加えなければならない"
+    ears: "go test の受領証を再実行するとき、システムは、元のコマンドの対象と引数を残し、選んだテストだけを実行する指定に変えなければならない"
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。選んだテストが実行されないか、選んでいないテストまで実行される"
     touches:
       context: attestation
@@ -116,7 +116,7 @@ acceptance:
     requirement: REQ-0011-04-GO-FILTER
     given: "コミット H の受領証（dirty は false）がある。tests は TestA と TestB が pass で、command は、go test -json -timeout 30s ./...・go test -json -count 1 ./...・go test -json -tags x ./... の 3 通りである"
     when: "それぞれで sdh recheck を実行する"
-    then: "-run と名前の指定は、オプションとその値の間に入る（1 つ目は -timeout・-run・名前の指定・30s・./... の順になる）。-timeout と -count では go が起動時のエラーになり、TestA と TestB の両方を「（受領証：pass、再実行：結果なし）」と出して終了コード 1 になる。-tags では、go に渡る引数が test・-json・-tags・-run・名前の指定・x・./... の順になり、-run がタグの値として読まれるので、選んだテストに絞られない。「テスト 2 件のうち 2 件を再実行し、結果が一致しました」を出して終了コード 0 になる（0.9.19 と同じ動き）"
+    then: "-run と名前の指定は、オプションとその値の間に入る（1 つ目は -timeout・-run・名前の指定・30s・./... の順になる）。-timeout と -count では go が起動時のエラーになり、「TestA（受領証：pass、再実行：結果なし）」を出して終了コード 1 になる。-tags では、選んだテストに絞られずにすべて実行され、「テスト 2 件のうち 2 件を再実行し、結果が一致しました」を出して終了コード 0 になる（0.9.19 と同じ動き）"
   - id: AC-0011-15-JAVA-RECEIPT
     requirement: REQ-0011-02-RUNNABLE
     given: "コミット H の受領証（dirty は false）がある。command は mvn test で、tests は JUnit から読んだ com.shop.OrderTest#placesOrder の pass だけである"

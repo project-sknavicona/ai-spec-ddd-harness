@@ -299,7 +299,7 @@ acceptance:
     then: "tests の TestA は順に pass・fail・pass・skip・skip・fail、受入基準のテストの結果は pass・fail・pass・not_run・not_run・fail、終了コードは 0・1・0・0・0・1 である（形式をまたいで同じ名前の結果があれば、後から読んだ cargo の結果だけを残す。0.9.19 と同じ動き）"
   - id: AC-0010-40-CLIPPY-CLEAN
     requirement: REQ-0010-10-LINT
-    given: "cargo clippy --message-format=json の出力のファイル c.json が、target の kind と crate_types が [\"lib\"] の compiler-artifact の 1 行と、build-finished の 1 行だけで、compiler-message の行が無い"
+    given: "cargo clippy --message-format=json の出力のファイル c.json が、target の kind と crate_types が [\"lib\"] の compiler-artifact の行と、build-finished の行だけで、compiler-message の行が無い"
     when: "sdh attest --lint c.json -- true を実行する"
     then: "lint の tools は [\"go vet\"]、findings は 2 件で、rule は kind と crate_types、file は空、line は 0 である。標準出力に「  静的解析：go vet。指摘 2 件」が出る（指摘の無い cargo clippy の出力を、go vet の指摘として読む。0.9.19 と同じ動き）"
   - id: AC-0010-41-ALL-KEYS
