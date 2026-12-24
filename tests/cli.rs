@@ -1,4 +1,5 @@
-//! コマンドのテスト（Go 版の signoff_test.go から移したもの）。
+//! コマンドのテスト（Go 版の signoff_test.go から移したもの）。入口の関数 `sdh::entry::run` を、入出力と人の端末かの確認を差し替えて呼ぶ。
+//! 期待値は 0.9.19 の時点のまま変えない。
 //! 環境変数を変えるテストがあるので、どのテストも ENV_LOCK を取ってから動く（並列のスレッドで環境変数を読み書きしないため）。
 
 use std::io::Cursor;
@@ -7,7 +8,10 @@ use std::process::Command;
 use std::sync::{Mutex, MutexGuard};
 use std::time::{Duration, SystemTime};
 
-use sdh::check::TempDir;
+use sdh::confirmation::presentation::console::Console;
+use sdh::entry;
+use sdh::foundation::domain::json_read;
+use sdh::foundation::infrastructure::temp_dir::TempDir;
 
 static ENV_LOCK: Mutex<()> = Mutex::new(());
 
@@ -60,7 +64,7 @@ fn run_with(args: &[&str], answer: &str, check_human: &dyn Fn() -> Result<(), St
     let mut stdin = Cursor::new(answer.as_bytes().to_vec());
     let mut out: Vec<u8> = vec![];
     let mut errb: Vec<u8> = vec![];
-    let code = sdh::cli::run(&args, &mut sdh::cli::Io { stdout: &mut out, stderr: &mut errb, stdin: &mut stdin, check_human });
+    let code = entry::run(&args, &mut Console { stdin: &mut stdin, stdout: &mut out, stderr: &mut errb, check_human });
     (code, String::from_utf8_lossy(&out).into_owned() + &String::from_utf8_lossy(&errb))
 }
 
@@ -115,7 +119,6 @@ fn signoff_flow() {
         eprintln!("git がありません");
         return;
     }
-    let _e = EnvGuard::set(&[("CLAUDECODE", ""), ("CLAUDE_CODE_ENTRYPOINT", "")]);
     let td = tempdir();
     let root = td.path();
     let r = s(root);
@@ -169,7 +172,6 @@ fn item_resolutions_are_kept() {
         eprintln!("git がありません");
         return;
     }
-    let _e = EnvGuard::set(&[("CLAUDECODE", ""), ("CLAUDE_CODE_ENTRYPOINT", "")]);
     let td = tempdir();
     let root = td.path();
     let r = s(root);
@@ -248,7 +250,6 @@ fn examine_yes_skips_the_prompts() {
         eprintln!("git がありません");
         return;
     }
-    let _e = EnvGuard::set(&[("CLAUDECODE", ""), ("CLAUDE_CODE_ENTRYPOINT", "")]);
     let td = tempdir();
     let root = td.path();
     let r = s(root);
@@ -291,7 +292,6 @@ fn undo_signoffs_newest_first() {
         eprintln!("git がありません");
         return;
     }
-    let _e = EnvGuard::set(&[("CLAUDECODE", ""), ("CLAUDE_CODE_ENTRYPOINT", "")]);
     let td = tempdir();
     let root = td.path();
     let r = s(root);
@@ -646,7 +646,6 @@ fn change_approval_needs_receipt() {
         eprintln!("sh がありません");
         return;
     }
-    let _e = EnvGuard::set(&[("CLAUDECODE", ""), ("CLAUDE_CODE_ENTRYPOINT", "")]);
     let td = tempdir();
     let root = td.path();
     let r = s(root);
@@ -1074,7 +1073,6 @@ fn status_derived_from_signoffs() {
         eprintln!("git がありません");
         return;
     }
-    let _e = EnvGuard::set(&[("CLAUDECODE", "")]);
     let td = tempdir();
     let root = td.path();
     let r = s(root);
@@ -1119,7 +1117,6 @@ fn vague_words_warned_and_accepted() {
         eprintln!("git がありません");
         return;
     }
-    let _e = EnvGuard::set(&[("CLAUDECODE", ""), ("CLAUDE_CODE_ENTRYPOINT", "")]);
     let td = tempdir();
     let root = td.path();
     let r = s(root);
@@ -1405,7 +1402,6 @@ fn accept_until() {
         eprintln!("git がありません");
         return;
     }
-    let _e = EnvGuard::set(&[("CLAUDECODE", ""), ("CLAUDE_CODE_ENTRYPOINT", "")]);
     let td = tempdir();
     let root = td.path();
     let r = s(root);
@@ -1533,7 +1529,7 @@ fn solo_examination() {
         eprintln!("git がありません");
         return;
     }
-    let _e = EnvGuard::set(&[("CLAUDECODE", ""), ("CLAUDE_CODE_ENTRYPOINT", ""), ("GITHUB_ACTIONS", "")]);
+    let _e = EnvGuard::set(&[("GITHUB_ACTIONS", "")]);
     let td = tempdir();
     let root = td.path();
     let r = s(root);
@@ -1621,7 +1617,6 @@ fn solo_tiers() {
         eprintln!("git がありません");
         return;
     }
-    let _e = EnvGuard::set(&[("CLAUDECODE", ""), ("CLAUDE_CODE_ENTRYPOINT", "")]);
     // 決まりが無ければ、これまでどおり承認
     let td = tempdir();
     let root = td.path();
@@ -1683,7 +1678,7 @@ fn rounds_fold_and_restart() {
         eprintln!("git がありません");
         return;
     }
-    let _e = EnvGuard::set(&[("CLAUDECODE", ""), ("CLAUDE_CODE_ENTRYPOINT", ""), ("GITHUB_ACTIONS", "")]);
+    let _e = EnvGuard::set(&[("GITHUB_ACTIONS", "")]);
     let td = tempdir();
     let root = td.path();
     let r = s(root);
@@ -1784,7 +1779,7 @@ fn rounds_reset_after_completion() {
         eprintln!("git がありません");
         return;
     }
-    let _e = EnvGuard::set(&[("CLAUDECODE", ""), ("CLAUDE_CODE_ENTRYPOINT", ""), ("GITHUB_ACTIONS", "")]);
+    let _e = EnvGuard::set(&[("GITHUB_ACTIONS", "")]);
     let td = tempdir();
     let root = td.path();
     let r = s(root);
@@ -1839,7 +1834,7 @@ fn contract_and_sarif() {
     assert_eq!(code, 2, "ファイルを渡さなければ使い方の誤りです: {out}");
     let (code, out) = sdh("", &["check", "--root", r, "--format", "sarif"]);
     assert_eq!(code, 1, "不合格の終了コードは、形を変えても同じです: {out}");
-    let v = sdh::gojson::parse(&out).expect("SARIF が JSON として読めません");
+    let v = json_read::parse(&out).expect("SARIF が JSON として読めません");
     assert_eq!(v.get("version").and_then(|x| x.as_str()), Some("2.1.0"));
     assert!(out.contains("\"ruleId\": \"CONTEXT-BOUNDARY\"") && out.contains("ADR-0001"), "{out}");
 }
@@ -1883,7 +1878,7 @@ fn delegate_and_panel() {
         eprintln!("git がありません");
         return;
     }
-    let _e = EnvGuard::set(&[("CLAUDECODE", ""), ("CLAUDE_CODE_ENTRYPOINT", ""), ("GITHUB_ACTIONS", "")]);
+    let _e = EnvGuard::set(&[("GITHUB_ACTIONS", "")]);
     let td = tempdir();
     let root = td.path();
     let r = s(root);

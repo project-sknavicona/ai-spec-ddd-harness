@@ -6,8 +6,11 @@
 //! |---|---|
 //! | `sdh demo` | [`demo::demo`]（VOICEVOX の処理が使う環境の値も受け取る） |
 //! | `sdh wording` | [`wording::wording`] |
+//!
+//! 確認の資料（`sdh explain`）の HTML は [`explain`] が作る。
 
 pub mod demo;
+pub mod explain;
 pub mod wording;
 
 use crate::foundation::domain::args::ParsedArgs;

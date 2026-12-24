@@ -30,6 +30,11 @@ fn decode<T: FromNode>(rel: &str, content: &[u8]) -> Result<T, String> {
     from_str(&String::from_utf8_lossy(content)).map_err(|e| format!("{rel} を読めません: {e}"))
 }
 
+/// 記録に書いてある工程成果物の名前 name の、記録のファイルの場所。今は使わない前の版の名前（`feature:FEAT-0012` など）でもよい。
+pub fn named_file(dir: &str, name: &str) -> String {
+    format!("{dir}/{}.yaml", name.replace(':', "-"))
+}
+
 impl RecordFiles {
     pub fn new(root: &Path) -> RecordFiles {
         RecordFiles { root: root.to_path_buf() }
@@ -53,6 +58,11 @@ impl RecordFiles {
     /// 審査か承認の記録。
     pub fn signoff(&self, kind: SignoffKind, bundle: &BundleName) -> Result<Option<Signoff>, String> {
         self.read(&record_file(kind, bundle))
+    }
+
+    /// パスを指定して、審査か承認の記録を読む。
+    pub fn signoff_at(&self, rel: &str) -> Result<Option<Signoff>, String> {
+        self.read(rel)
     }
 
     /// 審査と承認の記録のうち、読めるもの。
@@ -118,6 +128,11 @@ impl RecordFiles {
 
     pub fn panel(&self, bundle: &BundleName) -> Result<Option<Panel>, String> {
         self.read(&bundle.record_file(PANELS_DIR))
+    }
+
+    /// パスを指定して、合議の記録を読む。
+    pub fn panel_at(&self, rel: &str) -> Result<Option<Panel>, String> {
+        self.read(rel)
     }
 
     pub fn save_panel(&self, bundle: &BundleName, panel: &Panel) -> Result<String, String> {

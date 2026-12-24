@@ -116,6 +116,11 @@ impl Signoff {
         Signoff { via: via.to_string(), ..self }
     }
 
+    /// 今の版の形で、name の工程成果物の kind の記録として書いたものか。
+    pub fn is_of(&self, kind: SignoffKind, name: &str) -> bool {
+        self.format == FORMAT && self.kind == kind_name(kind) && self.bundle == name
+    }
+
     pub fn signoff_kind(&self) -> SignoffKind {
         if self.kind == kind_name(SignoffKind::Examination) { SignoffKind::Examination } else { SignoffKind::Approval }
     }
@@ -176,10 +181,15 @@ fn kind_name(kind: SignoffKind) -> &'static str {
 
 /// 確認の種類ごとの、記録のファイルの場所。
 pub fn record_file(kind: SignoffKind, bundle: &BundleName) -> String {
-    bundle.record_file(match kind {
+    bundle.record_file(signoff_dir(kind))
+}
+
+/// 確認の種類ごとの、記録のフォルダー。
+pub fn signoff_dir(kind: SignoffKind) -> &'static str {
+    match kind {
         SignoffKind::Examination => EXAMINATIONS_DIR,
         SignoffKind::Approval => APPROVALS_DIR,
-    })
+    }
 }
 
 /// 工程の、もとからの確認の種類。一人で通す条件を満たす工程成果物では、承認の代わりに審査でもよい。

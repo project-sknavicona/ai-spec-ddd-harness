@@ -1,0 +1,14 @@
+
+.gfind{position:relative;display:inline-block}
+.gsearch{font:inherit;font-size:13.5px;width:min(22em,60vw);border:1.5px solid var(--line);border-radius:999px;background:var(--bg);color:var(--fg);padding:2px 12px}
+.gsearch:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px var(--accbg)}
+.gres{position:absolute;right:0;top:calc(100% + 4px);z-index:60;width:min(640px,92vw);max-height:70vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:4px;font-size:13.5px;text-align:left}
+.gres .gr{display:block;padding:6px 8px;border-radius:6px;text-decoration:none;color:var(--fg)}
+.gres .gr:hover,.gres .gr.on{background:var(--accbg)}
+.gres .grp{font-size:11.5px;color:var(--mut)}
+.gres .grl{font-weight:700;display:block}
+.gres .grx{display:block;font-size:12.5px;color:var(--mut);overflow-wrap:anywhere}
+.gres mark{background:var(--hl);color:inherit;border-radius:2px;padding:0 1px}
+.gres .grn{padding:4px 8px;font-size:12px;color:var(--mut)}
+:target{scroll-margin-top:16px;animation:gtarget 2.4s ease}
+@keyframes gtarget{0%,40%{background:var(--hl)}100%{background:transparent}}

@@ -1,5 +1,5 @@
 //! FEAT-0008-IMPACT の受入テスト：影響範囲。
-//! 引数の読み方・終了コード・標準エラーは、`sdh impact` を持つ confirmation のテストで調べる。ここでは、返す結果と理由の文を調べる。
+//! 結果と理由の文は値で調べ、引数の読み方・終了コード・標準エラーは、最後にまとめて実行ファイルで調べる。
 
 use sdh::foundation::domain::json::JsonValue;
 use sdh::foundation::domain::json_read;
@@ -15,7 +15,7 @@ use sdh::verdict::domain::input::JudgeInput;
 use sdh::verdict::domain::report::Report;
 use sdh::verdict::presentation::impact::{impact_json, impact_text};
 
-use super::support::Workspace;
+use super::support::{Output, Workspace};
 use super::support::code_project::{FIELD_FILE, MAP_FILE, code_project, go, go_tests, visual_line};
 use super::support::judging::{input_of, input_on_disk};
 use super::support::spec_project::{SpecProject, real_ids};
@@ -454,7 +454,7 @@ fn ac_0008_28_same_name() {
     assert_eq!(judged.from("a.Order").spec, ["a.Order", "コンテキスト a"]);
 }
 
-/// 理由の文だけを調べる。終了コードと標準エラーは confirmation のテストで調べる。
+/// 理由の文だけを調べる。終了コードと標準エラーは、下の sdh impact のテストで調べる。
 #[test]
 fn undecided_origins_have_a_reason() {
     let judged = Judged::of(&with_bases());
@@ -464,4 +464,52 @@ fn undecided_origins_have_a_reason() {
         reason("Pol"),
         "起点 Pol は仕様にありますが、影響をたどる規則がありません（コンテキスト・集約・値オブジェクト・公開契約の名前か、関係・流れ・要求・機能などの ID で指定してください）"
     );
+}
+
+// ---- 実行ファイルで確かめる、引数・理由・終了コード
+
+fn sdh_impact(w: &Workspace, args: &[&str]) -> Output {
+    let output = w.sdh(&[&["impact"], args].concat());
+    println!("実際: impact {args:?} 終了コード={}\n標準出力={}\n標準エラー={}", output.code, output.stdout, output.stderr);
+    output
+}
+
+#[test]
+fn ac_0008_22_usage() {
+    let w = with_bases().on_disk();
+    for args in [&[][..], &["INV-0001", "POL-0001"], &["--basis", "消費税法", "INV-0001"], &["--basis", "  "]] {
+        let output = sdh_impact(&w, args);
+        assert_eq!((output.code, output.stdout.as_str()), (2, ""));
+        assert!(output.stderr.contains("使い方: sdh impact <CHG または ID>") && output.stderr.contains("sdh impact --basis <根拠の参照先>"));
+    }
+    assert_eq!(sdh_impact(&w, &["--basis", "消費税法"]).code, 0);
+}
+
+#[test]
+fn ac_0008_23_unknown() {
+    let elements = "aggregates:\n  - { name: Order, root: Order, commands: [{ name: go }] }\nevents:\n  - { name: Done }\npolicies:\n  - { id: POL-0001, name: Pol, statement: s, rationale: r }\n";
+    let laws = "format: sdh/laws@1\nlaws:\n  - { id: LAW-0001, title: t, rationale: r, forbid: { kind: relation, predicate: depends_on, subject: { context: a } } }\n";
+    let w = shop().with("spec/contexts/a/model.yaml", &model("a", elements)).with("spec/laws.yaml", laws).on_disk();
+    let refused = |id: &str| {
+        let output = sdh_impact(&w, &[id]);
+        assert_eq!((output.code, output.stdout.as_str()), (2, ""));
+        output.stderr
+    };
+    assert!(refused("NOPE").starts_with("起点 NOPE が、仕様にも変更要求にもありません"));
+    for id in ["LAW-0001", "Pol", "Done", "go"] {
+        assert_eq!(
+            refused(id),
+            format!("起点 {id} は仕様にありますが、影響をたどる規則がありません（コンテキスト・集約・値オブジェクト・公開契約の名前か、関係・流れ・要求・機能などの ID で指定してください）\n")
+        );
+    }
+}
+
+#[test]
+fn ac_0008_26_format() {
+    let w = SpecProject::new().feature("FEAT-0001", "").on_disk();
+    let run = |format: &str| sdh_impact(&w, &["--format", format, "REQ-0001-01"]);
+    let text = run("text");
+    assert!(text.code == 0 && text.stdout.starts_with("起点：REQ-0001-01\n"));
+    assert_eq!(run("xml"), text);
+    assert!(run("json").stdout.starts_with('{'));
 }

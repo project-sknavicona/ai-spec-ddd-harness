@@ -1,4 +1,6 @@
-//! FEAT-0014-REWORK の受入テスト：確認の回数・前の工程をまとめる確認・見直しの提案・見直し。
+//! FEAT-0014-REWORK の受入テスト：確認の回数・前の工程をまとめる確認・見直しの提案・見直し・工程の状態（sdh status）。
+
+mod status;
 
 use sdh::confirmation::domain::change_amount::{ChangeAmount, Share};
 use sdh::confirmation::domain::restart_proposal::{Confirming as ConfirmingStage, Limits};

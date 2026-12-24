@@ -6,6 +6,7 @@
 //! | ファイルを書く・読む・消す・一覧にする | [`Workspace::write`]・[`Workspace::read`]・[`Workspace::remove`]・[`Workspace::files`] |
 //! | git のリポジトリにする・コミットする・git を実行する | [`Workspace::init_git`]・[`Workspace::commit_all`]・[`Workspace::git`] |
 //! | 実行ファイルを動かし、終了コードと出力を調べる | [`Workspace::sdh`]・[`run_sdh`]・[`Output`] |
+//! | 人の端末かの確認と標準入力を差し替えて、入口の関数からコマンドを動かす | [`enter`] |
 //! | 引数の一覧を作る | [`strings`] |
 //! | このリポジトリのファイルを読む | [`repo_root`]・[`repo_file`] |
 //! | Rust のソースの参照を調べる | [`rust_source`] |
@@ -28,6 +29,7 @@ pub mod spec_project;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
+use sdh::confirmation::presentation::console::Console;
 use sdh::foundation::infrastructure::files;
 use sdh::foundation::infrastructure::temp_dir::TempDir;
 
@@ -136,6 +138,15 @@ pub struct Output {
     pub code: i32,
     pub stdout: String,
     pub stderr: String,
+}
+
+/// 入口の関数を、標準入力と、人の端末かの確認（はいと答える）を差し替えて呼ぶ。人の端末でしか使えないコマンドを、実行ファイルを起動せずに確かめる。
+pub fn enter(args: &[&str], stdin: &str) -> Output {
+    let (mut stdin, mut stdout, mut stderr) = (std::io::Cursor::new(stdin.as_bytes()), vec![], vec![]);
+    let console = &mut Console { stdin: &mut stdin, stdout: &mut stdout, stderr: &mut stderr, check_human: &|| Ok(()) };
+    let code = sdh::entry::run(&strings(args), console);
+    let text = |bytes| String::from_utf8(bytes).unwrap();
+    Output { code, stdout: text(stdout), stderr: text(stderr) }
 }
 
 /// ビルドした sdh を、フォルダー dir で、環境変数 envs を足して実行する。標準入力は空にする。

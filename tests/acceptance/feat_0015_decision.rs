@@ -19,6 +19,7 @@ use super::support::spec_project::SpecProject;
 mod example;
 mod field_strategy;
 mod model_feature;
+mod titles;
 mod verify_change;
 
 use example::{

@@ -259,3 +259,38 @@ fn ac_0015_77_accept() {
     assert_eq!(c.run("", &[&["accept"], &BLUR[..], &["--reason", "r"]].concat(), "y\n").code, 0);
     assert_eq!(waivers(&c)[0].by, "");
 }
+
+/// field の要判断事項が、割り当ての無い include の F1:field-scope だけになる案件。
+fn unplaced(include: &str) -> SpecProject {
+    full_project().replacing("spec/field.yaml", "include: [src/**]", &format!("include: [{include}]"))
+}
+
+const SCOPE: &str = "F1:field-scope";
+
+/// 項目の一覧と、鍵で選んで記録した題名。項目そのものは feat_0015_decision.rs で調べる。
+#[test]
+fn ac_0015_70_key_of_two_items() {
+    let c = Confirming::new(&unplaced("src/**, tools/**, scripts/**"));
+    let listed = resolve(&c, &["field"]).stdout;
+    let lines: Vec<&str> = listed.lines().collect();
+    assert_eq!((lines.len(), lines[0], lines[2]), (4, "決めること 1　F1:field-scope", "決めること 2　F1:field-scope"));
+    assert!(lines[1].contains("tools/**") && lines[3].contains("scripts/**"));
+    assert_eq!(resolve(&c, &["--note", "直した", "field", SCOPE]).code, 0);
+    let entries = c.files().resolutions(&bundle("field")).unwrap().entries;
+    assert_eq!(entries.iter().map(|e| e.title.as_str()).collect::<Vec<_>>(), [lines[1].trim_start()]);
+}
+
+#[test]
+fn ac_0015_71_key_of_an_added_item() {
+    let c = Confirming::new(&unplaced("src/**, tools/**"));
+    let asked = |c: &Confirming, answer: &str| c.run(AUTHOR, &["examine", "field", "-y"], answer);
+    // 前の対処が無ければ、理由を聞く
+    assert!(asked(&c, "").stdout.contains("理由："));
+    c.settle(&["field"]);
+    c.replace("spec/field.yaml", "tools/**", "tools/**, scripts/**");
+    c.commit_as(AUTHOR);
+    assert_eq!(c.points("field").iter().map(|p| p.key.to_string()).collect::<Vec<_>>(), [SCOPE, SCOPE]);
+    let output = asked(&c, "");
+    assert_eq!((output.code, output.stdout.matches("理由：").count()), (0, 0));
+    assert!(output.stdout.contains("2 件は、前にそのままでよいと決めたので、聞き直しません"));
+}

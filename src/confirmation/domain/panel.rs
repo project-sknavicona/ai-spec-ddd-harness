@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 
 use super::delegation::Delegation;
-use super::signoff::{RecordedFile, SignedBy, files_to_yaml};
+use super::signoff::{RecordedFile, SignedBy, Signoff, files_to_yaml, sorted_by_path};
 use crate::foundation::domain::yaml_write::YamlValue;
 use crate::specification::domain::bundle::BundleName;
 
@@ -183,6 +183,31 @@ impl Panel {
     /// 次の合議が、続けて何回目か。この合議が通っていれば 1 に戻る。
     pub fn next_round(&self) -> i64 {
         if self.result == REJECTED { self.round.max(1) + 1 } else { 1 }
+    }
+
+    /// 今の版の形で、name の工程成果物の合議として書いたものか。
+    pub fn is_of(&self, name: &str) -> bool {
+        self.format == FORMAT && self.bundle == name
+    }
+
+    /// 審査・承認の記録 record の根拠として、この合議に足りないこと。委任は調べない。
+    pub fn problems_as_ground(&self, record: &Signoff) -> Vec<String> {
+        let mut problems = vec![];
+        if !self.is_of(&record.bundle) {
+            problems.push("AI の合議の記録の形（format・bundle）が、保存場所と合っていません".into());
+        }
+        if self.result != APPROVED {
+            problems.push("AI の合議の記録が、通った（approved）ものではありません".into());
+        }
+        if sorted_by_path(self.files.clone()) != sorted_by_path(record.files.clone()) {
+            problems.push("AI の合議で確認した内容と、記録の内容が違います".into());
+        }
+        match Tally::of(&self.votes) {
+            Ok(tally) if tally.is_passed() => {}
+            Ok(tally) => problems.push(format!("賛成が {} 票で、過半数になっていません", tally.approvals)),
+            Err(reason) => problems.push(format!("票の形が違います：{reason}")),
+        }
+        problems
     }
 
     pub fn to_yaml(&self) -> YamlValue {

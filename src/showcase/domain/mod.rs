@@ -1,4 +1,4 @@
-//! 資料とデモ（showcase）のドメイン層：デモの台本と、言い換えの辞書の規則。
+//! 資料とデモ（showcase）のドメイン層：デモの台本と、確認の資料が受け取る値と、言い換えの辞書の規則。
 //! ファイル・git・時刻・ネットワーク・プロセスには触れず、値か、読む手段を受け取って計算する。
 //!
 //! | 知りたいこと | 使うもの |
@@ -16,6 +16,10 @@
 //! | VOICEVOX の URL・探す場所・起動したもの（方針 StopOwnEngine） | [`voice_engine::EngineUrl`]・[`voice_engine::EngineRequest`]・[`voice_engine::ReadyEngine`]・[`voice_engine::StartedEngine`] |
 //! | VOICEVOX の処理が使う環境の値 | [`voice_engine::VoiceEnvironment`] |
 //! | 言い換えの辞書（集約 WordingDictionary）と照合 | [`wording_dictionary::WordingDictionary`] |
+//! | 確認の資料が受け取る値（工程成果物・要判断事項・確認の状態・検証の結果・基点） | [`materials::Materials`]・[`materials::StageMaterial`]・[`materials::Verified`]・[`materials::Baseline`] |
+//! | 資料の表示のハッシュ値 | [`fingerprint::fingerprint`] |
+//! | 多くの要素に共通の理由と、違う理由の要素 | [`reasons::common_reason`]・[`reasons::reasoned_elements`] |
+//! | 図の説明を読み上げる文にする、案件で決めた読み | [`figure_speech::figure_speech`]・[`figure_speech::Reading`] |
 //! | 言い換えを調べるファイル、コードの読み方 | [`wording_target`]・[`visible_text::visible_text`] |
 //! | 画面に出す日付 | [`shown_date::japanese_date`] |
 //!
@@ -29,7 +33,11 @@ pub mod demo_place;
 pub mod demo_script;
 pub mod demo_slides;
 pub mod demo_source;
+pub mod figure_speech;
+pub mod fingerprint;
 pub mod initial_edition;
+pub mod materials;
+pub mod reasons;
 pub mod shown_date;
 pub mod speech;
 pub mod visible_text;

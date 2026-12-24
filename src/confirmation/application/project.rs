@@ -75,13 +75,17 @@ impl<'a> ConfirmedProject<'a> {
         }
     }
 
+    /// 案件が求める最低のバージョンより古い sdh で記録したので、失効しているか。
+    pub(super) fn outdated(&self, record: &Signoff) -> Option<Stale> {
+        let min = &self.loaded.spec.harness.as_ref()?.value.min_tool_version;
+        let is_older = record.is_older_than(min);
+        is_older.then(|| Stale::because(format!("min_tool_version {min} より古い sdh コマンド（{}）での記録", record.tool_version)))
+    }
+
     /// 記録が失効した理由。有効なら None。
-    fn stale_reason(&self, bundle: &BundleName, record: &Signoff) -> Option<Stale> {
-        if let Some(harness) = &self.loaded.spec.harness {
-            let min = &harness.value.min_tool_version;
-            if record.is_older_than(min) {
-                return Some(Stale::because(format!("min_tool_version {min} より古い sdh コマンド（{}）での記録", record.tool_version)));
-            }
+    pub(super) fn stale_reason(&self, bundle: &BundleName, record: &Signoff) -> Option<Stale> {
+        if let Some(outdated) = self.outdated(record) {
+            return Some(outdated);
         }
         let changed = match self.snapshot(bundle) {
             Ok(current) => record.changed_files(&current),

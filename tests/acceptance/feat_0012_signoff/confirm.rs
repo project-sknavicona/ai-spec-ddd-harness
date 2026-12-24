@@ -219,7 +219,7 @@ fn ac_0012_73_confirm() {
     let c = Confirming::new(&undecided_field());
     let warning = |message: &str| Finding::warning("LAW-X", message.into(), format!("{message}の問い")).at(["spec/field.yaml:1"]);
     let accepted = Finding { waiver: Some(AppliedWaiver { until: String::new(), expired: false }), ..warning("受容した警告") };
-    let mut report = c.with(|p| DiskJudging.report(p.loaded, None));
+    let mut report = c.with(|p| collector().report(p.loaded, None));
     report.findings = vec![warning("残る警告"), accepted];
     report.unobserved.truncate(1);
     report.assumptions = vec!["仮定した値".into()];

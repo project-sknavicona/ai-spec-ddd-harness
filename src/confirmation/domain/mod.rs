@@ -17,11 +17,13 @@
 //! | 委任の記録（集約 Delegation）と、委任の状態 | [`delegation::Delegation`]・[`delegation::DelegationRecords`]・[`delegation::DelegationState`] |
 //! | 合議の票と記録（集約 Panel） | [`panel::Panel`]・[`panel::Tally`] |
 //! | 取り消す確認と、戻す先 | [`undo::UndoPlan`]・[`undo::newest`]・[`undo::previous_version`] |
+//! | CI で検査する記録の規則のうち、値だけで決まるもの | [`ci_record`] |
 //! | 人が同じか（方針 SamePerson） | [`same_person::SamePerson`] |
 //!
 //! 記録を読んで状態を求める入口は [`crate::confirmation::application`]、コマンドは [`crate::confirmation::presentation`] にある。
 
 pub mod change_amount;
+pub mod ci_record;
 pub mod delegation;
 pub mod fold_earlier;
 pub mod line_diff;

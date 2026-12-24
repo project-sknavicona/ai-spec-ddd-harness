@@ -219,12 +219,12 @@ fn ac_0012_36_error() {
     assert!(output.stdout.contains("[警告]") && output.code == 0);
 }
 
-/// AC-0024-36 の sdh examine の部分。判定の結果と同じエラーを示す。sdh check・sdh hook stop との比較は、その担当のテストに置く。
+/// AC-0024-36 の sdh examine の部分。判定の結果と同じエラーを示す。sdh check・sdh hook stop との比較は feat_0024_command.rs にある。
 #[test]
 fn ac_0024_36_examine_shows_the_judged_error() {
     let c = Confirming::new(&full_project());
     c.replace("spec/field.yaml", "contexts: [main]", "contexts: [main, none]");
-    let report = c.with(|p| DiskJudging.report(p.loaded, None));
+    let report = c.with(|p| collector().report(p.loaded, None));
     let errors: Vec<_> = report.findings.iter().filter(|f| f.severity == Severity::Error).collect();
     println!("実際: 判定のエラー={errors:?}");
     assert_eq!(errors.len(), 1);

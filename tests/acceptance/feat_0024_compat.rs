@@ -503,7 +503,7 @@ fn ac_0024_37_no_read() {
     assert_eq!(sample("fn f(p: &Path) { p.exists(); }\nuse chrono::Utc as Clock;\nfn g() { Clock::now(); }\n#[cfg(test)]\nmod tests { use std::fs; }\n"), [1, 3]);
 }
 
-// ---- 仕様のコマンド（story・new・external list）と読み込みで確かめられる部分。ほかのコマンドは、それぞれの担当の実装ができてから書く
+// ---- 仕様のコマンド（story・new・external list）と読み込みで確かめられる部分。実行ファイルで確かめる部分は feat_0024_command.rs にある
 
 /// AC-0024-09 の形の検査の部分：適合テストの案件の YAML を BOM と CRLF にしても、形の誤りは変わらない。
 #[test]

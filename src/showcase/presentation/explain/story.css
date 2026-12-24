@@ -1,0 +1,16 @@
+
+.ifig:has(.sfig) .istage{grid-template-columns:1fr}.ifig:has(.sfig) .ipanel{min-height:0}.sfig{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.2fr) minmax(0,.9fr);gap:14px;align-items:start}
+@media (max-width:900px){.sfig{grid-template-columns:1fr}}
+.sfig-h{font-size:12px;font-weight:700;color:var(--mut);letter-spacing:.06em;margin:0 0 6px}
+.sfig-col{display:flex;flex-direction:column;gap:8px;min-width:0}
+.sfig-b{border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:8px 11px;line-height:1.55;position:relative}
+.sfig-b small{display:block;color:var(--mut);font-size:12px}
+.sfig-s{border-left:5px solid #2f8f6f}
+.sfig-s .w{font-size:12px;color:var(--mut);margin-right:4px}
+.sfig-f{border-left:5px solid var(--acc)}
+.sfig-c{border-left:5px solid #b8643f}
+.sfig-x{border-left:5px solid #8a4b00;border-style:dashed}
+.sfig-r{display:inline-block;margin-top:4px;font-size:12px;font-weight:700;border-radius:999px;padding:0 8px;background:var(--okbg);color:var(--ok)}
+.sfig-r.bad{background:var(--warnbg);color:var(--warn)}.sfig-r.none{background:var(--ex);color:var(--mut)}
+.sfig-ar{color:var(--mut);font-size:12px}
+h2 .sub{font-size:14px;font-weight:400;color:var(--mut);margin-left:10px}

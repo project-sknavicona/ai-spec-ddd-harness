@@ -18,6 +18,7 @@ use super::support::judging::{input_of, input_on_disk, judged, judged_project, l
 use super::support::spec_project::{FIELD, SpecProject};
 use super::support::{Workspace, repo_file, repo_root};
 
+mod commands;
 mod comparing;
 mod output;
 

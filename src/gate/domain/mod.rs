@@ -13,6 +13,7 @@
 //! | Bash の実行の前に残す印 | [`bash_start::BashStart`] |
 //! | ファイルごとの約束（集約 FileContract） | [`file_contract::FileContract`] |
 //! | 約束を渡す回数と長さ（方針 OncePerSession） | [`once_per_session::OncePerSession`] |
+//! | どの変更要求の出典にもなっていない観測記録 | [`unclaimed_observation::UnclaimedObservation`] |
 //!
 //! 案件のファイルを読んで判定する入口は [`crate::gate::application`]、コマンドは [`crate::gate::presentation`] にある。
 
@@ -25,3 +26,4 @@ pub mod once_per_session;
 pub mod record_guard;
 pub mod shell;
 pub mod stage_order;
+pub mod unclaimed_observation;

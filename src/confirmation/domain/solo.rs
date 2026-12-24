@@ -99,7 +99,7 @@ fn contexts_in(files: &[String]) -> BTreeSet<&str> {
 }
 
 /// ファイルにある要素を直した、不備の訂正の変更要求の ID。自分自身は数えない。
-fn corrections_in<'a>(spec: &'a Spec, bundle: &BundleName, files: &[String]) -> BTreeSet<&'a str> {
+pub fn corrections_in<'a>(spec: &'a Spec, bundle: &BundleName, files: &[String]) -> BTreeSet<&'a str> {
     let changes = spec.changes.iter().map(|c| &c.value).filter(|c| c.cause == CAUSE_CORRECTION && c.id != bundle.change());
     let touches = |element: &String| spec.file_of(element).is_some_and(|file| files.iter().any(|f| f == file));
     changes.filter(|c| c.affects.iter().any(touches)).map(|c| c.id.as_str()).collect()

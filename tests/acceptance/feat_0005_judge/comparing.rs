@@ -1,20 +1,16 @@
 //! 基点の結果との比較と、`sdh why`。
 
-use std::path::Path;
-
 use sdh::specification::domain::bundle::Stage;
-use sdh::verdict::application::judge::judge;
 use sdh::verdict::domain::comparison::Comparison;
 use sdh::verdict::domain::confirmed::{SignoffKind, SignoffStatus};
 use sdh::verdict::domain::finding::Finding;
 use sdh::verdict::domain::input::JudgeInput;
-use sdh::verdict::presentation::why::{Judged, why};
 use sdh::verdict::presentation::{exit_code, report_json, report_text};
 
 use super::super::support::code_project::{FIELD_FILE, MAP_FILE, code_project, go, go_tests, judged_against, judged_on_disk};
 use super::super::support::judging::{input_of, input_on_disk, judged, of_law};
 use super::super::support::spec_project::SpecProject;
-use super::super::support::{Output, Workspace, strings};
+use super::super::support::{Output, Workspace};
 use super::{blurred, decision, dependency, error, field_examination, reported, with_findings};
 
 const DEVELOPER: &str = "dev@example.invalid";
@@ -103,7 +99,7 @@ fn ac_0005_19_no_spec_at_the_base() {
     assert_eq!((comparison.new.len(), comparison.resolved.len(), comparison.continued.len()), (2, 0, 0));
 }
 
-/// 基点を既定の HEAD にするのは confirmation。ここでは HEAD を渡す。
+/// HEAD を渡して判定する。--base を省いた sdh check での確認は commands.rs にある。
 #[test]
 fn ac_0005_22_only_old_findings() {
     let invariants = "[{ id: INV-0001, statement: s }, { id: INV-0002, statement: s }]";
@@ -167,7 +163,7 @@ fn ac_0005_25_no_interference() {
     }
 }
 
-/// 記録の後にファイルが変わったかを調べるのは confirmation。ここでは、その結果を値で渡す。
+/// 確認の結果を値で渡す。記録のある案件での確認は commands.rs にある。
 #[test]
 fn ac_0005_46_approved_field() {
     let signoff = |stage, kind, status| {
@@ -186,17 +182,9 @@ fn ac_0005_46_approved_field() {
     assert_eq!(field(SignoffKind::Examination, SignoffStatus::Valid), [true, true]);
 }
 
-/// `sdh why` を、案件のフォルダーの中身を判定する処理を渡して呼ぶ。
+/// `sdh why` を、実行ファイルで動かす。
 fn sdh_why(w: &Workspace, args: &[&str]) -> Output {
-    let judge_folder = |root: &Path| {
-        let input = input_on_disk(root);
-        Ok(Judged { report: judge(&input), facts: input.observed.facts })
-    };
-    let (mut out, mut err) = (vec![], vec![]);
-    let args = strings(&[&["--root", w.path().to_str().unwrap()], args].concat());
-    let code = why(&args, &judge_folder, &mut out, &mut err);
-    let text = |bytes| String::from_utf8(bytes).unwrap();
-    let output = Output { code, stdout: text(out), stderr: text(err) };
+    let output = w.sdh(&[&["why"], args].concat());
     println!("実際: why {args:?} 終了コード={} 標準出力={} 標準エラー={}", output.code, output.stdout, output.stderr);
     output
 }

@@ -3,6 +3,7 @@
 //! どの関数も、サブコマンドの名前より後ろの引数と、[`console::Console`] を受け取る。
 //! 人の端末かの確認と判定の結果は、どちらも引数で受け取る。実際の確認は
 //! [`crate::confirmation::infrastructure::human_terminal::check_human`]、判定は [`crate::confirmation::application::judging::Judging`] を渡す。
+//! 基点との比較などが要る `check`・`impact`・`why` は、[`crate::confirmation::application::one_collector::OneCollector`] を受け取る。
 //!
 //! | コマンド | 関数 | 人の端末 | 判定 |
 //! |---|---|---|---|
@@ -14,11 +15,18 @@
 //! | `sdh resolve` | [`resolve::resolve`] | — | 要る |
 //! | `sdh review` | [`review::review`] | — | — |
 //! | `sdh panel` | [`panel::panel`] | — | 要る |
+//! | `sdh check` | [`check::check`] | — | 要る |
+//! | `sdh impact` | [`impact::impact`] | — | 要る |
+//! | `sdh why` | [`why::why`]（表示は verdict） | — | 要る |
+//! | `sdh ci signoffs` | [`ci::ci`] | — | — |
 
 pub mod accept;
+pub mod check;
+pub mod ci;
 pub mod console;
 pub mod content;
 pub mod delegate;
+pub mod impact;
 pub mod panel;
 pub mod resolve;
 pub mod restart;
@@ -26,6 +34,7 @@ pub mod review;
 pub mod sign;
 mod sign_sheet;
 pub mod undo;
+pub mod why;
 
 /// 成功。
 const EXIT_OK: i32 = 0;

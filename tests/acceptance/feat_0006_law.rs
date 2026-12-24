@@ -11,6 +11,7 @@ use sdh::verdict::domain::input::{Baseline, JudgeInput};
 use sdh::verdict::domain::report::Report;
 
 use super::support::Workspace;
+use super::support::confirming::{AUTHOR, Confirming, full_project};
 use super::support::judging::{baseline, input_of, input_on_disk, judged, judged_from, judged_project, messages, of_law, unobserved_of};
 use super::support::spec_project::SpecProject;
 
@@ -604,4 +605,18 @@ fn ac_0006_61_no_states() {
     want.sort();
     assert_eq!(found, want);
     assert_eq!((report.findings.len(), report.unobserved.len()), (2, 0));
+}
+
+#[test]
+fn ac_0006_63_unreadable() {
+    let c = Confirming::new(&full_project());
+    c.signed(SignoffKind::Examination, "field", AUTHOR, "2026-01-01T01:00:00Z");
+    let check = || {
+        let output = c.0.sdh(&["check", "--format", "json"]);
+        println!("実際: 標準出力={}", output.stdout);
+        (output.stdout.matches("SIGNOFF-STALE").count(), output.stdout.contains("\"examined\": true"))
+    };
+    assert_eq!(check(), (0, true));
+    c.0.write("spec/examinations/field.yaml", "by: [\n");
+    assert_eq!(check(), (0, false));
 }

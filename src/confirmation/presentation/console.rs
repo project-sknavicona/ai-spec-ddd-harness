@@ -11,6 +11,9 @@ use crate::foundation::infrastructure::git;
 use crate::specification::application::load::{LoadedSpec, load};
 use crate::specification::domain::bundle::BundleName;
 
+/// 仕様の無いフォルダーを指定したときの文。
+pub(super) const NO_SPEC: &str = "spec/ がありません。--root でリポジトリの根を指定してください";
+
 /// 入出力と、人の端末かの確認。
 pub struct Console<'a> {
     pub stdin: &'a mut dyn BufRead,
@@ -96,7 +99,7 @@ impl Console<'_> {
     }
 
     pub(super) fn load(&mut self, root: &str) -> Result<LoadedSpec, Stopped> {
-        load(Path::new(root)).map_err(|_| self.unusable("spec/ がありません。--root でリポジトリの根を指定してください"))
+        load(Path::new(root)).map_err(|_| self.unusable(NO_SPEC))
     }
 
     pub(super) fn bundle(&mut self, name: &str) -> Result<BundleName, Stopped> {

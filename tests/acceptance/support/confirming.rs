@@ -1,16 +1,16 @@
 //! 審査・承認のコマンドを動かす例の案件。一時フォルダーの git のリポジトリに置く。
 //!
-//! 人の端末かの確認は、はいと答える関数に差し替える。判定は、フォルダーを観測した値と確認の記録を渡して、verdict を呼ぶ。
+//! 人の端末かの確認は、はいと答える関数に差し替える。判定は、sdh が使う処理（OneCollector）をそのまま使う。
 //! 記録の日時は秒までなので、続けて行うと同じ日時になる。日時の前後が要るテストは、[`Confirming::signed`] か [`Confirming::date`] を使う。
 
 use std::io::Cursor;
 
-use sdh::attestation::application::receipts::current_receipt;
 use sdh::attestation::domain::acceptance_id::AcceptanceId;
 use sdh::attestation::domain::outcome::AcceptanceResult;
 use sdh::attestation::domain::receipt::Receipt;
 use sdh::attestation::infrastructure::receipt_files;
 use sdh::confirmation::application::judging::Judging;
+use sdh::confirmation::application::one_collector::OneCollector;
 use sdh::confirmation::application::project::ConfirmedProject;
 use sdh::confirmation::domain::resolution::{Resolution, ResolutionRecords};
 use sdh::confirmation::domain::signoff::{SignedBy, Signoff};
@@ -18,19 +18,11 @@ use sdh::confirmation::infrastructure::record_files::RecordFiles;
 use sdh::confirmation::presentation::console::Console;
 use sdh::confirmation::presentation::{accept, delegate, panel, resolve, restart, review, sign, undo};
 use sdh::foundation::infrastructure::git;
-use sdh::specification::application::bundles;
-use sdh::specification::application::load::{LoadedSpec, load};
-use sdh::specification::domain::bundle::{BundleName, Stage, bundle_names};
-use sdh::verdict::application::judge::judge;
-use sdh::verdict::application::{decision_points, impact};
+use sdh::specification::application::load::load;
+use sdh::specification::domain::bundle::{BundleName, Stage};
 use sdh::verdict::domain::confirmed::{SignoffKind, SignoffState, SignoffStatus};
 use sdh::verdict::domain::decision_point::DecisionPoint;
-use sdh::verdict::domain::impact::Impact;
-use sdh::verdict::domain::impact::origin::ImpactOrigin;
-use sdh::verdict::domain::input::JudgeInput;
-use sdh::verdict::domain::report::Report;
 
-use super::judging::input_on_disk;
 use super::spec_project::{SpecProject, real_ids};
 use super::{Output, Workspace, strings};
 
@@ -49,38 +41,9 @@ pub fn bundle(name: &str) -> BundleName {
     BundleName::parse(name).unwrap()
 }
 
-/// フォルダーを観測した値と確認の記録を渡す、本物の判定。
-pub struct DiskJudging;
-
-impl DiskJudging {
-    fn input(loaded: &LoadedSpec, today: Option<&str>) -> JudgeInput {
-        let project = ConfirmedProject::new(loaded);
-        JudgeInput {
-            bundles: bundle_names(&loaded.spec).iter().filter_map(|name| bundles::collect(loaded, name).ok()).collect(),
-            receipt: Some(current_receipt(&loaded.root)),
-            signoffs: project.signoff_states(),
-            signoff_methods: project.signoff_methods(),
-            waivers: project.waiver_entries(),
-            left_findings: project.left_findings(),
-            today: today.map(str::to_string),
-            ..input_on_disk(&loaded.root)
-        }
-    }
-}
-
-impl Judging for DiskJudging {
-    fn report(&self, loaded: &LoadedSpec, today: Option<&str>) -> Report {
-        judge(&DiskJudging::input(loaded, today))
-    }
-
-    fn decision_points(&self, loaded: &LoadedSpec, bundle: &BundleName) -> Result<Vec<DecisionPoint>, String> {
-        let input = DiskJudging::input(loaded, None);
-        decision_points::decision_points(&input, &judge(&input), bundle)
-    }
-
-    fn impact(&self, loaded: &LoadedSpec, report: &Report, change: &str) -> Result<Impact, String> {
-        impact::impact(&DiskJudging::input(loaded, None), report, ImpactOrigin::Element(change))
-    }
+/// 値を集めて判定を呼ぶ、本物の処理。
+pub fn collector() -> OneCollector {
+    OneCollector::new(VERSION)
 }
 
 /// 審査・承認のコマンドを動かす案件。
@@ -137,7 +100,7 @@ impl Confirming {
 
     /// git の設定を変えずに実行する。git のリポジトリでない案件でも使える。
     pub fn call(&self, args: &[&str], stdin: &str, check_human: &dyn Fn() -> Result<(), String>) -> Output {
-        self.call_judged(args, stdin, check_human, &DiskJudging)
+        self.call_judged(args, stdin, check_human, &collector())
     }
 
     /// 判定を judging に差し替えて実行する。
@@ -229,7 +192,7 @@ impl Confirming {
 
     /// 要判断事項。
     pub fn points(&self, name: &str) -> Vec<DecisionPoint> {
-        self.with(|p| DiskJudging.decision_points(p.loaded, &bundle(name)).unwrap())
+        self.with(|p| collector().decision_points(p.loaded, &bundle(name)).unwrap())
     }
 
     /// 今残っている要判断事項のすべてに、そのままでよいとした前の対処を用意する。

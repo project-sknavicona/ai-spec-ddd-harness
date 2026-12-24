@@ -60,6 +60,39 @@ impl Delegation {
         Delegation { story: story.into(), cycle: cycle.into(), by: by.into(), at: at.into(), revoked_at: String::new() }
     }
 
+    /// 日時 at に、任されていたか。確認で使い終わったかは調べない。
+    pub fn is_active_at(&self, at: &str) -> bool {
+        is_not_after(&self.at, at) && !self.is_revoked_by(at)
+    }
+
+    /// 日時 at までに、人がやめていたか。
+    fn is_revoked_by(&self, at: &str) -> bool {
+        !self.revoked_at.is_empty() && is_not_after(&self.revoked_at, at)
+    }
+
+    /// ストーリー story の作業で、日時 at に書いた bundle の記録の根拠として、この委任に足りないこと。
+    /// confirmed_at は、工程成果物のいちばん新しい確認の記録の日時を返す。
+    pub fn problems_as_ground(&self, spec: &Spec, story: &str, bundle: &str, at: &str, confirmed_at: &dyn Fn(&BundleName) -> Option<String>) -> Vec<String> {
+        let mut problems = vec![];
+        if self.story != story {
+            problems.push(format!("合議のストーリー（{story}）と、委任のストーリー（{}）が違います", self.story));
+        }
+        if !is_not_after(&self.at, at) {
+            problems.push("委任より前の日時の記録です".into());
+        }
+        if self.is_revoked_by(at) {
+            problems.push(format!("委任は {} にやめられています。その後の記録です", self.revoked_at));
+        }
+        let last = self.last_bundle(spec).filter(|last| last.to_string() != bundle);
+        if let Some((last, ended)) = last.and_then(|last| confirmed_at(&last).map(|ended| (last, ended)))
+            && is_not_after(&self.at, &ended)
+            && !is_not_after(at, &ended)
+        {
+            problems.push(format!("委任は {last} の確認（{ended}）で使い終わっています。その後の記録です"));
+        }
+        problems
+    }
+
     /// 確認すると委任を使い終わる工程成果物。変更要求の作業で、ストーリーの変更要求がまだ無ければ None。
     pub fn last_bundle(&self, spec: &Spec) -> Option<BundleName> {
         if self.cycle != CYCLE_CHANGE {
@@ -97,6 +130,11 @@ impl DelegationRecords {
             Some(at) => DelegationState::Used(at),
             None => DelegationState::Active,
         }
+    }
+
+    /// 日時 at にした委任。
+    pub fn made_at(&self, at: &str) -> Option<&Delegation> {
+        self.delegations.iter().find(|d| d.at == at)
     }
 
     pub fn add(&mut self, delegation: Delegation) {

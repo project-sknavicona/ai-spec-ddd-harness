@@ -1,4 +1,4 @@
-//! `sdh status` に出す、デモの直すべき点。status のコマンドは confirmation にあるので、ここでは表示する行の一覧を調べる。
+//! `sdh status` に出す、デモの直すべき点。ここでは表示する行の一覧を調べる。コマンドを通した確認は feat_0014_rework/status.rs にある。
 
 use sdh::showcase::application::demo_problems::demo_problems;
 
