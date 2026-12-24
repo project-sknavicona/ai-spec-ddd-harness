@@ -1,7 +1,7 @@
 format: sdh/feature@1
 id: FEAT-0010-RECEIPT
 title: "テストの結果をコミットごとの受領証に残す"
-purpose: "sdh を開発・保守する人の「変更すると別の所が壊れる」という困りごとに、テストの結果の読み方と受領証の引き継ぎを受入基準として残して応える。変えたときに、合否や引き継ぎの判断が変わったことをテストで見つけられるようにする"
+purpose: "sdh を開発・保守する人の「変更すると別の所が壊れる」という困りごとに、テストの結果の読み方と受領証の引き継ぎを受入基準として残して応える。変えたときに、テストの結果や引き継ぎの判断が変わったことをテストで見つけられるようにする"
 stories: [STORY-0001]
 requirements:
   - id: REQ-0010-01-RUN
@@ -20,27 +20,27 @@ requirements:
       contracts: [案件の仕様と記録のファイル]
   - id: REQ-0010-03-GO-RESULT
     ears: "テストのコマンドが go test -json の出力を出したとき、システムは、テストの関数ごとの pass・fail・skip を受領証に残さなければならない"
-    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。Go の案件で、受入基準の合否が分からなくなる"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。Go の案件で、受入基準のテストの結果が分からなくなる"
     touches:
       context: attestation
       elements: [Receipt, INV-0402-WORST]
       contracts: [テスト・カバレッジ・静的解析の結果の形式]
   - id: REQ-0010-04-CARGO-RESULT
     ears: "テストのコマンドが cargo test の出力を出したとき、システムは、テストのパスごとの pass・fail・skip を受領証に残さなければならない"
-    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。Rust の案件（sdh 自身を含む）で、受入基準の合否が分からなくなる"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。Rust の案件（sdh 自身を含む）で、受入基準のテストの結果が分からなくなる"
     touches:
       context: attestation
       elements: [Receipt, INV-0402-WORST]
       contracts: [テスト・カバレッジ・静的解析の結果の形式]
   - id: REQ-0010-05-JUNIT
     ears: "--junit が渡されたとき、システムは、コマンドを始めた時刻以降に書かれた XML だけから、テストごとの結果を受領証に残さなければならない"
-    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。Java・TypeScript・Python の案件で合否が分からなくなるか、前の実行の古い結果を今の結果として残す"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。Java・TypeScript・Python の案件でテストの結果が分からなくなるか、前の実行の古い結果を今の結果として残す"
     touches:
       context: attestation
       elements: [Receipt, INV-0401-COMMIT]
       contracts: [テスト・カバレッジ・静的解析の結果の形式]
   - id: REQ-0010-06-READER
-    ears: "テストの結果の形式を決めるとき、システムは、読めた形式をすべて reader に残し、どれも読めないときは合否を not_run にして理由を示さなければならない"
+    ears: "テストの結果の形式を決めるとき、システムは、読めた形式をすべて reader に残し、どれも読めないときは受入基準のテストの結果を not_run にして理由を示さなければならない"
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。結果を読めなかった実行が、合格したものとして残る"
     touches:
       context: attestation
@@ -92,10 +92,10 @@ requirements:
     ears: "受領証を引き継げるファイルかを判定するとき、システムは、審査・承認などの記録とデモの成果物だけを引き継げるものとしなければならない"
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。デモを作るプログラムや仕様の変更が、テストをやり直さずに通る"
     touches:
-      context: attestation
-      elements: [POL-0401-CARRY-OVER]
+      context: specification
+      elements: [POL-0203-RECORD-PLACE]
   - id: REQ-0010-14-OLD-RECEIPT
-    ears: "テストと受入基準の対応を残していない受領証を表示に使うとき、システムは、今のテストのコードとテストの名前から対応を補わなければならない"
+    ears: "テストと受入基準の対応を残していない受領証を要判断事項と資料に使うとき、システムは、今のテストのコードとテストの名前から対応を補わなければならない"
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。0.9.14 までの受領証がある案件で、受入基準の根拠になるテストが表示されなくなる"
     touches:
       context: attestation
@@ -121,7 +121,7 @@ acceptance:
     requirement: REQ-0010-01-RUN
     given: "git のコミットが無い案件がある"
     when: "sdh attest -- true を実行する"
-    then: "終了コード 0 で、.sdh/attest/no-commit.json ができる"
+    then: "終了コード 0 で、.sdh/attest/no-commit.json ができる。exit_code は 0、dirty は false である。git のリポジトリでないフォルダーの案件でも同じで、コマンドがシグナルで終わったときは、受領証の exit_code は 1 で、sdh attest の終了コードも 1 である"
   - id: AC-0010-05-JSON
     requirement: REQ-0010-02-FORMAT
     given: "AC-0001-01-ONE は TestO（pass、テストの出力は「    x: 実際: 1」）、AC-0001-02 は TestP（skip）に結び付き、AC-0001-03 に結び付いたテストは無い。変更はすべてコミットしてある"
@@ -185,7 +185,7 @@ acceptance:
   - id: AC-0010-17-RESULT
     requirement: REQ-0010-07-LINK
     given: "結び付いたテストの結果が、pass だけ・pass と fail・skip だけ・pass と skip・テスト無し の 5 つの受入基準がある"
-    when: "受入基準ごとの合否を求める"
+    when: "受入基準ごとのテストの結果を求める"
     then: "順に pass・fail・not_run・pass・not_run である"
   - id: AC-0010-18-KEYWORD
     requirement: REQ-0010-07-LINK
@@ -195,12 +195,12 @@ acceptance:
   - id: AC-0010-19-JUNIT-NAME
     requirement: REQ-0010-07-LINK
     given: "JUnit の tests に、com.shop.ordering.domain.OrderTest#placesOrder（pass）、com.shop.billing.InvoiceTest#placesOrder（fail）、CouponTest#discount()（pass）、test_settlement#test_floor[case1]（pass）、「Payment approves total#Payment approves total」（pass）がある。コードのテストは、OrderTest.java の placesOrder、CouponTest.java の discount、test_settlement.py の test_floor、payment.test.ts の「approves total」である"
-    when: "それぞれの受入基準の合否を求める"
+    when: "それぞれの受入基準のテストの結果を求める"
     then: "4 件とも pass である（同じ名前が複数あれば、テストのファイル名をクラス名に含むものに絞る）"
   - id: AC-0010-20-RUST-NAME
     requirement: REQ-0010-07-LINK
     given: "cargo の tests に a::b::tests::t（pass）と a::c::tests::t（fail）があり、コードのテストは src/a/b.rs の tests::t である"
-    when: "受入基準の合否を求める"
+    when: "受入基準のテストの結果を求める"
     then: "pass である（ファイルのモジュールのパスが合うものに絞る。絞って 0 件になるときは、絞る前のすべてを使う）"
   - id: AC-0010-21-THREE-FORMS
     requirement: REQ-0010-08-EVIDENCE
@@ -214,9 +214,9 @@ acceptance:
     then: "evidence は、3000 字のものはそのまま、3001 字のものは先頭の 3000 字に改行と「…（長いので切りました）」を付けたもので、結び付かないテストのものは無い"
   - id: AC-0010-23-FORMS
     requirement: REQ-0010-09-COVERAGE
-    given: "coverprofile に、a/x.go の 3 文の区間（1 回）と 2 文の区間（0 回と 1 回の 2 行）、b/y.go の 5 文の区間（0 回）がある。LCOV は LF:10・LH:7、Cobertura は 2 行のうち 1 行が hits=1、JaCoCo は LINE の missed=3・covered=7 である"
+    given: "coverprofile に、a/x.go の 3 文の区間（1 回）と 2 文の区間（0 回と 1 回の 2 行）、b/y.go の 5 文の区間（0 回）がある。パスは、go.mod の module の example.com/m に続けて書いてある。LCOV は SF が ./src/a.ts で LF:10・LH:7 のものと、SF が file:// と案件の根の絶対パスと /src/b.ts を連結したもので LF:1・LH:1 のもの、Cobertura は src/x.py の 2 行のうち 1 行が hits=1、JaCoCo は package の name が com/a、sourcefile の name が X.java で、LINE の missed=3・covered=7 である"
     when: "それぞれを読む"
-    then: "coverprofile は a/x.go が [5,5]、b/y.go が [0,5]、合計 5 / 10 で単位は statements である。ほかは順に [7,10]・[1,2]・[7,10] で、単位は lines である"
+    then: "format は順に go-coverprofile・lcov・cobertura・jacoco である。coverprofile の files は a/x.go が [5,5]、b/y.go が [0,5]、合計 5 / 10 で unit は statements である。ほかの unit は lines で、files は、LCOV が src/a.ts=[7,10] と src/b.ts=[1,1]、Cobertura が src/x.py=[1,2]、JaCoCo が com/a/X.java=[7,10] である"
   - id: AC-0010-24-COVERAGE-BAD
     requirement: REQ-0010-09-COVERAGE
     given: "--coverage に、無いファイル none.out を渡す。テストは pass である"
@@ -224,9 +224,9 @@ acceptance:
     then: "終了コード 0 で受領証ができ、coverage の項目は無い。標準エラーに「カバレッジ none.out を読めません：」で始まる行が出る"
   - id: AC-0010-25-LINT-FORMS
     requirement: REQ-0010-10-LINT
-    given: "案件の根が /r で、SARIF（golangci-lint の errcheck、error、a/x.go の 7 行）、go vet -json（printf、/r/a/x.go:12:3）、clippy の JSON（clippy::needless_return、src/a.rs の 4 行と、場所の無い「1 warning emitted」）、ESLint の JSON（no-unused-vars、severity 2、/r/src/a.ts の 3 行）がある"
+    given: "案件の根が /r で、SARIF（golangci-lint の errcheck、error、a/x.go の 7 行）、go vet -json（printf、/r/a/x.go:12:3）、clippy の JSON（clippy::needless_return、level は warning、src/a.rs の 4 行と、場所の無い「1 warning emitted」）、ESLint の JSON（no-unused-vars、severity 2、/r/src/a.ts の 3 行）がある。level の無い SARIF の指摘、severity 1 の ESLint の指摘、level が note の clippy の指摘、内容が [] だけの ESLint の JSON もある"
     when: "それぞれを読む"
-    then: "どれも指摘は 1 件で、（tool, rule, file, line）の rule・file・line は順に errcheck・a/x.go・7、printf・a/x.go・12、clippy::needless_return・src/a.rs・4、no-unused-vars・src/a.ts・3 である。ESLint の level は error である"
+    then: "初めの 4 つは、どれも指摘が 1 件で、tool・rule・level・file・line は順に golangci-lint・errcheck・error・a/x.go・7、go vet・printf・warning・a/x.go・12、clippy・clippy::needless_return・warning・src/a.rs・4、eslint・no-unused-vars・error・src/a.ts・3 である。level の無い SARIF と severity 1 の ESLint の level は warning になり、note の clippy の指摘は残らない。[] は tools が [\"eslint\"]、findings が 0 件である"
   - id: AC-0010-26-LINT-CLEAN
     requirement: REQ-0010-10-LINT
     given: "go vet -json の出力が「# example.com/m/a」だけのものと、読めない形の go.mod がある"
@@ -259,7 +259,7 @@ acceptance:
     then: "どれも見つからない"
   - id: AC-0010-32-MERGE
     requirement: REQ-0010-12-CARRY
-    given: "受領証のあるコミットから枝を分け、一方は spec/approvals/ だけ、他方は demo/product.html だけを変えて、マージした"
+    given: "受領証のあるコミットからブランチを分け、一方は spec/approvals/ だけ、他方は demo/product.html だけを変えて、マージした"
     when: "マージのコミットで受領証を探す"
     then: "見つかる"
   - id: AC-0010-33-THREE-STATES
@@ -269,7 +269,7 @@ acceptance:
     then: "順に、見つかる・dirty・見つからない・見つからない になる"
   - id: AC-0010-34-CARRIED
     requirement: REQ-0010-13-RECORD-PATH
-    given: ".sdh/attest/a.json・spec/approvals/a.yaml・spec/examinations/a.yaml・spec/reviews/a.yaml・spec/resolutions/a.yaml・.sdh/explain/readings.yaml・spec/acceptances.yaml・spec/restarts.yaml・spec/delegations.yaml・spec/panels/a.yaml・demo/product.yaml・demo/full.html・demo/story-STORY-0001.html・demo/change-CHG-0001.yaml・demo/.gitignore・demo/assets/a.PNG・demo/audio/x/1.mp3 がある"
+    given: ".sdh/attest/a.json・spec/approvals/a.yaml・spec/examinations/a.yaml・spec/reviews/a.yaml・spec/resolutions/a.yaml・.sdh/explain/readings.yaml・spec/acceptances.yaml・spec/restarts.yaml・spec/delegations.yaml・spec/panels/a.yaml・demo/product.yaml・demo/full.html・demo/story-STORY-0001.html・demo/change-CHG-0001.yaml・demo/.gitignore・demo/assets/a.PNG・demo/assets/b.jpg・demo/assets/c.jpeg・demo/assets/d.gif・demo/assets/e.webp・demo/assets/f.svg・demo/audio/x/1.mp3 がある"
     when: "それぞれを判定する"
     then: "すべて引き継げる"
   - id: AC-0010-35-NOT-CARRIED
@@ -296,4 +296,49 @@ acceptance:
     requirement: REQ-0010-07-LINK
     given: "受入基準 1 件が TestA に結び付いている。TestA の結果は、go test -json の形の出力では fail、cargo test の形の出力では ok である"
     when: "sdh attest -- <両方の出力を出すコマンド> を実行する。形式の組み合わせを、go と JUnit、cargo と JUnit に変え、fail になる形式も入れ替えて実行する"
-    then: "どの場合も tests の TestA は fail、受入基準の合否は fail で、終了コードは 1 である（0.9.19 は後から読んだ形式の結果だけを残し、pass にすることがあった）"
+    then: "どの場合も tests の TestA は fail、受入基準のテストの結果は fail で、終了コードは 1 である（0.9.19 は後から読んだ形式の結果だけを残し、pass にすることがあった）"
+  - id: AC-0010-40-CLIPPY-CLEAN
+    requirement: REQ-0010-10-LINT
+    given: "cargo clippy --message-format=json の出力のファイル c.json が、target の kind と crate_types が [\"lib\"] の compiler-artifact の行と、build-finished の行だけで、compiler-message の行が無い"
+    when: "sdh attest --lint c.json -- true を実行する"
+    then: "lint の tools は [\"clippy\"]、findings は 0 件で、標準出力に「  静的解析：clippy。指摘 0 件」が出る（0.9.19 は、go vet の指摘として、rule が kind と crate_types、file が空、line が 0 の 2 件を残す）"
+  - id: AC-0010-41-ALL-KEYS
+    requirement: REQ-0010-02-FORMAT
+    given: "AC-0001-01-ONE が src/a/domain/o_test.go の TestA（pass、出力は「実際: 1」）に結び付く案件で、JUnit の r.xml、coverprofile の cov（a/x.go が [5,5]、b/y.go が [0,5]）、SARIF の sar（golangci-lint の指摘 1 件）、go vet -json の vet（指摘 1 件）を渡す。環境は Linux の x86_64 で、TZ は Asia/Tokyo である"
+    when: "sdh attest --junit r.xml --coverage cov --lint sar --lint vet -- <コマンド> を実行し、受領証を読む"
+    then: "キーは format・commit・dirty・command・exit_code・at・tool_version・reader・results・tests・reports・env・evidence・sources・links・coverage・lint の順である。format は sdh/attest@1、at は 2026-12-25T01:33:43+09:00 の形（秒までで、ローカルの時間帯）、reports は [\"r.xml\"]、env は linux/x86_64、evidence は TestA=「実際: 1」、sources は TestA=src/a/domain/o_test.go である。coverage は format・unit・files（a/x.go=[5,5]・b/y.go=[0,5]）、lint は tools（[\"golangci-lint\",\"go vet\"]）と findings を持ち、findings の要素のキーは tool・rule・level・file・line・message の順である。結び付いたテストが無く、出力も無いときは、evidence・sources・links の項目を書かない"
+  - id: AC-0010-42-QUALITY-SUMMARY
+    requirement: REQ-0010-02-FORMAT
+    given: "AC-0010-41-ALL-KEYS と同じカバレッジと静的解析のファイルがある。もう 1 つの案件では、coverprofile が mode: set の行だけである"
+    when: "それぞれを渡して sdh attest を実行する"
+    then: "前の案件の標準出力に「  カバレッジ：50.0%（5 / 10 statements。go-coverprofile）」と「  静的解析：golangci-lint・go vet。指摘 2 件」が、もう 1 つの案件の標準出力に「  カバレッジ：0.0%（0 / 0 statements。go-coverprofile）」が出る"
+  - id: AC-0010-43-COVERAGE-MERGE
+    requirement: REQ-0010-09-COVERAGE
+    given: "coverprofile は a/x.go が [3,3]、LCOV は src/x.py が [7,10]、Cobertura は src/x.py が [1,2] である"
+    when: "--coverage を 2 回渡し、coverprofile と LCOV・LCOV と Cobertura の 2 通りで sdh attest を実行する"
+    then: "前のものは format が go-coverprofile+lcov、unit が statements+lines である。後のものは format が lcov+cobertura、unit が lines（同じ単位は連結しない）、files は src/x.py=[8,12] である"
+  - id: AC-0010-44-SAME-SKIP
+    requirement: REQ-0010-07-LINK
+    given: "AC-0001-01 が cargo のテスト t に結び付き、出力に t の ok と ignored が 1 行ずつある。別に、JUnit の XML に classname が a.B、name が t の testcase が 2 つあり、1 つは成功、もう 1 つは failure である"
+    when: "cargo の出力は ok が先・ignored が先の 2 通りの順で、JUnit は 1 回、sdh attest で読む"
+    then: "cargo ではどちらの順でも t は skip、AC-0001-01 は not_run である。JUnit の a.B#t は fail である"
+  - id: AC-0010-45-UNLINKED-FAIL
+    requirement: REQ-0010-01-RUN
+    given: "受入基準に結び付いた TestA が pass、結び付いていない TestZ が fail で、テストのコマンドの終了コードは 0 である"
+    when: "sdh attest -- <コマンド> を実行する"
+    then: "終了コードは 0 で、tests には TestZ=fail が残る（終了コードが 1 になるのは、コマンドの終了コードが 0 以外か、テストの結果が fail の受入基準があるときである）"
+  - id: AC-0010-46-MERGE-OTHER
+    requirement: REQ-0010-12-CARRY
+    given: "受領証のコミットより古いコミットからブランチを分けて test/a/old.go を追加してある。受領証のあるコミットの後に記録だけを変えたコミットがあり、そこへそのブランチをマージした"
+    when: "マージの前と、マージのコミットで、受領証を探す"
+    then: "マージの前は見つかり、マージのコミットでは「今のコミットのテストの受領証が無い（sdh attest で作り、コミットする）」になる"
+  - id: AC-0010-47-CARRY-SUBDIR
+    requirement: REQ-0010-12-CARRY
+    given: "案件が git のリポジトリの中のフォルダー app にあり、受領証のあるコミットの次のコミットが、app/.sdh/attest/ の下だけを変えたものと、リポジトリの根の other.txt だけを変えたものの 2 通りある"
+    when: "app で今のコミットの受領証を探す"
+    then: "前のものは見つかり、後のものは見つからない"
+  - id: AC-0010-48-NEAREST
+    requirement: REQ-0010-12-CARRY
+    given: "dirty が false の受領証のあるコミットの次に、記録だけを変えたコミットがある。今のコミットにも受領証があり、JSON として読めないものと、dirty が true のものの 2 通りである"
+    when: "今のコミットの受領証を探す"
+    then: "読めないときは親の受領証が見つかる。dirty が true のときは、親へさかのぼらず、今のコミットの dirty の受領証になる"

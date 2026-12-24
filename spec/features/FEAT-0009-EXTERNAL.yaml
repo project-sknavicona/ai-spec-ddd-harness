@@ -49,7 +49,7 @@ requirements:
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。別の案件のイベントが変わったことを、使う側が動かして初めて知るのを防ぐ"
     touches:
       context: verdict
-      elements: [Report, INV-0501-THREE-VERDICTS]
+      elements: [Report]
   - id: REQ-0009-08-REFRESH
     ears: "外部のコピーの取得元が無いか、取得元はあるのに sdh external list を呼ぶワークフローが無いとき、システムは EXTERNAL-REFRESH の警告を出さなければならない"
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。コピーが更新されず、相手の変更に気づけないまま進むのを防ぐ"
@@ -70,10 +70,17 @@ requirements:
       context: verdict
       elements: [Report, POL-0501-PURE]
       contracts: ["git コマンド"]
+  - id: REQ-0009-11-TEXT
+    ears: "外部のシステムの約束と公開するイベントについて指摘を出すとき、システムは、詳細 FEAT-0009-EXTERNAL に書いた gap・severity・degree・メッセージ・問い・位置を、1 文字も変えずに使わなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の案件の spec/・記録・コマンド名・CI の設定を、そのまま使えるようにする」と答えた。警告のメッセージは受容の鍵なので、変わると、今の案件で受容した警告がもう一度警告として出る"
+    touches:
+      context: verdict
+      elements: [Report, WaiverKey]
+      flows: [FLOW-0005-WAIVER-KEY]
 acceptance:
   - id: AC-0009-01-PATH
     requirement: REQ-0009-01-FORM
-    given: "snapshot が ../outside/api.yaml・/abs/api.yaml・spec/external/・spec/external/../x.yaml・spec/other/x.yaml のどれかである"
+    given: "snapshot が ../outside/api.yaml・/abs/api.yaml・spec/external/・spec/external/../x.yaml・spec/other/x.yaml・spec/external/a\\b.yaml・spec/external//a.yaml・spec/external/./a.yaml・spec/external/a/ のどれかである"
     when: "sdh check --format json を実行する"
     then: "どれも「外部 \"<名前>\" の写し \"<パス>\" は、spec/external/ の下に置きます（.. や絶対パスは使えません）」のエラーになる。そのファイルが実在しても読まない"
   - id: AC-0009-02-DIGEST
@@ -144,8 +151,8 @@ acceptance:
   - id: AC-0009-15-USAGE
     requirement: REQ-0009-04-LIST
     given: "spec/ のある案件がある"
-    when: "sdh external と sdh external list x を実行する"
-    then: "どちらも「使い方: sdh external list [--format text|json]」を標準エラーに出し、終了コード 2 である"
+    when: "sdh external、sdh external list x、sdh external list --format xml を実行する"
+    then: "初めの 2 つは「使い方: sdh external list [--format text|json]」を標準エラーに出し、終了コード 2 である。--format xml はエラーにならず、--format を付けないときと同じ標準出力を出して、終了コード 0 である"
   - id: AC-0009-16-CHANGED
     requirement: REQ-0009-05-SNAPSHOT
     given: "digest が今のコピーの値と違い、その外部を上流にする関係 REL-0001 がある"
@@ -165,7 +172,7 @@ acceptance:
     requirement: REQ-0009-05-SNAPSHOT
     given: "snapshot が spec/external/ の下でない外部がある"
     when: "sdh check --format json を実行する"
-    then: "EXTERNAL-SNAPSHOT は出ず、SPEC-SCHEMA の保存場所のエラーだけが出る"
+    then: "その外部に EXTERNAL-SNAPSHOT は出ず、SPEC-SCHEMA の保存場所のエラーが 1 件出る。source も無ければ、EXTERNAL-REFRESH の警告は別に出る"
   - id: AC-0009-20-COMPARE
     requirement: REQ-0009-06-ACL
     given: "適合テストの 24-external-acl の入力がある（約束の currency を型 AuthorizeRequest が持たず、型だけが Memo を持つ）"
@@ -236,3 +243,8 @@ acceptance:
     given: "検査範囲が CONTRACT-VERSION を選んでいる"
     when: "--base を付けずに sdh check --format json を実行する"
     then: "unobserved に「公開の契約の版（CONTRACT-VERSION）」が、理由「比較する基点が無い（sdh check --base <基点> で確認する）」と一緒に出る"
+  - id: AC-0009-34-TEXT
+    requirement: REQ-0009-11-TEXT
+    given: "spec/detail/FEAT-0009-EXTERNAL.md の「指摘の値」の下の表の行ごとに、その指摘が出る案件がある。CONTRACT-VERSION の案件は git のリポジトリである"
+    when: "sdh check --format json を実行する。CONTRACT-VERSION の案件では --base HEAD を付ける"
+    then: "どの行でも、gap・severity・strength・degree・message・question・trace・facts は、<…> に実際の値を入れた表の内容と 1 文字も違わない。表の行に対応する案件が 1 つでも欠けていれば、テストは失敗する"

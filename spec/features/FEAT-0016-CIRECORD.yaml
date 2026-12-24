@@ -65,7 +65,7 @@ acceptance:
     requirement: REQ-0016-01-RANGE
     given: "GITHUB_ACTIONS が true で、イベントが pull_request"
     when: "--base を付けずに実行する"
-    then: "イベントの pull_request の base.sha から head.sha までを検査する"
+    then: "イベントの pull_request の base.sha から head.sha までを検査する。base.sha が履歴に無ければ、head.sha までの全履歴を検査する"
   - id: AC-0016-03-RANGE
     requirement: REQ-0016-01-RANGE
     given: "GITHUB_ACTIONS が true で、イベントが push。before が履歴にあるコミットの場合と、0 が 40 個か履歴に無いコミットの場合"
@@ -163,9 +163,9 @@ acceptance:
     then: "どれも合議の記録の誤りを出し、終了コード 1"
   - id: AC-0016-22-PANEL
     requirement: REQ-0016-06-PANEL
-    given: "根拠の委任が無い・ストーリーが違う・記録の at が委任より古い・記録の at が revoked_at より新しい・委任で確認した verify の記録より、field の記録の at が新しい、の 5 つの案件"
+    given: "次の 5 つの案件。(1) 根拠の委任が無い (2) ストーリーが違う (3) 記録の at が委任の at より古い (4) 記録の at が revoked_at と同じか、それより新しい (5) field の記録の at が、委任で確認した verify の記録の at より新しい"
     when: "それぞれで sdh ci signoffs を実行する"
-    then: "どれも委任の誤りを出し、終了コード 1"
+    then: "どれも委任の誤りを出し、終了コード 1。記録の at が委任の at と同じときと、verify の記録の at と同じときは、誤りにしない"
   - id: AC-0016-23-PANEL
     requirement: REQ-0016-06-PANEL
     given: "spec/delegations.yaml の委任を最初にコミットした人が、委任の by と違う"
@@ -191,3 +191,18 @@ acceptance:
     given: "範囲に審査・承認の記録が無い"
     when: "sdh ci signoffs を実行する"
     then: "「審査・承認の記録に問題はありません」を出し、終了コード 0"
+  - id: AC-0016-28-SOLO
+    requirement: REQ-0016-05-SOLO
+    given: "model を一人で通した記録があり、review.solo が無い・max_contexts を超えている、の 2 つの案件"
+    when: "それぞれで sdh ci signoffs を実行する"
+    then: "どちらも「model は、一人では通せません（書いた人以外の承認が要る）：」を含む誤りを出し、終了コード 1。続く理由は、前者が「一人で通す条件（review.solo）が書かれていない」、後者が「2 個のコンテキストにまたがる（上限 1）」を含む"
+  - id: AC-0016-29-RANGE
+    requirement: REQ-0016-01-RANGE
+    given: "GITHUB_ACTIONS が true で、GITHUB_EVENT_PATH が無い"
+    when: "sdh ci signoffs --base <履歴にあるコミット> を実行する"
+    then: "イベントを読まず、指定した範囲を検査する。GITHUB_EVENT_PATH が無いことを誤りにしない"
+  - id: AC-0016-30-RANGE
+    requirement: REQ-0016-01-RANGE
+    given: "git のリポジトリである案件"
+    when: "sdh ci signoffs --base <存在しないコミット> を実行する"
+    then: "「git の履歴を読めません」を含む誤りを出し、終了コード 1"

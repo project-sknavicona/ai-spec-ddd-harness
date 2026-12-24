@@ -106,3 +106,33 @@ acceptance:
     given: "使わないと決めた語は「溶け・揺れ・揺ら・ピンぼけ・北極星・望遠鏡・視野・物差し・土台・指紋・楽な道」である。言い換えの辞書・それを説明する文書・辞書のテストと、「- 比喩は使わず、」で始まる行は対象外とする"
     when: "README.md・docs/・skills/・agents/・templates/・src/ の全文を調べるテストを実行する"
     then: "どの語も見つからない。1 つのファイルに「土台」を追加すると、テストは失敗し、ファイル名が出る"
+  - id: AC-0021-14-EXTENSIONS
+    requirement: REQ-0021-03-TARGET
+    given: "辞書の語「写した」を文字列か本文に含む、拡張子が go・rs・js・mjs・cjs・ts・jsx・tsx・java・kt・kts・cs・swift・c・h・cc・cpp・hpp・php・dart・scala・vue・svelte・py・rb・sh・bash・ps1・html・htm のファイルが src/ に 1 つずつあり、拡張子が txt・json・md・sql のファイルも src/ にある"
+    when: "sdh wording --code を実行する"
+    then: "はじめの 30 個のファイルの候補が 1 つずつ出る。txt・json・md・sql のファイルの候補は出ない"
+  - id: AC-0021-15-SKIP-ALL
+    requirement: REQ-0021-03-TARGET
+    given: "辞書の語を含む文字列が、node_modules・vendor・target・dist・build・out・bin・obj・demo・docs・testdata・__pycache__・.cache のそれぞれの下の a.py と、src/ の下の a_test.py・a.test.js・a.spec.js・test_a.py・ATest.java・ATests.java、src/ の下の test・tests・testdata・__tests__・spec のそれぞれの下の a.py にある"
+    when: "sdh wording --code を実行する"
+    then: "どのファイルの候補も出ない"
+  - id: AC-0021-16-DOCS
+    requirement: REQ-0021-03-TARGET
+    given: "辞書の語が、spec/stories/STORY-0001.yaml、spec/field.yaml、spec/contexts/a/model.yaml、spec/detail/a.md、spec/decisions/ADR-0001-X.md、demo/product.yaml、README.md、docs/a.md にある"
+    when: "sdh wording --docs を実行する"
+    then: "spec/stories/STORY-0001.yaml・spec/field.yaml・spec/contexts/a/model.yaml・spec/detail/a.md・demo/product.yaml の候補だけが出る"
+  - id: AC-0021-17-ARGS-FIRST
+    requirement: REQ-0021-03-TARGET
+    given: "a.md の 1 行目と、spec/field.yaml と、src/a.rs の文字列に「写した」がある"
+    when: "sdh wording --code --docs a.md を実行する"
+    then: "a.md の候補だけが出る（ファイルを引数で渡すと、--code と --docs は効かない）"
+  - id: AC-0021-18-PARTLY-UNREADABLE
+    requirement: REQ-0021-01-SUGGEST
+    given: "none.md は無く、a.md の 1 行目に「写した」があり、b.md は UTF-8 ではない"
+    when: "sdh wording none.md a.md b.md を実行する"
+    then: "標準出力に「a.md:1:」で始まる候補が出る。標準エラーに「none.md を読めません」と「b.md を読めません」が出て、終了コードは 2。「言い換えの候補：」の行は出ない"
+  - id: AC-0021-19-NOT-UTF8
+    requirement: REQ-0021-05-DICTIONARY
+    given: ".sdh/wording.yaml は UTF-8 ではない"
+    when: "sdh wording を実行する"
+    then: "案件の辞書が無いときと同じ結果が出る。.sdh/wording.yaml についてのエラーは出ない"

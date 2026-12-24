@@ -25,11 +25,11 @@ requirements:
       elements: [Delegation, INV-0609-ONE-CYCLE]
       flows: [FLOW-0007-BUNDLE-NAME]
   - id: REQ-0013-04-GUARD
-    ears: "sdh panel を実行したとき、システムは委任・前の工程・AI レビュー・受領証・エラーの条件を人の承認と同じに検査し、満たさなければ票を記録せずに拒否しなければならない"
-    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。条件が人の承認より緩いと、合議を使って検査を避けられる"
+    ears: "sdh panel を実行したとき、システムは、委任が有効・その工程成果物の確認が有効でない・前の工程が有効・必要な AI レビューの記録に問題が無い・受領証の条件を満たす・エラーが無い、のすべてを検査し、1 つでも満たさなければ、票を記録せずに拒否しなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。条件が抜けると、合議を使って、人の承認なら拒否される不備を通せる"
     touches:
       context: confirmation
-      elements: [Panel, INV-0604-RECEIPT, INV-0606-NO-ERROR, INV-0607-NO-REPEAT, INV-0617-CURRENT]
+      elements: [Panel, INV-0604-RECEIPT, INV-0606-NO-ERROR, INV-0607-NO-REPEAT, INV-0617-CURRENT, INV-0602-NOT-SELF, INV-0616-ALL-REVIEWERS, POL-0602-FOLD]
       flows: [FLOW-0007-BUNDLE-NAME, FLOW-0002-ACCEPTANCE-RESULT, FLOW-0008-CHANGE-ACCEPTANCE]
   - id: REQ-0013-05-VOTES
     ears: "票のファイルを受け取ったとき、システムは賛成派 2・中立 1・反対派 2 の 5 票で、票ごとに名前・賛否・理由があることを検査しなければならない"
@@ -53,7 +53,7 @@ requirements:
       flows: [FLOW-0003-RESOLUTION-KEY]
   - id: REQ-0013-08-STOP
     ears: "同じ工程成果物の合議が 3 回続けて通らなかったとき、システムは 4 回目を拒否して人の確認を求めなければならない"
-    rationale: "AI が同じ工程で直しを繰り返し、人の判断を受けないまま時間を使う"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。AI が同じ工程で直しを繰り返し、人の判断を受けないまま時間を使う"
     touches:
       context: confirmation
       elements: [Panel, INV-0613-STOP-AT-THREE]
@@ -81,7 +81,7 @@ acceptance:
   - id: AC-0013-05-REVOKE
     requirement: REQ-0013-02-REVOKE
     given: "委任が有効な案件"
-    when: "sdh delegate --revoke -y を実行し、続けて sdh panel を実行する"
+    when: "sdh delegate --revoke -y を実行し、続けて sdh panel --from <票のファイル> field を実行する"
     then: "委任に revoked_at が付き、終了コード 0。sdh panel は「AI に任されていません」を含む文を出し、終了コード 1"
   - id: AC-0013-06-REVOKE
     requirement: REQ-0013-02-REVOKE
@@ -102,7 +102,7 @@ acceptance:
     requirement: REQ-0013-03-CYCLE
     given: "cycle が change の委任。そのストーリーの変更要求が CHG-0001 と CHG-0002"
     when: "それぞれを確認した記録で状態を求める"
-    then: "番号が最大の CHG-0002 を確認すると使い終わる。CHG-0001 の確認では有効のまま。そのストーリーの変更要求が無ければ有効のまま"
+    then: "番号が最大の CHG-0002 を確認すると使い終わる。CHG-0001 の確認では有効のまま。そのストーリーの変更要求が無いときも有効のまま"
   - id: AC-0013-10-CYCLE
     requirement: REQ-0013-03-CYCLE
     given: "委任の at が 2026-12-01T10:00:00+09:00、verify の記録の at が 2026-12-01T01:30:00Z"
@@ -218,3 +218,43 @@ acceptance:
     given: "3 回続けて通らなかった field"
     when: "委任をやめて、任せ直してから sdh panel を実行する"
     then: "続けて通らなかった回数は戻らず、終了コード 1"
+  - id: AC-0013-33-CYCLE
+    requirement: REQ-0013-03-CYCLE
+    given: "使い終わった委任（cycle は new）。委任より新しい verify の記録は 1 つだけ"
+    when: "sdh undo で verify の記録を取り消してから、状態を求める"
+    then: "委任は有効に戻る"
+  - id: AC-0013-34-CYCLE
+    requirement: REQ-0013-03-CYCLE
+    given: "そのストーリーの CHG-0001 を確認して使い終わった委任（cycle は change）"
+    when: "同じストーリーの変更要求 CHG-0002 を追加して、状態を求める"
+    then: "委任は有効に戻る"
+  - id: AC-0013-35-CYCLE
+    requirement: REQ-0013-03-CYCLE
+    given: "使い終わった委任と、それより新しい、やめた委任がある"
+    when: "前の委任を使い終わらせた verify の記録を取り消して、状態を求める"
+    then: "やめた状態のままで、sdh panel は「AI に任されていません」を含む文を出し、終了コード 1"
+  - id: AC-0013-36-CYCLE
+    requirement: REQ-0013-03-CYCLE
+    given: "cycle が change の委任。そのストーリーの変更要求が CHG-9999 と CHG-10000"
+    when: "それぞれを確認した記録で状態を求める"
+    then: "番号が最大の CHG-10000 を確認すると使い終わり、CHG-9999 の確認では有効のまま（0.9.19 では、ID を文字列として比較するので CHG-9999 を最大とみなし、CHG-9999 の確認で使い終わり、CHG-10000 の確認では有効のまま）"
+  - id: AC-0013-37-GUARD
+    requirement: REQ-0013-04-GUARD
+    given: "委任が有効で、一人で通した model の審査が有効"
+    when: "sdh panel --from <票> model を実行する"
+    then: "「確認し直すことはありません」を含む文を出し、終了コード 1。票も承認も記録しない"
+  - id: AC-0013-38-GUARD
+    requirement: REQ-0013-04-GUARD
+    given: "委任が有効で、ほかの条件を満たす model。model.yaml を最後に書いた人は user.email と同じで、コミットしていない変更もある"
+    when: "5 票とも approve の票で sdh panel を実行する"
+    then: "書いた人とコミットしていない変更を理由に拒否せず、承認を記録して終了コード 0"
+  - id: AC-0013-39-GUARD
+    requirement: REQ-0013-04-GUARD
+    given: "委任が有効で、AI レビューの記録に問題が無い変更要求が 2 つある。CHG-0001 は影響範囲の受入基準が fail、CHG-0002 は影響範囲をたどれず受領証も無い"
+    when: "それぞれに、賛成が 5 票の票で sdh panel を実行する"
+    then: "CHG-0001 は「受領証で通っていないものがあります」を含む文を出し、終了コード 1 で、何も記録しない。CHG-0002 は記録して終了コード 0。受領証を検査していないことは出さない"
+  - id: AC-0013-40-STOP
+    requirement: REQ-0013-08-STOP
+    given: "合議が 3 回続けて通らなかった field を、人が sdh examine field で審査し、そのあと field.yaml を変えた。委任は有効"
+    when: "sdh panel --from <票> field を実行する"
+    then: "「3 回続けて通りませんでした」を含む文を出し、終了コード 1。人の確認では、続けて通らなかった回数は 0 にならない"

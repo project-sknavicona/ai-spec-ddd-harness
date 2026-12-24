@@ -41,13 +41,13 @@ requirements:
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。誤った目視や古い目視が、コンテキストの独立と層の判定に使われる"
     touches:
       context: observation
-      elements: [VisualEntry, INV-0304-CHECKED, Fact, INV-0301-EVIDENCE]
+      elements: [VisualEntry, INV-0304-CHECKED, Fact, INV-0301-EVIDENCE, INV-0302-STABLE-ID]
 acceptance:
   - id: AC-0004-01-FIELDS
     requirement: REQ-0004-01-FORM
-    given: "目視の 1 行は、kind が effect、axis が data、subject が S、predicate が p、content.value が \"str\"、evidence.origin が visual、source が src/a/domain/X.cs:1、digest が今の X.cs のハッシュ値である。X.cs の内容は「L1」と改行である。この行から、JSON でない行「bad」、content の無い行、axis が空の行、kind が nope の行、origin が telescope の行、digest の無い行を作る"
+    given: "目視の 1 行は、kind が effect、axis が data、subject が S、predicate が p、content.value が \"str\"、evidence.origin が visual、source が src/a/domain/X.cs:1、digest が今の X.cs のハッシュ値である。X.cs の内容は「L1」と改行である。この行から、JSON でない行「bad」、content の無い行、axis が空の行、kind が nope の行、origin が telescope の行、digest の無い行、kind が数の 1 の行、evidence が文字列 \"x\" の行を作る"
     when: "それぞれを 1 行だけのファイル .sdh/visual/v.ndjson にして sdh visual verify を実行する"
-    then: "どれも終了コード 1 で、理由は順に「JSON として読めない」「content が無いか、形が違う」「kind・axis・subject・predicate のどれかが無い」「kind \"nope\" は観測事実の種類にない」「evidence.origin は visual でなければならない」「evidence の source か digest が無い」である"
+    then: "どれも終了コード 1 で、理由は順に「JSON として読めない」「content が無いか、形が違う」「kind・axis・subject・predicate のどれかが無い」「kind \"nope\" は観測事実の種類にない」「evidence.origin は visual でなければならない」「evidence の source か digest が無い」「JSON として読めない」「content が無いか、形が違う」である"
   - id: AC-0004-02-KINDS
     requirement: REQ-0004-01-FORM
     given: "目視の 1 行は、kind が effect、axis が data、subject が S、predicate が p、content.value が \"str\"、evidence.origin が visual、source が src/a/domain/X.cs:1、digest が今の X.cs のハッシュ値である。X.cs の内容は「L1」と改行である。kind だけを component・relation・capability・state・effect・authority・contract・convention・translation・runtime・trace に変えた 11 行がある"
@@ -120,11 +120,26 @@ acceptance:
     then: "1 行だけ出て、evidence.observer は .sdh/visual/v.ndjson#1 である"
   - id: AC-0004-16-CONTEXT
     requirement: REQ-0004-06-USE
-    given: "code.contexts は src/a/domain/** が a の domain 層、src/a/infra/** が a の infrastructure 層である。出典が src/a/domain/X.cs の目視が 2 行あり、1 行目は effect で value が {\"b\":\"<x>&\",\"a\":1.0,\"context\":\"zzz\"}、2 行目は relation で value が {\"target\":\"src/a/infra/Y.cs\"} である"
+    given: "code.contexts は src/a/domain/** が a の domain 層、src/a/infra/** が a の infrastructure 層である。出典が src/a/domain/X.cs の目視が 2 行あり、1 行目は kind=effect・axis=data・subject=X・predicate=writes で value が {\"b\":\"<x>&\",\"a\":1.0,\"context\":\"zzz\"}、2 行目は kind=relation・axis=dependency・subject=X・predicate=depends_on で value が {\"target\":\"src/a/infra/Y.cs\"} である。どの対応にも一致しない src/z/X.cs を出典にし、value が {\"context\":\"zzz\"} の目視もある"
     when: "sdh observe --origin visual を実行する"
-    then: "1 行目の value は {\"a\":1,\"b\":\"<x>&\",\"context\":\"a\",\"layer\":\"domain\"} になる。2 行目の value には from_context=a・from_layer=domain・to_context=a・to_layer=infrastructure が加わる。value が文字列の目視には何も加えない"
+    then: "1 行目の value は {\"a\":1,\"b\":\"<x>&\",\"context\":\"a\",\"layer\":\"domain\"} になる。2 行目の value には from_context=a・from_layer=domain・to_context=a・to_layer=infrastructure が加わる。value が文字列の目視には何も加えない。ID は、加えた後の値から求め、1 行目は F-ec03a6680a3b2e48、2 行目は F-d74ee0eba16266e9 である。対応の無い src/z/X.cs の目視の value は {\"context\":\"zzz\"} のままである"
   - id: AC-0004-17-MISSING
     requirement: REQ-0004-06-USE
     given: "csharp の読み方が by: visual で、目視の無い src/a/infra/Y.cs がある"
     when: "sdh check --format json を実行する"
     then: "未観測に what「src/a/infra/Y.cs」、reason「目視が無い（読み方が目視の言語）。sdh visual plan で、目視をする部分が分かる」が出る"
+  - id: AC-0004-18-TRAILING
+    requirement: REQ-0004-01-FORM
+    given: "目視の 1 行は、kind が effect、axis が data、subject が S、predicate が p、content.value が \"str\"、evidence.origin が visual、source が src/a/domain/X.cs:1、digest が今の X.cs のハッシュ値である。v.ndjson の 1 行目は、この JSON の後ろに「 trailing」の文字がある"
+    when: "sdh visual verify を実行する"
+    then: "標準出力は「目視 1 件：誤り 0 件、古い 0 件」、終了コードは 0 である（1 つ目の JSON の値の後ろは読まない）"
+  - id: AC-0004-19-PLAN-SCOPE
+    requirement: REQ-0004-05-PLAN
+    given: "csharp の読み方が by: visual・extensions: [.cs]、java の読み方が by: telescope で、検査範囲に src/a/domain/X.cs と src/a/domain/J.java、検査範囲の外に out/o.txt がある。X.cs を出典にする目視は origin が telescope の行だけで、J.java と out/o.txt を出典にする目視は、digest が今の内容と違う"
+    when: "sdh visual plan を実行する"
+    then: "out/o.txt と src/a/domain/J.java が「目視が古い」、src/a/domain/X.cs が「目視が無い」の 3 行が、この順で出る（古い目視は、読み方や検査範囲に関係なく一覧に出す。誤りの行だけのファイルは、目視が無いものとする）"
+  - id: AC-0004-20-OTHER-FORMAT
+    requirement: REQ-0004-04-VERIFY
+    given: ".sdh/visual/ が無い案件がある"
+    when: "sdh visual verify --format xml を実行する"
+    then: "標準出力は「目視 0 件：誤り 0 件、古い 0 件」、終了コードは 0 である（text と json のほかの指定は、text として扱う）"

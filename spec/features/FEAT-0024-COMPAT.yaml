@@ -29,14 +29,14 @@ requirements:
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。手順書と CI に書いたコマンドを、書き直さずに使えるようにする"
     touches:
       context: foundation
-      elements: [POL-0102-SAME-BYTES]
+      elements: [POL-0102-SAME-BYTES, ADR-0001-ONE-WAY]
       contracts: ["sdh コマンド（AI と CI が使うもの）"]
   - id: REQ-0024-05-ENTRY
     ears: "sdh をコマンドの名前とオプションで起動したとき、システムはコマンドの振り分け・案件の場所・バージョンと使い方の表示・終了コードを 0.9.19 と同じにしなければならない"
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。終了コードが変わると、CI が違反を見逃すか、合格した変更を不合格にする"
     touches:
       context: foundation
-      elements: [POL-0102-SAME-BYTES]
+      elements: [POL-0102-SAME-BYTES, ADR-0001-ONE-WAY]
       contracts: ["sdh コマンド（AI と CI が使うもの）"]
   - id: REQ-0024-06-CONFORM
     ears: "適合テストの入力を検査したとき、システムは 0.9.19 の時点の期待値とバイト単位で一致する JSON を、何回実行しても出さなければならない"
@@ -92,6 +92,12 @@ requirements:
     touches:
       context: confirmation
       elements: [POL-0601-ONE-COLLECTOR, ADR-0003-JUDGE-INPUT]
+  - id: REQ-0024-14-PURE
+    ears: "判定をするとき、システムの src/verdict/ の domain 層と application 層のコードは、ファイル・環境変数・時刻・ネットワークを読まず、ほかのプログラムも実行せずに、受け取った値だけを使わなければならない"
+    rationale: "AI が決めた：実行した場所や時刻で判定が変わる原因を、出力の比較だけでは見つけられない（POL-0501-PURE、ADR-0001-ONE-WAY）。コードを調べて、使っていないことを毎回のテストで確認する"
+    touches:
+      context: verdict
+      elements: [POL-0501-PURE, ADR-0001-ONE-WAY]
 acceptance:
   - id: AC-0024-01-NUMBER
     requirement: REQ-0024-01-JSON
@@ -101,13 +107,13 @@ acceptance:
   - id: AC-0024-02-ESCAPE
     requirement: REQ-0024-01-JSON
     given: "二重引用符、\\、改行、タブ、U+0001、U+2028、<、>、&、日本語を 1 つずつ含む文字列がある"
-    when: "ハッシュ値と 1 行の出力に使う書き方と、インデント付きの書き方で JSON にする"
-    then: "どちらでも \\\"・\\\\・\\n・\\t・\\u0001・\\u2028 になり、日本語はそのまま出る。<・>・& は、初めの書き方では \\u003c・\\u003e・\\u0026、インデント付きの書き方ではそのままの文字になる"
+    when: "次の 4 つの書き方で JSON にする。(a) 観測事実の ID の計算と .sdh/log/hook.ndjson、(b) sdh observe とフックの標準出力、(c) --format json と --format sarif の標準出力と、公開するイベントのハッシュ値の計算、(d) 受領証のファイル"
+    then: "4 つのどれでも \\\"・\\\\・\\n・\\t・\\u0001・\\u2028 になり、日本語はそのまま出る。<・>・& は、(a) と (d) では \\u003c・\\u003e・\\u0026、(b) と (c) ではそのままの文字になる。(a) と (b) はインデントも途中の改行も無い 1 行、(c) と (d) は空白 2 つずつのインデントになる"
   - id: AC-0024-03-LAYOUT
     requirement: REQ-0024-01-JSON
     given: "空の配列、空のオブジェクト、要素 2 つの配列、項目を z・a の順に持つ値、キーを z・a の順に入れた表がある"
-    when: "インデント付きの書き方で JSON にする"
-    then: "空のものは [] と {}、要素は 1 行に 1 つで空白 2 つずつのインデント、コロンの右は空白 1 つ、最後に改行 1 つになる。項目を持つ値は z・a の順のまま、表はキーを並べ替えて a・z の順で出る"
+    when: "AC-0024-02-ESCAPE の (c) の書き方で JSON にする"
+    then: "空のものは [] と {}、要素は 1 行に 1 つで空白 2 つずつのインデント、コロンの右は空白 1 つ、最後に改行 1 つになる（sdh contract --format json の標準出力だけは、最後の改行が 2 つになる）。項目を持つ値は z・a の順のまま、表はキーを並べ替えて a・z の順で出る"
   - id: AC-0024-04-PARSE
     requirement: REQ-0024-01-JSON
     given: "文字列 {\"a\": [1, 2.5, \"x\\u00e9\"], \"b\": null, \"c\": true} と、閉じていない { と、後ろに余りのある {} x がある"
@@ -115,9 +121,9 @@ acceptance:
     then: "1 つ目を 1 行の書き方で出すと {\"a\":[1,2.5,\"xé\"],\"b\":null,\"c\":true} になる。2 つ目と 3 つ目は誤りを返し、異常終了しない"
   - id: AC-0024-05-QUOTE
     requirement: REQ-0024-02-YAML-WRITE
-    given: "文字列として、空・1・0x1F・1e3・true・yes・No・2026-11-22T15:51:48Z・タブを含む ab<タブ>c、「m: x」・「a #b」・「- a」・「a:」・先頭に空白のある a・#a・@a・[a]・「,a」、a・-a・a:b・?a・0.1.0・a'b・注文：x・spec/x.yaml:12 がある"
+    given: "文字列として、空・1・0x1F・1e3・true・yes・No・2026-11-22T15:51:48Z・~・null・y・on・off・2026-12-31・「2026-12-31 に確認」・タブを含む ab<タブ>c、「m: x」・「a #b」・「- a」・「a:」・先頭に空白のある a・#a・@a・[a]・「,a」、a・-a・a:b・?a・0.1.0・a'b・注文：x・spec/x.yaml:12 がある"
     when: "YAML の値として書く"
-    then: "初めの 9 つは二重引用符で囲む（タブは \\t）。次の 9 つは単引用符で囲む。残りの 8 つは引用符を付けない。どれも読み直すと元の文字列と一致する"
+    then: "初めの 16 個は二重引用符で囲む（タブは \\t）。次の 9 つは単引用符で囲む。残りの 8 つは引用符を付けない。どれも読み直すと元の文字列と一致する"
   - id: AC-0024-06-LAYOUT
     requirement: REQ-0024-02-YAML-WRITE
     given: "format・at・tool_version と、path と blob を持つ files の一覧がある記録がある"
@@ -157,7 +163,7 @@ acceptance:
     requirement: REQ-0024-04-FLAGS
     given: "案件のフォルダーがある"
     when: "sdh check -h と sdh check --help を実行する"
-    then: "標準エラーに「Usage of check:」と、オプションごとに「  -root string」の形の行と、タブで字下げした説明（既定の値があれば (default \".\") が付く）が出て、終了コード 2 である"
+    then: "標準エラーの 1 行目は「Usage of check:」で、終了コード 2 である。オプションごとに 2 行が、0.9.19 と同じ順に出る。1 行目は「  -root string」の形で、真偽のオプションには型の名前を付けない（「  -new-only」）。2 行目は、空白 4 つとタブ 1 つに続けて説明を書き、空でない既定の値があれば「 (default \".\")」を付ける"
   - id: AC-0024-14-VERSION
     requirement: REQ-0024-05-ENTRY
     given: "Cargo.toml の version が X.Y.Z である"
@@ -195,7 +201,7 @@ acceptance:
     then: "5 回の標準出力がすべて同じである"
   - id: AC-0024-21-OUTPUT
     requirement: REQ-0024-07-BASELINE
-    given: "spec/detail/FEAT-0024-COMPAT.md の「比較するコマンド」の表にあるコマンドを、0.9.19 の実行ファイルで適合テストの 25 の入力に対して実行した記録がある"
+    given: "spec/detail/FEAT-0024-COMPAT.md の「比較するコマンド」の表にあるコマンドを、0.9.19 の実行ファイルで、表の「対象」の欄の入力に対して実行した記録がある"
     when: "同じコマンドを新しい実行ファイルで実行し、記録と比較する"
     then: "標準出力・標準エラー・終了コードの違いが 0 件である。比較するときの置き換えは、詳細の「置き換え」の表にあるもの（sdh のバージョン、一時フォルダーのパス、時刻と日付）だけで、それ以外の違いは 1 文字でもテストが失敗する"
   - id: AC-0024-22-FILES
@@ -215,7 +221,7 @@ acceptance:
     then: "どの工程成果物も有効で、出力が 0.9.19 の実行ファイルの出力と、バージョンを除いて一致する。リポジトリのファイルは変わらない"
   - id: AC-0024-25-CHANGED
     requirement: REQ-0024-08-OLD-RECORDS
-    given: "同じリポジトリの spec/contexts/main/model.yaml に 1 文字を加える"
+    given: "同じリポジトリの spec/contexts/main/model.yaml の 1 行目の行末に、コメント「 # x」を加える（YAML として読めて、値は変わらない）"
     when: "新しい実行ファイルと 0.9.19 の実行ファイルの記録で、sdh status の出力を比較する"
     then: "model とその先の工程が失効し、field と strategy は有効のままで、出力が一致する"
   - id: AC-0024-26-NO-GIT
@@ -273,3 +279,13 @@ acceptance:
     given: "エラーが 1 件と警告が 1 件ある案件がある"
     when: "sdh check --format json、sdh hook stop、sdh explain の判定の一覧のページを、それぞれ実行する"
     then: "3 つが示すエラーの法則・位置・メッセージは同じである。sdh check と資料が示す警告も同じである"
+  - id: AC-0024-37-NO-READ
+    requirement: REQ-0024-14-PURE
+    given: "src/verdict/domain/ と src/verdict/application/ の Rust のコードがある"
+    when: "テストのコードを除いて、std::fs・std::process・std::env・std::net の使用（use の {} の中と、式の中の完全なパスを含む）と、現在時刻の取得（SystemTime::now・Instant::now・Utc::now・Local::now）と、パスからファイルを調べる呼び出し（.exists()・.is_file()・.is_dir()・.read_dir()・.metadata()・.canonicalize()）を集める"
+    then: "どれも 0 件である。検査用に置いた、std::fs::read・use std::{env, fs}・SystemTime::now を 1 行ずつ含む文字列では、違反が 3 行とも見つかる"
+  - id: AC-0024-38-INT-DEFAULT
+    requirement: REQ-0024-04-FLAGS
+    given: "整数のオプション --depth（既定の値は 0）と --n（既定の値は 10）、既定の値が空の文字列の --base がある"
+    when: "sdh story -h、sdh recheck -h、sdh check -h を実行する"
+    then: "「  -depth int」と「  -base string」の説明には (default …) が付かず、「  -n int」の説明の最後には「 (default 10)」が付く"

@@ -42,8 +42,9 @@ requirements:
     ears: "core.autocrlf が true の環境で基点と比較するとき、システムは基点の審査・承認の状態を、取り出したファイルと、取り出した一時フォルダーから見える git の設定で決めなければならない"
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。基点の指摘の分け方が 0.9.19 と変わる。0.9.19 を実行して確認した動きで、設定をリポジトリだけに書いた環境では、基点の審査・承認が失効と判定される"
     touches:
-      context: verdict
-      elements: [Report, POL-0501-PURE]
+      context: confirmation
+      elements: [Signoff, INV-0601-SAME-CONTENT, POL-0601-ONE-COLLECTOR]
+      flows: [FLOW-0001-CONTENT-DIGEST]
       contracts: ["git コマンド"]
   - id: REQ-0005-07-NEW-ONLY
     ears: "--new-only を指定されたとき、システムは基点に無い指摘だけを結果に残し、合否をその指摘だけから計算し直さなければならない"
@@ -74,7 +75,7 @@ requirements:
       elements: [Report, INV-0502-SHOW-UNOBSERVED]
       contracts: ["sdh コマンド（AI と CI が使うもの）"]
   - id: REQ-0005-11-SARIF
-    ears: "--format sarif を指定されたとき、システムは JSON と同じ結果を SARIF 2.1.0 の形で出し、合否と終了コードを変えてはならない"
+    ears: "--format sarif を指定されたとき、システムは JSON と同じ指摘・未観測・仮定・主張しないこと・合否を SARIF 2.1.0 の形で出し、終了コードを変えてはならない"
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。GitHub の code scanning に指摘が表示されなくなるか、形式を変えただけで CI の合否が変わる"
     touches:
       context: verdict
@@ -98,8 +99,8 @@ requirements:
     ears: "sdh check の引数が誤っているか検査できないとき、システムは検査の結果を出さずに理由を標準エラーに出し、終了コード 2 を返さなければならない"
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。CI が、検査できなかったことを合格か不合格と取り違える"
     touches:
-      context: verdict
-      elements: [Report]
+      context: confirmation
+      elements: [POL-0601-ONE-COLLECTOR, ADR-0003-JUDGE-INPUT]
       contracts: ["sdh コマンド（AI と CI が使うもの）"]
 acceptance:
   - id: AC-0005-01-FAIL
@@ -149,9 +150,9 @@ acceptance:
     then: "エラーにも、位置の無い警告にも accepted が付かず、verdict は fail である"
   - id: AC-0005-10-BROKEN
     requirement: REQ-0005-03-WAIVE
-    given: "受容の記録が 4 件ある spec/acceptances.yaml で、1 件の until が 2026-02-30 になっている"
+    given: "受容の記録が 4 件ある spec/acceptances.yaml の、1 件の until を 2026-02-30 にしたものと、YAML として読めない内容にしたものがある"
     when: "sdh check --format json を実行する"
-    then: "どの警告にも accepted が付かない。unobserved に what が spec/acceptances.yaml で、reason に「until（2026-02-30）が YYYY-MM-DD の日付ではありません」を含む 1 件がある"
+    then: "どちらも、どの警告にも accepted が付かない。unobserved に what が spec/acceptances.yaml で、reason に「until（2026-02-30）が YYYY-MM-DD の日付ではありません」を含む 1 件がある。YAML として読めないほうの reason は「spec/acceptances.yaml を読めません: 」で始まる"
   - id: AC-0005-11-EDGE
     requirement: REQ-0005-04-UNTIL
     given: "until が 2999-12-31 の受容に当たる警告が 1 件ある"
@@ -160,8 +161,8 @@ acceptance:
   - id: AC-0005-12-EXPIRED-TEXT
     requirement: REQ-0005-04-UNTIL
     given: "until が 2026-06-30 の受容に当たる警告が 1 件ある"
-    when: "sdh check --today 2026-07-01 を実行する"
-    then: "「[警告・受容の期限切れ（見直しの期限 2026-06-30）]」で始まる行と、「問い:」の行が出る"
+    when: "sdh check を --today 2026-06-30 と --today 2026-07-01 で実行する"
+    then: "2026-06-30 では「[警告・受容済み（見直しの期限 2026-06-30）]」で始まる行が出て、「問い:」の行は無い。2026-07-01 では「[警告・受容の期限切れ（見直しの期限 2026-06-30）]」で始まる行と、「問い:」の行が出る"
   - id: AC-0005-13-NO-TODAY
     requirement: REQ-0005-04-UNTIL
     given: "until のある受容に当たる警告が 2 件、until の無い受容に当たる警告が 1 件ある"
@@ -221,7 +222,7 @@ acceptance:
     requirement: REQ-0005-08-INTERFERE
     given: "基点では、コンテキスト a のコードが b のコードに依存し、関係の宣言が無いので CONTEXT-BOUNDARY のエラーがある。今は関係を宣言したが、a から b への依存を禁じる LAW-0001 を追加してある"
     when: "sdh check --base HEAD --format json を実行する"
-    then: "comparison の interference が 1 件で、resolved が「CONTEXT-BOUNDARY：」、new が「LAW-0001：」で始まり、shared_facts は両方の指摘の facts に共通する ID だけである"
+    then: "comparison の interference が 1 件で、resolved が「CONTEXT-BOUNDARY：」、new が「LAW-0001：」で始まり、shared_facts は両方の指摘の facts に共通する ID だけである。--format text では、「基点 HEAD と比較して：」で始まる行の次に「  干渉の候補：「<解消した違反>」が解消し、「<新しい違反>」が生じた（同じ観測事実 <ID を「・」で連結したもの>）」が出る"
   - id: AC-0005-25-NOT-SHARED
     requirement: REQ-0005-08-INTERFERE
     given: "2 つの比較がある。解消した違反と新しい違反の法則が同じで、根拠の観測事実も同じ／法則は違うが、共通する観測事実が無い"
@@ -231,7 +232,7 @@ acceptance:
     requirement: REQ-0005-09-TEXT
     given: "エラー 1 件と警告 1 件、未観測 3 件、仮定 2 件がある"
     when: "sdh check を実行する"
-    then: "1 行目は「結果: 不合格（fail）」、指摘は空行に続く「[エラー] <法則> <先頭の位置>  <メッセージ>」と、字下げ 2 つの「問い: <問い>」の 2 行、最後の行は「未観測 3 件、仮定 2 件（内容は --format json で見られます）」である。合否の表示は、ほかに「合格（pass）」と「条件付きの合格（pass_with_boundary）」がある"
+    then: "1 行目は「結果: 不合格（fail）」、指摘は空行に続く「[エラー] <法則> <先頭の位置>  <メッセージ>」と、字下げ 2 つの「問い: <問い>」の 2 行、最後の行は「未観測 3 件、仮定 2 件（内容は --format json で見られます）」である。「基点 」で始まる行と「未観測 」で始まる行の上にも空行がある。位置の無い指摘は「[警告] <法則> <メッセージ>」になる。合否の表示は、ほかに「合格（pass）」と「条件付きの合格（pass_with_boundary）」がある"
   - id: AC-0005-27-ORDER
     requirement: REQ-0005-09-TEXT
     given: "警告 SPEC-BLUR が x.yaml:2 に、エラー SPEC-ID が x.yaml:10 と x.yaml:9 に、エラー AC-TEST が z.yaml:1 にある"
@@ -296,7 +297,7 @@ acceptance:
     requirement: REQ-0005-12-DECISION
     given: "案 x を理由 y で選ばなかった ADR-0001（題名 t、位置 spec/decisions/ADR-0001.md:3）が付く指摘がある"
     when: "sdh check を実行する"
-    then: "問いの次の行に「設計判断 ADR-0001「t」（spec/decisions/ADR-0001.md:3）。選ばなかった案：x（y）」と出る"
+    then: "問いの次の行に「設計判断 ADR-0001「t」（spec/decisions/ADR-0001.md:3）。選ばなかった案：x（y）」と出る。rejected が空の ADR なら「設計判断 ADR-0001「t」（spec/decisions/ADR-0001.md:3）」で終わる"
   - id: AC-0005-40-PATH
     requirement: REQ-0005-13-WHY
     given: "src/a/domain/a.go:3 を根拠にした LAW-0001 の指摘と、別の位置の LAW-0001 の指摘がある"
@@ -317,3 +318,23 @@ acceptance:
     given: "spec/ の無いフォルダー"
     when: "sdh check を実行する"
     then: "標準エラーに「spec/ がありません。--root でリポジトリの根を指定してください」と出て、終了コードは 2 である"
+  - id: AC-0005-44-NO-COMPARISON
+    requirement: REQ-0005-11-SARIF
+    given: "基点から新しい指摘が 1 件増え、別の指摘が 1 件解消し、干渉の候補が 1 件ある仕様"
+    when: "sdh check --base HEAD --format sarif を実行する"
+    then: "今ある指摘はすべて結果に出るが、解消した指摘・新規と継続の区別・干渉の候補はどこにも出ない。検査範囲の情報（JSON の field）も出ない"
+  - id: AC-0005-45-FIELDS
+    requirement: REQ-0005-11-SARIF
+    given: "位置が 1 つだけで設計判断 ADR-0001 が付く指摘、until が 2999-12-31 の受容済みの警告、期限を過ぎた受容の警告があり、未観測は 0 件である"
+    when: "sdh check --format sarif を実行する"
+    then: "$schema は https://json.schemastore.org/sarif-2.1.0.json、tool.driver の name は sdh、version は sdh のバージョン、invocations[0] は executionSuccessful が true で toolExecutionNotifications が無い。どの結果の properties にも gap・degree・strength があり、accepted_until・acceptance_expired・decisions は当てはまる結果にだけある。1 つ目の結果は relatedLocations が無く、message.text の最後の行が「設計判断 ADR-0001」で始まる"
+  - id: AC-0005-46-APPROVED
+    requirement: REQ-0005-10-JSON
+    given: "field の審査と model の承認がどちらも有効な仕様"
+    when: "そのままの仕様と、spec/field.yaml に注釈を 1 行追加した仕様で sdh check --format json を実行する"
+    then: "1 つ目は field の examined と approved がどちらも true、2 つ目はどちらも false である。model の承認の代わりに、一人で通す条件を満たした model の審査が有効でも、approved は true である"
+  - id: AC-0005-47-COUNTER
+    requirement: REQ-0005-13-WHY
+    given: "コンテキスト a と b を通る FLOW-0001 に反例のある FLOW-THROUGH の指摘が 1 件あり、位置は spec/flows/FLOW-0001.yaml:2 と :9 である。relates_to が [FLOW-THROUGH] の ADR-0001 がある"
+    when: "sdh why --law FLOW-THROUGH を、--at 無しと --at spec/flows/FLOW-0001.yaml:9 で実行する"
+    then: "--at 無しでは、見出しの次の行が「  反例：map[a:200 b:201 lines:[100.0001 100.4999]]」の形（項目は名前の文字の順）、その次の行が「  設計判断 ADR-0001」で始まり、続いて観測事実の行が出る。--at に 2 つ目の位置を渡すと「その法則と位置の指摘はありません」と出て、終了コードは 1 である"

@@ -5,7 +5,7 @@ purpose: "sdh を開発・保守する人が、ある要素を変えると別の
 stories: [STORY-0001]
 requirements:
   - id: REQ-0008-01-TRACE
-    ears: "sdh impact に仕様の要素の ID か名前を渡されたとき、システムは変えると影響が及ぶ向きにだけ関係をたどり、着いた仕様・コード・テストを出さなければならない"
+    ears: "sdh impact に、仕様の要素の ID か、コンテキスト・集約・値オブジェクトの名前を渡されたとき、システムは変えると影響が及ぶ向きにだけ関係をたどり、着いた仕様・コード・テストを出さなければならない"
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。変更の影響を受ける所に気づけないか、ほとんどすべてが出て、どこを見ればよいか分からない"
     touches:
       context: verdict
@@ -64,8 +64,8 @@ requirements:
     ears: "起点が決まらないとき、システムは影響範囲を出さずに理由を標準エラーに出し、終了コード 2 を返さなければならない"
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。綴りを間違えた起点の結果を、影響が無いと読む"
     touches:
-      context: verdict
-      elements: [Impact, INV-0507-UNTRACED]
+      context: confirmation
+      elements: [POL-0601-ONE-COLLECTOR, ADR-0003-JUDGE-INPUT]
       contracts: ["sdh コマンド（AI と CI が使うもの）"]
   - id: REQ-0008-10-OUTPUT
     ears: "影響範囲を出すとき、システムは text と json のどちらでも、決まった節か項目をすべて出さなければならない"
@@ -109,7 +109,7 @@ acceptance:
     requirement: REQ-0008-03-CONTRACT
     given: "external_contracts の「決済の API」の contexts が [b] で、FEAT-0002 の要求の contracts が [決済の API] である"
     when: "sdh impact 決済の API を実行する"
-    then: "影響ありの仕様は AC-0002-01・FEAT-0002・REQ-0002・コンテキスト b・公開契約 決済の API で、b のコードと FEAT-0002 のテストが出る"
+    then: "影響ありの仕様は AC-0002-01・FEAT-0002・REQ-0002・コンテキスト b・公開契約 決済の API で、b のコードと FEAT-0002 のテストが出る。context-map.yaml の public_contracts の契約 pub（contexts が [a]）なら、pub に依存する機能仕様とコンテキスト a に及ぶ。external を書いたコンテキスト ext（関係の下流が b）なら、ext に依存する機能仕様とコンテキスト b に及ぶ"
   - id: AC-0008-08-SAME-NAME
     requirement: REQ-0008-03-CONTRACT
     given: "契約の名前が、コンテキスト a の集約 Order と同じ Order である"
@@ -119,7 +119,7 @@ acceptance:
     requirement: REQ-0008-04-RETEST
     given: "影響ありの AC-0001-01-ONE を番号の部分で指すテスト TestX と TestY が src/a/order_test.go にあり、影響の無い AC-0002-01 のテスト TestZ もある"
     when: "sdh impact --format json Order を実行する"
-    then: "acceptance は [\"AC-0001-01-ONE\"]、retests は acceptance が AC-0001-01-ONE で test が TestX と TestY の 2 件、tests は [\"src/a/order_test.go\"] の 1 件である。TestZ はどこにも出ない"
+    then: "acceptance は [\"AC-0001-01-ONE\"]、retests は acceptance が AC-0001-01-ONE で test が TestX と TestY の 2 件、tests は [\"src/a/order_test.go\"] の 1 件である。TestZ はどこにも出ない。text では「再実行するテスト」の節に「AC-0001-01-ONE  TestX（src/a/order_test.go）」の形の行が 2 行出る"
   - id: AC-0008-10-NO-TEST
     requirement: REQ-0008-04-RETEST
     given: "影響ありの受入基準 AC-0012-01 に、結び付いたテストが無い"
@@ -164,12 +164,12 @@ acceptance:
     requirement: REQ-0008-07-REWORK
     given: "変更要求の affects が、工程 1〜4 の成果物に無い観測記録 OBS-0001 だけである"
     when: "その変更要求の ID で sdh impact を実行する"
-    then: "「見直し始める工程：決まらない（起点に、工程 1〜4 の成果物の要素が無い）」と「OBS-0001：工程の成果物ではない」が出て、確認し直す工程成果物は「（なし）」である"
+    then: "「見直し始める工程：決まらない（起点に、工程 1〜4 の成果物の要素が無い）」と「OBS-0001：工程の成果物ではない」が出て、確認し直す工程成果物は「（なし）」である。json の rework の step は null である"
   - id: AC-0008-19-MATCH
     requirement: REQ-0008-08-BASIS
     given: "INV-0001 の根拠が law の「消費税法 第 29 条」、REQ-0001-01 の根拠が law の「消費税法 第 30 条」、TR-0001 の根拠が contract の「精算先との契約 第 5 条」、POL-0001 の根拠が standard の「JIS X 0401」である"
     when: "--basis に「消費税法」、前後に空白を付けた「 精算先との契約 」、「JIS X 0401」を渡して sdh impact --format json を 1 回ずつ実行する"
-    then: "origin は順に [INV-0001, REQ-0001-01]、[TR-0001]、[POL-0001] である。1 回目の basis は「INV-0001（law：消費税法 第 29 条）」「REQ-0001-01（law：消費税法 第 30 条）」で、根拠の無い REQ-0001-02 は spec に出ない"
+    then: "origin は順に [INV-0001, REQ-0001-01]、[TR-0001]、[POL-0001] である。1 回目の basis は「INV-0001（law：消費税法 第 29 条）」「REQ-0001-01（law：消費税法 第 30 条）」で、根拠の無い REQ-0001-02 は spec に出ない。1 回目を text で実行すると、「起点：」の行と「影響あり（仕様）」の節の間に「一致した根拠」の節が出て、basis と同じ 2 行がある"
   - id: AC-0008-20-BY-ID
     requirement: REQ-0008-08-BASIS
     given: "根拠のある要素 INV-0001 がある"
@@ -177,9 +177,9 @@ acceptance:
     then: "text に「一致した根拠」の節が無く、json の basis は [] である"
   - id: AC-0008-21-NO-MATCH
     requirement: REQ-0008-08-BASIS
-    given: "仕様に書かれた参照先が「消費税法 第 28 条」だけの仕様と、根拠が 1 つも無い仕様がある"
+    given: "仕様に書かれた参照先が「消費税法 第 28 条」だけの仕様と、根拠が 1 つも無い仕様と、参照先を L2・L1・L1 の順に書いた仕様がある"
     when: "それぞれで sdh impact --basis 個人情報保護法 を実行する"
-    then: "標準エラーは「根拠 個人情報保護法 を参照先に含む要素が、仕様にありません（」で始まり、1 つ目は「仕様に書かれている参照先：消費税法 第 28 条）」、2 つ目は「仕様に根拠（basis）が 1 つも書かれていません）」で終わる。終了コードはどちらも 2 である"
+    then: "標準エラーは「根拠 個人情報保護法 を参照先に含む要素が、仕様にありません（」で始まり、1 つ目は「仕様に書かれている参照先：消費税法 第 28 条）」、2 つ目は「仕様に根拠（basis）が 1 つも書かれていません）」、3 つ目は「仕様に書かれている参照先：L1・L2）」で終わる。終了コードはすべて 2 である"
   - id: AC-0008-22-USAGE
     requirement: REQ-0008-09-REFUSE
     given: "検査できる仕様がある"
@@ -187,9 +187,9 @@ acceptance:
     then: "4 通りとも標準出力は空で、標準エラーに「使い方: sdh impact <CHG または ID>」と「sdh impact --basis <根拠の参照先>」が出て、終了コードは 2 である"
   - id: AC-0008-23-UNKNOWN
     requirement: REQ-0008-09-REFUSE
-    given: "仕様に無い名前 NOPE と、仕様にあるが関連をたどる規則が無い LAW-0001 がある"
-    when: "sdh impact NOPE と sdh impact LAW-0001 を実行する"
-    then: "標準エラーは、1 つ目が「起点 NOPE が、仕様にも変更要求にもありません」、2 つ目が「起点 LAW-0001 は仕様にありますが、影響をたどる規則がありません」で始まる文で、終了コードはどちらも 2 である"
+    given: "仕様に無い名前 NOPE と、仕様にあるが関連をたどる規則が無い、法則 LAW-0001、方針 POL-0001 の名前 Pol、イベント Done、操作 go がある"
+    when: "sdh impact に NOPE、LAW-0001、Pol、Done、go を渡して 1 回ずつ実行する"
+    then: "標準エラーは、1 つ目が「起点 NOPE が、仕様にも変更要求にもありません」で始まる文、残りの 4 つが「起点 <名前> は仕様にありますが、影響をたどる規則がありません（コンテキスト・集約・値オブジェクト・公開契約の名前か、関係・流れ・要求・機能などの ID で指定してください）」で、終了コードはすべて 2 である"
   - id: AC-0008-24-TEXT
     requirement: REQ-0008-10-OUTPUT
     given: "着くコードも目標も無い起点がある"
@@ -210,3 +210,8 @@ acceptance:
     given: "コンテキスト a に、コード解析が読んだ src/a と、AI の目視だけがある src/a/x.cs がある"
     when: "sdh impact a を実行する"
     then: "影響ありのコードは「src/a（コード解析）」と「src/a/x.cs（目視）」である"
+  - id: AC-0008-28-SAME-NAME
+    requirement: REQ-0008-01-TRACE
+    given: "コンテキスト a と b の両方に集約 Order がある"
+    when: "sdh impact に Order と a.Order を渡して 1 回ずつ実行する"
+    then: "Order では a.Order・b.Order・コンテキスト a・コンテキスト b の 4 つが出る。a.Order では a.Order とコンテキスト a だけが出る"

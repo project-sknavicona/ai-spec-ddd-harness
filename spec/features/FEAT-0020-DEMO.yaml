@@ -123,7 +123,7 @@ acceptance:
     then: "product のエラーが出る。demo/story-STORY-0001.html はできる。終了コードは 1"
   - id: AC-0020-06-ALLOWED
     requirement: REQ-0020-02-CREDIT
-    given: "voice.credit が VOICEVOX:冥鳴ひまり・VOICEVOX:ずんだもん・VOICEVOX:四国めたん の台本と、voice の無い台本がある"
+    given: "voice が speaker: \"14\"・credit: VOICEVOX:冥鳴ひまり の台本、speaker: \"3\"・credit: VOICEVOX:ずんだもん の台本、speaker: \"2\"・credit: VOICEVOX:四国めたん の台本と、voice の無い台本がある"
     when: "sdh demo --no-voice を実行する"
     then: "4 つとも HTML ができ、指定したクレジットが HTML にある。voice の無い台本は、話者 2・速さ 1.0・VOICEVOX:四国めたん になる"
   - id: AC-0020-07-DENIED
@@ -143,9 +143,9 @@ acceptance:
     then: "90 字は受け付ける。91 字は、初期版ではエラーにならず、初期版でなければエラーになって終了コードは 1"
   - id: AC-0020-10-SECONDS
     requirement: REQ-0020-03-LINES
-    given: "スライドのセリフは 50 字の 1 つで、seconds が無い場合と、seconds が 9 の場合がある。表紙などほかのページの長さは除いて数える"
+    given: "スライドのセリフは 50 字の 1 つで、seconds が無い場合と、seconds が 9 の場合がある。ほかのページの長さの合計は、どちらの場合も M ミリ秒である"
     when: "デモの長さを計算する"
-    then: "そのスライドは順に 8 秒と 9 秒になる"
+    then: "スライドの長さは順に、7850 ミリ秒（50 字 × 150 ミリ秒 ＋ セリフの間 350 ミリ秒）と 9000 ミリ秒である。デモの長さは、M にスライドの長さを足し、1000 で割って小数点以下を切り上げた秒数である"
   - id: AC-0020-11-FOCUS
     requirement: REQ-0020-03-LINES
     given: "terminal の画面は 3 行、html の画面には data-k=\"a\" の要素が 1 つ、image の画面には実在する画像がある"
@@ -248,9 +248,9 @@ acceptance:
     then: "text では「とくそくじょう」、字幕では「督促状」になっている"
   - id: AC-0020-31-KEEP
     requirement: REQ-0020-10-INITIAL
-    given: "demo/story-STORY-0001.yaml と、その screen が指す demo/assets/a.png をコミットしてある。初期版は無い。台本の summary を書き換えた"
+    given: "demo/story-STORY-0001.yaml と、その screen が指す demo/assets/a.png をコミットしてある。台本に date は無く、初期版も無い。台本の summary と、作業ツリーの a.png の内容を書き換えた"
     when: "sdh demo --no-voice demo/story-STORY-0001.yaml を実行する"
-    then: "demo/story-STORY-0001-initial.yaml ができる。内容は、HEAD の台本の先頭に、# で始まる説明の行と edition: initial と date（初めてコミットした日）を追加し、src を assets/initial/STORY-0001/a.png に変えたもので、ほかは同じである。画像も demo/assets/initial/STORY-0001/a.png にあり、初期版の HTML もできる"
+    then: "demo/story-STORY-0001-initial.yaml ができる。内容は、HEAD の台本の先頭に、# で始まる説明の行と edition: initial と date（初めてコミットした日）を追加し、src を assets/initial/STORY-0001/a.png に変えたもので、ほかは同じである。demo/assets/initial/STORY-0001/a.png の内容は、書き換えた後のものではなく HEAD の a.png と同じで、初期版の HTML もできる"
   - id: AC-0020-32-KEEP-ONCE
     requirement: REQ-0020-10-INITIAL
     given: "上の初期版ができたあとで、台本をコミットし、もう一度書き換えた"
@@ -265,7 +265,7 @@ acceptance:
     requirement: REQ-0020-10-INITIAL
     given: "HEAD の台本が指す画像が、HEAD にも作業ツリーにも無い。台本は書き換えてある"
     when: "sdh demo --no-voice demo/story-STORY-0001.yaml を実行する"
-    then: "理由がエラーとして出て、初期版の台本はできず、終了コードは 1"
+    then: "「初期版を残せません」と理由がエラーとして出て、初期版の台本はできない。demo/story-STORY-0001.html はできる。終了コードは 1"
   - id: AC-0020-35-LIST-PROBLEMS
     requirement: REQ-0020-11-PROBLEMS
     given: "状態は順に、demo/full.yaml の HTML が台本より古い、機能が応える STORY-0002 のスライドが demo/product.yaml に無い、コミットした初期版の台本を書き換えた、HTML はあるが音声が無い、である"
@@ -316,3 +316,58 @@ acceptance:
     given: "sdh demo が VOICEVOX を起動した場合と、人が起動した VOICEVOX が 127.0.0.1:50021 で動いている場合がある"
     when: "それぞれ、音声を作る sdh demo を実行し、終了を待つ"
     then: "前者の VOICEVOX は停止している。後者は動き続けている"
+  - id: AC-0020-45-NARROW
+    requirement: REQ-0020-02-CREDIT
+    given: "sdh demo --no-voice が作った HTML がある"
+    when: "HTML の要素のうちクレジットを含むものと、HTML の中の CSS（幅 760px 以下の @media の中も含む）を調べる"
+    then: "クレジットは「音声：VOICEVOX:四国めたん」の形で、どの幅でも見える。クレジットの要素とその親の要素に当たる CSS に、display:none・visibility:hidden・opacity:0 の指定は無く、hidden 属性も無い（0.9.19 では、幅 760px 以下の @media に .credit{display:none} があり、クレジットが見えない）"
+  - id: AC-0020-46-REFUSE-MORE
+    requirement: REQ-0020-01-SCRIPT
+    given: "台本の誤りは順に、kind が movie、story が無いストーリー STORY-0009、スライドに title が無い、スライドに lines も narration も無い、seconds が -1、voice の speaker が a、である。別に、date が 2026-02-31 の台本がある"
+    when: "それぞれ sdh demo --no-voice <台本> を実行する"
+    then: "誤りのある 6 つは [エラー] と理由が出て、HTML はできず、終了コードは 1。date が 2026-02-31 の台本は受け付ける（月が 1〜12、日が 1〜31 であることだけを確認する）"
+  - id: AC-0020-47-CREDIT-ONLY
+    requirement: REQ-0020-02-CREDIT
+    given: "voice に credit: VOICEVOX:ずんだもん だけがあり、speaker が無い"
+    when: "sdh demo --no-voice を実行する"
+    then: "speaker を数で書くよう求めるエラーが出て、HTML はできず、終了コードは 1"
+  - id: AC-0020-48-FOCUS-EDGE
+    requirement: REQ-0020-03-LINES
+    given: "image の画面のセリフに、focus が 50,50,50.5,50.5 の台本と、50,50,50.6,50 の台本がある"
+    when: "それぞれ sdh demo --no-voice を実行する"
+    then: "前者は受け付ける。後者はエラーになり、終了コードは 1（左と幅の合計、上と高さの合計は、それぞれ 100.5 まで）"
+  - id: AC-0020-49-BUILD-WORDING
+    requirement: REQ-0020-07-CHECK
+    given: "demo/product.yaml の 8 行目に「写した」がある"
+    when: "sdh demo --no-voice demo/product.yaml を、.sdh/wording.yaml が無い状態と、.sdh/wording.yaml を YAML として読めない内容にした状態で実行する"
+    then: "どちらも HTML ができ、終了コードは 0。前者では「[言い換え] demo/product.yaml:8:」で始まる行が出る。後者では、候補も、辞書を読めない理由も出ない"
+  - id: AC-0020-50-SHARE-NO-ENGINE
+    requirement: REQ-0020-08-AUDIO
+    given: "デモの音声はまだ無く、同じ声・速さ・文の mp3 がすべて demo/audio/other/ にある。--url の VOICEVOX は動いておらず、起動もできない"
+    when: "sdh demo --url <その URL> demo/product.yaml を実行する"
+    then: "mp3 は demo/audio/product/ にコピーされない。「音声を作れません」が出て、終了コードは 1"
+  - id: AC-0020-51-ONE-SEARCH
+    requirement: REQ-0020-08-AUDIO
+    given: "音声の無い台本が 2 つある。--url の VOICEVOX は動いておらず、起動もできない"
+    when: "台本を指定せずに、sdh demo --url <その URL> を実行する"
+    then: "VOICEVOX を探して起動しようとするのは 1 回だけである。2 つの台本の HTML はどちらもでき、終了コードは 1"
+  - id: AC-0020-52-SAY
+    requirement: REQ-0020-09-SYNTHESIS
+    given: "台本の readings に、word が 督促・say が とくそく の項目がある。セリフは text が「督促を出す。」、say が「督促をだす。」である"
+    when: "音声を作り、VOICEVOX の代わりをする HTTP サーバーが受け取った text を調べる"
+    then: "text は「督促をだす。」である（say を書いたセリフには readings を適用しない）"
+  - id: AC-0020-53-KEEP-DATE
+    requirement: REQ-0020-10-INITIAL
+    given: "コミットした台本に date: 2026-01-02 がある。初期版は無い。台本の summary を書き換えた"
+    when: "sdh demo --no-voice demo/story-STORY-0001.yaml を実行する"
+    then: "初期版の台本の date は 2026-01-02 の 1 つだけである"
+  - id: AC-0020-54-OLD-KIND
+    requirement: REQ-0020-11-PROBLEMS
+    given: "kind: full の demo/full.yaml があり、demo/full.html は無い"
+    when: "sdh status を実行する"
+    then: "「demo/full.yaml：製品のデモの旧名です。kind: product にして demo/product.yaml へ移します」で始まる行と、「demo/full.html がありません（sdh demo demo/full.yaml で作る）」が出て、終了コードは 0"
+  - id: AC-0020-55-ESCAPE
+    requirement: REQ-0020-13-INSTALL
+    given: "配布物の 7z の中に、../x という名前の項目がある"
+    when: "その配布物を取得して展開する"
+    then: "エラーになり、終了コードは 1。展開先のフォルダーの外に x はできず、.sdh-installed もできない"

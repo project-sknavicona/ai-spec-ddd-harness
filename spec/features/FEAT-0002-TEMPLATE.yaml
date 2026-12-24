@@ -167,9 +167,9 @@ acceptance:
     then: "順に「使い方: sdh story [list]」で始まる文、「--format は text か mermaid です」、「--depth は 0 以上です」を標準エラーに出し、どれも終了コード 2 である"
   - id: AC-0002-21-SHAPE
     requirement: REQ-0002-08-TREE
-    given: "STORY-0001 に FEAT-0001（要求 1 件・受入基準 1 件・touches が lending の Loan と FLOW-0001）と CHG-0001（affects が Loan）が関連し、questions が 1 件ある"
+    given: "STORY-0001 に FEAT-0001（要求 1 件・受入基準 1 件・touches が lending の Loan と FLOW-0001 と公開契約「貸出の API」）と CHG-0001（affects が Loan）が関連し、questions が 1 件ある"
     when: "sdh story tree STORY-0001 を実行する"
-    then: "先頭の行は「ストーリー STORY-0001  」で始まる。その下に「機能 FEAT-0001  <題>」「変更要求 CHG-0001  <題>」「まとめ」「人に聞いたこと：1 件」がこの順に並ぶ。要求の下に「受入基準 AC-0001-01」「コンテキスト lending」「流れ FLOW-0001  <題>」、コンテキストの下に「要素 Loan」、まとめの下に「コンテキスト：lending」と「流れ：FLOW-0001」が出る。枝は「├─ 」「└─ 」「│  」と空白 3 つで書く"
+    then: "先頭の行は「ストーリー STORY-0001  」で始まる。その下に「機能 FEAT-0001  <題>」「変更要求 CHG-0001  <題>」「まとめ」「人に聞いたこと：1 件」がこの順に並ぶ。要求の下に「受入基準 AC-0001-01」「コンテキスト lending」「流れ FLOW-0001  <題>」「依存する公開契約 貸出の API」がこの順に並び、コンテキストの下に「要素 Loan」、変更要求の下に「変える要素 Loan」、まとめの下に「コンテキスト：lending」と「流れ：FLOW-0001」が出る。枝は「├─ 」「└─ 」「│  」と空白 3 つで書く"
   - id: AC-0002-22-LOOSE
     requirement: REQ-0002-08-TREE
     given: "stories の無い FEAT-0002 がある"
@@ -202,6 +202,16 @@ acceptance:
     then: "どれも「移すファイルはありません（すべて今の形式のバージョンです）」を出し、終了コード 0 で、ファイルは変わらない"
   - id: AC-0002-28-OTHER
     requirement: REQ-0002-09-MIGRATE
-    given: "FEAT-0030.yaml の format が sdh/feature@0、FEAT-0031.yaml の format が sdh/feature@2 である"
+    given: "FEAT-0030.yaml の format が sdh/feature@0、FEAT-0031.yaml の format が sdh/feature@2 で、FEAT-0030.yaml の format の行は、行末に空白があり、改行が CRLF である"
     when: "sdh migrate と sdh migrate --dry-run を実行する"
     then: "どちらも「spec/features/FEAT-0030.yaml：形式 sdh/feature@0 を移す手順がありません」と「spec/features/FEAT-0031.yaml：形式 sdh/feature@2 は、このバージョンの sdh コマンド（<バージョン>）より新しいバージョンです。sdh コマンドを新しくしてください」を出し、終了コード 1 で、2 つのファイルは変わらない"
+  - id: AC-0002-29-NO-CONTEXT
+    requirement: REQ-0002-08-TREE
+    given: "要求の touches に elements: [Money] だけがあり、context が無い"
+    when: "sdh story tree を実行する"
+    then: "要求の下に「要素 Money」が直接出て、その要求の下に「コンテキスト 」で始まる節は無い"
+  - id: AC-0002-30-SKIPPED
+    requirement: REQ-0002-09-MIGRATE
+    given: "spec/misc/ に、format: \"sdh/feature@0\"（引用符あり）の a.yaml、format: sdh/feature@0 # c（行末にコメントあり）の b.yaml、format: sdh/feature@0 の c.yml と、先頭の YAML の format が sdh/decision@0 の spec/decisions/ADR-0001.md がある"
+    when: "sdh migrate を実行する"
+    then: "4 つのどれについても何も出さず、「移すファイルはありません（すべて今の形式のバージョンです）」を出して、終了コード 0 で、ファイルは変わらない。対象にするのは、行の全体が format: sdh/<種類>@<数> である .yaml だけである"

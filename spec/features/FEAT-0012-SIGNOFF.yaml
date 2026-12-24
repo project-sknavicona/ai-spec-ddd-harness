@@ -28,7 +28,7 @@ requirements:
       flows: [FLOW-0001-CONTENT-DIGEST, FLOW-0007-BUNDLE-NAME]
   - id: REQ-0012-04-TERMINAL
     ears: "examine・approve・accept・undo・restart・delegate を実行したとき、システムは人の端末からでなければ、何も記録せずに拒否しなければならない"
-    rationale: "AI が自分で確認の記録を作れると、人が確認したことにならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。AI が自分で確認の記録を作れると、人が確認したことにならない"
     touches:
       context: confirmation
       elements: [INV-0603-HUMAN-TERMINAL]
@@ -242,9 +242,9 @@ acceptance:
     then: "審査は書いた本人でも記録でき、終了コード 0"
   - id: AC-0012-28-RECEIPT
     requirement: REQ-0012-07-RECEIPT
-    given: "テストの受領証が見つからない"
+    given: "コミットのある git のリポジトリで受領証が見つからない案件と、git のリポジトリでない案件"
     when: "sdh approve verify を実行する"
-    then: "「今のコミットのテストの受領証が無い（sdh attest で作り、コミットする）」を含む文を出し、終了コード 1。コミットが 1 つも無いときは「git のコミットが無い」を出す"
+    then: "前者は「今のコミットのテストの受領証が無い（sdh attest で作り、コミットする）」、後者は「git のコミットが無い」を標準出力に出し、どちらも終了コード 1。記録はできない"
   - id: AC-0012-29-RECEIPT
     requirement: REQ-0012-07-RECEIPT
     given: "見つかった受領証の dirty が true"
@@ -277,7 +277,7 @@ acceptance:
     then: "そのエラーを理由に拒否しない"
   - id: AC-0012-35-ERROR
     requirement: REQ-0012-08-ERROR
-    given: "コードだけを指すエラーが 1 件ある"
+    given: "すべての受入基準が pass の受領証があり、コードだけを指すエラーが 1 件ある"
     when: "sdh approve verify を実行する"
     then: "verify はすべてのエラーを対象にするので拒否し、終了コード 1"
   - id: AC-0012-36-ERROR
@@ -292,9 +292,9 @@ acceptance:
     then: "「工程 model が、一人で通してよい工程（review.solo.stages）に入っていない」「必ず承認が要るファイル（review.solo.always_approve）を含む」「2 個のコンテキストにまたがる（上限 1）：a・b」の 3 つを含む文を出し、終了コード 1"
   - id: AC-0012-38-SOLO
     requirement: REQ-0012-09-SOLO
-    given: "max_corrections が 0 で、原因が correction の変更要求 CHG-0002 がある"
+    given: "max_corrections が 0。原因が correction の変更要求 CHG-0002 の affects の要素は、feature のファイルにある。原因が correction の CHG-0003 の affects の要素は、feature のファイルにも CHG-0002 のファイルにも無い"
     when: "feature と change:CHG-0002 の条件を調べる"
-    then: "feature は「不備の訂正（cause: correction）の変更要求が 1 件ある（上限 0）：CHG-0002」で不可。change:CHG-0002 では自分自身を数えない。max_corrections が無ければ件数を調べない"
+    then: "feature は「不備の訂正（cause: correction）の変更要求が 1 件ある（上限 0）：CHG-0002」で不可になり、範囲の外の CHG-0003 は数えない。change:CHG-0002 では自分自身を数えない。max_corrections が無ければ件数を調べない"
   - id: AC-0012-39-SOLO
     requirement: REQ-0012-09-SOLO
     given: "stages に change があり、変更要求の rollback が空"
@@ -327,14 +327,14 @@ acceptance:
     then: "必要なのは model が spec-reviewer・domain-reviewer・flow-reviewer、feature が spec-reviewer・domain-reviewer、verify が code-reviewer・domain-reviewer、change が spec-reviewer。欠けると「の結果がありません（指摘が無いときも、findings: [] として書きます）」を含む文を出し、終了コード 2。記録は変わらない"
   - id: AC-0012-45-REVIEW
     requirement: REQ-0012-11-REVIEW
-    given: "resolution が open・declined・false_positive 以外、summary が空、declined なのに reason が空、のどれか 1 つがある結果"
+    given: "resolution が open・declined・false_positive 以外、summary が空、declined か false_positive なのに reason が空、reviewer が空、のどれか 1 つがある結果"
     when: "sdh review --from を実行する"
     then: "終了コード 2 で、記録しない。reason が空のときは「直さない指摘には、reason（理由）が要ります」を含む"
   - id: AC-0012-46-REVIEW
     requirement: REQ-0012-11-REVIEW
     given: "open の指摘が 1 件ある model の結果"
     when: "sdh review --from <ファイル> model を実行する"
-    then: "spec/reviews/model.yaml に format（sdh/review@1）・bundle・round・at・tool_version・files・reviews を記録したうえで、「対処していない AI レビューの指摘が 1 件あります」を含む [未了] の行を出し、終了コード 1。open が無ければ「model の AI レビューの記録に問題はありません」を出し、終了コード 0"
+    then: "spec/reviews/model.yaml に format（sdh/review@1）・bundle・round・at・tool_version・files・reviews（reviewer と findings）を記録し、指摘は summary・at・resolution・reason の順で、at と reason は空なら書かない。そのうえで、「対処していない AI レビューの指摘が 1 件あります」を含む [未了] の行を出し、終了コード 1。open が無ければ「model の AI レビューの記録に問題はありません」を出し、終了コード 0"
   - id: AC-0012-47-REVIEW
     requirement: REQ-0012-11-REVIEW
     given: "model のレビューの round が 1"
@@ -367,19 +367,19 @@ acceptance:
     then: "どれも質問せずに「審査します（-y）」を出し、記録して終了コード 0"
   - id: AC-0012-53-CONFIRM
     requirement: REQ-0012-12-CONFIRM
-    given: "前回の審査から field.yaml の 1 行だけを「- d」から「+ X」に変えた"
-    when: "sdh examine field を実行する"
-    then: "「前回からの差分」に、削除した行を「- 」、追加した行を「+ 」で始めて、変わった所の近くの行と一緒に出す。変わっていないファイルは、変わっていないことだけを出す"
+    given: "前回の審査の field.yaml が a・b・c・d・e・f・g の 7 行で、今は 4 行目の d だけを X に変えてある。別に、前回から変わっていないファイルと、前回の記録に無い 3 行のファイルがある"
+    when: "それぞれを含む工程成果物の「■ 内容」を求める"
+    then: "変えたファイルは「  spec/field.yaml（+1 行 / -1 行）」に続けて、変わった行と前後 2 行を、4 字下げた「@@ 2 行目あたり @@」「  b」「  c」「+ X」「- d」「  e」「  f」の順に出す。行の番号は、今のファイルで最初に出す行のもの。変わっていないファイルは「（前回から変わっていない）」、前回に無いファイルは「（3 行。前回の確認に無いファイル）」を付けて出す"
   - id: AC-0012-54-CONFIRM
     requirement: REQ-0012-12-CONFIRM
     given: "前回の記録のブロブを git から取り出せない"
     when: "sdh examine field を実行する"
-    then: "差分を示せないことを出し、確認は続けられる"
+    then: "「（変わった。前回の内容を git から取り出せないので、差分は示せない）」を付けて出し、確認は続けられる"
   - id: AC-0012-55-CONFIRM
     requirement: REQ-0012-12-CONFIRM
-    given: "model を一人で通す審査で、AI レビューに declined の指摘が 1 件ある"
+    given: "model を一人で通す審査で、AI レビューに declined と false_positive の指摘が 1 件ずつある"
     when: "sdh examine model を実行する"
-    then: "レビュアーの名前・指摘の要旨・直さない理由を「[直さないとした]」を付けて出す"
+    then: "「AI レビュー：<回数> 回目。」とレビュアーの名前に続けて、declined は「[直さないとした]」、false_positive は「[指摘の誤りとした]」を付けて、レビュアーの名前・指摘の要旨と「理由: <理由>」を出す"
   - id: AC-0012-56-REASON
     requirement: REQ-0012-13-REASON
     given: "要判断事項が 2 件ある field"
@@ -417,11 +417,86 @@ acceptance:
     then: "その日時以前でいちばん新しい委任の by と同じ人だけが取り消せる。別の人は終了コード 1"
   - id: AC-0012-63-UNDO
     requirement: REQ-0012-14-UNDO
-    given: "記録が 1 つも無い案件、git のリポジトリでない案件、前のバージョンを確認できない浅い clone"
+    given: "記録が 1 つも無い案件、記録はあるが git のリポジトリでない案件、記録があり 前のバージョンを確認できない浅い clone"
     when: "sdh undo を実行する"
-    then: "順に、「取り消す審査・承認の記録がありません」で終了コード 1、「git のリポジトリではないので、前の記録を取り出せません」で終了コード 2、git fetch --unshallow の案内を出して終了コード 2"
+    then: "順に「取り消す審査・承認の記録がありません」で終了コード 1、「git のリポジトリではないので、前の記録を取り出せません」で終了コード 2、git fetch --unshallow の案内を出して終了コード 2"
   - id: AC-0012-64-UNDO
     requirement: REQ-0012-14-UNDO
     given: "取り消せる記録がある"
     when: "sdh undo に n と答える"
     then: "「やめました」を出し、終了コード 1。記録は変わらない"
+  - id: AC-0012-65-RECEIPT
+    requirement: REQ-0012-07-RECEIPT
+    given: "コミットが 1 つも無い git のリポジトリで、spec/ のファイルをまだ git に入れていない"
+    when: "sdh approve verify を実行する"
+    then: "受領証を調べずに「にコミットしていない変更があります。書いた人以外が、コミットした内容を承認します」を含む文を出し、終了コード 1"
+  - id: AC-0012-66-RECEIPT
+    requirement: REQ-0012-07-RECEIPT
+    given: "verify を一人で通す条件と AI レビューの記録の条件を満たし、受領証が無い・dirty が true・fail の受入基準がある、の 3 つの案件"
+    when: "それぞれで sdh examine verify を実行する"
+    then: "承認のときと同じ文を出し、どれも終了コード 1。審査の記録はできない"
+  - id: AC-0012-67-SOLO
+    requirement: REQ-0012-09-SOLO
+    given: "ほかの条件を満たし、信頼する作者が確認する model で、AI レビューの記録が無い・記録より新しい変更が model.yaml にある・open の指摘が 1 件残る、の 3 つの案件"
+    when: "それぞれで sdh examine model を実行する"
+    then: "「model を一人で通すには、AI レビューの記録が要ります」に続けて、順に「AI レビューの記録がありません」「AI レビューの後に、内容が変わっています」「対処していない AI レビューの指摘が 1 件あります」を含む文を標準出力に出し、終了コード 1。審査の記録はできない"
+  - id: AC-0012-68-SOLO
+    requirement: REQ-0012-09-SOLO
+    given: "review.solo に max_contexts が無く、コンテキスト a と b の model.yaml がある"
+    when: "model を一人で通せるかを調べる"
+    then: "上限を 1 とみなし、「2 個のコンテキストにまたがる（上限 1）：a・b」で不可。max_contexts を 2 にすると、この理由は消える"
+  - id: AC-0012-69-SOLOSTATE
+    requirement: REQ-0012-10-SOLOSTATE
+    given: "一人で通した model の審査が有効で、失効した承認の記録もある"
+    when: "review.solo を削除する・元の review.solo を復元する・復元したうえで model.yaml を変える、を順に行い、そのつど状態を求める"
+    then: "削除すると、承認の記録で決めて承認の失効になる。復元すると審査で有効になる。model.yaml を変えると審査の失効になる"
+  - id: AC-0012-70-SOLOSTATE
+    requirement: REQ-0012-10-SOLOSTATE
+    given: "一人で通す条件を満たす model に、審査の記録が無く、失効した承認の記録だけがある"
+    when: "状態を求める"
+    then: "失効になり、理由は承認の記録が失効した理由。確認の種類は審査として示す"
+  - id: AC-0012-71-SOLOSTATE
+    requirement: REQ-0012-10-SOLOSTATE
+    given: "一人で通す条件を満たさない model に、審査の記録と、失効した承認の記録がある"
+    when: "状態を求める"
+    then: "承認の失効になり、理由は承認の記録が失効した理由。「審査の記録はあるが、承認が要る」は出さない"
+  - id: AC-0012-72-CONFIRM
+    requirement: REQ-0012-12-CONFIRM
+    given: "差分のもとにする前回の記録として、次の 4 つの案件がある。(1) model の承認と審査の記録がある (2) model の審査の記録だけがある (3) model の記録が無く、field と strategy の審査の記録がある (4) field を model にまとめる"
+    when: "sdh approve model の差分のもとを求める"
+    then: "(1) は承認の記録、(2) は審査の記録、(3) は field と strategy の審査の記録を合わせたもの。(4) は、まとめる工程と model のそれぞれの、いちばん新しい記録を工程の順に合わせ、同じファイルは前の工程の記録を使う"
+  - id: AC-0012-73-CONFIRM
+    requirement: REQ-0012-12-CONFIRM
+    given: "要判断事項・受容していない警告・期限の無い受容済みの警告・仮定・未観測が 1 件ずつある field"
+    when: "sdh examine field を実行する"
+    then: "「■ 要チェック項目」に要判断事項、「■ 決めること」に「[警告]」と「問い: 」の行、「[受容済み]」の行、「■ 仮定」と「■ 未観測」に 1 件ずつを、この順の見出しで、質問の行より上に出す"
+  - id: AC-0012-74-CONFIRM
+    requirement: REQ-0012-12-CONFIRM
+    given: "期限（until）が 2999-12-31 の受容がある field の警告"
+    when: "sdh examine field に --today 2999-12-31・--today 3000-01-01・--today 3000-1-1 を付けて実行する"
+    then: "順に、「[受容済み（見直しの期限 2999-12-31）]」の行、「[警告・受容の期限切れ（見直しの期限 2999-12-31）]」と「問い: 」の行、「--today は YYYY-MM-DD の日付です: 3000-1-1」を出す。最後の 1 つは終了コード 2 で、sdh approve と sdh panel でも同じ"
+  - id: AC-0012-75-REASON
+    requirement: REQ-0012-13-REASON
+    given: "field を model の承認にまとめられ、field と model に、理由を聞く要判断事項が 1 件ずつある"
+    when: "sdh approve model -y に、2 件の理由を渡す・1 件目の理由だけを渡して入力を終える、をそれぞれ行う"
+    then: "2 件とも渡すと、spec/resolutions/field.yaml と spec/resolutions/model.yaml に 1 件ずつ加わる。1 件で終えると終了コード 1 で、spec/examinations/・spec/approvals/・spec/resolutions/ のどのファイルも変わらない"
+  - id: AC-0012-76-UNDO
+    requirement: REQ-0012-14-UNDO
+    given: "field を A・B・C の順に 3 回審査し、そのつど記録をコミットした"
+    when: "sdh undo -y で復元した記録をコミットする、を 3 回繰り返す"
+    then: "field の記録は B、A の順に復元され、3 回目は記録のファイルが削除される。取り消した C や B は復元しない。履歴の中の同じ記録は、CRLF と LF の違いだけなら同じとみなす"
+  - id: AC-0012-77-UNDO
+    requirement: REQ-0012-14-UNDO
+    given: "取り消せる記録がある"
+    when: "sdh undo に引数 field を付ける・user.email が空の状態で sdh undo を実行する"
+    then: "どちらも終了コード 2 で、記録は変わらない"
+  - id: AC-0012-78-AUTHOR
+    requirement: REQ-0012-06-AUTHOR
+    given: "feature に属する受容があり、spec/acceptances.yaml を最後にコミットしたのは承認する人。ほかのファイルを書いたのは別の人"
+    when: "sdh approve feature を実行する。spec/acceptances.yaml にコミットしていない変更がある状態でも実行する"
+    then: "どちらも spec/acceptances.yaml の作者と変更を理由に拒否しない"
+  - id: AC-0012-79-REVIEW
+    requirement: REQ-0012-11-REVIEW
+    given: "review.solo の条件を満たさない model に、問題の無い AI レビューの記録がある"
+    when: "sdh review model を実行する"
+    then: "「model は、一人では通せません（書いた人以外の承認が要る）」と理由を出し、終了コード 0"

@@ -149,7 +149,7 @@ acceptance:
     requirement: REQ-0018-06-GUIDES
     given: "conformance/testdata/cases/21-decisions/input を案件のルートにする"
     when: "sdh contract src/ordering/domain/order.go を実行する"
-    then: "ADR-0001 と ADR-0002 が、位置（spec/decisions/ADR-0001.md:3 など）と選ばなかった案・理由と一緒に出て、ADR-0003 は出ない"
+    then: "ADR-0001 と ADR-0002 が、位置（spec/decisions/ADR-0001.md:3 など）と選ばなかった案・理由と一緒に出る。ADR-0003、参照先に誤りがある ADR-0004、先頭の YAML が無い ADR-0005 は出ない"
   - id: AC-0018-15-POLESTARS
     requirement: REQ-0018-06-GUIDES
     given: "a の domain の手本コードと、a の infrastructure の手本コードがある"
@@ -159,7 +159,7 @@ acceptance:
     requirement: REQ-0018-07-JSON
     given: "conformance/testdata/cases/21-decisions/input を案件のルートにする"
     when: "sdh contract --format json src/ordering/domain/order.go nowhere.txt を実行する"
-    then: "要素が 2 つの配列になり、どちらもキーは file・in_field・context・layer・context_title・role・layers・upstream・downstream・laws・aggregates・value_objects・events・policies・translations・flows・requirements・polestars・decisions の順に並ぶ。2 つ目は in_field が false、context が空の文字列、一覧はすべて空の配列になる"
+    then: "要素が 2 つの配列になり、どちらもキーは file・in_field・context・layer・context_title・role・layers・upstream・downstream・laws・aggregates・value_objects・events・policies・translations・flows・requirements・polestars・decisions の順に並ぶ。2 つ目は in_field が false、context が空の文字列、一覧はすべて空の配列になる。字下げは空白 2 つで、出力の最後は ] に続く改行 2 つ（末尾に空の行が 1 つ）になる"
   - id: AC-0018-17-MISUSE
     requirement: REQ-0018-08-ARGS
     given: "conformance/testdata/cases/21-decisions/input を案件のルートにする"
@@ -215,3 +215,8 @@ acceptance:
     given: "約束が 6,000 文字を超えるファイルがある"
     when: "sdh contract でそのファイルを指定する"
     then: "切らずに全体を出す"
+  - id: AC-0018-28-NESTED-KEYS
+    requirement: REQ-0018-07-JSON
+    given: "上流と下流の関係、当てはまる案件の法則、不変条件のある集約、規約のある値オブジェクト、公開しているバージョン 2 のイベント Paid、方針、変換、通しの約束のある流れ、受入基準のある要求、手本コード、選ばなかった案のある設計判断が、すべて関わるファイルがある"
+    when: "sdh contract --format json でそのファイルを指定し、一覧の要素のキーを順に取り出す"
+    then: "キーの順は、upstream と downstream が context・relation・pattern・carries、laws が id・title・forbid・rationale、aggregates が name・states・invariants、value_objects が name・convention、translations が id・relation・value・from・to、flows が id・title・carries・end_to_end、requirements が feature・feature_title・id・ears・acceptance、decisions が id・title・at・rejected、rejected が option・reason になる。invariants・policies・end_to_end・acceptance・polestars の要素は id・text で、polestars の id は手本コードの種類、text はパスになる。events の要素は文字列で、「Paid（公開・バージョン 2）」になる"

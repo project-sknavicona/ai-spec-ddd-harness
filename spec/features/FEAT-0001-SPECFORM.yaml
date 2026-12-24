@@ -66,7 +66,7 @@ requirements:
       elements: [AcceptanceId, INV-0203-UNIQUE-NUMBER]
       flows: [FLOW-0002-ACCEPTANCE-RESULT, FLOW-0010-TEST-LINK]
   - id: REQ-0001-11-REF
-    ears: "仕様がほかの要素を ID か名前で指すとき、システムは指す先があることを検査し、無ければ SPEC-ID のエラーにしなければならない"
+    ears: "仕様がほかの要素を ID か名前で指すとき、システムは指す先があることと、モデルの context が保存場所のフォルダー名と同じであることを検査し、合わなければ SPEC-ID のエラーにしなければならない"
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。削除した要素や書き間違えた要素を指したままだと、影響範囲から漏れる"
     touches:
       context: specification
@@ -94,7 +94,7 @@ acceptance:
     requirement: REQ-0001-01-KEEP
     given: "spec/contexts/main/model.yaml が閉じていない [ を含み、spec/features/FEAT-0001.yaml が空で、spec/features/FEAT-0005.yaml の中身が文字列 hello だけである"
     when: "sdh check --format json を実行する"
-    then: "終了コードは 1。SPEC-SCHEMA が 3 つのファイルのすべてに出る。メッセージは順に、「YAML として読めません：line 」で始まるもの、「中身が空です」、「ファイルの中身は、キーと値の組（マッピング）でなければなりません」（行 1）である"
+    then: "終了コードは 1。SPEC-SCHEMA が 3 つのファイルのすべてに、合わせて 4 件出る。model.yaml は「YAML として読めません：line 」で始まる 1 件、FEAT-0001.yaml は「中身が空です」の 1 件、FEAT-0005.yaml は 1 行目に「ファイルの中身は、キーと値の組（マッピング）でなければなりません」と「値の型が違います：line 1: cannot unmarshal !!str into spec.Feature」の 2 件である"
   - id: AC-0001-02-REQUIRED-FILE
     requirement: REQ-0001-01-KEEP
     given: "spec/ が空のフォルダーである"
@@ -117,14 +117,14 @@ acceptance:
     then: "どの場合も「必須の項目 … がありません」が SPEC-SCHEMA のエラーで出る"
   - id: AC-0001-06-TWICE
     requirement: REQ-0001-02-UNKNOWN
-    given: "FEAT-0002.yaml の 2 行目が id: FEAT-0002、3 行目が id: FEAT-0003 である"
+    given: "2 行目が id: FEAT-0002、3 行目が id: FEAT-0003 の FEAT-0002.yaml と、3 行目が title: a、4 行目が title: \"\" の FEAT-0004.yaml と、3 行目が title: \"\"、4 行目が title: a の FEAT-0005.yaml がある"
     when: "sdh check --format json を実行する"
-    then: "3 行目に「ファイルの先頭：項目 \"id\" が 2 回あります」が出る。読み込んだ値には先に書いた FEAT-0002 を使うので、ファイル名と ID の不一致は出ない"
+    then: "FEAT-0002.yaml の 3 行目に「ファイルの先頭：項目 \"id\" が 2 回あります」が出る。読み込んだ値には先に書いた FEAT-0002 を使うので、ファイル名と ID の不一致は出ない。ほかの 2 つの 4 行目には「ファイルの先頭：項目 \"title\" が 2 回あります」が出る。必須の項目が空かどうかは 2 回目に書いた値で決めるので、「必須の項目 \"title\" がありません」は FEAT-0004.yaml の 1 行目にだけ出る"
   - id: AC-0001-07-ALIAS
     requirement: REQ-0001-02-UNKNOWN
     given: "4 行目の purpose に、3 行目で &t を付けた値の別名 *t を書いた機能仕様がある"
     when: "sdh check --format json を実行する"
-    then: "4 行目に「purpose：YAML の別名（*）は使えません」が出る。別名の先の値は purpose に入らない"
+    then: "4 行目に「purpose：YAML の別名（*）は使えません」と「値の型が違います：line 4: cannot unmarshal !!alias into string」の 2 件が出る。別名の先の値は purpose に入らない"
   - id: AC-0001-08-STORY
     requirement: REQ-0001-02-UNKNOWN
     given: "spec/stories/STORY-0001.yaml に as と want があり、so_that が無い"
@@ -157,9 +157,9 @@ acceptance:
     then: "終了コードは 0 で、エラーは 0 件。unobserved の what に 2 つのパスが出て、理由に「format が無いので、形を検査していない」を含む"
   - id: AC-0001-14-ADR
     requirement: REQ-0001-04-FORMAT
-    given: "1 行目が --- でない ADR-0001.md、--- の間が空の ADR-0002.md、--- の間が YAML として読めない ADR-0003.md、--- の間の 4 行目に項目 foo がある ADR-0004.md がある"
+    given: "1 行目が --- でない ADR-0001.md、--- の間が空の ADR-0002.md、--- の間が YAML として読めない ADR-0003.md、--- の間の 4 行目に項目 foo がある ADR-0004.md、1 行目が --- で、閉じる --- が無く、項目 foo がある ADR-0005.md、BOM と CRLF の改行が付いていて、--- の間の 5 行目に項目 foo がある ADR-0006.md がある"
     when: "sdh check --format json を実行する"
-    then: "ADR-0001.md には何も出ない。ADR-0002.md の 1 行目に「先頭の YAML（--- で囲んだ部分）が空です」、ADR-0003.md の 1 行目に「先頭の YAML を読めません：」で始まるエラー、ADR-0004.md の 4 行目（ファイルの中の行番号）に「不明な項目 \"foo\"」が出る"
+    then: "ADR-0001.md と ADR-0005.md には何も出ない。ADR-0002.md の 1 行目に「先頭の YAML（--- で囲んだ部分）が空です」、ADR-0003.md の 1 行目に「先頭の YAML を読めません：」で始まるエラー、ADR-0004.md の 4 行目（ファイルの中の行番号）と ADR-0006.md の 5 行目に「不明な項目 \"foo\"」が出る"
   - id: AC-0001-15-NUMBER
     requirement: REQ-0001-05-TYPE
     given: "流れの search に、seed: 1.0・trials: abc・min_lines: 0x10・max_lines: \"3\"・max_value: ~ が同じ 6 行目に書いてある"
@@ -187,9 +187,9 @@ acceptance:
     then: "SPEC-SCHEMA が 5 件出る。「目視で読む言語 \"csharp\" には、ファイルの拡張子（extensions）が必要です」と、ruby（使えるのは go・java・typescript・python・netcobol・rust・cedar）、latin1（utf-8・shift_jis・euc-jp）、wide（fixed・free）、hand（telescope・visual）である"
   - id: AC-0001-20-SELECTOR
     requirement: REQ-0001-06-VOCAB
-    given: "案件の法則の subject に target: a、object に foo: a と target: ok がある"
+    given: "案件の法則の subject に target: a と role: planet、object に foo: a と target: ok がある"
     when: "sdh check --format json を実行する"
-    then: "「subject の選び方 \"target\" は使えません（使えるのは context・role・layer）」と「object の選び方 \"foo\" は使えません（使えるのは context・role・layer・target）」の 2 件が出て、object の target には何も出ない"
+    then: "「subject の選び方 \"target\" は使えません（使えるのは context・role・layer）」と「object の選び方 \"foo\" は使えません（使えるのは context・role・layer・target）」「role \"planet\" は使えません（使えるのは stellar-core・orbital）」の 3 件が、法則の ID の行に出て、object の target には何も出ない"
   - id: AC-0001-21-VALID
     requirement: REQ-0001-07-BASIS
     given: "不変条件の basis が、無い・[]・{kind: internal-rule, ref: 経理規程 3.2} と {kind: standard, ref: JIS X 0401} の 2 件、のどれかである"
@@ -212,9 +212,9 @@ acceptance:
     then: "spec/harness.yaml に、「review.solo.stages の \"strategy\" は使えません（使えるのは model・feature・verify・change）」「review.solo.trusted に、空の値があります（git の user.email を書く）」「review.solo.max_contexts は 0 以上の数です」の 3 件が出る。max_corrections と max_rounds も -1 なら同じ形のエラーになり、0 ならエラーにならない"
   - id: AC-0001-25-REWORK
     requirement: REQ-0001-08-RANGE
-    given: "harness.yaml の review.rework が rounds: -1・diff_percent: 101・root_percent: 0・feature_percent: 100 である"
+    given: "harness.yaml の review.rework が rounds: -1・max_stages: -1・diff_percent: 101・root_percent: 0・feature_percent: 100 である"
     when: "sdh check --format json を実行する"
-    then: "「review.rework.rounds は 0 以上の数です」と「review.rework.diff_percent は 0 から 100 までの数（百分率）です」の 2 件だけが出る"
+    then: "「review.rework.rounds は 0 以上の数です」「review.rework.max_stages は 0 以上の数です」「review.rework.diff_percent は 0 から 100 までの数（百分率）です」の 3 件だけが出る"
   - id: AC-0001-26-TRANSITION
     requirement: REQ-0001-08-RANGE
     given: "集約 Order の操作 confirm に from: [draft] だけがあり、操作 cancel には from と to の両方があり、操作 note にはどちらも無い"
@@ -315,3 +315,38 @@ acceptance:
     given: "min_tool_version が 1.0・abc・空の文字列・項目なし、のどれかである"
     when: "sdh check --format json を実行する"
     then: "1.0 と abc は「min_tool_version \"<値>\" の形が違います（例：0.1.0）」のエラーになる。空の文字列と項目なしはエラーにならない"
+  - id: AC-0001-46-REQUIREMENT
+    requirement: REQ-0001-11-REF
+    given: "機能仕様 FEAT-0013 の受入基準 AC-0013-01 の requirement が REQ-0012-01 で、REQ-0012-01 は別の機能仕様 FEAT-0012 にだけある"
+    when: "sdh check --format json を実行する"
+    then: "受入基準の ID の行に、SPEC-ID の「要求 \"REQ-0012-01\" は、この機能仕様にありません」が 1 件出る"
+  - id: AC-0001-47-FOLDER
+    requirement: REQ-0001-11-REF
+    given: "spec/contexts/payment/model.yaml の context が、context-map.yaml にある settlement の場合と、context-map.yaml に無い nowhere の場合がある"
+    when: "sdh check --format json を実行する"
+    then: "どちらも model.yaml に、行番号なしで SPEC-ID の「context \"<書いた値>\" が、置き場所のフォルダー名 \"payment\" と違います」が出る。nowhere の場合だけ、「コンテキスト \"nowhere\" は context-map.yaml にありません」も行番号なしで出る"
+  - id: AC-0001-48-CONTEXTS
+    requirement: REQ-0001-11-REF
+    given: "次の 10 か所に、context-map.yaml に無いコンテキストの名前 c1 から c10 を 1 つずつ書く。検査範囲の contexts（c1）、検査範囲の code.contexts の context（c2）、用語の meanings の context（c3）、関係の upstream（c4）、別の関係の downstream（c5）、流れのステップの context（c6）、external_contracts の contexts（c7）、public_contracts の contexts（c8）、案件の法則の subject の context（c9）と object の context（c10）"
+    when: "sdh check --format json を実行する"
+    then: "「コンテキスト \"<名前>\" は context-map.yaml にありません」の SPEC-ID が、名前ごとに 1 件ずつ、合わせて 10 件出る。c1・c2・c3・c6 はファイルのパスだけで行番号が無い。c4・c5 は関係の ID の行、c7・c8 は公開契約の name の行、c9・c10 は法則の ID の行に出る"
+  - id: AC-0001-49-ELEMENTS
+    requirement: REQ-0001-11-REF
+    given: "流れの carries が、どのモデルにも無い値オブジェクト Yen である。観測記録・品質の目標・運用の項目の relates_to に、仕様に無い要素 Nope がある"
+    when: "sdh check --format json を実行する"
+    then: "流れの ID の行に「値オブジェクト \"Yen\" は、どのモデルにもありません」、観測記録・品質の目標・運用の項目の ID の行に「要素 \"Nope\" は仕様にありません」が、SPEC-ID で 1 件ずつ出る"
+  - id: AC-0001-50-STRUCT
+    requirement: REQ-0001-05-TYPE
+    given: "要求の touches が 7、検査範囲の search が [1]、readers の 2 つ目が別名 *r である"
+    when: "sdh check --format json を実行する"
+    then: "それぞれの行に「値の型が違います：line <行>: cannot unmarshal !!str into spec.Touches」「値の型が違います：line <行>: cannot unmarshal !!seq into spec.FlowSearch」「値の型が違います：line <行>: cannot unmarshal !!alias into spec.Reader」が出る。1 つの値だけを書いたときは、数でも !!str と書き、値は書かない"
+  - id: AC-0001-51-UNREADABLE
+    requirement: REQ-0001-01-KEEP
+    given: "spec/features/FEAT-0020.yaml と spec/laws.yaml が、ファイルではなく同じ名前のフォルダーである。ほかの機能仕様の 1 つに title が無い"
+    when: "sdh check --format json を実行する"
+    then: "2 つのパスに、行番号なしで「読めません：」で始まる SPEC-SCHEMA が 1 件ずつ出る。title が無いことのエラーも出て、終了コードは 1 である。spec/decisions/ADR-0009.md が同じようにフォルダーのときは、何も出ない"
+  - id: AC-0001-52-TEXT
+    requirement: REQ-0001-01-KEEP
+    given: "spec/detail/FEAT-0001-SPECFORM.md の「メッセージの一覧」の表の行ごとに、その誤りを 1 つ入れた案件がある"
+    when: "sdh check --format json を実行する"
+    then: "どの行でも、law・gap・severity・strength・degree・question は「指摘の値」の表と、message と trace は「メッセージの一覧」の表と、<…> に実際の値を入れて 1 文字も違わない。表の行に対応する案件が 1 つでも欠けていれば、テストは失敗する"

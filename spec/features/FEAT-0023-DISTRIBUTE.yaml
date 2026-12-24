@@ -61,8 +61,8 @@ requirements:
       elements: [ProcedureDocument]
       contracts: ["git コマンド"]
   - id: REQ-0023-09-VERSION
-    ears: "配布するものを変えるとき、システムは、.claude-plugin/plugin.json・Cargo.toml・Cargo.lock のバージョンを同じ値にし、プラグインとマーケットプレイスの名前を 0.9.19 と同じにしなければならない"
-    rationale: "ストーリー STORY-0001 から：人は、配り方と更新のしかたを「今と同じ」と答えた。3 つのバージョンが一致しないと、bin/sdh が実行ファイルを取得できない。名前が変わると、導入済みの人に更新が反映されない"
+    ears: "配布するものを変えるとき、システムは、.claude-plugin/plugin.json・Cargo.toml・Cargo.lock のバージョンと、templates/github/ の sdh.yml・sdh-external.yml がインストールする sdh のタグ（v<バージョン>）を同じバージョンにし、プラグインとマーケットプレイスの名前を 0.9.19 と同じにしなければならない"
+    rationale: "ストーリー STORY-0001 から：人は、配り方と更新のしかたを「今と同じ」と答えた。3 つのバージョンが一致しないと、bin/sdh が実行ファイルを取得できない。ひな型のタグを配布するバージョンに合わせることは AI が決めた：存在しないタグを指すひな型をコピーした案件の CI は、sdh をインストールできない。名前が変わると、導入済みの人に更新が反映されない"
     touches:
       context: procedure
       elements: [ProcedureDocument]
@@ -235,7 +235,7 @@ acceptance:
     requirement: REQ-0023-13-TEMPLATES
     given: "templates/github/sdh.yml と、sdh の実際のコマンドの一覧がある"
     when: "YAML として読み、sdh の呼び出しを集める"
-    then: "push と pull_request で動き、checkout の fetch-depth は 0 で、sdh check --today、sdh check --today … --format sarif、sdh ci signoffs、sdh recheck --n 10 を呼ぶ。SARIF を出す呼び出しだけは失敗しても続け、残りの 3 つは失敗すれば CI が失敗する。どの呼び出しもコマンドの一覧にある"
+    then: "push と pull_request で動き、checkout の fetch-depth は 0 で、sdh check --today、sdh check --today … --format sarif、sdh ci signoffs、sdh recheck --n 10 を呼ぶ。SARIF を出す呼び出しだけは失敗しても続け、残りの 3 つは失敗すれば CI が失敗する。SARIF を出すステップとアップロードするステップには if: always() があり、sdh check --today が失敗しても実行される。どの呼び出しもコマンドの一覧にある"
   - id: AC-0023-29-EXTERNAL-TEMPLATE
     requirement: REQ-0023-13-TEMPLATES
     given: "templates/github/sdh-external.yml と、source が https の外部の仕様書・source が https でない外部の仕様書・status が invalid の外部の仕様書がある案件、curl・gh をまねるコマンドがある"
@@ -256,3 +256,13 @@ acceptance:
     given: "templates/github/ のワークフローと .claude-plugin/plugin.json がある"
     when: "ワークフローの cargo install の --tag の値を集めて、plugin.json の version と比較する"
     then: "すべて v<version> と同じである。違うタグが 1 つでもあれば、ファイル名と値を示してテストが失敗する（0.9.19 のひな型は、存在しないタグ v0.1.0 を指していた）"
+  - id: AC-0023-33-EXTERNAL-PR
+    requirement: REQ-0023-13-TEMPLATES
+    given: "templates/github/sdh-external.yml、取得したコピーで spec/external の管理中のファイルに差分があり sdh check が不合格になる案件、push 先のローカルのリポジトリ、引数と本文のファイルを記録する gh をまねるコマンドがある"
+    when: "差分があればプルリクエストを作るスクリプトを実行する"
+    then: "push 先にブランチ sdh-external/<UTC の日付の YYYYMMDD> ができ、そのコミットの変更は spec/external の下だけになる。gh pr create は 1 回だけ呼ばれ、本文に sdh external list の出力と sdh check の出力が入る。スクリプトの終了コードは 0 になる"
+  - id: AC-0023-34-EXTERNAL-TRIGGER
+    requirement: REQ-0023-13-TEMPLATES
+    given: "templates/github/sdh-external.yml がある"
+    when: "YAML として読み、起動の条件と権限を取り出す"
+    then: "起動の条件は、cron が 0 0 * * 1 の schedule と workflow_dispatch の 2 つで、権限は contents と pull-requests が write になる"

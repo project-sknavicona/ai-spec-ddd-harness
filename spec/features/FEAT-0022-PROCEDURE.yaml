@@ -196,5 +196,5 @@ acceptance:
   - id: AC-0022-26-LIST-SOURCE
     requirement: REQ-0022-10-GIVEN-LIST
     given: "sdh の実際のコマンドの一覧（文書の検査に渡すもの）がある"
-    when: "一覧のコマンドとオプションを、それぞれ sdh に渡して実行する"
-    then: "「不明なコマンドです」と「flag provided but not defined」は 1 件も出ない。sdh help に出るコマンドは、すべて一覧にある"
+    when: "hook・version・help を除くコマンドごとに -h だけを付けて sdh を実行し、標準エラー出力の「  -<名前>」で始まる行からオプションの名前を集める。story・visual・external・ci・new は、サブコマンドごとに、サブコマンドの右に -h を付ける。続けて sdh help を実行する"
+    then: "-h の実行はどれも終了コード 2 ですぐに終わり、「不明なコマンドです」は出ず、ファイルは作られない。集めたオプションは、一覧のオプションと過不足なく一致する。ただし delegate の y と yes は、使えるが -h には出ないので、一覧にだけある。hook・version・help のオプションは、一覧では空である。sdh help に出るコマンドは、すべて一覧にある"

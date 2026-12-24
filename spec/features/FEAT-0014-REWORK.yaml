@@ -12,7 +12,7 @@ requirements:
       elements: [Restart, INV-0618-RESET]
       flows: [FLOW-0007-BUNDLE-NAME]
   - id: REQ-0014-02-FOLD
-    ears: "前の工程が失効したまま次の工程を確認するとき、システムは失効したいちばん前の工程の回数が目安に達しているときだけ、前の工程をまとめて記録しなければならない"
+    ears: "前の工程に有効でないものがあるまま次の工程を確認するとき、システムは、有効でない前の工程のうちいちばん前のものの回数が目安に達しているときだけ、有効でない前の工程をすべてまとめて記録しなければならない"
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。まとめられないと、小さな直しのたびに全工程を順に確認し直すことになる"
     touches:
       context: confirmation
@@ -44,21 +44,21 @@ requirements:
     ears: "前の工程の回数が目安に達しているとき、システムは sdh status で、まとめられる確認と見直しのコマンドを示さなければならない"
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。選べる方法が分からず、確認を繰り返す"
     touches:
-      context: confirmation
-      elements: [POL-0602-FOLD, Restart]
+      context: gate
+      elements: [POL-0702-STATUS-READS]
       flows: [FLOW-0007-BUNDLE-NAME]
   - id: REQ-0014-07-STATUSDELEGATE
     ears: "sdh status を実行したとき、システムは審査・承認の任せ方を、委任の状態から求めて出さなければならない"
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。任せているかが分からないと、人の確認を待つべきかを AI が判断できない"
     touches:
-      context: confirmation
-      elements: [Delegation]
+      context: gate
+      elements: [POL-0702-STATUS-READS]
   - id: REQ-0014-08-STATUSSOLO
     ears: "review.solo があるとき、システムは sdh status で、一人で通せない工程成果物と理由、一人で通した件数を出さなければならない"
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。一人の確認で通した範囲と、そこで見つかった不備の数を確認できない"
     touches:
-      context: confirmation
-      elements: [Signoff]
+      context: gate
+      elements: [POL-0702-STATUS-READS]
       flows: [FLOW-0007-BUNDLE-NAME]
   - id: REQ-0014-09-STATUSCHANGE
     ears: "sdh status を実行したとき、システムは不備の訂正の件数と、変更要求の出典になっていない観測記録を出さなければならない"
@@ -67,7 +67,7 @@ requirements:
       context: gate
       elements: [POL-0702-STATUS-READS]
   - id: REQ-0014-10-STATUSNOTICE
-    ears: "sdh status を実行したとき、システムは git に入っている読み上げの音声、不足しているデモ、使わなくなった前のバージョンの記録を示さなければならない"
+    ears: "sdh status を実行したとき、システムはストーリーの件数、git に入っている読み上げの音声、不足しているデモ、使わなくなった前のバージョンの記録を示さなければならない"
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。再作成できる音声や使わない記録が、リポジトリに残り続ける"
     touches:
       context: gate
@@ -138,7 +138,7 @@ acceptance:
     requirement: REQ-0014-03-PROPOSE
     given: "diff_percent の目安が 20。前回の確認からの差分（追加した行と削除した行の合計を、今の行と削除した行の合計で割った値）が 19/100 と 20/100"
     when: "それぞれを調べる"
-    then: "19/100 では提案せず、20/100 で提案する。root_percent（既定 10）と feature_percent（既定 50）も、目安ちょうどで提案する"
+    then: "19/100 では提案せず、20/100 で提案する"
   - id: AC-0014-14-PROPOSE
     requirement: REQ-0014-03-PROPOSE
     given: "harness.yaml に目安を書いていない案件と、5 つの目安をすべて 0 にした案件"
@@ -186,7 +186,7 @@ acceptance:
     then: "読めないことを示し、終了コード 2。ファイルは変わらない"
   - id: AC-0014-23-STATUS
     requirement: REQ-0014-05-STATUS
-    given: "記録の無い案件"
+    given: "機能仕様が 1 件あり、記録の無い案件"
     when: "sdh status を実行する"
     then: "field から verify までの 5 行に「まだ」と確認した回数を出し、「次にすること：field の審査（sdh examine field）」を出す。終了コード 0"
   - id: AC-0014-24-STATUS
@@ -211,12 +211,12 @@ acceptance:
     then: "出力が 1 バイトも違わず、ファイルを作らない"
   - id: AC-0014-28-STATUSFOLD
     requirement: REQ-0014-06-STATUSFOLD
-    given: "field を 2 回確認して失効し、strategy は確認済み、model はまだの案件"
+    given: "field を 2 回確認して失効し、strategy は確認済み、model はまだで、機能仕様が 1 件ある案件"
     when: "sdh status を実行する"
     then: "「field の修正は、model の確認にまとめられます」と、まとめるコマンドを出す。まとめ先は、field より後ろの工程のうち、記録の無い最初の工程"
   - id: AC-0014-29-STATUSFOLD
     requirement: REQ-0014-06-STATUSFOLD
-    given: "field を 2 回確認して失効し、ほかの工程にもすべて記録がある案件"
+    given: "verify の記録より新しい日時で field を 2 回確認して失効し、ほかの工程にもすべて記録があり、機能仕様が 1 件ある案件"
     when: "sdh status を実行する"
     then: "まとめ先を最後の工程 verify にする"
   - id: AC-0014-30-STATUSFOLD
@@ -268,7 +268,7 @@ acceptance:
     requirement: REQ-0014-09-STATUSCHANGE
     given: "同じ工程の要素を 2 つ affects に持つ訂正が 1 件"
     when: "sdh status を実行する"
-    then: "工程ごとの件数には 1 件、要素ごとの件数には要素ごとに 1 件と数える。件数の多い順、同じなら名前の順に並べる"
+    then: "工程ごとの件数には 1 件、要素ごとの件数には要素ごとに 1 件と数える。工程ごとの行は工程の順、要素ごとの行は件数の多い順、同じなら名前の順に並べる"
   - id: AC-0014-40-STATUSCHANGE
     requirement: REQ-0014-09-STATUSCHANGE
     given: "観測記録 OBS-0002・OBS-10000・OBS-0003（通しの約束 E2E-0001 に関わる）があり、変更要求の sources は OBS-0002 だけ"
@@ -281,7 +281,7 @@ acceptance:
     then: "観測記録の見出しも出さない"
   - id: AC-0014-42-STATUSNOTICE
     requirement: REQ-0014-10-STATUSNOTICE
-    given: "demo/audio/ の .wav を git に入れた案件と、入れていない案件"
+    given: "demo/audio/ の .wav・.mp3 か .sdh/explain/audio/ の .wav・.mp3 を git に入れた案件と、どれも入れていない案件"
     when: "sdh status を実行する"
     then: "入れた案件だけに、git に入っている音声があることを出す"
   - id: AC-0014-43-STATUSNOTICE
@@ -293,4 +293,54 @@ acceptance:
     requirement: REQ-0014-10-STATUSNOTICE
     given: "検証まで確認し、機能仕様が参照するストーリー STORY-0001 のデモの台本が無い"
     when: "sdh status を実行する"
-    then: "STORY-0001 のデモが無いことを出し、終了コード 0"
+    then: "「STORY-0001 のストーリーのデモがまだありません（demo/story-STORY-0001.yaml）」を出し、終了コード 0"
+  - id: AC-0014-45-FOLD
+    requirement: REQ-0014-02-FOLD
+    given: "rounds の目安が 2。field を 2 回確認して失効し、strategy は書いてあるが記録が無い"
+    when: "書いた人以外が sdh approve model を実行する"
+    then: "field・strategy・model の 3 つを記録する。strategy の記録は round が 1、via が model。終了コード 0"
+  - id: AC-0014-46-FOLD
+    requirement: REQ-0014-02-FOLD
+    given: "rounds の目安が 2。field と strategy は有効で、model を 2 回確認して失効している。model も feature も一人で通せて、feature の AI レビューの記録に問題が無い"
+    when: "信頼する作者が sdh examine feature を実行する"
+    then: "model は承認でなく審査として spec/examinations/model.yaml に記録し、via は feature。終了コード 0"
+  - id: AC-0014-47-PROPOSE
+    requirement: REQ-0014-03-PROPOSE
+    given: "root_percent の目安が 10。model の前回の記録の主要な要素（コンテキスト・集約・流れ）は合わせて 9 個で、今は集約を 1 個追加した 10 個"
+    when: "model の確認の目安を調べる"
+    then: "割合は、追加と削除の数を、前回と今を合わせた要素の数で割った 1/10 で、提案する。前回が 10 個、今が 11 個（1/11）なら提案しない"
+  - id: AC-0014-48-PROPOSE
+    requirement: REQ-0014-03-PROPOSE
+    given: "feature_percent の目安が 50。model の前回の記録から変わったファイルは、コンテキスト a の model.yaml だけ"
+    when: "機能仕様が 4 件で、a に触れるものが 2 件・1 件の場合に、model の確認の目安を調べる"
+    then: "割合は、変わったファイルに触れる機能仕様の数を、全機能仕様の数で割る。2/4 では提案し、1/4 では提案しない"
+  - id: AC-0014-49-PROPOSE
+    requirement: REQ-0014-03-PROPOSE
+    given: "前回の記録に 10 行のファイルがあり、今は無い。ほかのファイルは合わせて 90 行で変わっていない。別に、まとめる前の工程の 1 つには記録が無い"
+    when: "差分の割合を求める"
+    then: "無くなったファイルは全行を削除として数え、10/100 になる。記録の無い工程だけに入るファイルは、変わった行にも全体の行にも数えない"
+  - id: AC-0014-50-STATUS
+    requirement: REQ-0014-05-STATUS
+    given: "機能仕様が 1 件も無い案件"
+    when: "記録の無い状態と、field を 2 回確認して失効し strategy と model にも記録がある状態で、sdh status を実行する"
+    then: "どちらも工程の行は field・strategy・model の 3 行だけになる。後者のまとめ先は model"
+  - id: AC-0014-51-STATUSNOTICE
+    requirement: REQ-0014-10-STATUSNOTICE
+    given: "ストーリーが STORY-0001 と STORY-0002 の 2 件ある案件と、1 件も無い案件"
+    when: "sdh status を実行する"
+    then: "前者は「ストーリー：2 件（STORY-0001・STORY-0002。関連は sdh story tree で見られる）」を出し、後者はこの行を出さない"
+  - id: AC-0014-52-STATUSNOTICE
+    requirement: REQ-0014-10-STATUSNOTICE
+    given: "機能仕様があり、verify の確認が有効で、demo/product.yaml も demo/full.yaml も無い"
+    when: "sdh status を実行する。次に、verify を失効させて実行する"
+    then: "前者は「製品のデモがまだありません（demo/product.yaml）」を出し、後者は出さない"
+  - id: AC-0014-53-STATUSNOTICE
+    requirement: REQ-0014-10-STATUSNOTICE
+    given: "変更要求 CHG-0001 の確認が有効で、demo/change-CHG-0001.yaml が無い"
+    when: "sdh status を実行する。次に、CHG-0001 の確認を失効させて実行する"
+    then: "前者は「CHG-0001 の変更点のデモがまだありません（demo/change-CHG-0001.yaml）」を出し、後者は出さない"
+  - id: AC-0014-54-STATUSCHANGE
+    requirement: REQ-0014-09-STATUSCHANGE
+    given: "どの変更要求の出典にもなっていない観測記録 OBS-0001-SLOW・OBS-0002-ERROR・OBS-0003 がある。どれも通しの約束・不変条件・法則に関わらない"
+    when: "sdh status を実行する"
+    then: "末尾が数字の OBS-0003 を先に出し、キーワードの付いた OBS-0001-SLOW・OBS-0002-ERROR は、番号ではなく ID の文字の順で最後に出す"

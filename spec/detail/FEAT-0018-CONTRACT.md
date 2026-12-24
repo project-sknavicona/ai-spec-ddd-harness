@@ -1,7 +1,7 @@
 ---
 format: sdh/detail@1
 derives_from:
-  - { id: FEAT-0018-CONTRACT, blob: 474ce2a7a654b7d2a621e2d1d4e68725adb037e7 }
+  - { id: FEAT-0018-CONTRACT, blob: d0c9cdfbefff66abbea7c44e81275bffad34e5fd }
 ---
 # FEAT-0018-CONTRACT の詳細
 

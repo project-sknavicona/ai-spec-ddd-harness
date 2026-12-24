@@ -1,8 +1,8 @@
 ---
 format: sdh/detail@1
 derives_from:
-  - { id: FEAT-0024-COMPAT, blob: c49b53ed184a15ed7549cac2467ad508d68c0b93 }
-  - { id: ADR-0001-ONE-WAY, blob: 2d5d96844462dbeef8e5ee1fda7d0ae82f32a5bb }
+  - { id: FEAT-0024-COMPAT, blob: 87b793d1c5a7217533ce03969f6e1e4432131ece }
+  - { id: ADR-0001-ONE-WAY, blob: 91e96958022678c1efdb925f865caa59bcbdfa0e }
 ---
 # 0.9.19 との互換の詳細
 
@@ -23,14 +23,25 @@ derives_from:
 | `observe` | 25 の入力すべて |
 | `why --law <法則>` | 25 の入力の expected.json に出る法則ごと |
 | `impact <ID>`（text と json） | 25 の入力にある関係・流れ・機能仕様・変更要求の ID ごと |
+| `impact --basis <参照先>`（text と json） | 25 の入力にある根拠の `ref` ごとと、どの根拠にも無い「個人情報保護法」 |
 | `contract <ファイル>`（text と json） | 25 の入力の `src/` のファイルごと |
 | `story`・`story tree`・`story tree --format mermaid` | 25 の入力すべて |
 | `external list`（text と json） | 25 の入力すべて |
 | `visual verify`・`visual plan`（text と json） | 25 の入力すべて |
 | `migrate --dry-run`・`status` | 25 の入力すべて |
+| `wording`・`wording --list` | 25 の入力すべて |
+| `demo --check --no-voice` | 25 の入力すべてと、製品のデモの台本と 0.9.19 が作った HTML を置いた案件 1 つ |
+| `check --base HEAD`・`check --new-only`（text と json） | AC-0024-25 の案件（変更をコミットしていない状態） |
+| 引数なしの `new`・`why`・`contract`・`impact`・`external`・`visual`・`hook`・`ci`・`attest`・`panel`・`review`・`resolve`・`accept`・`examine`・`approve`・`restart` | 空のフォルダーで 1 回ずつ（使い方を標準エラーに出し、終了コード 2 になる） |
 | `help`・`version`・オプションを読むコマンドの `-h` | 1 回ずつ |
 
-審査・承認・受容など、記録を書くコマンドと、`explain`・`demo`・`attest` の実行は、この表に入れない。それぞれの機能の受入基準で確認する。
+次のコマンドの実行は、この表に入れない。それぞれの機能の受入基準で確認する。
+
+- 審査・承認・受容など、記録を書くコマンドと `delegate`：人の端末でしか実行できないか、記録のファイルを書く。
+- `demo`（HTML と音声の作成）・`explain`：ファイルを書くか、サーバーを起動する。
+- `attest`・`recheck`：案件のテストを実行するので、結果が実行環境で変わる。
+- `ci signoffs`：GitHub Actions のイベントの用意が要る。FEAT-0016-CIRECORD で確認する。
+- `init`・引数のある `new`：できたファイルを AC-0024-22 で比較する。
 
 ## 置き換え
 

@@ -43,7 +43,9 @@ foundation → specification → observation → attestation → verdict → con
 - procedure が使うコマンドの一覧は、引数で受け取る。`src/entry/` の一覧は、テストが渡す。
 - 再公開が無いこと、`src/entry/` が使われていないことと、検査範囲から漏れたファイルが無いことを、テストで確認する。
 
-foundation には、業務の規則を置かない。置くのは、YAML・JSON・ハッシュ値・git・ファイル操作（パスの照合と一時フォルダーを含む）・基点のファイルの取り出し・GitHub に固有の処理だけで、ほかのコンテキストには依存しない。
+foundation には、業務の規則を置かない。置くのは、YAML・JSON・ハッシュ値・git・ファイル操作（パスの照合と一時フォルダーを含む）・GitHub に固有の処理と、コマンドの引数の読み取り（`--名前 値` の書き方と、誤りの表示）だけで、ほかのコンテキストには依存しない。どのオプションを受け付けるかは、各コンテキストの presentation 層が決める。
+
+基点のファイルの取り出しは、verdict の infrastructure 層に置き、foundation の git の処理を使う。confirmation の application 層にある、値を集める処理が、判定を呼ぶ前にこれを呼ぶ。判定そのもの（verdict の domain 層と application 層）は、git もファイルも読まない。
 
 ## 選ばなかったもの
 

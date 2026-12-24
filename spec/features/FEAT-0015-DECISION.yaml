@@ -76,18 +76,25 @@ requirements:
       elements: [Waiver, INV-0614-REASON, INV-0603-HUMAN-TERMINAL, WaiverKey]
       flows: [FLOW-0005-WAIVER-KEY, FLOW-0001-CONTENT-DIGEST]
   - id: REQ-0015-11-UNTIL
-    ears: "sdh accept に見直しの期限を指定したとき、システムは暦にある今日以降の日付だけを受け付け、同じ警告の前の受容を置き換えなければならない"
+    ears: "sdh accept に受容の期限を指定したとき、システムは暦にある今日以降の日付だけを受け付け、同じ警告の前の受容を置き換えなければならない"
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。期限を過ぎた受容や、暦に無い期限が残ると、見直す時期が分からない"
     touches:
       context: confirmation
-      elements: [Waiver, WaiverKey]
+      elements: [Waiver, INV-0614-REASON, WaiverKey]
       flows: [FLOW-0005-WAIVER-KEY]
+  - id: REQ-0015-12-TEXT
+    ears: "要判断事項を端末に出すか記録するとき、システムは、詳細 FEAT-0015-DECISION に規則ごとに書いた題名・根拠・勧める案の文を、1 文字も変えずに使わなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。題名は対処の記録に残るので、文が変わると、前の記録と同じ問いかを人が比較できない"
+    touches:
+      context: verdict
+      elements: [DecisionPoint, INV-0506-NOT-DECIDED]
+      flows: [FLOW-0003-RESOLUTION-KEY]
 acceptance:
   - id: AC-0015-01-KEY
     requirement: REQ-0015-01-KEY
     given: "F6 と F8 だけに当たる field"
     when: "sdh resolve field を 2 回実行する"
-    then: "どちらも「決めること 1　F6:field-out」「決めること 2　F8:field-uses」を出し、出力が 1 バイトも違わない。終了コード 0"
+    then: "どちらも「決めること 1　F6:field-out」「決めること 2　F8:field-uses」を出し、出力が 1 バイトも違わない。spec/resolutions/ には何も書かない。終了コード 0"
   - id: AC-0015-02-KEY
     requirement: REQ-0015-01-KEY
     given: "検査対象外が 1 件の field"
@@ -170,12 +177,12 @@ acceptance:
     then: "S3:tr-TR-0001 が出る。from と to の規約が同じ変換では出ない"
   - id: AC-0015-18-STRATEGY
     requirement: REQ-0015-03-STRATEGY
-    given: "流れ FLOW-0001 と FLOW-0002 の通しの約束が共通の理由を持ち、FLOW-0002 には個別の理由の約束もある"
+    given: "3 本の通しの約束が同じ共通の理由を持ち、そのうち 1 本は FLOW-0001、2 本は FLOW-0002 にある。FLOW-0002 には、個別の理由の約束も 1 本ある"
     when: "その工程成果物の要判断事項を求める"
     then: "共通の理由の約束は S4:sec-e2e-FLOW-0001 の 1 件にまとまり、個別の理由の約束は S4:sec-e2e-FLOW-0002 に出る。通しの約束が無ければ出ない"
   - id: AC-0015-19-STRATEGY
     requirement: REQ-0015-03-STRATEGY
-    given: "steps のコンテキストが 1 つだけの流れが 2 つある"
+    given: "steps のコンテキストが 1 つだけの流れと、steps が空の流れがある"
     when: "その工程成果物の要判断事項を求める"
     then: "S5:sheet-flows が 1 件だけ出る。どの流れも 2 つ以上のコンテキストを通れば出ない"
   - id: AC-0015-20-STRATEGY
@@ -237,7 +244,7 @@ acceptance:
     requirement: REQ-0015-05-FEATURE
     given: "どの要求の touches の flows にも無い流れがある"
     when: "その工程成果物の要判断事項を求める"
-    then: "R3:feat-flows が 1 件出る。勧める機能仕様は、流れに関わる要求の多い順に 3 件まで出す。すべての流れに触れていれば出ない"
+    then: "R3:feat-flows が 1 件出る。流れごとに、流れの経路のコンテキストを touches の context に書いた要求の数が多い順（同じ数なら読み込んだ順）に、機能仕様を 3 件まで挙げる。4 件目からは「ほかに <件数> 件」とし、1 件も無ければ「経路のコンテキストに関わる機能はありません」とする。すべての流れに触れていれば R3 は出ない"
   - id: AC-0015-32-FEATURE
     requirement: REQ-0015-05-FEATURE
     given: "共通の理由を持つ要求が 3 件と、違う理由の REQ-0002-01 がある"
@@ -367,7 +374,7 @@ acceptance:
     requirement: REQ-0015-09-RESOLVE
     given: "F6:field-out が決めること 1 の field"
     when: "sdh resolve --note 決済を検査範囲に入れた field 1 を実行する。別の案件で、番号の代わりに F6:field-out を指定する"
-    then: "どちらも spec/resolutions/field.yaml（format は sdh/resolutions@1）に、key・rule・title・how（fixed）・note・by・at・via（resolve）の記録が 1 件加わり、終了コード 0"
+    then: "どちらも spec/resolutions/field.yaml（最上位のキーは format（sdh/resolutions@1）・bundle・entries の順）の entries に、key・rule・title・how（fixed）・note・by・at・via（resolve）の記録が 1 件加わり、終了コード 0"
   - id: AC-0015-58-RESOLVE
     requirement: REQ-0015-09-RESOLVE
     given: "対処が 2 件ある F6:field-out"
@@ -405,14 +412,14 @@ acceptance:
     then: "「やめました」を出し、終了コード 1。spec/acceptances.yaml は変わらない"
   - id: AC-0015-65-ACCEPT
     requirement: REQ-0015-10-ACCEPT
-    given: "field・strategy・feature がすべて有効な案件"
+    given: "field・strategy・model・feature が有効で verify の記録が無い案件と、verify も有効な案件"
     when: "feature に属する警告を受容する"
-    then: "feature の確認だけが失効する。field と strategy は有効のまま"
+    then: "feature の確認が失効し、verify も有効だった案件では、前の工程の失効で verify も失効する。field・strategy・model は有効のまま"
   - id: AC-0015-66-UNTIL
     requirement: REQ-0015-11-UNTIL
-    given: "今日が 2026-12-01"
-    when: "--until に 2026-12-01・2026-11-30・2027-02-30・2026/12/31 を渡す"
-    then: "2026-12-01 は受け付け、受容に until を書く。ほかは終了コード 2 で、2027-02-30 と 2026/12/31 では「--until は YYYY-MM-DD の日付です」を含む"
+    given: "受容していない警告がある案件"
+    when: "--until に、実行日・実行日の前日・2999-02-30・2999/12/31 を渡して sdh accept を実行する"
+    then: "実行日は受け付け、受容に until を書く。ほかは終了コード 2 で、前日では「より前です」、2999-02-30 と 2999/12/31 では「--until は YYYY-MM-DD の日付です」を含む"
   - id: AC-0015-67-UNTIL
     requirement: REQ-0015-11-UNTIL
     given: "期限の無い受容がある警告"
@@ -428,3 +435,58 @@ acceptance:
     given: "spec/acceptances.yaml に until が 2027-02-30 の受容がある"
     when: "記録を読む"
     then: "「until（2027-02-30）が YYYY-MM-DD の日付ではありません」を含む誤りになり、記録全体を使わない"
+  - id: AC-0015-70-KEY
+    requirement: REQ-0015-01-KEY
+    given: "コンテキストへの割り当ての無い code.include が tools/** と scripts/** の順に 2 つある field"
+    when: "sdh resolve field と、sdh resolve --note 直した field F1:field-scope を実行する"
+    then: "F1:field-scope の項目が 2 つ並ぶ。2 つ目のコマンドは、先に出る tools/** の題名を 1 件だけ記録する"
+  - id: AC-0015-71-KEY
+    requirement: REQ-0015-01-KEY
+    given: "F1:field-scope の最後の対処が accepted の field に、割り当ての無い code.include を 1 つ追加した"
+    when: "要判断事項のうち、理由を聞く項目を求める"
+    then: "F1:field-scope は 2 件とも聞かない"
+  - id: AC-0015-72-KEY
+    requirement: REQ-0015-01-KEY
+    given: "流れ FLOW-0001 に、共通の理由の通しの約束（ほかの流れと合わせて 3 件）と、個別の理由の約束がある"
+    when: "sdh resolve strategy を実行する"
+    then: "S4:sec-e2e-FLOW-0001 の項目が、共通の理由、個別の理由の順に 2 つ並ぶ"
+  - id: AC-0015-73-KEY
+    requirement: REQ-0015-01-KEY
+    given: "一覧が 31 件の項目と、30 件の項目と、1 件の項目に、同じ要素の ID が出る仕様"
+    when: "要判断事項を求める"
+    then: "30 件と 1 件の項目だけが互いに「決めること <番号> にも出ています」を出す。31 件の項目には付けず、ほかの項目からも指さない"
+  - id: AC-0015-74-FEATURE
+    requirement: REQ-0015-05-FEATURE
+    given: "ears に「NOPASSWD」を含む REQ-0001-01・REQ-0001-03 と、「dangerously」を含む REQ-0001-02 がある"
+    when: "その工程成果物の要判断事項を求める"
+    then: "鍵は R7:req-REQ-0001-02。一覧は REQ-0001-02・REQ-0001-01・REQ-0001-03 の順になる。語の順は dangerously・IS_SANDBOX・NOPASSWD・--privileged・label=disable・docker.sock・sudo・パスワード・秘密・トークン・資格情報で、同じ語なら ID の順"
+  - id: AC-0015-75-COMMON
+    requirement: REQ-0015-06-COMMON
+    given: "理由のある不変条件が 6 件で、最初の文が「A に合わせる」のものが 3 件、「B に合わせる」のものが 3 件ある"
+    when: "要判断事項を求める"
+    then: "文字列の順で後の「B に合わせる」を共通の理由とし、M4 に「B に合わせる」の 3 件、M2 に「A に合わせる」の 3 件を出す"
+  - id: AC-0015-76-UNTIL
+    requirement: REQ-0015-11-UNTIL
+    given: "受容の期限が 2999-12-31 の受容がある警告"
+    when: "sdh accept を、--until を付けずに実行し、y と答える"
+    then: "前の受容を置き換えて終了コード 0。同じ警告の受容は 1 件で、until は無い"
+  - id: AC-0015-77-ACCEPT
+    requirement: REQ-0015-10-ACCEPT
+    given: "同じ法則・同じ位置に、メッセージの違う警告が 2 件ある。別に、user.email が空の案件がある"
+    when: "それぞれで sdh accept を実行し、y と答える"
+    then: "前者は 1 回の確認で 2 件とも受容する。後者も by を空の文字列にして記録し、終了コード 0"
+  - id: AC-0015-78-TEXT
+    requirement: REQ-0015-12-TEXT
+    given: "各工程のすべての規則に当たる仕様"
+    when: "工程ごとに sdh resolve <工程成果物> を実行する"
+    then: "項目ごとに「決めること <番号>　<鍵>」と、次の行に 2 字下げた題名を出す。題名は、詳細の規則ごとの文に件数と名前を入れたものと、0.9.19 の出力に、1 バイトも違わない"
+  - id: AC-0015-79-TEXT
+    requirement: REQ-0015-12-TEXT
+    given: "検査対象外が「決済」1 件だけで、ほかの規則に当たらない field"
+    when: "sdh examine field の「■ 要チェック項目」を求める"
+    then: "空行に続けて「1. 次の 1 件は、sdh コマンドが検査しません。検査しないまま進めてよいですか。」、3 字下げた「- 決済」、3 字下げた「勧める案：」と F6 の勧める案の文を出す。根拠のある規則では、題名の次に、3 字下げた「<根拠の名前>: <値>」を出す"
+  - id: AC-0015-80-TEXT
+    requirement: REQ-0015-12-TEXT
+    given: "各工程のすべての規則に当たる仕様"
+    when: "sdh resolve --note 直した <工程成果物> <番号> を、すべての番号に実行する"
+    then: "spec/resolutions/ の title が、sdh resolve <工程成果物> で出た題名と 1 文字も違わない"
