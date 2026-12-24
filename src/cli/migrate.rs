@@ -45,7 +45,7 @@ pub fn cmd_migrate(args: &[String], io: &mut Io) -> i32 {
             continue;
         }
         if ver.parse::<u64>().unwrap_or(0) > current {
-            let _ = writeln!(io.stdout, "{rel}：形式 sdh/{kind}@{ver} は、この版の sdh コマンド（{VERSION}）より新しい版です。sdh コマンドを新しくしてください");
+            let _ = writeln!(io.stdout, "{rel}：形式 sdh/{kind}@{ver} は、このバージョンの sdh コマンド（{VERSION}）より新しいバージョンです。sdh コマンドを新しくしてください");
             newer += 1;
             continue;
         }
@@ -81,7 +81,7 @@ pub fn cmd_migrate(args: &[String], io: &mut Io) -> i32 {
         let _ = writeln!(io.stdout, "{rel}：移しました");
     }
     if moved == 0 && newer == 0 {
-        let _ = writeln!(io.stdout, "移すファイルはありません（すべて今の形式の版です）");
+        let _ = writeln!(io.stdout, "移すファイルはありません（すべて今の形式のバージョンです）");
     }
     if newer > 0 { EXIT_FAIL } else { EXIT_OK }
 }

@@ -126,7 +126,7 @@ pub fn install(log: &mut dyn Write) -> Result<PathBuf, String> {
     download(&format!("{RELEASE}/{VERSION}/{name}.7z.txt"), &list, log)?;
     let parts: Vec<String> = std::fs::read_to_string(&list).map_err(|e| e.to_string())?.lines().map(str::trim).filter(|l| !l.is_empty()).map(String::from).collect();
     if parts.is_empty() || parts.iter().any(|p| p.contains('/') || p.contains('\\') || p.contains("..")) {
-        return Err(format!("部品の一覧が読めません：{}", list.display()));
+        return Err(format!("分割ファイルの一覧が読めません：{}", list.display()));
     }
     let archive = d.join(format!("{name}.7z"));
     {
@@ -137,7 +137,7 @@ pub fn install(log: &mut dyn Write) -> Result<PathBuf, String> {
                 download(&format!("{RELEASE}/{VERSION}/{p}"), &local, log)?;
             }
             let mut f = std::fs::File::open(&local).map_err(|e| e.to_string())?;
-            std::io::copy(&mut f, &mut out).map_err(|e| format!("{} をつなげられません：{e}", archive.display()))?;
+            std::io::copy(&mut f, &mut out).map_err(|e| format!("{} を連結できません：{e}", archive.display()))?;
         }
     }
     let _ = writeln!(log, "展開しています（数分から十数分かかります）");
@@ -157,7 +157,7 @@ pub fn install(log: &mut dyn Write) -> Result<PathBuf, String> {
         }
     }
     job.join()
-        .map_err(|_| "展開の途中で止まりました".to_string())?
+        .map_err(|_| "展開の途中で停止しました".to_string())?
         .map_err(|e| format!("{} を展開できません：{e}", archive.display()))?;
     // 取得したもの（展開の元）は消す（展開したものだけ残す）
     let _ = std::fs::remove_file(&archive);

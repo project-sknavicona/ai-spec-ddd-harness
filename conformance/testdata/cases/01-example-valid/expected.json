@@ -18,7 +18,7 @@
       "degree": 5,
       "strength": "verified",
       "message": "FLOW-0001 の通しの約束 E2E-0001（ずれ 0 以内）が破れます。ordering が 101、settlement が 100 です",
-      "question": "settlement の端数処理を ordering と揃えない理由はありますか。揃えないなら、通しの約束の許容差を見直しますか",
+      "question": "settlement の端数処理を ordering と一致させない理由はありますか。一致させないなら、通しの約束の許容差を見直しますか",
       "counterexample": {
         "lines": [
           100.5
@@ -46,7 +46,7 @@
       "degree": 1,
       "strength": "verified",
       "message": "値オブジェクト Money に当たる型（またはプログラム）が、ordering のコードにありません",
-      "question": "Money はコードで別の名前になっていますか。仕様とコードのどちらの名前に揃えますか",
+      "question": "Money はコードで別の名前になっていますか。仕様とコードのどちらの名前に一致させますか",
       "facts": [],
       "trace": [
         "spec/contexts/ordering/model.yaml:4"
@@ -64,11 +64,11 @@
     },
     {
       "what": "稼働中の仕様の変更（SPEC-LIVE-CHANGE）",
-      "reason": "比べる基点が無い（sdh check --base <基点> で確かめる）"
+      "reason": "比較する基点が無い（sdh check --base <基点> で確認する）"
     },
     {
       "what": "公開の契約の版（CONTRACT-VERSION）",
-      "reason": "比べる基点が無い（sdh check --base <基点> で確かめる）"
+      "reason": "比較する基点が無い（sdh check --base <基点> で確認する）"
     }
   ],
   "assumptions": [
@@ -76,7 +76,7 @@
   ],
   "non_claims": [
     "振る舞いが正しいこと",
-    "テストの中身が受入基準と合っていること",
+    "テストの内容が受入基準と合っていること",
     "目視に漏れが無いこと",
     "AI の領域が人の領域と意味の上で食い違っていないこと",
     "視野外：外部の決済代行の内部の端数処理（ソースが無く、観測できない）"

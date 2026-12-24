@@ -99,7 +99,7 @@ fn git_init(root: &Path, name: &str, email: &str) {
 
 // 審査・承認の一連の流れ：書いた本人は審査できるが承認できない、別の人は承認できる、内容が変わると失効し、後の工程も失効する。
 
-/// 審査・承認の確認に y と答え、判断票に残った項目の理由（必須）を書く入力。項目の数より多めに用意する
+/// 審査・承認の確認に y と答え、残った要判断事項の理由（必須）を書く入力。項目の数より多めに用意する
 fn yes_with_reasons() -> String {
     let mut s = "y\n".to_string();
     for i in 0..200 {
@@ -134,7 +134,7 @@ fn signoff_flow() {
     let (code, out) = sdh(&yes_with_reasons(), &["examine", "--root", r, "strategy"]);
     assert_eq!(code, 0, "strategy の審査ができません: {out}");
     let (code, out) = sdh(&yes_with_reasons(), &["approve", "--root", r, "field"]);
-    assert!(code != 0 && out.contains("審査で確かめます"), "field を承認で受け付けました: {out}");
+    assert!(code != 0 && out.contains("審査で確認します"), "field を承認で受け付けました: {out}");
     git(root, &["add", "."]);
     git(root, &["commit", "-q", "-m", "examinations"]);
     let (code, out) = sdh(&yes_with_reasons(), &["approve", "--root", r, "model"]);
@@ -142,7 +142,7 @@ fn signoff_flow() {
     git(root, &["config", "user.email", "reviewer@example.com"]);
     let (code, out) = sdh(&yes_with_reasons(), &["approve", "--root", r, "model"]);
     assert_eq!(code, 0, "別の人が承認できません: {out}");
-    assert!(out.contains("■ 中身"), "承認のときに中身を示していません: {out}");
+    assert!(out.contains("■ 内容"), "承認のときに内容を示していません: {out}");
     let (_, out) = sdh("", &["status", "--root", r]);
     assert!(out.contains("model") && !out.contains("失効"), "status が違います: {out}");
 
@@ -160,8 +160,8 @@ fn signoff_flow() {
     assert!(code != 0, "n と答えたのに記録しました");
 }
 
-// 判断票の項目ごとの対処：審査・承認では、残っている項目を、理由と一緒に「そのまま認めた」として残す。
-// 直したことは sdh resolve で残す。同じ項目がまた出たら、前の対処を一覧と判断票に添える。
+// 要判断事項ごとの対処：審査・承認では、残っている項目を、理由と一緒に「そのまま認めた」として残す。
+// 直したことは sdh resolve で残す。同じ項目がまた出たら、前の対処を一覧と要判断事項の一覧に添える。
 #[test]
 fn item_resolutions_are_kept() {
     let _l = lock();
@@ -211,7 +211,7 @@ fn item_resolutions_are_kept() {
     assert!(list.contains("前の対処：そのまま認めた") && list.contains("前の対処：直した") && list.contains("視野外の理由を書き直した"), "{list}");
     let (code, _) = sdh("", &["resolve", "--root", r, "--note", "x", "field", "99"]);
     assert!(code != 0, "無い番号を受け付けました");
-    // 直して判断票から消えた項目も、鍵で残せる
+    // 直して一覧から消えた要判断事項も、鍵で残せる
     let (code, out) = sdh("", &["resolve", "--root", r, "--note", "読み方を直した", "field", "F4:field-reader-go"]);
     assert_eq!(code, 0, "{out}");
     assert!(out.contains("直して消えた項目として残しました"), "{out}");
@@ -240,7 +240,7 @@ fn item_resolutions_are_kept() {
     assert!(!out.contains("    理由：") && out.contains("記録しました"), "{out}");
 }
 
-// -y：最後の確認を聞かずに進む。判断票に残った項目の理由は -y でも聞く。工程成果物の後ろに書いても効く
+// -y：最後の確認を聞かずに進む。残った要判断事項の理由は -y でも聞く。工程成果物の後ろに書いても効く
 #[test]
 fn examine_yes_skips_the_prompts() {
     let _l = lock();
@@ -272,7 +272,7 @@ fn examine_yes_skips_the_prompts() {
     // 審査が有効な間は、もう一度審査できない（何も聞かずにやめ、記録を変えない）
     let before = std::fs::read_to_string(root.join("spec/examinations/field.yaml")).unwrap();
     let (code, out) = sdh(&reasons, &["examine", "--root", r, "field", "-y"]);
-    assert!(code != 0 && out.contains("工程成果物 field の審査は有効です") && out.contains("確かめ直すことはありません") && !out.contains("理由："), "{out}");
+    assert!(code != 0 && out.contains("工程成果物 field の審査は有効です") && out.contains("確認し直すことはありません") && !out.contains("理由："), "{out}");
     assert_eq!(std::fs::read_to_string(root.join("spec/examinations/field.yaml")).unwrap(), before);
     // 中身を直して失効すれば、また審査できる。-y が無く、入力も無ければ、これまでどおり記録しない
     w(root, "spec/field.yaml", "format: sdh/field@1\n# 注釈\ncontexts: [a]\nlaws: [builtin/*]\nout_of_field:\n  - { item: 外部, reason: ソースが無い }\n");
@@ -342,7 +342,7 @@ fn undo_signoffs_newest_first() {
     // 2 つ目の取り消し：1 回目の審査を取り消す。前の記録が無いので消し、そのとき残した対処も消す
     let (code, out) = sdh("", &["undo", "--root", r, "-y"]);
     assert_eq!(code, 0, "{out}");
-    assert!(out.contains("前の記録が無いので、記録を消す") && out.contains("「そのまま認めた」"), "{out}");
+    assert!(out.contains("前の記録が無いので、記録を削除する") && out.contains("「そのまま認めた」"), "{out}");
     assert!(read("spec/examinations/field.yaml").is_none() && read("spec/resolutions/field.yaml").is_none());
     let (code, out) = sdh("", &["undo", "--root", r, "-y"]);
     assert!(code != 0 && out.contains("取り消す審査・承認の記録がありません"), "{out}");
@@ -1558,7 +1558,7 @@ fn solo_examination() {
     // 中身を直すと、審査は失効し、AI レビューもやり直しになる（2 回目）
     w(root, "spec/contexts/a/model.yaml", "format: sdh/model@1\ncontext: a\naggregates:\n  - name: Item\n");
     let (code, out) = sdh(&yes_with_reasons(), &["examine", "--root", r, "model"]);
-    assert!(code != 0 && out.contains("中身が変わっています"), "{out}");
+    assert!(code != 0 && out.contains("内容が変わっています"), "{out}");
     let (code, out) = sdh("", &["review", "--root", r, "--from", s(&input), "model"]);
     assert_eq!(code, 0, "{out}");
     // 前のレビューの中身は審査済みなので、新しい変更の 1 回目として数え直す
@@ -1599,7 +1599,7 @@ fn solo_tiers() {
     let r = s(root);
     solo_setup(root, "format: sdh/harness@1\n");
     let (code, out) = sdh(&yes_with_reasons(), &["examine", "--root", r, "model"]);
-    assert!(code != 0 && out.contains("承認で確かめます"), "{out}");
+    assert!(code != 0 && out.contains("承認で確認します"), "{out}");
     let (_, out) = sdh("", &["status", "--root", r]);
     assert!(out.contains("model                  承認：まだ") && !out.contains("一人で通"), "{out}");
 
@@ -1619,7 +1619,7 @@ fn solo_tiers() {
     let chg = |id: &str, extra: &str| format!("format: sdh/change@1\nid: {id}\ntitle: t\nsources: [issue-1]\nkind: modify\naffects: [a]\n{extra}rationale: r\n");
     w(root, "spec/changes/CHG-0001.yaml", &chg("CHG-0001", ""));
     let (_, out) = sdh("", &["status", "--root", r]);
-    assert!(out.contains("change:CHG-0001：変更要求に、戻し方（rollback）が書かれていない"), "{out}");
+    assert!(out.contains("change:CHG-0001：変更要求に、ロールバックの手順（rollback）が書かれていない"), "{out}");
     w(root, "spec/changes/CHG-0001.yaml", &chg("CHG-0001", "rollback: 前の版に戻す\n"));
     let (_, out) = sdh("", &["status", "--root", r]);
     assert!(out.contains("change:CHG-0001        審査：まだ"), "{out}");
@@ -1692,29 +1692,29 @@ fn rounds_fold_and_restart() {
     };
     assert!(!hook_write("spec/contexts/a/model.yaml").contains("deny"), "まとめられるのに止めました");
     let (_, out) = sdh("", &["status", "--root", r]);
-    assert!(out.contains("field の直しは、model の確かめにまとめられます") && out.contains("field を 3 回目として確かめることもできます"), "{out}");
-    assert!(out.contains("見直しの提案（model の確かめ"), "{out}");
+    assert!(out.contains("field の修正は、model の確認にまとめられます") && out.contains("field を 3 回目として確認することもできます"), "{out}");
+    assert!(out.contains("見直しの提案（model の確認"), "{out}");
     // AI の合議に任されている間は、見直しを人に尋ねず、このまま確かめて進むと出す
     assert_eq!(sdh("", &["new", "story", "--root", r, "--as", "司書", "--want", "期限切れを毎朝見たい", "--so-that", "督促を漏れなくするため"]).0, 0);
     let (code, out) = sdh("", &["delegate", "--root", r, "--story", "STORY-0001", "-y"]);
     assert_eq!(code, 0, "{out}");
     let (_, out) = sdh("", &["status", "--root", r]);
-    assert!(out.contains("AI の合議に任されているので、見直さずにこのまま確かめて進みます") && !out.contains("見直しの提案"), "{out}");
+    assert!(out.contains("AI の合議に任されているので、見直さずにこのまま確認して進みます") && !out.contains("見直しの提案"), "{out}");
     assert_eq!(sdh("", &["delegate", "--root", r, "--revoke", "-y"]).0, 0);
     std::fs::remove_file(root.join("spec/delegations.yaml")).unwrap();
     std::fs::remove_dir_all(root.join("spec/stories")).unwrap();
     git(root, &["config", "user.email", "rev@example.com"]);
     let (code, out) = sdh(&yes_with_reasons(), &["approve", "--root", r, "model"]);
     assert_eq!(code, 0, "{out}");
-    assert!(out.contains("■ まとめて確かめる前の工程") && out.contains("field（これまで 2 回確かめた"), "{out}");
-    assert!(out.contains("[目安を超えた] 1 回の確かめに入る工程：3 工程（field・strategy・model"), "{out}");
+    assert!(out.contains("■ まとめて確認する前の工程") && out.contains("field（これまで 2 回確認した"), "{out}");
+    assert!(out.contains("[目安を超えた] 1 回の確認に入る工程：3 工程（field・strategy・model"), "{out}");
     assert!(out.contains("sdh restart field --reason"), "{out}");
-    assert!(out.contains("前回の確かめからの差分：") && out.contains("根幹の要素（コンテキスト・集約・流れ）の追加・削除：0%"), "{out}");
+    assert!(out.contains("前回の確認からの差分：") && out.contains("根幹の要素（コンテキスト・集約・流れ）の追加・削除：0%"), "{out}");
     let f = read("spec/examinations/field.yaml");
     assert!(f.contains("by: rev@example.com") && f.contains("round: 2\n") && f.contains("via: model"), "{f}");
     assert!(read("spec/approvals/model.yaml").contains("round: 1\n"));
     let (_, out) = sdh("", &["status", "--root", r]);
-    assert!(out.contains("field                  審査：有効　確かめた回数：見直しの後 2 回") && out.contains("model                  承認：有効"), "{out}");
+    assert!(out.contains("field                  審査：有効　確認した回数：見直しの後 2 回") && out.contains("model                  承認：有効"), "{out}");
     commit("folded");
 
     // 目安は強制ではない：視野を 3 回目として確かめることもできる（提案は出す）
@@ -1722,15 +1722,15 @@ fn rounds_fold_and_restart() {
     field(3);
     commit("field 3");
     let (code, out) = sdh("n\n", &["examine", "--root", r, "field"]);
-    assert!(code != 0 && out.contains("[目安を超えた] field を確かめるのは、見直しの後 3 回目（目安 2 回まで）"), "{out}");
+    assert!(code != 0 && out.contains("[目安を超えた] field を確認するのは、見直しの後 3 回目（目安 2 回まで）"), "{out}");
 
     // 見直す：直しの起点（field）から。その工程から後の回数は 0 に戻り、まとめられなくなる
     let (code, out) = sdh("y\n", &["restart", "--root", r, "--reason", "視野の前提が崩れた"]);
     assert_eq!(code, 0, "{out}");
-    assert!(out.contains("工程を field から一から見直します") && out.contains("field：これまで 2 回 → 0 回に戻す"), "{out}");
+    assert!(out.contains("工程を field から一から見直します") && out.contains("field：これまで 2 回 → 0 回にする"), "{out}");
     assert!(read("spec/restarts.yaml").contains("from: field\n      reason: 視野の前提が崩れた\n"));
     let (_, out) = sdh("", &["status", "--root", r]);
-    assert!(out.contains("確かめた回数：見直しの後 0 回") && !out.contains("まとめられます"), "{out}");
+    assert!(out.contains("確認した回数：見直しの後 0 回") && !out.contains("まとめられます"), "{out}");
     let (_, out) = sdh("", &["check", "--root", r]);
     assert!(!out.contains("spec/restarts.yaml"), "見直しの記録を置き場所の違反にしました: {out}");
     // 見直した後は、工程ごとに確かめる。前の工程が失効したままでは、後の工程の成果物を書けない
@@ -1781,7 +1781,7 @@ fn rounds_reset_after_completion() {
     w(root, "spec/field.yaml", "format: sdh/field@1\ncontexts: [a]\nlaws: [builtin/*]\n# 機能を足す\n");
     commit("field");
     let (_, out) = sdh("", &["status", "--root", r]);
-    assert!(out.contains("spec/field.yaml）　確かめた回数：見直しの後 0 回"), "{out}");
+    assert!(out.contains("spec/field.yaml）　確認した回数：見直しの後 0 回"), "{out}");
     let (code, out) = sdh(&yes_with_reasons(), &["examine", "--root", r, "field"]);
     assert_eq!(code, 0, "{out}");
     assert!(read("spec/examinations/field.yaml").contains("round: 1\n"), "{}", read("spec/examinations/field.yaml"));
@@ -1827,7 +1827,7 @@ fn votes(approve: usize) -> String {
     s
 }
 
-/// 合議にかける。判断票に残った項目の理由が要ると言われたら、その鍵に理由を付けてかけ直す。
+/// 合議にかける。残った要判断事項の理由が要ると言われたら、その鍵に理由を付けてかけ直す。
 fn panel(root: &Path, approve: usize, bundle: &str) -> (i32, String) {
     let r = s(root);
     let f = root.join(".sdh/log/votes.yaml");
@@ -1901,7 +1901,7 @@ fn delegate_and_panel() {
     let (code, out) = panel(root, 4, "strategy");
     assert_eq!(code, 0, "{out}");
     let (_, out) = sdh("", &["status", "--root", r]);
-    assert!(out.contains("AI の合議で確かめた"), "{out}");
+    assert!(out.contains("AI の合議で確認した"), "{out}");
     git(root, &["add", "."]);
     git(root, &["commit", "-q", "-m", "panel"]);
     let (code, out) = sdh("", &["ci", "signoffs", "--root", r]);
@@ -1948,7 +1948,7 @@ fn story_tree() {
     assert!(!out.contains("ストーリー STORY"), "{out}");
     let (code, out) = sdh("", &["story", "tree", "--root", r]);
     assert_eq!(code, 0, "{out}");
-    for want in ["ストーリー STORY-0001", "├─ 機能 FEAT-0001", "要求 REQ-0001-01", "受入基準 AC-0001-01", "コンテキスト lending", "要素 Loan", "ストーリーにつながっていないもの", "機能 FEAT-0002"] {
+    for want in ["ストーリー STORY-0001", "├─ 機能 FEAT-0001", "要求 REQ-0001-01", "受入基準 AC-0001-01", "コンテキスト lending", "要素 Loan", "ストーリーに関連していないもの", "機能 FEAT-0002"] {
         assert!(out.contains(want), "{want} がありません: {out}");
     }
     let (_, out) = sdh("", &["story", "tree", "--root", r, "--format", "mermaid", "STORY-0001"]);
@@ -1977,7 +1977,7 @@ fn demo_build_and_check() {
     let (code, out) = sdh("", &["demo", "--root", r, "--no-voice"]);
     assert_eq!(code, 0, "{out}");
     let html = std::fs::read_to_string(root.join("demo/full.html")).unwrap();
-    assert!(html.contains("貸出管理のお披露目") && html.contains("司書") && html.contains("lend overdue") && html.contains("sandbox"), "{html}");
+    assert!(html.contains("貸出管理のお披露目") && !html.contains("司書") && html.contains("期限切れの貸出が並びます") && html.contains("lend overdue") && html.contains("sandbox"), "{html}");
     let (code, out) = sdh("", &["demo", "--root", r, "--check", "--no-voice"]);
     assert_eq!(code, 0, "{out}");
     // 音声が無ければ、--check（音声も確かめる）は止める

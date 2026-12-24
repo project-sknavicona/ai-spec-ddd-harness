@@ -16,7 +16,7 @@
       "degree": 1,
       "strength": "visual",
       "message": "ドメイン層の src/ordering/domain/Order.cs が、infrastructure 層の src/ordering/infrastructure/OrderDao.cs に依存しています",
-      "question": "ドメイン層がこの部品に頼る理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか",
+      "question": "ドメイン層がこのモジュールに頼る理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか",
       "facts": [
         "F-298720d72cc0d888"
       ],
@@ -31,7 +31,7 @@
       "degree": 1,
       "strength": "verified",
       "message": "目視の形か出典が違います：evidence の source か digest が無い",
-      "question": "この目視を書き直しますか。出典のファイルが消えたなら、目視も消しますか",
+      "question": "この目視を書き直しますか。出典のファイルが消えたなら、目視も削除しますか",
       "facts": [],
       "trace": [
         ".sdh/visual/2026-11-22-ordering.ndjson:3"
@@ -44,7 +44,7 @@
       "degree": 1,
       "strength": "verified",
       "message": "目視の形か出典が違います：出典のファイル src/missing.cs が無い",
-      "question": "この目視を書き直しますか。出典のファイルが消えたなら、目視も消しますか",
+      "question": "この目視を書き直しますか。出典のファイルが消えたなら、目視も削除しますか",
       "facts": [],
       "trace": [
         ".sdh/visual/2026-11-22-ordering.ndjson:4"
@@ -62,13 +62,13 @@
     },
     {
       "what": "稼働中の仕様の変更（SPEC-LIVE-CHANGE）",
-      "reason": "比べる基点が無い（sdh check --base <基点> で確かめる）"
+      "reason": "比較する基点が無い（sdh check --base <基点> で確認する）"
     }
   ],
   "assumptions": [],
   "non_claims": [
     "振る舞いが正しいこと",
-    "テストの中身が受入基準と合っていること",
+    "テストの内容が受入基準と合っていること",
     "目視に漏れが無いこと",
     "AI の領域が人の領域と意味の上で食い違っていないこと"
   ]

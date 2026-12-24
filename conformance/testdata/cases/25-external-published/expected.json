@@ -29,8 +29,8 @@
       "severity": "error",
       "degree": 1,
       "strength": "verified",
-      "message": "外部 shop の ordering.OrderConfirmed の版が、前提の 2 から 1 に変わっています",
-      "question": "相手の変更の中身を確かめましたか。使う項目に影響が無ければ、uses の version を上げますか",
+      "message": "外部 shop の ordering.OrderConfirmed のバージョンが、前提の 2 から 1 に変わっています",
+      "question": "相手の変更の内容を確認しましたか。使う項目に影響が無ければ、uses の version を上げますか",
       "facts": [],
       "trace": [
         "spec/strategic/context-map.yaml:5",
@@ -58,7 +58,7 @@
       "degree": 1,
       "strength": "verified",
       "message": "外部 shop の ordering.OrderConfirmed の項目 discount は、相手の公開するイベントにありません",
-      "question": "相手が項目を消したか、名前を変えましたか。翻訳する層と uses を直しますか",
+      "question": "相手が項目を削除したか、名前を変えましたか。翻訳する層と uses を直しますか",
       "facts": [],
       "trace": [
         "spec/strategic/context-map.yaml:5",
@@ -72,7 +72,7 @@
       "degree": 1,
       "strength": "verified",
       "message": "外部 \"shop\" の \"OrderCancelled\" に、使う項目（fields）がありません",
-      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式の版を上げる提案をしますか",
+      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか",
       "facts": [],
       "trace": [
         "spec/strategic/context-map.yaml:5"
@@ -85,7 +85,7 @@
       "degree": 1,
       "strength": "verified",
       "message": "外部 \"shop\" の \"OrderCancelled\" に、前提にするイベントの版（version）がありません。写しが ほかの案件の model.yaml のときは必須です（EXTERNAL-PUBLISHED が照合する）",
-      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式の版を上げる提案をしますか",
+      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか",
       "facts": [],
       "trace": [
         "spec/strategic/context-map.yaml:5"
@@ -98,7 +98,7 @@
       "degree": 1,
       "strength": "verified",
       "message": "外部 \"shop\" の \"OrderCancelled\" に、翻訳する層の型の名前（type）がありません（EXTERNAL-ACL-FIELDS が照合する）",
-      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式の版を上げる提案をしますか",
+      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか",
       "facts": [],
       "trace": [
         "spec/strategic/context-map.yaml:5"
@@ -111,7 +111,7 @@
       "degree": 1,
       "strength": "verified",
       "message": "外部 \"shop\" の \"OrderConfirmed\" に、翻訳する層の型の名前（type）がありません（EXTERNAL-ACL-FIELDS が照合する）",
-      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式の版を上げる提案をしますか",
+      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか",
       "facts": [],
       "trace": [
         "spec/strategic/context-map.yaml:5"
@@ -124,7 +124,7 @@
       "degree": 1,
       "strength": "verified",
       "message": "外部 \"shop\" の \"ordering.OrderConfirmed\" に、翻訳する層の型の名前（type）がありません（EXTERNAL-ACL-FIELDS が照合する）",
-      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式の版を上げる提案をしますか",
+      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか",
       "facts": [],
       "trace": [
         "spec/strategic/context-map.yaml:5"
@@ -136,7 +136,7 @@
       "severity": "warning",
       "degree": 1,
       "strength": "verified",
-      "message": "外部 shop に、写しの取得元（source）がありません。写しが自動で取り直されず、相手の変更に気づけません",
+      "message": "外部 shop に、コピーの取得元（source）がありません。コピーが自動で取り直されず、相手の変更に気づけません",
       "question": "相手の仕様書の取得元（URL）を source に書きますか。人が手で取り直すと決めたなら、その理由で受け容れますか（sdh accept）",
       "facts": [],
       "trace": [
@@ -148,7 +148,7 @@
   "assumptions": [],
   "non_claims": [
     "振る舞いが正しいこと",
-    "テストの中身が受入基準と合っていること",
+    "テストの内容が受入基準と合っていること",
     "目視に漏れが無いこと",
     "AI の領域が人の領域と意味の上で食い違っていないこと"
   ]

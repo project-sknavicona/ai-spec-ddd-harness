@@ -134,7 +134,7 @@ pub fn mark(now: &str, base: &str, now_labels: &[(String, String)], base_labels:
         match b.get(id) {
             None => {
                 if heading {
-                    ins.push((e.open_end, "<span class=\"dbadge add\">足した</span>".into()));
+                    ins.push((e.open_end, "<span class=\"dbadge add\">追加した</span>".into()));
                 } else {
                     ins.push((e.start, format!("\u{0}{}", e.open_end)));
                 }
@@ -190,16 +190,16 @@ pub fn mark(now: &str, base: &str, now_labels: &[(String, String)], base_labels:
             "li" => format!("<ul>{body}</ul>"),
             _ => body,
         };
-        gone.push_str(&format!("<div class=\"dgone\" id=\"del-{}\"><div class=\"dgl\">消した：{}</div>{wrapped}</div>", super::html::escape(id), super::html::escape(label)));
+        gone.push_str(&format!("<div class=\"dgone\" id=\"del-{}\"><div class=\"dgl\">削除した：{}</div>{wrapped}</div>", super::html::escape(id), super::html::escape(label)));
     }
     let summary = format!(
-        "<h2 id=\"diff\">変更の概要</h2><p class=\"lead2\">{}からの違いです。足した要素は緑、変えた要素は黄の印で、変える前の中身を取り消し線で直前に並べています。</p>\
-<ul class=\"dsum\"><li>足した：{}</li><li>変えた：{}</li><li>消した：{}</li></ul>{}",
+        "<h2 id=\"diff\">変更の概要</h2><p class=\"lead2\">{}からの違いです。追加した要素は緑、変えた要素は黄のマーカーで、変える前の内容を取り消し線で直前に並べています。</p>\
+<ul class=\"dsum\"><li>追加した：{}</li><li>変えた：{}</li><li>削除した：{}</li></ul>{}",
         base_label(base_ref),
         link(&added),
         link(&changed),
         if removed.is_empty() { "なし".to_string() } else { removed.iter().map(|(_, l)| super::html::escape(l)).collect::<Vec<_>>().join("、") },
-        if gone.is_empty() { String::new() } else { format!("<h3 id=\"diff-removed\">消したもの</h3>{gone}") }
+        if gone.is_empty() { String::new() } else { format!("<h3 id=\"diff-removed\">削除したもの</h3>{gone}") }
     );
     // 本文の最初の見出しの前に置く
     let at = html.find("<h2").unwrap_or(html.len());
@@ -217,10 +217,10 @@ fn base_label(base_ref: &str) -> String {
 pub fn extra_targets(d: &Diff) -> Vec<(String, String)> {
     let mut v = vec![("diff".to_string(), "変更の概要".to_string())];
     if !d.removed.is_empty() {
-        v.push(("diff-removed".into(), "消したもの".into()));
+        v.push(("diff-removed".into(), "削除したもの".into()));
     }
     for (id, l) in &d.removed {
-        v.push((format!("del-{id}"), format!("消した：{l}")));
+        v.push((format!("del-{id}"), format!("削除した：{l}")));
     }
     for (id, l) in &d.changed {
         v.push((format!("old-{id}"), format!("変える前：{l}")));

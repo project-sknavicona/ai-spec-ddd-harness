@@ -2,11 +2,14 @@
 
 use super::{EXIT_OK, EXIT_USAGE, Io, report_err, root_of};
 use crate::util::join;
-use crate::wording::{PROJECT_FILE, default_targets, lines, load, scan};
+use crate::wording::{PROJECT_FILE, code_strings, code_targets, default_targets, is_code, lines, load, scan};
 
 pub fn cmd_wording(args: &[String], io: &mut Io) -> i32 {
     let mut fs = super::flags::Flags::new("wording");
-    fs.string("root", ".", "リポジトリの根").bool("list", "辞書の一覧を出す（探さない）");
+    fs.string("root", ".", "リポジトリの根")
+        .bool("list", "辞書の一覧を出す（探さない）")
+        .bool("code", "製品のコードの文字列（画面・端末・通知に出る文）だけを探す（テスト・コメントは見ない）")
+        .bool("docs", "人が読む資料（ストーリー・仕様・デモと解説の台本）だけを探す");
     if !fs.parse(args, io.stderr) {
         return EXIT_USAGE;
     }
@@ -23,12 +26,18 @@ pub fn cmd_wording(args: &[String], io: &mut Io) -> i32 {
     }
     let mut targets: Vec<String> = fs.args().iter().map(|a| a.trim_start_matches("./").replace('\\', "/")).collect();
     if targets.is_empty() {
-        targets = default_targets(&root);
+        let (code, docs) = (fs.flag("code"), fs.flag("docs"));
+        if docs || !code {
+            targets.extend(default_targets(&root));
+        }
+        if code || !docs {
+            targets.extend(code_targets(&root));
+        }
     }
     let mut total = 0;
     for rel in &targets {
         let Ok(text) = std::fs::read_to_string(join(&root, rel)) else { continue };
-        let hits = scan(&d, &text);
+        let hits = if is_code(rel) { scan(&d, &code_strings(rel, &text)) } else { scan(&d, &text) };
         total += hits.len();
         for l in lines(rel, &hits) {
             let _ = writeln!(io.stdout, "{l}");

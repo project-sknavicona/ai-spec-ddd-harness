@@ -181,7 +181,7 @@ fn validate_input(stage: &str, input: &ReviewInput) -> Result<(), String> {
         for (i, f) in r.findings.iter().enumerate() {
             let at = format!("{} の指摘 {}", r.reviewer, i + 1);
             if f.summary.trim().is_empty() {
-                return Err(format!("{at}：summary（指摘の中身）が空です"));
+                return Err(format!("{at}：summary（指摘の内容）が空です"));
             }
             if !RESOLUTIONS.contains(&f.resolution.as_str()) {
                 return Err(format!("{at}：resolution は {} のどれかです", RESOLUTIONS.join("・")));
@@ -238,11 +238,11 @@ pub fn review_problems(s: &Spec, bundle: &str) -> Vec<String> {
     };
     let mut out = vec![];
     if rec.format != REVIEW_FORMAT || rec.bundle != bundle {
-        out.push("AI レビューの記録の形（format・bundle）が、置き場所と合っていません".to_string());
+        out.push("AI レビューの記録の形（format・bundle）が、保存場所と合っていません".to_string());
     }
     match review_snapshot(s, bundle) {
         Ok(cur) if cur == rec.files => {}
-        Ok(_) => out.push("AI レビューの後に、中身が変わっています。レビューし直して、記録し直してください".to_string()),
+        Ok(_) => out.push("AI レビューの後に、内容が変わっています。レビューし直して、記録し直してください".to_string()),
         Err(e) => out.push(e),
     }
     for need in required_reviewers(st.name) {

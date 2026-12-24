@@ -22,7 +22,7 @@ fn cmd_name(kind: &str) -> &'static str {
     if kind == signoff::KIND_EXAMINATION { "examine" } else { "approve" }
 }
 
-const YES_USAGE: &str = "最後の確認（[y/N]）を y と答えたものとして進める（判断票に新しく出た項目の理由は、-y でも聞く）";
+const YES_USAGE: &str = "最後の確認（[y/N]）を y と答えたものとして進める（新しく出た要判断事項の理由は、-y でも聞く）";
 
 const YES_UNDO_USAGE: &str = "取り消しの確認（[y/N]）を y と答えたものとして進める";
 
@@ -93,7 +93,7 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
     let solo = kind == signoff::KIND_EXAMINATION && st.kind == signoff::KIND_APPROVAL;
     let tier = signoff::tier(&s, &bundle);
     if (st.kind != kind && !solo) || (solo && !tier.policy) {
-        let _ = writeln!(io.stderr, "工程成果物 {bundle} は{}で確かめます（sdh {} {bundle}）", signoff::kind_text(st.kind), cmd_name(st.kind));
+        let _ = writeln!(io.stderr, "工程成果物 {bundle} は{}で確認します（sdh {} {bundle}）", signoff::kind_text(st.kind), cmd_name(st.kind));
         return EXIT_USAGE;
     }
     // 同じ確かめ方の記録が今の中身に対して有効なら、確かめ直さない。何も変わっていないのに記録し直すと、
@@ -102,11 +102,11 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
     let cur = signoff::evaluate(&s, &bundle, VERSION);
     if cur.status == signoff::VALID && cur.kind == kind {
         let when = cur.record.as_ref().map(|r| format!("（{}・{}）", r.at.chars().take(10).collect::<String>(), r.by)).unwrap_or_default();
-        let _ = writeln!(io.stderr, "工程成果物 {bundle} の{}は有効です{when}。記録の後に中身が変わっていないので、確かめ直すことはありません（sdh status）", signoff::kind_text(kind));
+        let _ = writeln!(io.stderr, "工程成果物 {bundle} の{}は有効です{when}。記録の後に内容が変わっていないので、確認し直すことはありません（sdh status）", signoff::kind_text(kind));
         return EXIT_FAIL;
     }
     if solo && !tier.solo() {
-        let _ = writeln!(io.stderr, "工程成果物 {bundle} は承認で確かめます（sdh approve {bundle}）。一人で通す条件（spec/harness.yaml の review.solo）を満たしていません");
+        let _ = writeln!(io.stderr, "工程成果物 {bundle} は承認で確認します（sdh approve {bundle}）。一人で通す条件（spec/harness.yaml の review.solo）を満たしていません");
         for r in &tier.reasons {
             let _ = writeln!(io.stderr, "  - {r}");
         }
@@ -118,7 +118,7 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
         Ok(f) => f,
         Err(prev) => {
             let ps = signoff::evaluate(&s, &prev, VERSION);
-            let _ = writeln!(io.stderr, "前の工程 {prev} の{}が有効ではありません。先に確かめてください（sdh status）", signoff::kind_text(&ps.kind));
+            let _ = writeln!(io.stderr, "前の工程 {prev} の{}が有効ではありません。先に確認してください（sdh status）", signoff::kind_text(&ps.kind));
             return EXIT_FAIL;
         }
     };
@@ -133,7 +133,7 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
         } else if signoff::tier(&s, p).solo() {
             fold_kinds.push((p.clone(), signoff::KIND_EXAMINATION));
         } else {
-            let _ = writeln!(io.stderr, "前の工程 {p} は承認が要るので、一人で通す確かめにはまとめられません。書いた人以外の承認を受けてください（sdh approve {bundle}）");
+            let _ = writeln!(io.stderr, "前の工程 {p} は承認が要るので、一人で通す確認にはまとめられません。書いた人以外の承認を受けてください（sdh approve {bundle}）");
             return EXIT_FAIL;
         }
     }
@@ -152,7 +152,7 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
     let inside: BTreeSet<&str> = files.iter().map(String::as_str).collect();
     let who = gitx::user_email(&root);
     if who.is_empty() {
-        let _ = writeln!(io.stderr, "確かめた人が分かりません。git config user.email を設定してください");
+        let _ = writeln!(io.stderr, "確認した人が分かりません。git config user.email を設定してください");
         return EXIT_USAGE;
     }
 
@@ -230,7 +230,7 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
         }
     }
     if !blocking.is_empty() {
-        let _ = writeln!(io.stdout, "{bundle} に関わるエラーが {} 件あります。直してから確かめてください", blocking.len());
+        let _ = writeln!(io.stdout, "{bundle} に関わるエラーが {} 件あります。直してから確認してください", blocking.len());
         for f in &blocking {
             let _ = writeln!(io.stdout, "  [エラー] {} {} {}", f.law, first(&f.trace), f.message);
         }
@@ -275,7 +275,7 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
     }
     // 一人で通すときは、書いた人以外の目が入らない。AI レビュアーの指摘のうち直さなかったものを、判断の材料として示す
     if solo {
-        let _ = writeln!(io.stdout, "\n■ 一人で通す（書いた人以外の承認の代わりに、あなたの審査で確かめます）");
+        let _ = writeln!(io.stdout, "\n■ 一人で通す（書いた人以外の承認の代わりに、あなたの審査で確認します）");
         if let Ok(Some(rv)) = signoff::load_review(&root, &bundle) {
             let names: Vec<&str> = rv.reviews.iter().map(|r| r.reviewer.as_str()).collect();
             let _ = writeln!(io.stdout, "  AI レビュー：{} 回目。{}", rv.round, names.join("・"));
@@ -295,14 +295,14 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
     }
     // まとめて確かめる前の工程と、見直しの提案（提案するだけで、見直すかどうかは人が決める）
     if !fold.is_empty() {
-        let _ = writeln!(io.stdout, "\n■ まとめて確かめる前の工程（確かめた回数が目安に達しているので、この確かめにまとめます）");
+        let _ = writeln!(io.stdout, "\n■ まとめて確認する前の工程（確認した回数が目安に達しているので、この確認にまとめます）");
         for p in &fold {
-            let _ = writeln!(io.stdout, "  - {p}（これまで {} 回確かめた。まとめても回数は増えない）", signoff::rounds_used(&s, p));
+            let _ = writeln!(io.stdout, "  - {p}（これまで {} 回確認した。まとめても回数は増えない）", signoff::rounds_used(&s, p));
         }
     }
     let proposal = signoff::propose(&s, &bundle, &fold);
     if !proposal.lines.is_empty() {
-        let _ = writeln!(io.stdout, "\n■ 確かめの回数と重さ");
+        let _ = writeln!(io.stdout, "\n■ 確認の回数と重さ");
         for l in &proposal.lines {
             let _ = writeln!(io.stdout, "  {l}");
         }
@@ -310,7 +310,7 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
             let from = signoff::origin(&s, VERSION).unwrap_or_else(|| bundle.clone());
             let _ = writeln!(
                 io.stdout,
-                "  → 目安を超えています。このまま確かめるほかに、工程を一から見直すこともできます（sdh restart {from} --reason <理由>。直しの起点は {from}。別の工程からも始められる）。見直すと、その工程から後の回数は 0 に戻ります"
+                "  → 目安を超えています。このまま確認するほかに、工程を一から見直すこともできます（sdh restart {from} --reason <理由>。直しの起点は {from}。別の工程からも始められる）。見直すと、その工程から後の回数は 0 になります"
             );
         }
     }
@@ -377,8 +377,8 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
         }
     }
     let at = now_rfc3339();
-    // 判断票に残っている項目（直さずに、そのままでよいと決めたもの）ごとに、理由を聞いて対処を残す（spec/resolutions/）。
-    // 同じ項目がまた出たとき、前にどう決めたかを判断票に添えるため
+    // 残っている要判断事項（直さずに、そのままでよいと決めたもの）ごとに、理由を聞いて対処を残す（spec/resolutions/）。
+    // 同じ項目がまた出たとき、前にどう決めたかを要判断事項の一覧に添えるため
     let mut answers: Vec<(String, Vec<signoff::Resolution>)> = vec![];
     for b in fold.iter().chain(std::iter::once(&bundle)) {
         let Ok(v) = show::build(&s, b) else { continue };
@@ -405,7 +405,7 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
             }
         }
         if !kept.is_empty() {
-            let _ = writeln!(io.stdout, "\n■ {b} の判断票に残っている項目のうち {} 件は、前にそのままでよいと決めたので、聞き直しません", kept.len());
+            let _ = writeln!(io.stdout, "\n■ {b} の残っている要判断事項のうち {} 件は、前にそのままでよいと決めたので、聞き直しません", kept.len());
             for (i, q, p) in &kept {
                 let note = if p.note.is_empty() { String::new() } else { format!("：{}", p.note) };
                 let _ = writeln!(io.stdout, "  決めること {}（{}）：{}\n    前の判断（{}・{}）{note}", i + 1, q.rule, q.title, p.at.chars().take(10).collect::<String>(), p.by);
@@ -415,7 +415,7 @@ pub fn cmd_signoff(kind: &str, args: &[String], io: &mut Io) -> i32 {
             continue;
         }
         // 理由は必須（-y でも聞く）。空なら聞き直し、入力が尽きたら何も記録せずにやめる
-        let _ = writeln!(io.stdout, "\n■ {b} の判断票に残っている項目 {} 件を、そのままでよいと決めたものとして記録します。項目ごとに理由を書いてください（省略できません）", ask.len());
+        let _ = writeln!(io.stdout, "\n■ {b} の残っている要判断事項 {} 件を、そのままでよいと決めたものとして記録します。項目ごとに理由を書いてください（省略できません）", ask.len());
         let mut rs = vec![];
         for (i, q) in ask {
             let _ = writeln!(io.stdout, "  決めること {}（{}）：{}", i + 1, q.rule, q.title);
@@ -519,7 +519,7 @@ fn merge_records(root: &Path, bundles: &[&str]) -> Option<Record> {
 /// 前回の記録からの差分を示す。前回が無ければ、ファイルの一覧と行数を示す。
 fn show_content(w: &mut dyn Write, root: &Path, snap: &[FileBlob], prev: Option<&Record>) {
     let old: BTreeMap<&str, &str> = prev.map(|p| p.files.iter().map(|f| (f.path.as_str(), f.blob.as_str())).collect()).unwrap_or_default();
-    let _ = writeln!(w, "\n■ 中身");
+    let _ = writeln!(w, "\n■ 内容");
     for f in snap {
         if f.path.contains('#') {
             let _ = writeln!(w, "  {}（受容した警告）", f.path);
@@ -528,14 +528,14 @@ fn show_content(w: &mut dyn Write, root: &Path, snap: &[FileBlob], prev: Option<
         let cur = String::from_utf8_lossy(&std::fs::read(join(root, &f.path)).unwrap_or_default()).into_owned();
         match old.get(f.path.as_str()) {
             None => {
-                let _ = writeln!(w, "  {}（{} 行。前回の確かめに無いファイル）", f.path, cur.matches('\n').count());
+                let _ = writeln!(w, "  {}（{} 行。前回の確認に無いファイル）", f.path, cur.matches('\n').count());
             }
             Some(ob) if *ob == f.blob => {
                 let _ = writeln!(w, "  {}（前回から変わっていない）", f.path);
             }
             Some(ob) => match gitx::show(root, ob) {
                 None => {
-                    let _ = writeln!(w, "  {}（変わった。前回の中身を git から取り出せないので、差分は示せない）", f.path);
+                    let _ = writeln!(w, "  {}（変わった。前回の内容を git から取り出せないので、差分は示せない）", f.path);
                 }
                 Some(old_text) => {
                     let (d, add, del) = signoff::diff(&old_text, cur.trim_end_matches('\n'));
@@ -642,7 +642,7 @@ pub fn cmd_accept(args: &[String], io: &mut Io) -> i32 {
         let _ = writeln!(io.stdout, "[{label}] {} {at} {}", f.law, f.message);
     }
     let term = if until.is_empty() { "見直しの期限なし".to_string() } else { format!("見直しの期限 {until}") };
-    let _ = write!(io.stdout, "上の {} 件を受け容れます（{term}）。工程成果物 {bundle} の確かめ直しが要ります。よいですか？ [y/N] ", hits.len());
+    let _ = write!(io.stdout, "上の {} 件を受け容れます（{term}）。工程成果物 {bundle} の確認し直しが要ります。よいですか？ [y/N] ", hits.len());
     let _ = io.stdout.flush();
     if !read_answer(io) {
         let _ = writeln!(io.stdout, "やめました");
@@ -725,26 +725,26 @@ pub fn cmd_undo(args: &[String], io: &mut Io) -> i32 {
     if !owner.eq_ignore_ascii_case(&who) {
         let _ = writeln!(
             io.stderr,
-            "いちばん新しい確かめ（{}・{}）は、あなた（{who}）の記録ではないので取り消せません。取り消せるのは、記録した本人だけです",
+            "いちばん新しい確認（{}・{}）は、あなた（{who}）の記録ではないので取り消せません。取り消せるのは、記録した本人だけです",
             plan.at, plan.by
         );
         return EXIT_FAIL;
     }
-    let _ = writeln!(io.stdout, "いちばん新しい確かめ（{}・{}）を取り消します", plan.at, plan.by);
+    let _ = writeln!(io.stdout, "いちばん新しい確認（{}・{}）を取り消します", plan.at, plan.by);
     for f in &plan.files {
         let what = format!("{} の{}", f.current.bundle, signoff::kind_text(&f.current.kind));
-        let via = if f.current.via.is_empty() { String::new() } else { format!("（{} の確かめにまとめたもの）", f.current.via) };
+        let via = if f.current.via.is_empty() { String::new() } else { format!("（{} の確認にまとめたもの）", f.current.via) };
         match &f.previous {
             Some((_, p)) => {
-                let _ = writeln!(io.stdout, "  - {}：{what}{via}を取り消し、前の記録（{}・{}）に戻す", f.path, day(p), p.by);
+                let _ = writeln!(io.stdout, "  - {}：{what}{via}を取り消し、前の記録（{}・{}）に復元する", f.path, day(p), p.by);
             }
             None => {
-                let _ = writeln!(io.stdout, "  - {}：{what}{via}を取り消す（前の記録が無いので、記録を消す）", f.path);
+                let _ = writeln!(io.stdout, "  - {}：{what}{via}を取り消す（前の記録が無いので、記録を削除する）", f.path);
             }
         }
     }
     for (rel, n) in &plan.resolutions {
-        let _ = writeln!(io.stdout, "  - {rel}：この確かめで残した「そのまま認めた」{n} 件を消す（次の確かめで、また理由を聞く）");
+        let _ = writeln!(io.stdout, "  - {rel}：この確認で残した「そのまま認めた」{n} 件を削除する（次の確認で、また理由を聞く）");
     }
     if yes {
         let _ = writeln!(io.stdout, "\n取り消します（-y）");
@@ -758,7 +758,7 @@ pub fn cmd_undo(args: &[String], io: &mut Io) -> i32 {
     }
     match signoff::apply_undo(&root, &plan) {
         Ok(done) => {
-            let _ = writeln!(io.stdout, "取り消しました：{}（この変更をコミットしてください。続けて sdh undo を打てば、その前の確かめも取り消せます）", done.join("・"));
+            let _ = writeln!(io.stdout, "取り消しました：{}（この変更をコミットしてください。続けて sdh undo を打てば、その前の確認も取り消せます）", done.join("・"));
             EXIT_OK
         }
         Err(e) => {
@@ -796,7 +796,7 @@ pub fn cmd_restart(args: &[String], io: &mut Io) -> i32 {
         (Some(x), _) => x.clone(),
         (None, Some(o)) => o.clone(),
         (None, None) => {
-            let _ = writeln!(io.stderr, "すべての工程が確かめ済みなので、直しの起点がありません。見直し始める工程を指定してください（sdh restart <工程> --reason <理由>）");
+            let _ = writeln!(io.stderr, "すべての工程が確認済みなので、直しの起点がありません。見直し始める工程を指定してください（sdh restart <工程> --reason <理由>）");
             return EXIT_USAGE;
         }
     };
@@ -819,9 +819,9 @@ pub fn cmd_restart(args: &[String], io: &mut Io) -> i32 {
     let i = signoff::order_index(&from).unwrap_or(0);
     let _ = writeln!(io.stdout, "工程を {from} から一から見直します（直しの起点：{}）", origin.as_deref().unwrap_or("なし"));
     for b in &signoff::ORDER[i..] {
-        let _ = writeln!(io.stdout, "  {b}：これまで {} 回 → 0 回に戻す", signoff::rounds_used(&s, b));
+        let _ = writeln!(io.stdout, "  {b}：これまで {} 回 → 0 回にする", signoff::rounds_used(&s, b));
     }
-    let _ = writeln!(io.stdout, "審査・承認の記録は消しません。{from} から順に、工程ごとに確かめ直します");
+    let _ = writeln!(io.stdout, "審査・承認の記録は削除しません。{from} から順に、工程ごとに確認し直します");
     let _ = write!(io.stdout, "見直しますか？ [y/N] ");
     let _ = io.stdout.flush();
     if !read_answer(io) {
@@ -884,10 +884,10 @@ pub fn cmd_status(args: &[String], io: &mut Io) -> i32 {
             line += &format!("（{}）", st.reason);
         }
         if signoff::order_index(&b).is_some() {
-            line += &format!("　確かめた回数：見直しの後 {} 回", signoff::rounds_used(&s, &b));
+            line += &format!("　確認した回数：見直しの後 {} 回", signoff::rounds_used(&s, &b));
         }
         if st.status == signoff::VALID && st.record.as_ref().is_some_and(|r| r.by == signoff::PANEL_BY) {
-            line += "　AI の合議で確かめた";
+            line += "　AI の合議で確認した";
         }
         let _ = writeln!(io.stdout, "{line}");
         let approved_change = b.starts_with("change:") && st.status == signoff::VALID;
@@ -913,7 +913,7 @@ pub fn cmd_status(args: &[String], io: &mut Io) -> i32 {
         }
     }
     if next.is_empty() && anytime.is_empty() {
-        let _ = writeln!(io.stdout, "\n次にすること：すべての工程が確かめ済みです");
+        let _ = writeln!(io.stdout, "\n次にすること：すべての工程が確認済みです");
     } else if next.is_empty() {
         let _ = writeln!(io.stdout, "\n次にすること：{}", anytime.remove(0));
     } else {
@@ -929,7 +929,7 @@ pub fn cmd_status(args: &[String], io: &mut Io) -> i32 {
         old.sort();
         let _ = writeln!(
             io.stdout,
-            "前の版の、機能ごとの審査・承認の記録は使いません（機能仕様と実装と検証は、機能全部をまとめて確かめます。確かめ直した後に消してください）：{}",
+            "前のバージョンの、機能ごとの審査・承認の記録は使いません（機能仕様と実装と検証は、機能全部をまとめて確認します。確認し直した後に削除してください）：{}",
             old.join("・")
         );
     }
@@ -1012,7 +1012,7 @@ fn status_story(w: &mut dyn Write, s: &Spec) {
                 Some(b) => b,
                 None => format!("ストーリー {} の変更要求", d.story),
             };
-            let _ = writeln!(w, "審査・承認の任せ方：AI の合議（賛成派 2・中立 1・反対派 2 の多数決）に任されています（ストーリー {}。{until} を確かめるまでの 1 回。任せた人 {}。やめるときは sdh delegate --revoke）", d.story, d.by);
+            let _ = writeln!(w, "審査・承認の任せ方：AI の合議（賛成派 2・中立 1・反対派 2 の多数決）に任されています（ストーリー {}。{until} を確認するまでの 1 回。任せた人 {}。やめるときは sdh delegate --revoke）", d.story, d.by);
         }
         signoff::DelegationState::Used(i, _) => {
             let _ = writeln!(w, "審査・承認の任せ方：人が都度行う（前の作業（ストーリー {}）の委任は使い終わりました。次の作業を AI に任せるかは、始めるときに人が決めます）", ds.delegations[i].story);
@@ -1023,7 +1023,7 @@ fn status_story(w: &mut dyn Write, s: &Spec) {
     }
     if !s.stories.is_empty() {
         let ids: Vec<&str> = s.stories.iter().map(|x| x.value.id.as_str()).collect();
-        let _ = writeln!(w, "ストーリー：{} 件（{}。つながりは sdh story tree で見られる）", ids.len(), ids.join("・"));
+        let _ = writeln!(w, "ストーリー：{} 件（{}。関連は sdh story tree で見られる）", ids.len(), ids.join("・"));
     }
     // デモ：実装と検証が済んだら製品のデモと、機能につながるストーリーごとのデモ。変更要求の承認が済んだら、その変更点のデモ
     let mut demos: Vec<String> = vec![];
@@ -1073,7 +1073,7 @@ fn status_rounds(w: &mut dyn Write, s: &Spec, next: &str, delegated: bool) {
         let fold = signoff::plan_fold(s, target, VERSION).unwrap_or_default();
         let _ = writeln!(
             w,
-            "確かめの回数：{next} は見直しの後 {used} 回確かめています（目安 {} 回）。{next} の直しは、{target} の確かめにまとめられます（sdh approve|examine {target}）。{next} を {} 回目として確かめることもできます",
+            "確認の回数：{next} は見直しの後 {used} 回確認しています（目安 {} 回）。{next} の修正は、{target} の確認にまとめられます（sdh approve|examine {target}）。{next} を {} 回目として確認することもできます",
             l.rounds,
             used + 1
         );
@@ -1091,18 +1091,18 @@ fn print_proposal(w: &mut dyn Write, s: &Spec, bundle: &str, fold: &[String], de
     let from = signoff::origin(s, VERSION).unwrap_or_else(|| bundle.to_string());
     if delegated {
         // 任されている間は、人に見直しを尋ねて止まらない。見直したい人は、委任をやめてから見直す
-        let _ = writeln!(w, "確かめの目安を超えています（{bundle} の確かめ）。AI の合議に任されているので、見直さずにこのまま確かめて進みます：");
+        let _ = writeln!(w, "確認の目安を超えています（{bundle} の確認）。AI の合議に任されているので、見直さずにこのまま確認して進みます：");
         for o in &p.over {
             let _ = writeln!(w, "  - {o}");
         }
         let _ = writeln!(w, "  人が見直したいときは：sdh delegate --revoke でやめてから sdh restart {from} --reason <理由>");
         return;
     }
-    let _ = writeln!(w, "見直しの提案（{bundle} の確かめが、目安を超えています。見直すかどうかは人が決めます）：");
+    let _ = writeln!(w, "見直しの提案（{bundle} の確認が、目安を超えています。見直すかどうかは人が決めます）：");
     for o in &p.over {
         let _ = writeln!(w, "  - {o}");
     }
-    let _ = writeln!(w, "  工程を一から見直すなら：sdh restart {from} --reason <理由>（直しの起点は {from}。別の工程からも始められる。その工程から後の回数は 0 に戻る）");
+    let _ = writeln!(w, "  工程を一から見直すなら：sdh restart {from} --reason <理由>（直しの起点は {from}。別の工程からも始められる。その工程から後の回数は 0 になる）");
 }
 
 /// どの変更要求の出典（sources）にも無い観測記録を、1 件 1 行にして返す。
@@ -1151,7 +1151,7 @@ fn unclaimed_observations(s: &Spec) -> Vec<String> {
 
 /// sdh review [--from <結果のファイル>] <工程成果物>：AI レビュアーの結果を、今の中身の指紋と一緒に記録する。
 /// --from を付けなければ、今の記録が、一人で通す条件を満たしているかを出す。AI のセッションから実行してよい（受領証と同じ）。
-/// sdh resolve：判断票の項目に、直して対処したことを残す（spec/resolutions/<工程成果物>.yaml）。
+/// sdh resolve：要判断事項に、直して対処したことを残す（spec/resolutions/<工程成果物>.yaml）。
 /// 項目を指定しなければ、今の項目と、その鍵・前の対処を出す。そのままでよいと決めたことは、人が審査・承認のときに残す。
 pub fn cmd_resolve(args: &[String], io: &mut Io) -> i32 {
     let mut fs = Flags::new("resolve");
@@ -1159,7 +1159,7 @@ pub fn cmd_resolve(args: &[String], io: &mut Io) -> i32 {
     if !fs.parse(args, io.stderr) {
         return EXIT_USAGE;
     }
-    let usage = "使い方: sdh resolve [--note <何をどう直したか>] <工程成果物> [<番号|鍵>]（項目を指すときは --note が要る。番号は判断票の「決めること」の番号。鍵は 規則:場所）";
+    let usage = "使い方: sdh resolve [--note <何をどう直したか>] <工程成果物> [<番号|鍵>]（項目を指すときは --note が要る。番号は要判断事項の一覧の「決めること」の番号。鍵は 規則:場所）";
     if fs.args().is_empty() || fs.args().len() > 2 {
         let _ = writeln!(io.stderr, "{usage}");
         return EXIT_USAGE;
@@ -1190,7 +1190,7 @@ pub fn cmd_resolve(args: &[String], io: &mut Io) -> i32 {
     };
     if fs.args().len() == 1 {
         if v.questions.is_empty() {
-            let _ = writeln!(io.stdout, "{bundle} の判断票に、決めることはありません");
+            let _ = writeln!(io.stdout, "{bundle} の要判断事項の一覧に、決めることはありません");
         }
         for (i, q) in v.questions.iter().enumerate() {
             let key = signoff::resolution_key(q.rule, &q.target);
@@ -1202,14 +1202,14 @@ pub fn cmd_resolve(args: &[String], io: &mut Io) -> i32 {
         return EXIT_OK;
     }
     let pick = &fs.args()[1];
-    // 番号は今の判断票の項目。鍵は、直して判断票から消えた項目も指せる（直した後に残すとき）
+    // 番号は今の要判断事項。鍵は、直して一覧から消えた要判断事項も指せる（直した後に残すとき）
     let (rule, target, title, gone) = match pick.parse::<usize>() {
         Ok(n) if n >= 1 && n <= v.questions.len() => {
             let q = &v.questions[n - 1];
             (q.rule.to_string(), q.target.clone(), q.title.clone(), false)
         }
         Ok(_) => {
-            let _ = writeln!(io.stderr, "{bundle} の決めることは {} 件です（sdh resolve {bundle} で一覧）", v.questions.len());
+            let _ = writeln!(io.stderr, "{bundle} で決めることは {} 件です（sdh resolve {bundle} で一覧）", v.questions.len());
             return EXIT_USAGE;
         }
         Err(_) => match v.questions.iter().find(|q| signoff::resolution_key(q.rule, &q.target) == *pick) {
@@ -1245,7 +1245,7 @@ pub fn cmd_resolve(args: &[String], io: &mut Io) -> i32 {
     let key = r.key.clone();
     match signoff::add_resolutions(&s, &bundle, vec![r]) {
         Ok(path) => {
-            let gone = if gone { "。今の判断票には無い項目なので、直して消えた項目として残しました" } else { "" };
+            let gone = if gone { "。今の要判断事項の一覧には無い項目なので、直して消えた項目として残しました" } else { "" };
             let _ = writeln!(io.stdout, "記録しました：{path}（{key} を直した{gone}。この記録をコミットしてください）");
             EXIT_OK
         }
@@ -1416,7 +1416,7 @@ pub fn cmd_attest(args: &[String], io: &mut Io) -> i32 {
         if reports.is_empty() {
             let _ = writeln!(
                 io.stderr,
-                "テストの実行の後に書かれた JUnit の XML が、{} にありません。テストのコマンドが XML を書くか、場所が合っているかを確かめてください",
+                "テストの実行の後に書かれた JUnit の XML が、{} にありません。テストのコマンドが XML を書くか、場所が合っているかを確認してください",
                 junit.join("・")
             );
         }
@@ -1490,7 +1490,7 @@ pub fn cmd_attest(args: &[String], io: &mut Io) -> i32 {
     let (pass, fail, not_run) = (count("pass"), count("fail"), count("not_run"));
     let _ = writeln!(io.stdout, "受領証：{path}（受入基準 {} 件：pass {pass}、fail {fail}、not_run {not_run}）", rec.results.len());
     let with_ev = rec.results.keys().filter(|ac| rec.sources.keys().any(|n| crate::show::ac_tests_match(ac, n) && rec.evidence.contains_key(n))).count();
-    let _ = writeln!(io.stdout, "  合格の根拠（テストが出力した、確かめた値）：受入基準 {} 件のうち {with_ev} 件", rec.results.len());
+    let _ = writeln!(io.stdout, "  合格の根拠（テストが出力した、確認した値）：受入基準 {} 件のうち {with_ev} 件", rec.results.len());
     match &rec.coverage {
         Some(c) => {
             let (a, b) = c.total();
@@ -1630,8 +1630,8 @@ pub fn cmd_ci(args: &[String], io: &mut Io) -> i32 {
     }
     let mut fs = Flags::new("ci signoffs");
     fs.string("root", ".", "リポジトリの根")
-        .string("base", "", "確かめる範囲の基点（省略すると、GitHub Actions ではイベントから取る。それ以外では全履歴）")
-        .string("head", "HEAD", "確かめる範囲の先端");
+        .string("base", "", "確認する範囲の基点（省略すると、GitHub Actions ではイベントから取る。それ以外では全履歴）")
+        .string("head", "HEAD", "確認する範囲の先端");
     if !fs.parse(&args[1..], io.stderr) {
         return EXIT_USAGE;
     }
@@ -1678,7 +1678,7 @@ pub fn cmd_delegate(args: &[String], io: &mut Io) -> i32 {
     let mut fs = Flags::new("delegate");
     fs.string("root", ".", "リポジトリの根")
         .string("story", "", "任せる作業のもとになったストーリーの ID（STORY-…）")
-        .bool("change", "変更要求の作業として任せる（そのストーリーの変更要求を確かめるまで）。付けなければ、実装と検証を確かめるまで")
+        .bool("change", "変更要求の作業として任せる（そのストーリーの変更要求を確認するまで）。付けなければ、実装と検証を確認するまで")
         .bool("revoke", "任せるのをやめる（この後の審査・承認は、人が都度行う）");
     let (yes_args, rest): (Vec<String>, Vec<String>) = args.iter().cloned().partition(|a| is_yes_flag(a));
     if !fs.parse(&rest, io.stderr) {
@@ -1752,7 +1752,7 @@ pub fn cmd_delegate(args: &[String], io: &mut Io) -> i32 {
     let _ = writeln!(io.stdout, "ストーリー {story_id}：{}として、{}。なぜなら、{}", st.who, st.want, st.so_that);
     let _ = writeln!(
         io.stdout,
-        "この作業の審査・承認を、AI の合議（賛成派 2・中立 1・反対派 2 の 5 体の多数決）に任せます。任せるのは {until} を確かめるまでの 1 回だけです。次の作業では、もう一度決めます"
+        "この作業の審査・承認を、AI の合議（賛成派 2・中立 1・反対派 2 の 5 体の多数決）に任せます。任せるのは {until} を確認するまでの 1 回だけです。次の作業では、もう一度決めます"
     );
     if !yes {
         let _ = write!(io.stdout, "任せますか？ [y/N] ");
@@ -1780,7 +1780,7 @@ pub fn cmd_delegate(args: &[String], io: &mut Io) -> i32 {
 pub fn cmd_panel(args: &[String], io: &mut Io) -> i32 {
     let mut fs = Flags::new("panel");
     fs.string("root", ".", "リポジトリの根")
-        .string("from", "", "合議の票を書いた YAML のファイル（votes: 5 票、items: 判断票に残す項目の理由）")
+        .string("from", "", "合議の票を書いた YAML のファイル（votes: 5 票、items: 残す要判断事項の理由）")
         .string("today", "", TODAY_USAGE);
     if !fs.parse(args, io.stderr) {
         return EXIT_USAGE;
@@ -1812,19 +1812,19 @@ pub fn cmd_panel(args: &[String], io: &mut Io) -> i32 {
     };
     let cur = signoff::evaluate(&s, &bundle, VERSION);
     if cur.status == signoff::VALID {
-        let _ = writeln!(io.stderr, "工程成果物 {bundle} の{}は有効です。確かめ直すことはありません（sdh status）", signoff::kind_text(&cur.kind));
+        let _ = writeln!(io.stderr, "工程成果物 {bundle} の{}は有効です。確認し直すことはありません（sdh status）", signoff::kind_text(&cur.kind));
         return EXIT_FAIL;
     }
     let prev = signoff::previous_bundle(&bundle);
     if !prev.is_empty() && signoff::evaluate(&s, &prev, VERSION).status != signoff::VALID {
-        let _ = writeln!(io.stderr, "前の工程 {prev} の確かめが有効ではありません。先に {prev} を確かめてください（sdh panel --from <票> {prev}）");
+        let _ = writeln!(io.stderr, "前の工程 {prev} の確認が有効ではありません。先に {prev} を確認してください（sdh panel --from <票> {prev}）");
         return EXIT_FAIL;
     }
     let round = signoff::next_panel_round(&root, &bundle);
     if round > signoff::PANEL_MAX_ROUNDS {
         let _ = writeln!(
             io.stdout,
-            "{bundle} は、AI の合議で {} 回続けて通りませんでした。直し続けずに、人に確かめてもらいます（sdh {} {bundle}）。合議の記録：{}",
+            "{bundle} は、AI の合議で {} 回続けて通りませんでした。直し続けずに、人に確認してもらいます（sdh {} {bundle}）。合議の記録：{}",
             signoff::PANEL_MAX_ROUNDS,
             cmd_name(st.kind),
             signoff::panel_path(&bundle)
@@ -1886,7 +1886,7 @@ pub fn cmd_panel(args: &[String], io: &mut Io) -> i32 {
     };
     let passed = signoff::majority(approvals);
     let at = now_rfc3339();
-    // 判断票に残っている項目（前にそのままでよいと決めたもの以外）は、合議が理由を付けて認める。理由の無い項目があれば記録しない
+    // 残っている要判断事項（前にそのままでよいと決めたもの以外）は、合議が理由を付けて認める。理由の無い項目があれば記録しない
     let mut resolutions = vec![];
     if passed && let Ok(v) = show::build(&s, &bundle) {
         let past = signoff::load_resolutions(&root, &bundle).unwrap_or_default();
@@ -1911,7 +1911,7 @@ pub fn cmd_panel(args: &[String], io: &mut Io) -> i32 {
             }
         }
         if !missing.is_empty() {
-            let _ = writeln!(io.stdout, "判断票に残っている項目のうち、そのままでよいとする理由が items に無いものがあります（直すか、合議の理由を書く。鍵は sdh resolve {bundle} で見られる）：");
+            let _ = writeln!(io.stdout, "残っている要判断事項のうち、そのままでよいとする理由が items に無いものがあります（直すか、合議の理由を書く。鍵は sdh resolve {bundle} で見られる）：");
             for m in &missing {
                 let _ = writeln!(io.stdout, "  - {m}");
             }

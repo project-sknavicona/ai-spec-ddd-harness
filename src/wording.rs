@@ -130,6 +130,145 @@ pub fn default_targets(root: &Path) -> Vec<String> {
     out
 }
 
+/// コードとして読むファイルの拡張子（文字列とコメントの書き方で 3 つに分ける）。
+const C_LIKE: &[&str] = &["go", "rs", "js", "mjs", "cjs", "ts", "jsx", "tsx", "java", "kt", "kts", "cs", "swift", "c", "h", "cc", "cpp", "hpp", "php", "dart", "scala", "vue", "svelte"];
+const HASH: &[&str] = &["py", "rb", "sh", "bash", "ps1"];
+const MARKUP: &[&str] = &["html", "htm"];
+
+fn ext(rel: &str) -> &str {
+    rel.rsplit_once('.').map_or("", |(_, e)| e)
+}
+
+/// コードのファイルか（拡張子で決める）。
+pub fn is_code(rel: &str) -> bool {
+    let e = ext(rel);
+    C_LIKE.contains(&e) || HASH.contains(&e) || MARKUP.contains(&e)
+}
+
+/// テストのファイルか（テストの中の文は、直した文言に合わせて AI が直すので、探す先に入れない）。
+fn is_test(rel: &str) -> bool {
+    let name = crate::util::base(rel);
+    let stem = name.rsplit_once('.').map_or(name, |(s, _)| s);
+    stem.ends_with("_test") || stem.ends_with(".test") || stem.ends_with(".spec") || stem.starts_with("test_") || stem.ends_with("Test") || stem.ends_with("Tests")
+        || rel.split('/').any(|d| matches!(d, "test" | "tests" | "testdata" | "__tests__" | "spec"))
+}
+
+/// 既定で見るコード：利用者に見える文（文字列）を書くところ。テスト・依存・作ったもの・sdh の置き場は見ない。
+pub fn code_targets(root: &Path) -> Vec<String> {
+    let skip = |d: &str| {
+        let name = d.rsplit('/').next().unwrap_or(d);
+        name.starts_with('.') || matches!(name, "node_modules" | "vendor" | "target" | "dist" | "build" | "out" | "bin" | "obj" | "demo" | "docs" | "testdata" | "__pycache__")
+    };
+    let mut all = vec![];
+    crate::util::walk_files(root, &skip, &mut all);
+    all.into_iter().filter(|r| is_code(r) && !is_test(r)).collect()
+}
+
+/// コードから、文字列（HTML なら本文）だけを残し、ほかを空白にした文を返す（行の数は変えない）。
+/// コメントは開発者向けなので見ない。簡単な字句の読み方で、言語の細かい書き方（Rust の生文字列など）は近似する。
+pub fn code_strings(rel: &str, text: &str) -> String {
+    let e = ext(rel);
+    let mut out = String::with_capacity(text.len());
+    let blank = |c: char, out: &mut String| out.push(if c == '\n' { '\n' } else { ' ' });
+    let cs: Vec<char> = text.chars().collect();
+    let mut i = 0;
+    if MARKUP.contains(&e) {
+        // タグ・script・style の中は空白にし、本文だけを残す
+        let mut skip_until: Option<&str> = None;
+        while i < cs.len() {
+            if let Some(end) = skip_until {
+                let rest: String = cs[i..(i + end.len()).min(cs.len())].iter().collect();
+                if rest.eq_ignore_ascii_case(end) {
+                    skip_until = None;
+                }
+                blank(cs[i], &mut out);
+                i += 1;
+                continue;
+            }
+            if cs[i] == '<' {
+                let head: String = cs[i..(i + 7).min(cs.len())].iter().collect::<String>().to_ascii_lowercase();
+                if head.starts_with("<script") {
+                    skip_until = Some("</script>");
+                } else if head.starts_with("<style") {
+                    skip_until = Some("</style>");
+                }
+                while i < cs.len() && cs[i] != '>' {
+                    blank(cs[i], &mut out);
+                    i += 1;
+                }
+                if i < cs.len() {
+                    out.push(' ');
+                    i += 1;
+                }
+                continue;
+            }
+            out.push(cs[i]);
+            i += 1;
+        }
+        return out;
+    }
+    let hash = HASH.contains(&e);
+    let rust = e == "rs";
+    while i < cs.len() {
+        let c = cs[i];
+        let next = cs.get(i + 1).copied();
+        // コメント
+        if (!hash && c == '/' && next == Some('/')) || (hash && c == '#') {
+            while i < cs.len() && cs[i] != '\n' {
+                out.push(' ');
+                i += 1;
+            }
+            continue;
+        }
+        if !hash && c == '/' && next == Some('*') {
+            while i < cs.len() && !(cs[i] == '*' && cs.get(i + 1) == Some(&'/')) {
+                blank(cs[i], &mut out);
+                i += 1;
+            }
+            for _ in 0..2.min(cs.len() - i) {
+                out.push(' ');
+                i += 1;
+            }
+            continue;
+        }
+        // Rust の文字リテラル（'"'・'\''・'\n' など）と、ライフタイム（'a）：文字列の始まりと取り違えないよう、そのまま空白にする
+        if rust && c == '\'' {
+            let len = if next == Some('\\') { cs[i + 2..].iter().take(10).position(|&x| x == '\'').map(|p| p + 3) } else if cs.get(i + 2) == Some(&'\'') { Some(3) } else { None };
+            let n = len.unwrap_or(1);
+            for k in 0..n.min(cs.len() - i) {
+                blank(cs[i + k], &mut out);
+            }
+            i += n;
+            continue;
+        }
+        // 文字列
+        let quote = c == '"' || c == '`' || (c == '\'' && !rust);
+        if quote {
+            out.push(' ');
+            i += 1;
+            while i < cs.len() && cs[i] != c {
+                if cs[i] == '\\' && c != '`' && i + 1 < cs.len() {
+                    // \n などのエスケープは、文の区切りとして空白にする（行は変えない）
+                    out.push(' ');
+                    blank(cs[i + 1], &mut out);
+                    i += 2;
+                    continue;
+                }
+                out.push(cs[i]);
+                i += 1;
+            }
+            if i < cs.len() {
+                out.push(' ');
+                i += 1;
+            }
+            continue;
+        }
+        blank(c, &mut out);
+        i += 1;
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -154,6 +293,24 @@ mod tests {
         let found = |t: &str| scan(&d, t).into_iter().map(|h| h.found).collect::<Vec<_>>();
         assert_eq!(found("本流の枝から、再送ジョブが拾う。することができる。"), vec!["本流の枝", "が拾う", "することができる"]);
         assert!(found("テストが通る。キャッシュが効く。第 2 版。回帰テスト。").is_empty(), "{:?}", found("テストが通る。キャッシュが効く。第 2 版。回帰テスト。"));
+    }
+
+    // コードは、文字列（HTML なら本文）だけを見る。コメント・テストのファイルは見ない。行の番号は変えない。
+    #[test]
+    fn code_strings_only() {
+        let d = builtin();
+        let go = "package a\n// 写すのはコメント\nfunc f() string {\n\treturn \"ほかの PC へ写しました\" + `版を入れ替えます`\n}\n/* 届く */\nvar r = '写した'\n";
+        let got: Vec<(usize, String)> = scan(&d, &code_strings("a.go", go)).into_iter().map(|h| (h.line, h.found)).collect();
+        assert_eq!(got.iter().map(|(l, _)| *l).collect::<Vec<_>>(), vec![4, 4, 4, 7], "{got:?}");
+        assert!(got.iter().all(|(_, f)| f != "届く"), "{got:?}");
+        let rs = "let a = 'x; // 版\nlet b = \"中身を足す\";\nlet q = '\"'; // 写す\nlet e = '\\''; let s = \"版\";\n";
+        assert_eq!(scan(&d, &code_strings("a.rs", rs)).into_iter().map(|h| h.line).collect::<Vec<_>>(), vec![2, 2, 4]);
+        let py = "# 写す\nprint('版を足した')\n";
+        assert_eq!(scan(&d, &code_strings("a.py", py)).len(), 2);
+        let html = "<p title=\"写す\">版を入れ替える</p><script>var x='写す'</script>";
+        assert_eq!(scan(&d, &code_strings("a.html", html)).into_iter().map(|h| h.found).collect::<Vec<_>>(), vec!["版", "入れ替"]);
+        assert!(is_test("internal/a/b_test.go") && is_test("src/x.spec.ts") && is_test("tests/t.py") && !is_test("internal/a/b.go"));
+        assert!(is_code("a/b.go") && !is_code("a/b.yaml"));
     }
 
     // 案件の辞書：語を足し、allow の語を外す。

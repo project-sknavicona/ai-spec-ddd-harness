@@ -73,7 +73,7 @@ pub fn cmd_story(args: &[String], io: &mut Io) -> i32 {
     let mut roots: Vec<Node> = s.stories.iter().filter(|x| want.is_empty() || want.contains(&&x.value.id)).map(|x| story_node(&s, &x.value)).collect();
     if want.is_empty() {
         // どのストーリーにもつながっていない機能仕様・変更要求も、木の外に出しておく（つなぎ忘れに気づけるように）
-        let mut loose = Node::new("loose", "ストーリーにつながっていないもの");
+        let mut loose = Node::new("loose", "ストーリーに関連していないもの");
         for f in s.features.iter().filter(|f| f.value.stories.is_empty()) {
             loose.children.push(feature_node(&s, &f.value));
         }
@@ -154,7 +154,7 @@ fn story_node(s: &Spec, st: &Story) -> Node {
         n.children.push(Node::new(format!("{}-q", st.id), format!("人に聞いたこと：{} 件", st.questions.len())));
     }
     if n.children.is_empty() {
-        n.children.push(Node::new(format!("{}-none", st.id), "（まだ機能仕様・変更要求につながっていない）"));
+        n.children.push(Node::new(format!("{}-none", st.id), "（まだ機能仕様・変更要求と関連していない）"));
     }
     n
 }

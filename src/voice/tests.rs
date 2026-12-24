@@ -90,7 +90,7 @@ fn makes_audio_and_kana() {
     assert_eq!(make_missing(&u, &jobs, d.path(), &mut log), 2);
     let wav = std::fs::read_to_string(d.path().join("audio/001.wav")).unwrap();
     assert!(wav.contains("\"speedScale\":1.25"), "{wav}");
-    assert!(wav.contains("%E3%81%82%20%E3%81%84"), "読み上げる文が送られていない：{wav}");
+    assert!(wav.contains("%E3%81%82%E3%81%84"), "読み上げる文が送られていない（日本語の間の空白は除いて送る）：{wav}");
     assert!(!d.path().join("audio/003.wav").exists());
     assert_eq!(std::fs::read_dir(d.path().join("audio")).unwrap().count(), 1, "作りかけのファイルが残っている");
     let l = String::from_utf8_lossy(&log);
@@ -181,23 +181,15 @@ fn finds_kana_written_in_subtitles() {
     assert!(w[1].starts_with("steps の 3 番目") && w[1].contains("「rm」"));
 }
 
-// 気分：四国めたん・ずんだもんは、気分でスタイルを替える（どのスタイルの番号からでも）。知らない声はそのまま。
+// 読み上げる前に、日本語と英数字の間の空白を除く（英数字どうしの空白は残す）。
 #[test]
-fn mood_picks_style() {
-    assert_eq!(styled_speaker("2", "bright"), "0");
-    assert_eq!(styled_speaker("0", "strong"), "6");
-    assert_eq!(styled_speaker("2", ""), "2");
-    assert_eq!(styled_speaker("3", "worried"), "76");
-    assert_eq!(styled_speaker("14", "bright"), "14");
-    assert!(valid_mood("") && valid_mood("gentle") && !valid_mood("angry"));
+fn tidy_say_drops_spaces_next_to_japanese() {
+    assert_eq!(tidy_say("PC を何台も使う。Claude Code の設定"), "PCを何台も使う。Claude Codeの設定");
+    assert_eq!(tidy_say("1 分以内に 2 台"), "1分以内に2台");
 }
 
-// 気分の抑揚：ふつうでも抑揚を既定より強くし、速さには気分の倍率を掛ける。
+// 気分：前の台本を読めるよう値は確かめるが、読み上げには使わない。
 #[test]
-fn mood_sets_intonation() {
-    let q = r#"{"speedScale":1.0,"pitchScale":0.0,"intonationScale":1.0,"outputSamplingRate":24000}"#;
-    let n = apply_tone(q, "", 1.1);
-    assert!(n.contains(r#""intonationScale":1.3"#) && n.contains(r#""speedScale":1.1"#), "{n}");
-    let w = apply_tone(q, "worried", 1.0);
-    assert!(w.contains(r#""pitchScale":-0.04"#) && w.contains(r#""speedScale":0.94"#), "{w}");
+fn mood_is_only_validated() {
+    assert!(valid_mood("") && valid_mood("gentle") && !valid_mood("angry"));
 }

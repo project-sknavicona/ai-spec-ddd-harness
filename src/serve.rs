@@ -196,9 +196,9 @@ fn stop_vv(st: &State) {
     let Some(rt) = st.started.lock().unwrap_or_else(|e| e.into_inner()).take() else { return };
     *st.vv.lock().unwrap_or_else(|e| e.into_inner()) = None;
     if voice::stop(&rt) {
-        say(st, "音声を作り終えたので、起動した VOICEVOX を止めました（要るときは、また起動します）");
+        say(st, "音声を作り終えたので、起動した VOICEVOX を停止しました（要るときは、また起動します）");
     } else {
-        say(st, format!("起動した VOICEVOX を止められませんでした（{rt} stop {}）", voice::CONTAINER));
+        say(st, format!("起動した VOICEVOX を停止できませんでした（{rt} stop {}）", voice::CONTAINER));
     }
 }
 
@@ -207,7 +207,7 @@ fn ignore_audio(dir: &Path) {
     let p = dir.join(".gitignore");
     if !p.exists() {
         let _ = std::fs::create_dir_all(dir);
-        let _ = std::fs::write(p, "# sdh が置く。台本（*.yaml）はコミットし、手元で作る音声は外す\naudio/\n");
+        let _ = std::fs::write(p, "# sdh が置く。台本（*.yaml）はコミットし、ローカルで作る音声は除外する\naudio/\n");
     }
 }
 
@@ -247,7 +247,7 @@ fn prefetch_all(st: &State) {
     stop_vv(st);
 }
 
-/// 判断票（全工程）。工程ごとの判断票を、前の工程から順に 1 つのページに並べる（変更要求の解説は別のページ）。
+/// 要判断事項の一覧（全工程）。工程ごとの要判断事項の一覧を、前の工程から順に 1 つのページに並べる（変更要求の解説は別のページ）。
 fn sheets_page(st: &State) -> (u16, String) {
     let s = match spec::load(&st.cfg.root) {
         Ok((s, _)) => s,
@@ -272,7 +272,7 @@ fn adr_ids(s: &spec::Spec) -> std::collections::BTreeSet<String> {
     adrs
 }
 
-/// 横断検索の対象にする、全部のページ（サーバーの場所と HTML）。判断票は全工程で 1 つのページを入れる。
+/// 横断検索の対象にする、全部のページ（サーバーの場所と HTML）。要判断事項の一覧は全工程で 1 つのページを入れる。
 fn all_pages(st: &State) -> Vec<(String, String)> {
     let s = match spec::load(&st.cfg.root) {
         Ok((s, _)) => s,
@@ -359,7 +359,7 @@ fn handle(st: &State, mut c: TcpStream) -> std::io::Result<()> {
             None => (404, "text/plain; charset=utf-8", "ありません".as_bytes().to_vec()),
         }
     } else if path == "/j/" || path.strip_prefix("/b/").is_some_and(|b| !b.is_empty() && !b.contains(':') && !b.contains("%3A")) {
-        // 判断票は全工程で 1 つ（工程ごとの判断票の場所も、ここを出す）
+        // 要判断事項の一覧は全工程で 1 つ（工程ごとの要判断事項の一覧の場所も、ここを出す）
         let (code, html) = sheets_page(st);
         (code, "text/html; charset=utf-8", html.into_bytes())
     } else if let Some(b) = path.strip_prefix("/b/") {
@@ -415,7 +415,7 @@ fn handle(st: &State, mut c: TcpStream) -> std::io::Result<()> {
     } else {
         (404, "text/plain; charset=utf-8", "ありません".as_bytes().to_vec())
     };
-    // 図の読み上げの音声を、求められたときに VOICEVOX で作れるよう覚えておく。工程ごとの判断票へのリンクは、判断票（全工程）の中へ向ける
+    // 図の読み上げの音声を、求められたときに VOICEVOX で作れるよう覚えておく。工程ごとの要判断事項の一覧へのリンクは、要判断事項の一覧（全工程）の中へ向ける
     let body = if ctype.starts_with("text/html")
         && let Ok(h) = std::str::from_utf8(&body)
     {
@@ -482,11 +482,6 @@ fn index(st: &State) -> String {
         .into_iter()
         .map(|b| {
             let ev = signoff::evaluate(&s, &b, &st.cfg.version);
-            let label = match ev.status.as_str() {
-                signoff::VALID => "有効",
-                signoff::STALE => "失効",
-                _ => "まだ",
-            };
             let mut seconds = None;
             let (script, bad) = match show::script_state(&s, &b) {
                 ScriptState::None => ("なし".to_string(), false),
@@ -499,7 +494,7 @@ fn index(st: &State) -> String {
             };
             let view = show::build(&s, &b).ok();
             let checks = view.as_ref().and_then(|v| if v.no_rules { None } else { Some(v.questions.len()) });
-            // 判断票の字数と、前回の記録から変わった要素の数
+            // 要判断事項の一覧の字数と、前回の記録から変わった要素の数
             // 字数は、開いたときのページ（解説の再生の部分も含む）と同じに数える
             let ex = match show::script_state(&s, &b) {
                 ScriptState::Ok(e) => Some(e),
@@ -519,16 +514,16 @@ fn index(st: &State) -> String {
             let prev_ok = prev.is_empty() || signoff::evaluate(&s, &prev, &st.cfg.version).status == signoff::VALID;
             let next = match ev.status.as_str() {
                 signoff::VALID => "なし".to_string(),
-                _ if !prev_ok => format!("前の工程（{}）が有効になるのを待つ（担当が別の人なら、その人に先に頼む）。判断票は今から読んでよい", show::bundle_name(&prev)),
-                signoff::STALE if changed > 0 => format!("判断票の「前回から変わったもの」{changed} 件を確かめて、{how}し直す（{who}）"),
-                signoff::STALE => format!("判断票を読んで、{how}し直す（{who}）"),
-                _ => format!("判断票を読んで{how}する（{who}）"),
+                _ if !prev_ok => format!("前の工程（{}）が有効になるのを待つ（担当が別の人なら、その人に先に頼む）。右の「決めること」は、今から読んでよい", show::bundle_name(&prev)),
+                signoff::STALE if changed > 0 => format!("要判断事項の一覧の「前回から変わったもの」{changed} 件を確認して、{how}し直す（{who}）"),
+                signoff::STALE => format!("右の「決めること」を読んで、{how}し直す（{who}）"),
+                _ => format!("右の「決めること」を読んで{how}する（{who}）"),
             };
-            // 済んだ工程は、判断票から項目と解説を外すので、決めることの数・字数・解説の時間を出さない
+            // 済んだ工程は、要判断事項の一覧から項目と解説を外すので、決めることの数・字数・解説の時間を出さない
             let done = ev.status == signoff::VALID && !b.contains(':');
             let (checks, seconds, chars, chars_all) = if done { (None, None, None, None) } else { (checks, seconds, chars, chars_all) };
             let (script, bad) = if done { ("あり".to_string(), false) } else { (script, bad) };
-            IndexRow { signoff: format!("{how}：{label}"), bundle: b, script, script_bad: bad, checks, changed, seconds, chars, chars_all, next }
+            IndexRow { how: how.to_string(), status: ev.status.clone(), bundle: b, script, script_bad: bad, checks, changed, seconds, chars, chars_all, next }
         })
         .collect();
     show::index_page(&rows, &index_info(&st.cfg.root, &s))
@@ -548,7 +543,7 @@ fn index_info(root: &Path, s: &spec::Spec) -> show::IndexInfo {
     let purpose = s.context_map.as_ref().map(|m| m.value.purpose.trim().to_string()).unwrap_or_default();
     let overview = show::system_overview(s);
     let why = show::why_box(s, true);
-    show::IndexInfo { project, at: crate::util::now_rfc3339(), commit, branch: if branch == "HEAD" { String::new() } else { branch }, dirty, contexts, features, purpose, why, overview }
+    show::IndexInfo { tested: crate::attest::find_receipt(root, &|a: &[&str]| crate::gitx::run(root, a)).is_ok(), project, at: crate::util::now_rfc3339(), commit, branch: if branch == "HEAD" { String::new() } else { branch }, dirty, contexts, features, purpose, why, overview }
 }
 
 /// 解説を聞き終えるまでのおよその秒数。作ってある音声は長さを読み、無いものは字幕の長さから見積もる（再生の仕組みと同じ見積もり）。
@@ -605,7 +600,7 @@ fn checks_page(st: &State, bundle: &str) -> (u16, String) {
     match show::build(&s, bundle) {
         Ok(v) => {
             let html = show::checks_page(&v);
-            let links = format!("<a href=\"/\">← 仕様の全体像</a>　<a href=\"/b/{}\">{} →</a>", show::url_path(bundle), show::html_escape(&page_label(bundle, "判断票と要約")));
+            let links = format!("<a href=\"/\">← 仕様の全体像</a>　<a href=\"/b/{}\">{} →</a>", show::url_path(bundle), show::html_escape(&page_label(bundle, "要判断事項と要約")));
             (200, show::with_notice(&html, &links))
         }
         Err(e) => (404, error_page(&e)),
@@ -671,7 +666,7 @@ fn bundle_page(st: &State, bundle: &str) -> (u16, String) {
         Ok(v) => v,
         Err(e) => return (404, error_page(&e)),
     };
-    // 要チェック項目のページは、判断票の「決めること」と同じ中身なので、ここからは案内しない
+    // 要チェック項目のページは、要判断事項の一覧の「決めること」と同じ中身なので、ここからは案内しない
     let back = &"<a href=\"/\">← 仕様の全体像</a>".to_string();
     match show::script_state(&s, bundle) {
         ScriptState::None => {
@@ -798,7 +793,7 @@ mod tests {
         stop_vv(&st);
         assert!(st.started.lock().unwrap().is_none());
         assert!(st.vv.lock().unwrap().is_none());
-        assert!(rx.try_recv().unwrap().contains("止めました"));
+        assert!(rx.try_recv().unwrap().contains("停止しました"));
     }
 
     fn state(runtime: &str) -> (super::State, std::sync::mpsc::Receiver<String>) {

@@ -11,7 +11,12 @@
 //! 規則で見つけられない意味の上の問題は、ここでは問わない（AI レビュアーの役目）。
 
 mod diff;
+mod contracts;
 mod explain;
+mod guide;
+mod workflow;
+pub use guide::guide_html;
+pub use html::signoff_tag;
 mod html;
 mod interact;
 mod point;
@@ -66,7 +71,7 @@ pub struct Question {
     pub links: Vec<(String, String)>,
 }
 
-/// 規則が見つけたことを、決めずに放っておくと何が起きるか（判断票に出す。人が、なぜそれを決めるのかをつかめるように）。
+/// 規則が見つけたことを、決めずに放っておくと何が起きるか（要判断事項の一覧に出す。人が、なぜそれを決めるのかをつかめるように）。
 pub fn impact(rule: &str) -> &'static str {
     match rule {
         "F1" => "そのフォルダーのコードは検査されません。違反があっても、sdh コマンドは何も言いません。",
@@ -74,37 +79,39 @@ pub fn impact(rule: &str) -> &'static str {
         "F3" => "意図と違うコンテキスト・層のコードとして検査され、違反を見逃すか、違反でないものが違反と出ます。",
         "F4" => "AI の読み取りに誤りがあっても、sdh コマンドでは見つかりません。",
         "F5" => "sdh に組み込みの法則（層の向きなど）での検査が行われません。",
-        "F6" => "これらに問題があっても、sdh コマンドは何も言いません。代わりの確かめ方が無ければ、誰も確かめません。",
-        "F7" => "視野外の欄に書いた決まりは、仕様の決まりとして検索できず、変えたときにも sdh コマンドは知らせません。",
+        "F6" => "これらに問題があっても、sdh コマンドは何も言いません。代わりの確認方法が無ければ、誰も確認しません。",
+        "F7" => "視野外の欄に書いたルールは、仕様のルールとして検索できず、変えたときにも sdh コマンドは通知しません。",
         "S1" | "S2" => "コンテキストをまたぐ値のずれを、sdh コマンドが検査できません。",
-        "S3" => "値の書き方が変わる所で、端数や単位のずれが起きても、その理由が正しいかを誰も確かめていません。",
+        "S3" => "値の書き方が変わる所で、端数や単位のずれが起きても、その理由が正しいかを誰も確認していません。",
         "S4" => "約束が業務の事情と違っていても、その約束どおりに作られ、テストも通ってしまいます。",
-        "S5" => "またがない値の決まりが流れとして書かれ、コンテキストの中の決まり（不変条件・方針）として探せません。",
-        "S6" => "同じ言葉を違う意味で使っていることに気付かず、コンテキストの間で取り違えます。",
+        "S5" => "またがない値のルールが流れとして書かれ、コンテキストの中のルール（不変条件・方針）として探せません。",
+        "S6" => "同じ用語を違う意味で使っていることに気付かず、コンテキストの間で取り違えます。",
         "M1" | "R1" => "理由が無いので、後で変えてよいかを判断できません。",
-        "M2" | "R4" => "共通の理由では説明できない決まりが、理由を確かめないまま残ります。",
-        "M3" => "これから書くコードが、意図しない手本にそろってしまいます。",
+        "M2" | "R4" => "共通の理由では説明できないルールが、理由を確認しないまま残ります。",
+        "M3" => "これから書くコードが、意図しない手本と同じになってしまいます。",
         "M4" | "R6" => "共通の理由が誤っていると、それで決めた要素が、まとめて誤ったまま残ります。",
-        "S8" | "R9" => "何のために作ったかが残らないので、あとで機能を足す・変える・やめるときに、判断の拠りどころがありません。目的と合わなくなった機能が残り続け、仕様が陳腐化します。",
-        "S7" => "コンテキストの分け方や関係の向きが業務と合っていないと、言葉の意味が混ざったまま、それに合わせたコードが検査を通ります。",
-        "M5" | "R8" => "共通の理由でまとめて決めた要素の補足に書かれた別の決定は、1 件ずつ確かめないと、誰も確かめないまま承認されます。",
-        "R7" => "広い権限や秘密の扱いを含む要求が、まとめて決めた要求の中にあるため、1 件ずつ確かめないと、誰も見ないまま承認されます。",
-        "V6" => "合否が、どのコードで、いつ、どこで作られた結果かを確かめられません。",
-        "R2" => "その要求はテストで確かめられず、実装が要求どおりかが分からないまま残ります。",
-        "R3" => "その流れは、機能仕様の承認で確かめ直されません。機能が関わっているなら、書き漏れです。",
+        "F8" => "外部の API が変わったときに、このシステムのどこが動かなくなるかを調べられません。",
+        "S9" => "公開しているものと知らずに変えて、使っている人やプログラムを止めてしまうおそれがあります。",
+        "S8" | "R9" => "何のために作ったかが残らないので、あとで機能を追加する・変える・やめるときに、判断の拠りどころがありません。目的と合わなくなった機能が残り続け、仕様が陳腐化します。",
+        "S7" => "コンテキストの分け方や関係の向きが業務と合っていないと、用語の意味が混ざったまま、それに合わせたコードが検査を通ります。",
+        "M5" | "R8" => "共通の理由でまとめて決めた要素の補足に書かれた別の決定は、1 件ずつ確認しないと、誰も確認しないまま承認されます。",
+        "R7" => "広い権限や秘密の扱いを含む要求が、まとめて決めた要求の中にあるため、1 件ずつ確認しないと、誰も見ないまま承認されます。",
+        "V6" => "合否が、どのコードで、いつ、どこで作られた結果かを確認できません。",
+        "R2" => "その要求はテストで確認できず、実装が要求どおりかが分からないまま残ります。",
+        "R3" => "その流れは、機能仕様の承認で確認し直されません。機能が関わっているなら、書き漏れです。",
         "R5" => "あとで仕様を変えたときに、この要求が影響を受けるかを、sdh impact でたどれません。",
-        "V1" => "テストが通ったかを確かめられません。",
+        "V1" => "テストが通ったかを確認できません。",
         "V2" | "V5" => "どのコードでテストしたかが定まらず、合否を信用できません。",
         "V3" => "合格していない受入基準の振る舞いは、要求どおりかが分かりません。",
         "V4" => "直さない理由が誤っていると、仕様とコードの食い違いが残ります。",
         "V7" => "テストがコードのどこを通り、どこを通っていないかが分からないので、テストの足りない所を見つけられません。",
-        "V8" => "コードを読めば分かる誤り（使っていない値・確かめていないエラー・危うい書き方）が、誰も見ないまま残ります。",
+        "V8" => "コードを読めば分かる誤り（使っていない値・確認していないエラー・危うい書き方）が、誰も見ないまま残ります。",
         "V9" => "指摘された書き方が、そのまま本番のコードに残ります。",
-        "V10" => "何を確かめて合格としたかが残らないので、テストが受入基準どおりに確かめているかを、人が確かめられません。",
-        "C1" => "これまでの合否が変わります。見直す工程を確かめないと、古い前提が残ります。",
-        "C2" => "影響が無いとは言えない部分が、確かめないまま残ります。",
+        "V10" => "何を確認して合格としたかが残らないので、テストが受入基準どおりに確認しているかを、人が確認できません。",
+        "C1" => "これまでの合否が変わります。見直す工程を確認しないと、古い前提が残ります。",
+        "C2" => "影響が無いとは言えない部分が、確認しないまま残ります。",
         "C3" => "いま使っている利用者やほかのシステムが、動かなくなるおそれがあります。",
-        "C4" => "なぜ変えるのかが分類されず、仕様の決め方を見直す手がかりが失われます。",
+        "C4" => "なぜ変えるのかが分類されず、仕様を決める方法を見直す手がかりが失われます。",
         _ => "",
     }
 }
@@ -136,6 +143,8 @@ pub struct View {
 pub struct VerifyInfo {
     /// 受領証（今のコミットか、その後に記録だけを足したコミットのもの。sdh approve が使うものと同じ）
     pub receipt: Option<crate::attest::Receipt>,
+    /// 今のコミットの受領証が無いときの、いちばん新しい受領証。実際の結果を見せるためだけに使う（確認の根拠にはしない）
+    pub latest: Option<crate::attest::Receipt>,
     /// 受領証のコミット
     pub commit: String,
     /// 受領証が見つからないときの理由
@@ -189,7 +198,10 @@ fn load_verify(s: &Spec, bundle: &str) -> VerifyInfo {
             }
             vi.commit = c;
         }
-        Err(e) => vi.missing = e,
+        Err(e) => {
+            vi.missing = e;
+            vi.latest = crate::attest::latest_receipt(root);
+        }
     }
     vi.review = signoff::load_review(root, bundle).ok().flatten();
     // -z で、日本語のパスも引用符で囲まずに受け取る（名前を変えたものは、次の項目が元の名前なので飛ばす）
@@ -253,7 +265,7 @@ fn cross_mark(qs: &mut [Question]) {
             }
         }
         if !lines.is_empty() {
-            qs[i].evidence.push(("ほかの決めることにも出る要素（合わせて判断する）".into(), lines.join("・")));
+            qs[i].evidence.push(("ほかの決定にも出る要素（合わせて判断する）".into(), lines.join("・")));
         }
     }
 }
@@ -352,9 +364,9 @@ pub(crate) fn common_breakdown(els: &[(&'static str, String, String)], common: &
     let n: usize = by.iter().map(|(_, c)| c).sum();
     let kinds = by.iter().map(|(k, c)| format!("{k} {c} 件")).collect::<Vec<_>>().join("・");
     if by.len() == 1 {
-        (n, format!("{kinds}（そのうち {plus} 件は、共通の理由に、その要素だけの補足を足しています）"))
+        (n, format!("{kinds}（そのうち {plus} 件は、共通の理由に、その要素だけの補足を追加しています）"))
     } else {
-        (n, format!("{kinds}（合わせて {n} 件。そのうち {plus} 件は、共通の理由に、その要素だけの補足を足しています）"))
+        (n, format!("{kinds}（合わせて {n} 件。そのうち {plus} 件は、共通の理由に、その要素だけの補足を追加しています）"))
     }
 }
 
@@ -404,13 +416,13 @@ fn visual_files(root: &std::path::Path) -> Vec<(String, String)> {
 }
 
 /// 安全に関わる語（要求の文に含まれていれば、R7 で 1 件ずつ問う）。
-/// 安全に関わる語の、人が読む名前（判断票で、種類ごとの件数を出すため）。
+/// 安全に関わる語の、人が読む名前（要判断事項の一覧で、種類ごとの件数を出すため）。
 const SECURITY_LABELS: &[(&str, &str)] = &[
     ("dangerously", "権限の確認を飛ばす起動（--dangerously-skip-permissions）"),
     ("IS_SANDBOX", "root・管理者でも権限の確認を飛ばせるようにする（IS_SANDBOX）"),
     ("NOPASSWD", "パスワード無しの sudo"),
     ("--privileged", "特権コンテナ（--privileged）"),
-    ("label=disable", "SELinux の隔離を外す（label=disable）"),
+    ("label=disable", "SELinux の隔離を無効にする（label=disable）"),
     ("docker.sock", "ホストのエンジンのソケットを渡す"),
     ("sudo", "sudo"),
     ("パスワード", "パスワード"),
@@ -479,7 +491,7 @@ fn diff_parts(mine: &str, common: &str) -> (String, String) {
 fn diff_words(mine: &str, common: &str) -> Option<String> {
     let (ins, del) = diff_parts(mine, common);
     match (ins.is_empty(), del.is_empty()) {
-        (false, true) => Some(format!("（共通の理由との違い：共通の理由に「{ins}」を足している）")),
+        (false, true) => Some(format!("（共通の理由との違い：共通の理由に「{ins}」を追加している）")),
         (true, false) => Some(format!("（共通の理由との違い：共通の理由から「{del}」を除いている）")),
         (false, false) if ins.chars().count() + del.chars().count() <= 40 => Some(format!("（共通の理由との違い：共通の理由の「{del}」を「{ins}」に替えている）")),
         _ => None,
@@ -519,6 +531,9 @@ pub fn head_of(t: &str, n: usize) -> String {
     let t = t.trim();
     if t.chars().count() <= n { t.to_string() } else { t.chars().take(n).collect::<String>() + "…" }
 }
+
+/// 「ずれ」と「許容差」の説明（通しの約束の表の前に置く）。
+pub const DRIFT_NOTE: &str = "<b>ずれ</b>とは、流れの始めのコンテキストが渡した値と、終わりのコンテキストが受け取った値の違いです。たとえば、始めに 1,000 円だった金額が、途中の端数処理のせいで終わりに 999 円になっていれば、ずれは 1 円です。<b>許容差</b>は、このずれをどこまで認めるかの上限です。0 は、始めと終わりの値が必ず一致しなければならないという意味です。";
 
 /// 許容差の読み方。
 pub fn tolerance_text(x: f64) -> String {
@@ -573,7 +588,7 @@ fn rules_field(s: &Spec) -> Vec<Question> {
             rule: "F2",
             kind: P7_UNOBSERVED,
             title: format!("フォルダーを割り当てたコンテキスト `{c}` が、検査するコンテキスト（contexts）に入っていません。"),
-            advice: "検査するなら contexts に追加する。検査しないなら割り当てを消す。".into(),
+            advice: "検査するなら contexts に追加する。検査しないなら割り当てを削除する。".into(),
             evidence: vec![("コンテキスト".into(), (*c).clone())],
             place: "code.contexts".into(),
             target: format!("field-row-{}", c),
@@ -613,15 +628,15 @@ fn rules_field(s: &Spec) -> Vec<Question> {
                     ("ほかの形".into(), format!("{main}（{n} 件）")),
                 ];
                 let advice = if ns.is_empty() {
-                    "意図した置き場所なら、このままでよい。".to_string()
+                    "意図した保存場所なら、このままでよい。".to_string()
                 } else {
                     evidence.push(("書いてある理由".into(), ns.join(" ")));
-                    "置き場所の理由が書いてある。理由が、この置き場所にする理由として正しいかを見る。".to_string()
+                    "保存場所の理由が書いてある。理由が、この保存場所にする理由として正しいかを見る。".to_string()
                 };
                 qs.push(Question {
                     rule: "F3",
                     kind: P7_CHOICE,
-                    title: format!("`{}` は、ほかの割り当て（`{main}`）と置き場所の形が違います。この下のコードは、{} の {} 層のコードとして検査されます。", m.r#match, ctx_label(s, &m.context), m.layer),
+                    title: format!("`{}` は、ほかの割り当て（`{main}`）と保存場所の形が違います。この下のコードは、{} の {} 層のコードとして検査されます。", m.r#match, ctx_label(s, &m.context), m.layer),
                     advice,
                     evidence,
                     place: "code.contexts".into(),
@@ -669,7 +684,7 @@ fn rules_field(s: &Spec) -> Vec<Question> {
             rule: "F6",
             kind: P7_UNOBSERVED,
             title: format!("次の {} 件は、sdh コマンドが検査しません。検査しないまま進めてよいですか。", f.out_of_field.len()),
-            advice: "それぞれに、代わりにどこで確かめるかが書かれているか、その確かめ方で足りるかを見る（全文は詳細の表）。".into(),
+            advice: "それぞれに、代わりにどこで確認するかが書かれているか、その確認方法で足りるかを見る（全文は詳細の表）。".into(),
             // 全文は本文の表にあるので、ここでは何を検査しないかの書き出しだけを並べる（同じ文を何度も読ませない）
             items: f
                 .out_of_field
@@ -677,9 +692,9 @@ fn rules_field(s: &Spec) -> Vec<Question> {
                 .enumerate()
                 .map(|(i, o)| {
                     if o.item.chars().count() > OUT_OF_FIELD_MAX {
-                        (format!("{}（{} 字。長すぎるので、別の項目「視野外の {} 件目」で問う）", first_sentence(&o.item), o.item.chars().count(), i + 1), format!("代わりの確かめ方：{}", first_sentence(&o.reason)))
+                        (format!("{}（{} 字。長すぎるので、別の項目「視野外の {} 件目」で問う）", first_sentence(&o.item), o.item.chars().count(), i + 1), format!("代わりの確認方法：{}", first_sentence(&o.reason)))
                     } else {
-                        (o.item.clone(), format!("代わりの確かめ方：{}", o.reason))
+                        (o.item.clone(), format!("代わりの確認方法：{}", o.reason))
                     }
                 })
                 .collect(),
@@ -696,8 +711,8 @@ fn rules_field(s: &Spec) -> Vec<Question> {
             qs.push(Question {
                 rule: "F7",
                 kind: P7_UNOBSERVED,
-                title: format!("視野外の {} 件目は {len} 字あります。検査しないものの説明のほかに、別の決まりが入っていませんか。", i + 1),
-                advice: "視野外には、何を・なぜ検査しないか・どこで確かめるかだけを書く。ほかの決まり（手順や条件）は、設計判断の記録（ADR）か機能仕様に移す。".into(),
+                title: format!("視野外の {} 件目は {len} 字あります。検査しないものの説明のほかに、別のルールが入っていませんか。", i + 1),
+                advice: "視野外には、何を・なぜ検査しないか・どこで確認するかだけを書く。ほかのルール（手順や条件）は、設計判断の記録（ADR）か機能仕様に移す。".into(),
                 // 判断する本文そのものなので、畳まず、文ごとに改行して全文を出す
                 evidence: vec![("本文（全文）".into(), split_sentences(&o.item).join("\n"))],
                 place: "out_of_field".into(),
@@ -705,6 +720,18 @@ fn rules_field(s: &Spec) -> Vec<Question> {
                 ..Default::default()
             });
         }
+    }
+    // F8：使っている外部の公開契約が書かれていない（無いなら [] と書く）
+    if contracts::used(s).is_none() {
+        qs.push(Question {
+            rule: "F8",
+            kind: P7_OUTSIDE,
+            title: "このシステムが、外部のどの公開契約（API など）を使っているかが書かれていません。書かずに進めてよいですか。".into(),
+            advice: "field.yaml の external_contracts に、使っている外部の API・サービス・OS の機能と、使う操作を書く。何も使っていなければ、空の一覧（[]）を書く。".into(),
+            place: "field.yaml の external_contracts".into(),
+            target: "field-uses".into(),
+            ..Default::default()
+        });
     }
     qs
 }
@@ -755,6 +782,18 @@ fn rules_strategy(s: &Spec) -> Vec<Question> {
             });
         }
     }
+    // S9：外部に公開しているものが書かれていない（無いなら [] と書く）
+    if s.context_map.is_some() && contracts::public(s).is_none() {
+        qs_tail.push(Question {
+            rule: "S9",
+            kind: P7_OUTSIDE,
+            title: "このシステムが、外部に何を公開しているか（公開契約）が書かれていません。書かずに進めてよいですか。".into(),
+            advice: "context-map.yaml の public_contracts に、外の人やプログラムが使うもの（コマンド・API・設定ファイル・イベントなど）を書く。何も公開していなければ、空の一覧（[]）を書く。".into(),
+            place: "context-map.yaml の public_contracts".into(),
+            target: "sec-public".into(),
+            ..Default::default()
+        });
+    }
     // S7：コンテキストと関係そのもの（規則で見つかるものが無くても、戦略設計の審査の中心なので、必ず問う）
     if !ctxs.is_empty() {
         let rel_lines: Vec<String> = rels
@@ -768,7 +807,7 @@ fn rules_strategy(s: &Spec) -> Vec<Question> {
             rule: "S7",
             kind: P7_OUTSIDE,
             title: format!("業務を {} つのコンテキストに分け、コンテキストどうしの関係を {} 件にしています。このコンテキストの分け方と関係の向きは、業務の実態どおりですか。", ctxs.len(), rels.len()),
-            advice: "コンテキストごとに、そこだけで使う言葉と規則があるかを見る（同じ言葉を別の意味で使う所が、コンテキストの境目になる）。関係の矢印は値を渡す向き。sdh コマンドは、コードがこの関係の向きにしか依存しないかを検査するが、コンテキストの分け方と向きそのものが正しいかは、人が決める。".into(),
+            advice: "コンテキストごとに、そこだけで使う用語と規則があるかを見る（同じ用語を別の意味で使う所が、コンテキストの境目になる）。関係の矢印は値を渡す向き。sdh コマンドは、コードがこの関係の向きにしか依存しないかを検査するが、コンテキストの分け方と向きそのものが正しいかは、人が決める。".into(),
             evidence: {
                 let mut e = vec![
                     ("コンテキスト".to_string(), ctxs.iter().map(|c| ctx_label(s, &c.name)).collect::<Vec<_>>().join("・")),
@@ -798,9 +837,9 @@ fn rules_strategy(s: &Spec) -> Vec<Question> {
                     }
                     e.push((
                         if rels.iter().all(|r| r.rationale.trim().is_empty()) {
-                            "両方向の関係（この組では、どちらの向きの参照も認めるので、この 2 つのあいだの参照は、境界の違反（CONTEXT-BOUNDARY）として報告されない。関係の理由（rationale）が書かれていないので、原文のコメントか書いた人に、そうする理由を確かめる）".into()
+                            "両方向の関係（この組では、どちらの向きの参照も認めるので、この 2 つのあいだの参照は、境界の違反（CONTEXT-BOUNDARY）として報告されない。関係の理由（rationale）が書かれていないので、原文のコメントか書いた人に、そうする理由を確認する）".into()
                         } else {
-                            "両方向の関係（この組では、どちらの向きの参照も認めるので、この 2 つのあいだの参照は、境界の違反（CONTEXT-BOUNDARY）として報告されない。上の関係の理由で、そうする訳を確かめる）".into()
+                            "両方向の関係（この組では、どちらの向きの参照も認めるので、この 2 つのあいだの参照は、境界の違反（CONTEXT-BOUNDARY）として報告されない。上の関係の理由で、そうする訳を確認する）".into()
                         },
                         both.into_iter().collect::<Vec<_>>().join("・"),
                     ));
@@ -902,8 +941,8 @@ fn rules_strategy(s: &Spec) -> Vec<Question> {
             kind: P7_RULER,
             title: format!("{} 本の流れの通しの約束 {} 件を、共通の理由でまとめて決めています。この理由で、まとめて決めてよいですか。", flows.len(), bulk.len()),
             advice: format!(
-                "共通の理由が、これらの約束を決める理由として正しいかを確認する。{}約束ごとの全文は本文（詳細）にある。許容差 0 は、端から端までずれを許さないことを表す。",
-                if others > 0 { "一覧は、補足の理由に共通の理由とは別の決定を含むもの（【補足に別の決定】）を先に並べている。時間が無ければ、それだけを読む。" } else { "一覧は ID の順。補足の理由は、共通の理由を前提に足した、その約束だけの説明。" }
+                "共通の理由が、これらの約束を決める理由として正しいかを確認する。{}約束ごとの全文は本文（詳細）にある。許容差は、流れの始めと終わりの値の違い（ずれ）を、どこまで認めるかの上限。0 は、必ず一致させることを表す。",
+                if others > 0 { "一覧は、補足の理由に共通の理由とは別の決定を含むもの（【補足に別の決定】）を先に並べている。時間が無ければ、それだけを読む。" } else { "一覧は ID の順。補足の理由は、共通の理由を前提に追加した、その約束だけの説明。" }
             ),
             evidence: vec![
                 ("共通の理由".into(), c.clone()),
@@ -926,7 +965,7 @@ fn rules_strategy(s: &Spec) -> Vec<Question> {
             rule: "S4",
             kind: P7_RULER,
             title: format!("流れ {}（{}）の通しの約束 {} 件は、この内容でよいですか。", fl.id, fl.title, own.len()),
-            advice: "約束ごとに、許容差と理由が業務の約束として正しいかを確認する。許容差 0 は、端から端までずれを許さないことを表す。".into(),
+            advice: "約束ごとに、許容差と理由が業務の約束として正しいかを確認する。許容差は、流れの始めと終わりの値の違い（ずれ）を、どこまで認めるかの上限。0 は、必ず一致させることを表す。".into(),
             evidence: vec![("道筋".into(), fl.steps.iter().map(|s| s.context.as_str()).collect::<Vec<_>>().join(" → "))],
             items: own.iter().map(|p| (format!("{}（許容差 {}）：{}", p.id, tolerance_text(p.tolerance), p.statement), format!("理由：{}", or_none(&p.rationale)))).collect(),
             place: d.path.clone(),
@@ -947,7 +986,7 @@ fn rules_strategy(s: &Spec) -> Vec<Question> {
             rule: "S5",
             kind: P7_CHOICE,
             title: format!("{} 本の流れは、1 つのコンテキストの中だけを通ります。流れとして書いてよいですか。", single.len()),
-            advice: "流れは、コンテキストをまたいで値が進む道筋。またがないなら、通しの約束をそのコンテキストの不変条件や方針として書けないかを見る。値が実際にはほかのコンテキストも通るなら、道筋に足してもらう。".into(),
+            advice: "流れは、コンテキストをまたいで値が進む道筋。またがないなら、通しの約束をそのコンテキストの不変条件や方針として書けないかを見る。値が実際にはほかのコンテキストも通るなら、道筋に追加してもらう。".into(),
             items: single,
             place: "spec/flows/".into(),
             target: "sheet-flows".into(),
@@ -963,8 +1002,8 @@ fn rules_strategy(s: &Spec) -> Vec<Question> {
                 rule: "S6",
                 kind: P7_CHOICE,
                 title: format!("{} 語は、コンテキストによって意味が違います。この区別でよいですか。", multi.len()),
-                advice: "言葉ごとに、コンテキストによる違いが業務の実態どおりかを見る（ここには意味の最初の 1 文だけを並べる。全文は詳細の「業務の言葉」の表）。気になる言葉だけ読めばよい。".into(),
-                evidence: vec![("言葉".into(), multi.iter().map(|t| format!("「{}」（{} つ）", t.term, t.meanings.len())).collect::<Vec<_>>().join("・"))],
+                advice: "用語ごとに、コンテキストによる違いが業務の実態どおりかを見る（ここには意味の最初の 1 文だけを並べる。全文は詳細の「業務の用語」の表）。気になる用語だけ読めばよい。".into(),
+                evidence: vec![("用語".into(), multi.iter().map(|t| format!("「{}」（{} つ）", t.term, t.meanings.len())).collect::<Vec<_>>().join("・"))],
                 items: multi.iter().map(|t| (format!("「{}」", t.term), t.meanings.iter().map(|m| format!("{}：{}", ctx_label(s, &m.context), first_sentence(&m.definition))).collect::<Vec<_>>().join("\n"))).collect(),
                 place: g.path.clone(),
                 target: format!("term-{}", first.term),
@@ -1020,7 +1059,7 @@ fn common_reason_question(rule: &'static str, els: &[(&'static str, String, Stri
         links,
         items,
         title: format!("{n} 件の要素を、共通の理由でまとめて決めています。この理由で、まとめて決めてよいですか。"),
-        advice: "あなたが引き受けるのは「この理由で、まとめて決めてよい」ことだけ。共通の理由（と、それが挙げる設計判断の記録）が正しいかを見る。補足は、共通の理由を前提に足した、その要素だけの説明で、まとめて引き受ける範囲に入る（気になるものだけ下の一覧で読む）。1 件ずつが理由どおり（たとえば旧版どおり）かは、sdh コマンドは確かめない。確かめたいなら、書いた人に確かめ方（旧版との比べ方など）を聞く。".into(),
+        advice: "あなたが引き受けるのは「この理由で、まとめて決めてよい」ことだけ。共通の理由（と、それが挙げる設計判断の記録）が正しいかを見る。補足は、共通の理由を前提に追加した、その要素だけの説明で、まとめて引き受ける範囲に入る（気になるものだけ下の一覧で読む）。1 件ずつが理由どおり（たとえば旧バージョンどおり）かは、sdh コマンドは確認しない。確認したいなら、書いた人に確認方法（旧バージョンとの比較方法など）を聞く。".into(),
         evidence,
         place: "rationale".into(),
         target: target.into(),
@@ -1041,7 +1080,7 @@ fn other_decision_question(rule: &'static str, els: &[(&'static str, String, Str
                 let decided = regex::Regex::new(r"決め(た|ている|られた)|決定").expect("正規表現");
                 let picked: Vec<String> = split_sentences(&x).into_iter().filter(|t| decided.is_match(t) || adr_re.find_iter(t).any(|m| !common.contains(m.as_str()))).collect();
                 let head = if picked.is_empty() { head_chars(&x, 100) } else { head_chars(&picked.join(""), 160) };
-                Some((format!("{id}（{k}）　決定：{head}"), format!("本文：{}\n補足の全文：{x}", texts.get(id).map(|t| t.trim_start_matches("要求：").trim_start_matches("決まり：").to_string()).unwrap_or_default())))
+                Some((format!("{id}（{k}）　決定：{head}"), format!("本文：{}\n補足の全文：{x}", texts.get(id).map(|t| t.trim_start_matches("要求：").trim_start_matches("ルール：").to_string()).unwrap_or_default())))
             }
             _ => None,
         })
@@ -1052,8 +1091,8 @@ fn other_decision_question(rule: &'static str, els: &[(&'static str, String, Str
     Some(Question {
         rule,
         kind: P7_OUTSIDE,
-        title: format!("次の {} 件は、共通の理由に、その要素だけの別の決定を補足として書き足しています。補足の決定でよいですか。", items.len()),
-        advice: "補足は、共通の理由（たとえば旧版どおり）とは別に、人がその要素だけについて決めたこと。共通の理由が正しくても、この決定は別に確かめる。業務の事情として正しければよい。".into(),
+        title: format!("次の {} 件は、共通の理由に、その要素だけの別の決定を補足として追加しています。補足の決定でよいですか。", items.len()),
+        advice: "補足は、共通の理由（たとえば旧バージョンどおり）とは別に、人がその要素だけについて決めたこと。共通の理由が正しくても、この決定は別に確認する。業務の事情として正しければよい。".into(),
         evidence: vec![("共通の理由".into(), common)],
         items,
         place: "rationale".into(),
@@ -1091,7 +1130,7 @@ fn uncommon_reasons(rule: &'static str, els: &[(&'static str, String, String)], 
     let title = match adds.iter().next() {
         Some(Some(ins)) if adds.len() == 1 => {
             let ins = ins.trim_start_matches(['・', '、', ' ']).to_string();
-            format!("次の {} 件の{what}は、共通の理由（ほかの {same} 件の{pool}が使う理由）に {ins} を足した、別の理由で決めています。足した理由でよいですか。", odd.len())
+            format!("次の {} 件の{what}は、共通の理由（ほかの {same} 件の{pool}が使う理由）に {ins} を追加した、別の理由で決めています。追加した理由でよいですか。", odd.len())
         }
         _ => format!("次の {} 件の{what}は、共通の理由（ほかの {same} 件の{pool}が使う理由）と違う理由で決めています。この理由でよいですか。", odd.len()),
     };
@@ -1099,8 +1138,8 @@ fn uncommon_reasons(rule: &'static str, els: &[(&'static str, String, String)], 
         rule,
         kind: P7_OUTSIDE,
         title,
-        advice: "共通の理由と違う所が、なぜ違うのかを、理由の文（と、理由が挙げる設計判断の記録）で確かめる。業務の事情として正しければよい。補足との違い：共通の理由の文はそのままで、後ろに別の文を足したものは「補足」として共通の理由の側に数える。ここに出すのは、共通の理由の文そのものを変えたもの（設計判断の記録を 1 つ足しただけでも、別の判断を拠りどころにしているので、ここで問う）。".into(),
-        evidence: vec![("比べる相手（共通の理由）".into(), common.clone())],
+        advice: "共通の理由と違う所が、なぜ違うのかを、理由の文（と、理由が挙げる設計判断の記録）で確認する。業務の事情として正しければよい。補足との違い：共通の理由の文はそのままで、後ろに別の文を追加したものは「補足」として共通の理由の側に数える。ここに出すのは、共通の理由の文そのものを変えたもの（設計判断の記録を 1 つ追加しただけでも、別の判断を拠りどころにしているので、ここで問う）。".into(),
+        evidence: vec![("比較する相手（共通の理由）".into(), common.clone())],
         items: odd
             .into_iter()
             .map(|(_, id, r)| {
@@ -1111,7 +1150,7 @@ fn uncommon_reasons(rule: &'static str, els: &[(&'static str, String, String)], 
                 // 理由が挙げる設計判断の記録（ADR）の題名を添える（判断の拠りどころを、ページの中で見られるように）
                 let refs: Vec<String> = regex::Regex::new(r"ADR-[0-9]+(?:-[A-Z][A-Z0-9]*)*").expect("正規表現").find_iter(r).filter_map(|m| adrs.get(m.as_str()).cloned()).collect::<BTreeSet<_>>().into_iter().collect();
                 let refs = if refs.is_empty() { String::new() } else { format!("\n挙げている設計判断：{}", refs.join("／")) };
-                // 判断票で畳まずに読めるよう、本文と理由は最初の文だけにする（全文は詳細で読む）
+                // 要判断事項の一覧で畳まずに読めるよう、本文と理由は最初の文だけにする（全文は詳細で読む）
                 let body = texts.get(id).map(|t| format!("　{}", head_chars(t, 100))).unwrap_or_default();
                 let note = if note.is_empty() { String::new() } else { format!("{note}\n") };
                 (format!("{id}{body}"), format!("{note}理由：{}{refs}", first_sentence(r)))
@@ -1157,7 +1196,7 @@ fn rules_model(s: &Spec) -> Vec<Question> {
             rule: "M3",
             kind: P7_CHOICE,
             title: "北極星（真似てよいコード）が、前回の承認から変わりました。この手本でよいですか。".into(),
-            advice: "これから書くコードは北極星の形にそろう。手本にする型とコードが、意図したものかを確認する。".into(),
+            advice: "これから書くコードは北極星の形と同じになる。手本にする型とコードが、意図したものかを確認する。".into(),
             items: d.value.polestars.iter().map(|p| (p.pattern.clone(), p.path.clone())).collect(),
             place: d.path.clone(),
             target: "sec-polestars".into(),
@@ -1182,7 +1221,7 @@ fn rules_model(s: &Spec) -> Vec<Question> {
     let texts: BTreeMap<String, String> = s
         .models
         .iter()
-        .flat_map(|d| d.value.aggregates.iter().flat_map(|a| a.invariants.iter().map(|i| (i.id.clone(), format!("決まり：{}", i.statement)))).chain(d.value.policies.iter().map(|p| (p.id.clone(), format!("方針：{}", p.statement)))))
+        .flat_map(|d| d.value.aggregates.iter().flat_map(|a| a.invariants.iter().map(|i| (i.id.clone(), format!("ルール：{}", i.statement)))).chain(d.value.policies.iter().map(|p| (p.id.clone(), format!("方針：{}", p.statement)))))
         .collect();
     if let Some(q) = uncommon_reasons("M2", &els, &texts, &adr_titles(s), String::new(), "rationale") {
         let target = q.items.first().map(|(id, _)| target_of(id.split('　').next().unwrap_or(id))).unwrap_or(q.target.clone());
@@ -1235,7 +1274,7 @@ fn rules_feature(s: &Spec) -> Vec<Question> {
         qs.push(Question {
             rule: "R2",
             kind: P7_UNOBSERVED,
-            title: format!("受入基準の無い要求が {} 件あります。テストで確かめないままでよいですか。", no_ac.len()),
+            title: format!("受入基準の無い要求が {} 件あります。テストで確認しないままでよいですか。", no_ac.len()),
             advice: "要求が合格になる条件を、受入基準（前提・操作・結果）として書く。".into(),
             target: format!("req-{first}"),
             items: no_ac,
@@ -1282,7 +1321,7 @@ fn rules_feature(s: &Spec) -> Vec<Question> {
             rule: "R3",
             kind: P7_CHOICE,
             title: format!("どの要求も関わらない流れが {} 本あります。機能が関わらない流れでよいですか。", untouched.len()),
-            advice: "候補の機能は、流れの道筋のコンテキストに関わる要求の多い順に挙げている（そのコンテキストに関わる要求でも、この流れの値を作る・受け渡す・読むとは限らない）。挙げた機能が、その流れの値を作る・受け渡す・読むなら書き漏れなので、その機能の要求の「関わるもの」に流れを書いてもらう。どれもしないなら、このままでよい。".into(),
+            advice: "候補の機能は、流れの道筋のコンテキストに関わる要求の多い順に挙げている（そのコンテキストに関わる要求でも、この流れの値を作る・やり取りする・読むとは限らない）。挙げた機能が、その流れの値を作る・やり取りする・読むなら書き漏れなので、その機能の要求の「関わるもの」に流れを書いてもらう。どれもしないなら、このままでよい。".into(),
             items: untouched,
             place: "requirements の touches".into(),
             target: "feat-flows".into(),
@@ -1356,11 +1395,11 @@ fn rules_feature(s: &Spec) -> Vec<Question> {
             },
             kind: P7_OUTSIDE,
             title: if low_note.is_some() {
-                format!("権限を広げる・隔離を外す設定を含む要求が {} 件あります（ほかに、sudo・パスワードなどの語を含む要求が {} 件）。この内容でよいですか。", high.len(), low.len())
+                format!("権限を広げる・隔離を無効にする設定を含む要求が {} 件あります（ほかに、sudo・パスワードなどの語を含む要求が {} 件）。この内容でよいですか。", high.len(), low.len())
             } else {
                 format!("安全に関わる語（権限・パスワードなど）を含む要求が {} 件あります。この内容でよいですか。", risky.len())
             },
-            advice: "共通の理由でまとめて決めた要求でも、権限を広げる・秘密を扱うものは、1 件ずつ見る。一覧は、危うい語（権限の確認を飛ばす・パスワード無しの sudo・特権など）を含むものから並べ、語のまわりだけを出している。上から読み、気になったものだけ、詳細で全文を読む。利用者の環境や秘密が、意図せず外に出たり、広い権限で動いたりしないかを確かめる。".into(),
+            advice: "共通の理由でまとめて決めた要求でも、権限を広げる・秘密を扱うものは、1 件ずつ見る。一覧は、危うい語（権限の確認を飛ばす・パスワード無しの sudo・特権など）を含むものから並べ、語のまわりだけを出している。上から読み、気になったものだけ、詳細で全文を読む。利用者の環境や秘密が、意図せず外に出たり、広い権限で動いたりしないかを確認する。".into(),
             target: format!("req-{first}"),
             items: risky.iter().map(|(_, a, b)| (a.clone(), b.clone())).collect(),
             place: "requirements".into(),
@@ -1393,7 +1432,7 @@ fn rules_verify(s: &Spec, vi: &VerifyInfo) -> Vec<Question> {
         None => qs.push(Question {
             rule: "V1",
             kind: P7_UNOBSERVED,
-            title: "テストの受領証がありません。テストが通ったかを確かめられません。".into(),
+            title: "テストの受領証がありません。テストが通ったかを確認できません。".into(),
             advice: "sdh attest でテストを実行して受領証を作り、コミットする。".into(),
             evidence: vec![("理由".into(), vi.missing.clone())],
             place: ".sdh/attest".into(),
@@ -1425,7 +1464,7 @@ fn rules_verify(s: &Spec, vi: &VerifyInfo) -> Vec<Question> {
                     rule: "V3",
                     kind: P7_UNOBSERVED,
                     title: format!("合格していない受入基準が {} 件あります。", bad.len()),
-                    advice: "不合格・未実行のものは、直してから sdh attest をやり直す。結果の無いものは、テストの名前に受入基準の番号が入っているかを確かめる。".into(),
+                    advice: "不合格・未実行のものは、直してから sdh attest をやり直す。結果の無いものは、テストの名前に受入基準の番号が入っているかを確認する。".into(),
                     items: bad,
                     place: ".sdh/attest".into(),
                     target: "verify-notpass".into(),
@@ -1442,8 +1481,8 @@ fn rules_verify(s: &Spec, vi: &VerifyInfo) -> Vec<Question> {
             qs.push(Question {
                 rule: "V6",
                 kind: P7_UNOBSERVED,
-                title: format!("テストのコマンドが、ほかで作ったテストの結果のファイルを {} 件読んでいます。その結果は、どこで作られたものか確かめましたか。", reads.len()),
-                advice: "受領証には、どの受入基準の結果が読んだファイルから来たかの区別が無い（合否の数には、両方が混ざる）。読んだファイルが、どのコミットで、どこで（手元・CI など）テストを動かした結果かを、書いた人に聞く。CI で sdh recheck（受領証のテストの一部を動かし直して照らす）が通っているかは、PR の CI の結果で見る（このページには出ない）。".into(),
+                title: format!("テストのコマンドが、ほかで作ったテストの結果のファイルを {} 件読んでいます。その結果は、どこで作られたものか確認しましたか。", reads.len()),
+                advice: "受領証には、どの受入基準の結果が読んだファイルから来たかの区別が無い（合否の数には、両方が混ざる）。読んだファイルが、どのコミットで、どこで（ローカル・CI など）テストを動かした結果かを、書いた人に聞く。CI で sdh recheck（受領証のテストの一部を動かし直して照らす）が通っているかは、PR の CI の結果で見る（このページには出ない）。".into(),
                 items: reads.into_iter().map(|f| (f, String::new())).collect(),
                 place: ".sdh/attest".into(),
                 target: "verify-receipt".into(),
@@ -1463,8 +1502,8 @@ fn rules_verify(s: &Spec, vi: &VerifyInfo) -> Vec<Question> {
             qs.push(Question {
                 rule: "V10",
                 kind: P7_UNOBSERVED,
-                title: format!("合格した受入基準のうち {} 件は、テストが確かめた実際の値を記録していません。何を確かめて合格としたかを辿れません。", no_ev.len()),
-                advice: "テストの中で、確かめた実際の値を出力してから、sdh attest をやり直す（Go は t.Logf、Rust は println! と cargo test -- --show-output、JUnit の XML なら標準出力）。".into(),
+                title: format!("合格した受入基準のうち {} 件は、テストが確認した実際の値を記録していません。何を確認して合格としたかを辿れません。", no_ev.len()),
+                advice: "テストの中で、確認した実際の値を出力してから、sdh attest をやり直す（Go は t.Logf、Rust は println! と cargo test -- --show-output、JUnit の XML なら標準出力）。".into(),
                 items: no_ev,
                 place: ".sdh/attest".into(),
                 target: "verify-receipt".into(),
@@ -1486,7 +1525,7 @@ fn rules_verify(s: &Spec, vi: &VerifyInfo) -> Vec<Question> {
             None => qs.push(Question {
                 rule: "V8",
                 kind: P7_UNOBSERVED,
-                title: "静的解析を記録していません。コードを読めば分かる誤りを、誰も確かめていません。".into(),
+                title: "静的解析を記録していません。コードを読めば分かる誤りを、誰も確認していません。".into(),
                 advice: "静的解析（go vet・golangci-lint・cargo clippy・ESLint など）の結果のファイルを、sdh attest に --lint で渡して、テストをやり直す。".into(),
                 place: ".sdh/attest".into(),
                 target: "verify-receipt".into(),
@@ -1599,7 +1638,7 @@ fn rules_change(s: &Spec, id: &str) -> Result<Vec<Question>, String> {
             rule: "C1",
             kind: P7_RULER,
             title: format!("この変更は、判定の物差し（通しの約束・法則・コンテキスト）を {} 件変えます。", rulers.len()),
-            advice: "物差しを変えると、これまでの合否が変わる。変える理由が出典にあるかと、`sdh impact` が出す見直し始める工程から確認し直すことを確かめる。".into(),
+            advice: "物差しを変えると、これまでの合否が変わる。変える理由が出典にあるかを確認し、`sdh impact` が出す見直し始める工程から確認し直す。".into(),
             items: rulers,
             place: "affects".into(),
             target: target.clone(),
@@ -1711,6 +1750,9 @@ pub fn fingerprint(v: &View) -> String {
     // 検証の結果も本文に出すので、受領証とレビューが変われば台本も古くなる（合否を語る台本が、古い結果のまま残らないように）
     if let Some(vi) = &v.verify {
         b.push_str(&format!("\nreceipt {}\n", vi.commit));
+        if let Some(r) = &vi.latest {
+            b.push_str(&format!("latest {} {}\n", r.commit, r.at));
+        }
         if let Some(r) = &vi.receipt {
             b.push_str(&format!("{} {}\n", r.dirty, r.at));
             for (k, x) in &r.results {
@@ -1909,18 +1951,18 @@ fn base_for(s: &Spec, v: &View, base_ref: &str) -> Result<Option<(Spec, View, cr
     Ok(Some((sb, vb, dir, base_ref.to_string())))
 }
 
-/// 判断票と要約のページ。見比べる基点があれば、「前回から変わったもの」の節を足す（変わった要素の一覧と、詳細のページへのリンク）。
+/// 要判断事項と要約のページ。見比べる基点があれば、「前回から変わったもの」の節を足す（変わった要素の一覧と、詳細のページへのリンク）。
 pub fn render_with_base(s: &Spec, v: &View, base_ref: &str, ex: Option<&Explain>) -> Result<Rendered, String> {
     let mut now = render(s, v, ex);
     let Some((sb, vb, _dir, label)) = base_for(s, v, base_ref)? else {
         // 比べる前回が無くても、節は置く（台本が「前回から変わったもの」を指していても、承認した後に壊れないように）
-        let section = "<h2 id=\"diff\">前回から変わったもの</h2><p class=\"lead2\">比べる前回の記録がありません（まだ一度も審査・承認していないため）。初めての審査・承認なので、上の「決めること」だけを見ればよい。</p>";
+        let section = "<h2 id=\"diff\">前回から変わったもの</h2><p class=\"lead2\">比較する前回の記録がありません（まだ一度も審査・承認していないため）。初めての審査・承認なので、上の「決めること」だけを見ればよい。</p>";
         now.html = now.html.replace(html::CHANGES_MARK, section);
         let at = now.targets.iter().position(|(id, _)| id.starts_with("verify-") || id == "sheet-details").unwrap_or(now.targets.len());
         now.targets.insert(at, ("diff".into(), "前回から変わったもの".into()));
         return Ok(now);
     };
-    // 変更要求は、判断票に本文を載せているので、判断票の上で見比べる（台本が old-…・del-… を指せるように）
+    // 変更要求は、要判断事項の一覧に本文を載せているので、要判断事項の一覧の上で見比べる（台本が old-…・del-… を指せるように）
     if v.bundle.starts_with("change:") {
         let base = render(&sb, &vb, None);
         now.html = now.html.replace(html::CHANGES_MARK, "");
@@ -1943,8 +1985,8 @@ pub fn render_with_base(s: &Spec, v: &View, base_ref: &str, ex: Option<&Explain>
     let gone: String = if d.removed.is_empty() { "<li class=\"dim\">なし</li>".into() } else { d.removed.iter().map(|(_, l)| format!("<li>{}</li>", html_escape(l))).collect() };
     let base_text = if !label.contains(char::is_whitespace) && label.is_ascii() { format!("基点 <code>{}</code> ", html_escape(&label)) } else { html_escape(&label) };
     let section = format!(
-        "<h2 id=\"diff\">前回から変わったもの（足した {}・変えた {}・消した {}）</h2><p class=\"lead2\">{base_text}からの違いです。変わっていない要素は、読み直す必要はありません。詳細のページでは、足した要素を緑、変えた要素を黄の印で示し、変える前の中身を取り消し線で並べています。</p>\
-<div class=\"dcols\"><div><b>足した</b><ul>{}</ul></div><div><b>変えた</b><ul>{}</ul></div><div><b>消した</b><ul>{gone}</ul></div></div>",
+        "<h2 id=\"diff\">前回から変わったもの（追加した {}・変えた {}・削除した {}）</h2><p class=\"lead2\">{base_text}からの違いです。変わっていない要素は、読み直す必要はありません。詳細のページでは、追加した要素を緑、変えた要素を黄のマークで示し、変える前の内容を取り消し線で並べています。</p>\
+<div class=\"dcols\"><div><b>追加した</b><ul>{}</ul></div><div><b>変えた</b><ul>{}</ul></div><div><b>削除した</b><ul>{gone}</ul></div></div>",
         d.added.len(),
         d.changed.len(),
         d.removed.len(),

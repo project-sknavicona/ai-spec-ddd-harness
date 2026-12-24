@@ -99,7 +99,7 @@ pub fn tier(s: &Spec, bundle: &str) -> Tier {
         }
     }
     if st.name == "change" && s.changes.iter().rfind(|d| d.value.id == id).is_some_and(|c| c.value.rollback.trim().is_empty()) {
-        reasons.push("変更要求に、戻し方（rollback）が書かれていない".into());
+        reasons.push("変更要求に、ロールバックの手順（rollback）が書かれていない".into());
     }
     let max_rounds = p.max_rounds.unwrap_or(DEFAULT_MAX_ROUNDS);
     if let Ok(Some(r)) = load_review(&s.root, bundle)

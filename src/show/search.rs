@@ -128,7 +128,7 @@ pub fn index_js(es: &[Entry]) -> String {
 /// 検索の欄（案内の右上に置く）。data-idx は索引の場所（書き出しでは相対の場所に置き換える）。
 pub(super) fn search_box() -> String {
     format!(
-        "<span class=\"gfind\"><input type=\"search\" class=\"gsearch\" placeholder=\"全体を検索（ID・言葉）\" aria-label=\"資料全体を検索（/ で移る）\" autocomplete=\"off\" data-idx=\"/search.js\"><span class=\"gres\" role=\"listbox\" hidden></span></span><script>{SEARCH_JS}</script><style>{SEARCH_CSS}</style>"
+        "<span class=\"gfind\"><input type=\"search\" class=\"gsearch\" placeholder=\"全体を検索（番号・用語）\" aria-label=\"資料全体を検索（/ で移る）\" autocomplete=\"off\" data-idx=\"/search.js\"><span class=\"gres\" role=\"listbox\" hidden></span></span><script>{SEARCH_JS}</script><style>{SEARCH_CSS}</style>"
     )
 }
 
@@ -162,7 +162,7 @@ function run(){const q=inp.value.trim();const ts=norm(q).split(/\s+/).filter(Boo
  for(const e of window.SDH_INDEX){if(!e.n)e.n=norm(e.l+' '+e.x);if(!ts.every(t=>e.n.includes(t)))continue;let sc=0;const l=norm(e.l),i=norm(e.i);ts.forEach(t=>{if(i===t||l.startsWith(t))sc+=30;else if(i.includes(t))sc+=12;if(l.includes(t))sc+=6;});sc+=e.i?4:0;sc-=Math.min(3,e.x.length/1500);if(e.i)pageHit.add(e.u);res.push([sc,e]);}
  hits=res.filter(([,e])=>e.i||!pageHit.has(e.u)).sort((a,b)=>b[0]-a[0]).map(r=>r[1]);
  const shown=hits.slice(0,40);
- box.innerHTML=(shown.length?'':'<div class="grn">見つかりませんでした</div>')+shown.map((e,k)=>'<a class="gr" role="option" data-k="'+k+'" href="'+esc(root+e.u+(e.i&&!e.u.includes('#')?'#'+encodeURIComponent(e.i):''))+'"><span class="grp">'+esc(e.p)+'</span><span class="grl">'+mark(e.l,ts)+'</span>'+(e.x!==e.l?'<span class="grx">'+mark(snip(e.x,ts),ts)+'</span>':'')+'</a>').join('')+(hits.length>shown.length?'<div class="grn">ほかに '+(hits.length-shown.length)+' 件。語を足すと絞れます</div>':(shown.length?'<div class="grn">'+hits.length+' 件</div>':''));
+ box.innerHTML=(shown.length?'':'<div class="grn">見つかりませんでした</div>')+shown.map((e,k)=>'<a class="gr" role="option" data-k="'+k+'" href="'+esc(root+e.u+(e.i&&!e.u.includes('#')?'#'+encodeURIComponent(e.i):''))+'"><span class="grp">'+esc(e.p)+'</span><span class="grl">'+mark(e.l,ts)+'</span>'+(e.x!==e.l?'<span class="grx">'+mark(snip(e.x,ts),ts)+'</span>':'')+'</a>').join('')+(hits.length>shown.length?'<div class="grn">ほかに '+(hits.length-shown.length)+' 件。語を追加すると絞れます</div>':(shown.length?'<div class="grn">'+hits.length+' 件</div>':''));
  box.hidden=false;}
 function move(d){const as=[...box.querySelectorAll('.gr')];if(!as.length)return;sel=(sel+d+as.length)%as.length;as.forEach((a,k)=>a.classList.toggle('on',k===sel));as[sel].scrollIntoView({block:'nearest'});}
 let t=0;inp.addEventListener('input',()=>{clearTimeout(t);t=setTimeout(run,120);});

@@ -106,7 +106,7 @@ impl Law for StateUndeclared {
 
     /// 遷移と終端の状態が、states に宣言した状態だけを指しているかを見る。
     fn check(&self, input: &Input) -> Result {
-        const Q: &str = "この状態は、名前を変えたか、消しましたか。states に足しますか、それとも遷移のほうを直しますか";
+        const Q: &str = "この状態は、名前を変えたか、削除しましたか。states に追加しますか、それとも遷移のほうを直しますか";
         let mut res = Result::default();
         for (subject, m) in machines(input.facts) {
             for t in &m.transitions {
@@ -190,7 +190,7 @@ impl Law for StateUnreachable {
                 res.findings.push(finding(
                     "STATE-UNREACHABLE",
                     format!("集約 {subject} の状態 {s} に、最初の状態 {first} から遷移をたどって着けません"),
-                    "この状態には、どの状態から、どの操作で移りますか。使わない状態なら、states から外しますか",
+                    "この状態には、どの状態から、どの操作で移りますか。使わない状態なら、states から削除しますか",
                     &facts,
                 ));
             }

@@ -309,7 +309,7 @@ fn stage_gate(root: &Path, rel: &str, tool_version: &str) -> Decision {
         signoff::MISSING => "まだ",
         _ => "",
     };
-    deny(format!("{rel} を書く前に、{need} の{}が要ります（今は{now}）。sdh status で確かめてください", signoff::kind_text(&st.kind)))
+    deny(format!("{rel} を書く前に、{need} の{}が要ります（今は{now}）。sdh status で確認してください", signoff::kind_text(&st.kind)))
 }
 
 /// 前の工程の有効でない確かめを、工程 writing の確かめにまとめられるか（前に確かめたことがあり、回数が目安に達している）。
@@ -370,7 +370,7 @@ pub fn bash_written(root: &Path, tool_version: &str) -> Vec<String> {
         let d = protected_path(&rel);
         if !d.deny.is_empty() {
             // sdh attest は AI が実行してよい（受領証は sdh コマンドが書く）。Bash の中で sdh コマンドが書いた記録は、ここでは咎めない
-            // sdh review・sdh resolve も同じ（AI レビューの記録・判断票の項目の対処の記録は sdh コマンドが書く）
+            // sdh review・sdh resolve も同じ（AI レビューの記録・要判断事項の対処の記録は sdh コマンドが書く）
             if rel.starts_with(".sdh/attest/") || rel.starts_with("spec/reviews/") || rel.starts_with("spec/resolutions/") {
                 continue;
             }
@@ -533,7 +533,7 @@ mod tests {
             assert_eq!(!d.deny.is_empty(), want, "{name}: deny={:?}", d.deny);
         }
         let d = pre_tool_use(&root, &tool("Write", &[("file_path", "spec/strategic/glossary.yaml")]), "0.1.0");
-        assert_eq!(d.deny, "spec/strategic/glossary.yaml を書く前に、field の審査が要ります（今はまだ）。sdh status で確かめてください");
+        assert_eq!(d.deny, "spec/strategic/glossary.yaml を書く前に、field の審査が要ります（今はまだ）。sdh status で確認してください");
         let _ = std::fs::remove_dir_all(&root);
     }
 
@@ -570,7 +570,7 @@ mod tests {
         std::thread::sleep(Duration::from_millis(20));
         std::fs::write(root.join("src/by_python.go"), "package a\n").unwrap();
         let d = post_tool_use(&root, &tool("Bash", &[]), "0.1.0");
-        assert!(d.deny.contains("src/by_python.go") && !d.deny.contains("src/before.go"), "実行の後の確かめが違います：{:?}", d.deny);
+        assert!(d.deny.contains("src/by_python.go") && !d.deny.contains("src/before.go"), "実行の後の確認が違います：{:?}", d.deny);
         let _ = std::fs::remove_dir_all(&root);
     }
 

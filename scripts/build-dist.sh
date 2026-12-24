@@ -28,7 +28,7 @@ source_id() {
 if [ "${1:-}" = "--check" ]; then
   want="source: $(source_id)"
   if ! grep -qxF "$want" "$info" 2>/dev/null; then
-    echo "libexec/ が今のソースから作ったものではありません。scripts/build-dist.sh で作り直してください。" >&2
+    echo "libexec/ が今のソースから作ったものではありません。scripts/build-dist.sh で再ビルドしてください。" >&2
     exit 1
   fi
   echo "libexec/ は今のソースから作ったものです。"

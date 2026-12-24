@@ -110,7 +110,7 @@ mod tests {
         let s = spec_with(&["CONTEXT-BOUNDARY", "ordering"]);
         let d = &s.decisions[0].value;
         assert_eq!(d.rejected.len(), 1);
-        assert_eq!(s.id_pos["ADR-0001"].to_string(), "spec/decisions/ADR-0001.md:3", "行番号はファイルの行番号に揃えます");
+        assert_eq!(s.id_pos["ADR-0001"].to_string(), "spec/decisions/ADR-0001.md:3", "行番号はファイルの行番号に一致させます");
         assert!(relates(&s, d, &set(&["CONTEXT-BOUNDARY"]), &set(&["ordering", "payment"])));
         assert!(!relates(&s, d, &set(&["CONTEXT-BOUNDARY"]), &set(&["payment"])), "要素が当てはまらなければ結びません");
         assert!(!relates(&s, d, &set(&["LAYER-DIRECTION"]), &set(&["ordering"])), "法則が当てはまらなければ結びません");

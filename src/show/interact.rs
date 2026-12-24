@@ -50,7 +50,7 @@ const READINGS: &[(&str, &str)] = &[
     ("閾値", "しきいち"),
     ("値", "あたい"),
     ("受入基準", "うけいれきじゅん"),
-    ("判断票", "はんだんひょう"),
+    ("要判断事項", "ようはんだんじこう"),
     ("通しの約束", "とおしのやくそく"),
     ("視野外", "しやがい"),
     ("北極星", "ほっきょくせい"),
@@ -136,7 +136,7 @@ pub(super) fn say_data(s: &crate::spec::Spec, say: &str) -> String {
     if say.chars().count() < 2 {
         return String::new();
     }
-    let a = format!("/{}", super::explain::audio_name(FIG_SPEAKER, super::explain::DEFAULT_SPEED, "", &say));
+    let a = format!("/{}", super::explain::audio_name(FIG_SPEAKER, super::explain::DEFAULT_SPEED, &say));
     format!(" data-say=\"{}\" data-a=\"{a}\"", esc(&say))
 }
 
@@ -156,7 +156,7 @@ pub(super) fn say_json(s: &crate::spec::Spec, say: &str) -> String {
     if say.chars().count() < 2 {
         return "{}".into();
     }
-    let a = format!("/{}", super::explain::audio_name(FIG_SPEAKER, super::explain::DEFAULT_SPEED, "", &say));
+    let a = format!("/{}", super::explain::audio_name(FIG_SPEAKER, super::explain::DEFAULT_SPEED, &say));
     format!("{{\"a\":{},\"s\":{}}}", js(&a), js(&say))
 }
 
@@ -187,7 +187,7 @@ pub(super) const HINT: &str = "図の中の箱や矢印に<b>マウスを載せ�
 pub(super) fn render(f: Fig) -> String {
     let mut bar = String::new();
     if !f.layers.is_empty() {
-        bar.push_str("<span class=\"ibar-l\">見る層：</span>");
+        bar.push_str("<span class=\"ibar-l\">表示する範囲：</span><button type=\"button\" class=\"ilay\" data-go=\"0\" aria-pressed=\"true\">すべて</button>");
         for (i, (label, _)) in f.layers.iter().enumerate() {
             bar.push_str(&format!("<button type=\"button\" class=\"ilay\" data-go=\"{}\" aria-pressed=\"false\"><b>{}</b> {}</button>", i + 1, i + 1, esc(label)));
         }
@@ -197,11 +197,11 @@ pub(super) fn render(f: Fig) -> String {
     }
     bar.push_str(&f.bar);
     bar.push_str(&format!("<span class=\"ictl\"><span class=\"icredit\" hidden>音声：{FIG_CREDIT}</span><button type=\"button\" class=\"isnd\" aria-pressed=\"true\" title=\"操作したときに短い音を鳴らす\">♪ 音</button><button type=\"button\" class=\"ispk\" aria-pressed=\"false\" title=\"説明を VOICEVOX の声（{FIG_CREDIT}）で読み上げる\">◉ 読み上げ</button></span>"));
-    let caps: String = f.layers.iter().enumerate().map(|(i, (_, c))| format!("<p class=\"icap\" data-cap=\"{}\" hidden>{c}</p>", i + 1)).collect();
+    let whole = if f.layers.is_empty() { String::new() } else { format!("<p class=\"icap\" data-cap=\"0\">{} つの内容を、すべて表示しています（{}）。番号を押すと、その番号までを表示します。</p>", f.layers.len(), f.layers.iter().map(|(l, _)| esc(l)).collect::<Vec<_>>().join("・")) };
+    let caps: String = whole + &f.layers.iter().enumerate().map(|(i, (_, c))| format!("<p class=\"icap\" data-cap=\"{}\" hidden>{c}</p>", i + 1)).collect::<String>();
     let tpls: String = f.tpls.iter().map(|(k, h)| format!("<template data-k=\"{}\">{h}</template>", esc(k))).collect();
-    let start = if f.layers.is_empty() { 0 } else { 1 };
     format!(
-        "<figure class=\"pfig ifig\" data-start=\"{start}\"{}><div class=\"ibar\">{bar}</div>{caps}<div class=\"istage\"><div class=\"ishow\">{}</div><aside class=\"ipanel\" aria-live=\"polite\">{}</aside></div>{}{tpls}<figcaption>{}</figcaption></figure>",
+        "<figure class=\"pfig ifig\"{}><div class=\"ibar\">{bar}</div>{caps}<div class=\"istage\"><div class=\"ishow\">{}</div><aside class=\"ipanel\" aria-live=\"polite\">{}</aside></div>{}{tpls}<figcaption>{}</figcaption></figure>",
         f.attrs,
         f.stage,
         if f.hint.is_empty() { HINT.to_string() } else { f.hint },
@@ -281,7 +281,7 @@ dfn.t{cursor:help}
 .gcrumb a{color:var(--acc)}
 .gdocs{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.gdoc{font-weight:700;color:#B34700;border:1.5px solid #D55E00;border-radius:999px;padding:1px 10px;text-decoration:none;white-space:nowrap}.gdoc.on{background:#D55E00;color:#fff}
 .jsec h2 .sub{margin-left:10px;font-size:14px;color:var(--mut);font-weight:400}
-.jsec{border-top:3px solid var(--line);margin-top:28px;padding-top:6px}.jsec-h{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}.jst{font-size:12.5px;border-radius:999px;padding:1px 10px;background:var(--ex)}.jst.valid{background:var(--okbg);color:var(--ok)}.jst.stale{background:var(--warnbg);color:var(--warn)}.jsec.done{opacity:.85}.jsec.done h2{font-size:18px;margin:6px 0 2px}.jdone{color:var(--mut);margin:2px 0 8px}.qpast{margin:6px 0;padding:6px 10px;border-left:3px solid var(--acc);background:var(--ex);font-size:13.5px}.qpast ul{margin:2px 0 0;padding-left:18px}.jplay{font:inherit;font-size:13px;border:1.5px solid var(--acc);color:var(--acc);background:var(--card);border-radius:999px;padding:2px 12px;cursor:pointer}
+.jsec{border-top:3px solid var(--line);margin-top:28px;padding-top:6px}.jsec-h{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}.sg{display:inline-block;font-size:13px;font-weight:700;border-radius:999px;padding:1px 11px;white-space:nowrap;border:1.5px solid currentColor;background:var(--ex);color:var(--mut)}.sg.valid{background:var(--okbg);color:var(--ok)}.sg.stale{background:var(--warnbg);color:var(--warn)}.jsec.done{opacity:.85}.jsec.done h2{font-size:18px;margin:6px 0 2px}.jdone{color:var(--mut);margin:2px 0 8px}.qpast{margin:6px 0;padding:6px 10px;border-left:3px solid var(--acc);background:var(--ex);font-size:13.5px}.qpast ul{margin:2px 0 0;padding-left:18px}.jplay{font:inherit;font-size:13px;border:1.5px solid var(--acc);color:var(--acc);background:var(--card);border-radius:999px;padding:2px 12px;cursor:pointer}
 .gmap{font-weight:700;color:var(--acc);border:1.5px solid var(--acc);border-radius:999px;padding:1px 10px;text-decoration:none;white-space:nowrap}
 .gmap.on{background:var(--acc);color:var(--card)}
 .gstages{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;margin-top:6px}
@@ -343,7 +343,7 @@ let GEN=0;
 function hush(){GEN++;if(AU){try{AU.pause();}catch(e){}AU=null;}document.querySelectorAll('.say-on').forEach(e=>e.classList.remove('say-on'));}
 // 枠の中の聞かせる文（data-a）を順に流し、流している行を強調する
 async function speakIn(box){if(!SPK||!box)return;hush();const g=GEN;const els=[...box.querySelectorAll('[data-a]')];for(const e of els){if(g!==GEN)return;e.classList.add('say-on');await speak1(e.dataset.a,g);e.classList.remove('say-on');}}
-function fail(){document.querySelectorAll('.icredit').forEach(c=>{c.hidden=false;c.classList.add('ifail');c.textContent='音声を作れませんでした（VOICEVOX が動いていないか、書き出しに音声が入っていません）';});}
+function fail(){document.querySelectorAll('.icredit').forEach(c=>{c.hidden=false;c.classList.add('ifail');c.textContent='この資料には、図の読み上げの音声が入っていません。説明は、箱に触れると文字で読めます';});}
 function speak(a){if(!SPK||!a)return Promise.resolve();hush();return speak1(a,GEN);}
 function speak1(a,g){if(!SPK||!a||g!==GEN)return Promise.resolve();return new Promise(r=>{let done=false;const fin=()=>{if(!done){done=true;r();}};try{const au=new Audio(a);AU=au;au.onended=fin;au.onerror=()=>{fail();fin();};au.play().catch(()=>{fail();fin();});setTimeout(fin,60000);}catch(e){fin();}});}
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -367,16 +367,16 @@ function init(F){
  const capEl=k=>F.querySelector('[data-cap="'+k+'"]');
  const keys=el=>(el.getAttribute('data-k')||'').split(' ').filter(Boolean);
  const items=[...R.querySelectorAll('[data-k]')].filter(e=>e.tagName!=='TEMPLATE'&&(e.closest('.ifig')===F||!e.closest('.ifig')));
- const btns=[...F.querySelectorAll('[data-go]')];const n=btns.length;
+ const btns=[...F.querySelectorAll('[data-go]')];const n=Math.max(0,btns.length-1); // 「すべて」（0）を除いた層の数
  let pin=null,busy=null;
  const show=html=>{if(!panel)return;panel.innerHTML=html;panel.classList.remove('pflash');void panel.offsetWidth;panel.classList.add('pflash');};
  function focusOn(el){const ks=keys(el),p=ks[0];F.classList.add('focus');R.classList.add('focus');items.forEach(e=>{const ek=keys(e);e.classList.toggle('on',ek.includes(p)||ks.includes(ek[0]));});if(tpl[p]!==undefined)show(tpl[p]);}
  function unfocus(){F.classList.remove('focus');R.classList.remove('focus');items.forEach(e=>e.classList.remove('on'));if(panel&&!pin&&!busy)panel.innerHTML=hint;}
  function setStep(k,quiet){
-  F.querySelectorAll('[data-l]').forEach(e=>{const l=+e.getAttribute('data-l');const vis=e.hasAttribute('data-only')?l===k:l<=k;e.classList.toggle('lhide',!vis);if(vis&&l===k&&!quiet&&!RM){e.classList.remove('lnew');void e.getBoundingClientRect();e.classList.add('lnew');}});
+  F.querySelectorAll('[data-l]').forEach(e=>{const l=+e.getAttribute('data-l');const vis=k===0||(e.hasAttribute('data-only')?l===k:l<=k);e.classList.toggle('lhide',!vis);if(vis&&l===k&&!quiet&&!RM){e.classList.remove('lnew');void e.getBoundingClientRect();e.classList.add('lnew');}});
   btns.forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.go===k)));
   F.querySelectorAll('[data-cap]').forEach(c=>{c.hidden=+c.dataset.cap!==k;});
-  if(!quiet)S.layer(k);
+  if(!quiet)S.layer(k||n);
   if(F._onStep)F._onStep(k);
   pin=null;F.classList.remove('pinned');unfocus();}
  items.forEach(e=>{if(!e.hasAttribute('tabindex'))e.setAttribute('tabindex','0');
@@ -391,25 +391,25 @@ function init(F){
  const tb=F.querySelector('.itour');let tour=null;
  function stopAll(){hush();if(tour){tour.stop=true;tour=null;}if(tb)tb.textContent='▶ 順に見せる';if(F._stopPlay)F._stopPlay();}
  btns.forEach(b=>b.addEventListener('click',()=>{stopAll();setStep(+b.dataset.go);speakIn(capEl(b.dataset.go));}));
- if(tb)tb.addEventListener('click',async()=>{if(tour){stopAll();return;}stopAll();const me=tour={stop:false};tb.textContent='■ 止める';
+ if(tb)tb.addEventListener('click',async()=>{if(tour){stopAll();return;}stopAll();const me=tour={stop:false};tb.textContent='■ 停止する';
   for(let k=1;k<=n;k++){if(me.stop)return;setStep(k);await Promise.all([speakIn(capEl(k)),wait(RM?900:3400)]);}
-  if(!me.stop){S.end();tour=null;tb.textContent='▶ 順に見せる';}});
+  if(!me.stop){setStep(0,true);S.end();tour=null;tb.textContent='▶ 順に見せる';}});
  const seqEls=[...F.querySelectorAll('[data-seq]')];
  if(seqEls.length){const m=Math.max(...seqEls.map(e=>+e.dataset.seq))+1;const r=F.querySelector('.iseq-r'),pb=F.querySelector('.iseq-p');let run=null;
   const at=i=>{F.classList.add('seqing');seqEls.forEach(e=>{const s=+e.dataset.seq;e.classList.toggle('done',s<=i);e.classList.toggle('cur',s===i);});if(r)r.value=i;const t=tpl['seq:'+i];if(t!==undefined)show(t);};
   const stopSeq=()=>{if(run){run.stop=true;run=null;}busy=null;if(pb)pb.textContent=pb.dataset.label;};
   if(r){r.max=m-1;r.addEventListener('input',()=>{stopSeq();at(+r.value);S.hop(+r.value);busy={};});}
-  if(pb){pb.dataset.label=pb.textContent;pb.addEventListener('click',async()=>{if(run){stopSeq();return;}const me=run={stop:false};busy=me;pb.textContent='■ 止める';
+  if(pb){pb.dataset.label=pb.textContent;pb.addEventListener('click',async()=>{if(run){stopSeq();return;}const me=run={stop:false};busy=me;pb.textContent='■ 停止する';
    for(let i=0;i<m;i++){if(me.stop)return;at(i);S.hop(i);await Promise.all([speakIn(panel),wait(RM?600:1600)]);}
    if(!me.stop){S.end();run=null;busy=null;pb.textContent='▶ もう一度';}});}
  }
  const fj=F.querySelector('script.iflows');if(fj){try{flows(F,JSON.parse(fj.textContent),{show,items,keys,panel,setBusy:b=>{busy=b;}});}catch(e){}}
  const sj=F.querySelector('script.istate');if(sj){try{states(F,JSON.parse(sj.textContent),{show,panel});}catch(e){}}
  syncToggles();
- // 表とつないだ図は、表の行がどれでも図に出るよう、流れの層の手前（全部の関係が見える層）から始める
- if(n){const fl=+F.dataset.flowLayer||0;setStep(R!==F?(fl?fl-1:n):(+F.dataset.start||1),true);}
+ // 初めは全部を見せる（1 つ目の層だけだと、図の大半が空いて見えるため）
+ if(n)setStep(0,true);
  // 外から指す（#k=キー）：その要素が見える層へ切り替えて、説明を止めて出す
- F._pick=el=>{const lay=el.closest('[data-l]');const k=lay?+lay.getAttribute('data-l'):n;if(n){const b=F.querySelector('[data-go="'+k+'"]');if(b)b.click();}
+ F._pick=el=>{if(n){const b=F.querySelector('[data-go="0"]');if(b)b.click();}
   setTimeout(()=>{pin=null;focusOn(el);pin=el;F.classList.add('pinned');F.scrollIntoView({block:'start',behavior:RM?'auto':'smooth'});},RM?0:350);};
 }
 function flows(F,D,h){
@@ -429,7 +429,7 @@ function flows(F,D,h){
   await anim(950,t=>{const x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t;tok.setAttribute('cx',x);tok.setAttribute('cy',y);trail.setAttribute('points',pts+' '+x+','+y);});place(f,i);}
  const stop=()=>{hush();if(run){run.stop=true;run=null;}h.setBusy(null);if(pb)pb.textContent='▶ 再生';};
  F._stopPlay=stop;
- async function play(id){stop();const f=fl(id);if(sel)sel.value=f.id;cur=f;const me=run={stop:false};h.setBusy(me);if(pb)pb.textContent='■ 止める';if(r)r.max=f.steps.length-1;
+ async function play(id){stop();const f=fl(id);if(sel)sel.value=f.id;cur=f;const me=run={stop:false};h.setBusy(me);if(pb)pb.textContent='■ 停止する';if(r)r.max=f.steps.length-1;
   place(f,0);S.hop(0);await Promise.all([speakIn(h.panel),wait(RM?500:1300)]);
   for(let i=1;i<f.steps.length;i++){if(me.stop)return;await hop(f,i);if(me.stop)return;if(f.steps[i].w)S.warn();else S.hop(i);await Promise.all([speakIn(h.panel),wait(RM?500:1300)]);}
   if(!me.stop){S.end();h.show(h.panel.innerHTML+'<div class="iend">✓ '+esc(f.e)+'</div>');speak(f.end.a);run=null;h.setBusy({});if(pb)pb.textContent='▶ もう一度';}}
@@ -437,7 +437,7 @@ function flows(F,D,h){
  if(sel)sel.addEventListener('change',()=>{stop();const f=fl(sel.value);cur=f;if(r){r.max=f.steps.length-1;}place(f,0);h.setBusy({});S.tick();});
  if(r)r.addEventListener('input',()=>{stop();const f=cur||fl(sel?sel.value:'');cur=f;r.max=f.steps.length-1;const i=Math.min(+r.value,f.steps.length-1);place(f,i);S.hop(i);h.setBusy({});});
  F._playFlow=id=>{const lay=F.dataset.flowLayer;const btn=F.querySelector('[data-go="'+lay+'"]');if(btn&&btn.getAttribute('aria-pressed')!=='true')btn.click();setTimeout(()=>play(id),RM?0:500);};
- F._onStep=k=>{if(String(k)!==F.dataset.flowLayer){stop();clear();}else{const f=fl(sel?sel.value:'');cur=f;if(r)r.max=f.steps.length-1;}};
+ F._onStep=k=>{if(k!==+F.dataset.flowLayer){stop();clear();}if(k===0||k===+F.dataset.flowLayer){const f=fl(sel?sel.value:'');cur=f;if(r)r.max=f.steps.length-1;}};
 }
 function states(F,D,h){
  const svg=F.querySelector('.ishow svg');let cur=D.start,tok=null;
@@ -445,7 +445,7 @@ function states(F,D,h){
  function render(){const ops=D.moves.filter(m=>m[0]===cur);const term=D.term.includes(cur);
   let html='<div class="ist">今の状態</div><b class="ist-s">'+esc(cur)+'</b>';
   if(term)html+='<p>終端の状態です。ここから先へは移りません。</p>';
-  html+=ops.length?'<p>この状態で実行できる操作です。押すと、印が次の状態へ移ります。</p>':(term?'':'<p class="dim">この状態からできる操作はありません。</p>');
+  html+=ops.length?'<p>この状態で実行できる操作です。押すと、マーカーが次の状態へ移ります。</p>':(term?'':'<p class="dim">この状態からできる操作はありません。</p>');
   html+='<div class="iops"></div>';h.show(html);const box=h.panel.querySelector('.iops');
   ops.forEach(m=>{const b=document.createElement('button');b.type='button';b.className='iop';b.textContent=m[2]+' → '+m[1];b.onclick=()=>go(m);box.appendChild(b);});
   const rb=document.createElement('button');rb.type='button';rb.className='iop ghost';rb.textContent='最初の状態へ戻す';rb.onclick=()=>{cur=D.start;place();S.tick();render();};box.appendChild(rb);

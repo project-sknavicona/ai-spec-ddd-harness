@@ -99,15 +99,15 @@ pub(super) fn cmd_external(args: &[String], io: &mut Io) -> i32 {
         return EXIT_OK;
     }
     for r in &rs {
-        let _ = writeln!(io.stdout, "{}（{}、版 {}）：{}", r.context, r.provider, r.version, status_text(r.status));
-        let _ = writeln!(io.stdout, "  写し：{}", r.snapshot);
-        let _ = writeln!(io.stdout, "  取得元：{}", if r.source.is_empty() { "（書いていない。写しは人が取り直す）" } else { &r.source });
+        let _ = writeln!(io.stdout, "{}（{}、バージョン {}）：{}", r.context, r.provider, r.version, status_text(r.status));
+        let _ = writeln!(io.stdout, "  コピー：{}", r.snapshot);
+        let _ = writeln!(io.stdout, "  取得元：{}", if r.source.is_empty() { "（書いていない。コピーは人が取り直す）" } else { &r.source });
         if r.status == CHANGED {
             let _ = writeln!(io.stdout, "  仕様の指紋：{}", r.digest);
         }
         // 仕様の digest に写す値。ほかの案件の model.yaml の写しは、公開するイベントの部分だけの指紋なので sha256sum とは違う
         if !r.actual.is_empty() {
-            let _ = writeln!(io.stdout, "  写しの指紋：{}", r.actual);
+            let _ = writeln!(io.stdout, "  コピーの指紋：{}", r.actual);
         }
     }
     EXIT_OK
@@ -115,10 +115,10 @@ pub(super) fn cmd_external(args: &[String], io: &mut Io) -> i32 {
 
 fn status_text(st: &str) -> &'static str {
     match st {
-        OK => "写しは仕様の前提どおり",
-        CHANGED => "写しが仕様の前提と違う（相手の変更を確かめる。sdh check の EXTERNAL-SNAPSHOT）",
-        MISSING => "写しが無い",
-        _ => "写しの置き場所が spec/external/ の下でない",
+        OK => "コピーは仕様の前提どおり",
+        CHANGED => "コピーが仕様の前提と違う（相手の変更を確認する。sdh check の EXTERNAL-SNAPSHOT）",
+        MISSING => "コピーが無い",
+        _ => "コピーの保存場所が spec/external/ の下でない",
     }
 }
 
@@ -169,9 +169,9 @@ mod tests {
     fn text_shows_both_digests_when_changed() {
         let (code, out) = run(&["list"]);
         assert_eq!(code, EXIT_OK);
-        assert!(out.contains("payment-gateway（決済代行 A 社、版 2.3）：写しが仕様の前提と違う"), "{out}");
-        assert!(out.contains("写しの指紋：sha256:eb387b93"), "{out}");
-        assert!(out.contains("取得元：（書いていない。写しは人が取り直す）"), "{out}");
+        assert!(out.contains("payment-gateway（決済代行 A 社、バージョン 2.3）：コピーが仕様の前提と違う"), "{out}");
+        assert!(out.contains("コピーの指紋：sha256:eb387b93"), "{out}");
+        assert!(out.contains("取得元：（書いていない。コピーは人が取り直す）"), "{out}");
     }
 
     #[test]

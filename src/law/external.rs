@@ -35,7 +35,7 @@ impl Law for ExternalSnapshot {
             // この外部を上流にする関係。相手の変更は、ここから下流へ及ぶ
             let rels: Vec<&str> = cm.value.relations.iter().filter(|r| r.upstream == c.name).map(|r| r.id.as_str()).collect();
             let impact = if rels.is_empty() {
-                "この外部を上流にする関係がありません。影響する範囲は、人が確かめてください".to_string()
+                "この外部を上流にする関係がありません。影響する範囲は、人が確認してください".to_string()
             } else {
                 format!("影響する範囲は {} で分かります", rels.iter().map(|r| format!("sdh impact {r}")).collect::<Vec<_>>().join("・"))
             };
@@ -48,11 +48,11 @@ impl Law for ExternalSnapshot {
                     degree: 1.0,
                     strength: report::STRENGTH_VERIFIED.into(),
                     message: format!(
-                        "外部 {}（{}）の写し {} が、仕様が前提にしているものと違います（仕様：版 {}・{}、写し：{}）",
+                        "外部 {}（{}）のコピー {} が、仕様が前提にしているものと違います（仕様：バージョン {}・{}、コピー：{}）",
                         c.name, e.provider, e.snapshot, e.version, e.digest, actual
                     ),
                     question: format!(
-                        "相手の約束の何が変わりましたか。変わった所を確かめ、context-map.yaml の version・uses・digest を直しますか。{impact}"
+                        "相手の約束の何が変わりましたか。変わった所を確認し、context-map.yaml の version・uses・digest を直しますか。{impact}"
                     ),
                     trace: vec![pos, e.snapshot.clone()],
                     ..Default::default()
@@ -63,8 +63,8 @@ impl Law for ExternalSnapshot {
                     severity: report::SEVERITY_ERROR.into(),
                     degree: 1.0,
                     strength: report::STRENGTH_VERIFIED.into(),
-                    message: format!("外部 {}（{}）の写し {} がありません", c.name, e.provider, e.snapshot),
-                    question: "相手の仕様書を取得して、この場所に置きますか。置き場所を変えたなら、snapshot を直しますか".into(),
+                    message: format!("外部 {}（{}）のコピー {} がありません", c.name, e.provider, e.snapshot),
+                    question: "相手の仕様書を取得して、この場所に置きますか。保存場所を変えたなら、snapshot を直しますか".into(),
                     trace: vec![pos],
                     ..Default::default()
                 }),
@@ -113,7 +113,7 @@ impl Law for ExternalAclFields {
                         severity: report::SEVERITY_WARNING.into(),
                         degree: 1.0,
                         strength: report::STRENGTH_VERIFIED.into(),
-                        message: format!("外部 {} の {} の項目を受け渡す型 {} が、視野のコードに見つかりません。項目を照合していません", c.name, u.name, u.r#type),
+                        message: format!("外部 {} の {} の項目をやり取りする型 {} が、視野のコードに見つかりません。項目を照合していません", c.name, u.name, u.r#type),
                         question: "型をまだ書いていませんか。型の名前を変えたなら、uses の type を直しますか。望遠鏡で読めない言語なら、受け容れますか（sdh accept）".into(),
                         trace: vec![pos.clone()],
                         ..Default::default()
@@ -150,7 +150,7 @@ impl Law for ExternalAclFields {
                                 missing.join("・"),
                                 u.r#type
                             ),
-                            question: "型に項目を足しますか。相手の約束から項目が消えたなら、context-map.yaml の uses を直しますか".into(),
+                            question: "型に項目を追加しますか。相手の約束から項目が消えたなら、context-map.yaml の uses を直しますか".into(),
                             facts: vec![t.id.clone(), record.id.clone()],
                             trace: vec![pos.clone(), record.content.evidence.source.clone()],
                             ..Default::default()
@@ -170,7 +170,7 @@ impl Law for ExternalAclFields {
                                 c.name,
                                 u.name
                             ),
-                            question: "相手の約束にある項目なら、uses の fields に足しますか。相手に無い値なら、この型から外しますか".into(),
+                            question: "相手の約束にある項目なら、uses の fields に追加しますか。相手に無い値なら、この型から削除しますか".into(),
                             facts: vec![cf.id.clone()],
                             trace: vec![cf.content.evidence.source.clone(), pos.clone()],
                             ..Default::default()
@@ -241,15 +241,15 @@ impl Law for ExternalPublished {
                     && v != ev.version
                 {
                     err(
-                        format!("外部 {} の {} の版が、前提の {} から {} に変わっています", c.name, ev.qualified(), v, ev.version),
-                        "相手の変更の中身を確かめましたか。使う項目に影響が無ければ、uses の version を上げますか",
+                        format!("外部 {} の {} のバージョンが、前提の {} から {} に変わっています", c.name, ev.qualified(), v, ev.version),
+                        "相手の変更の内容を確認しましたか。使う項目に影響が無ければ、uses の version を上げますか",
                     );
                 }
                 for f in &u.fields {
                     match ev.fields.iter().find(|(n, _)| *n == f.name) {
                         None => err(
                             format!("外部 {} の {} の項目 {} は、相手の公開するイベントにありません", c.name, ev.qualified(), f.name),
-                            "相手が項目を消したか、名前を変えましたか。翻訳する層と uses を直しますか",
+                            "相手が項目を削除したか、名前を変えましたか。翻訳する層と uses を直しますか",
                         ),
                         Some((_, t)) if *t != f.r#type => err(
                             format!("外部 {} の {} の項目 {} の型が、前提の {} ではなく {} です", c.name, ev.qualified(), f.name, f.r#type, t),
@@ -291,7 +291,7 @@ impl Law for ExternalRefresh {
                     severity: report::SEVERITY_WARNING.into(),
                     degree: 1.0,
                     strength: report::STRENGTH_VERIFIED.into(),
-                    message: format!("外部 {} に、写しの取得元（source）がありません。写しが自動で取り直されず、相手の変更に気づけません", c.name),
+                    message: format!("外部 {} に、コピーの取得元（source）がありません。コピーが自動で取り直されず、相手の変更に気づけません", c.name),
                     question: "相手の仕様書の取得元（URL）を source に書きますか。人が手で取り直すと決めたなら、その理由で受け容れますか（sdh accept）".into(),
                     trace: vec![pos.clone()],
                     ..Default::default()
@@ -307,8 +307,8 @@ impl Law for ExternalRefresh {
                 severity: report::SEVERITY_WARNING.into(),
                 degree: sourced.len() as f64,
                 strength: report::STRENGTH_VERIFIED.into(),
-                message: "外部の写しを取り直すワークフローがありません（.github/workflows/ の中に、sdh external list を呼ぶものが無い）。写しが取り直されず、相手の変更に気づけません".into(),
-                question: "templates/github/sdh-external.yml を .github/workflows/ に写しますか。ほかの CI で取り直すなら、その理由で受け容れますか（sdh accept）".into(),
+                message: "外部のコピーを取り直すワークフローがありません（.github/workflows/ の中に、sdh external list を呼ぶものが無い）。コピーが取り直されず、相手の変更に気づけません".into(),
+                question: "templates/github/sdh-external.yml を .github/workflows/ にコピーしますか。ほかの CI で取り直すなら、その理由で受け容れますか（sdh accept）".into(),
                 trace: vec![sourced[0].clone()],
                 ..Default::default()
             });

@@ -19,7 +19,7 @@
       "degree": 1,
       "strength": "verified",
       "message": "ドメイン層の src/cobol/BIL001.cbl が、infrastructure 層の src/cobol/BIL900.cbl に依存しています",
-      "question": "ドメイン層がこの部品に頼る理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか",
+      "question": "ドメイン層がこのモジュールに頼る理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか",
       "facts": [
         "F-77cb40386e9cfa70"
       ],
@@ -34,7 +34,7 @@
       "degree": 1,
       "strength": "verified",
       "message": "ドメイン層の src/java/com/shop/ordering/domain が、infrastructure 層の src/java/com/shop/ordering/infrastructure に依存しています",
-      "question": "ドメイン層がこの部品に頼る理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか",
+      "question": "ドメイン層がこのモジュールに頼る理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか",
       "facts": [
         "F-11f20e6050894481"
       ],
@@ -49,7 +49,7 @@
       "degree": 1,
       "strength": "verified",
       "message": "ドメイン層の src/py/settlement/domain/settlement.py が、infrastructure 層の src/py/settlement/infrastructure/ledger.py に依存しています",
-      "question": "ドメイン層がこの部品に頼る理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか",
+      "question": "ドメイン層がこのモジュールに頼る理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか",
       "facts": [
         "F-884bd1bb5a53b316"
       ],
@@ -64,7 +64,7 @@
       "degree": 1,
       "strength": "verified",
       "message": "ドメイン層の src/ts/payment/domain/payment.ts が、infrastructure 層の src/ts/payment/infrastructure/gateway.ts に依存しています",
-      "question": "ドメイン層がこの部品に頼る理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか",
+      "question": "ドメイン層がこのモジュールに頼る理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか",
       "facts": [
         "F-cdd9ad6e5353f801"
       ],
@@ -89,7 +89,7 @@
   "unobserved": [
     {
       "what": "src/java/com/shop/ordering/domain/Order.java の実行時の結び付き",
-      "reason": "リフレクションや DI（@Autowired）で、つながる部品がソースから決まらない"
+      "reason": "リフレクションや DI（@Autowired）で、接続するモジュールがソースから決まらない"
     },
     {
       "what": "src/ts/payment/domain/payment.ts:8 の import(…)",
@@ -109,21 +109,21 @@
     },
     {
       "what": "billing の値オブジェクト Amount とコードの名前の照らし合わせ（MODEL-CODE-NAME）",
-      "reason": "型の無い言語（NetCOBOL）の命名の決まりが field.yaml の code.names に無い"
+      "reason": "型の無い言語（NetCOBOL）の命名のルールが field.yaml の code.names に無い"
     },
     {
       "what": "稼働中の仕様の変更（SPEC-LIVE-CHANGE）",
-      "reason": "比べる基点が無い（sdh check --base <基点> で確かめる）"
+      "reason": "比較する基点が無い（sdh check --base <基点> で確認する）"
     },
     {
       "what": "公開の契約の版（CONTRACT-VERSION）",
-      "reason": "比べる基点が無い（sdh check --base <基点> で確かめる）"
+      "reason": "比較する基点が無い（sdh check --base <基点> で確認する）"
     }
   ],
   "assumptions": [],
   "non_claims": [
     "振る舞いが正しいこと",
-    "テストの中身が受入基準と合っていること",
+    "テストの内容が受入基準と合っていること",
     "目視に漏れが無いこと",
     "AI の領域が人の領域と意味の上で食い違っていないこと"
   ]

@@ -188,7 +188,7 @@ pub fn build(s: &Spec, rel: &str) -> Contract {
         for e in &m.value.events {
             let mut t = e.name.clone();
             if e.published {
-                t.push_str(&format!("（公開・版 {}）", e.version));
+                t.push_str(&format!("（公開・バージョン {}）", e.version));
             }
             c.events.push(t);
         }

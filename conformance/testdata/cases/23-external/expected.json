@@ -15,8 +15,8 @@
       "severity": "error",
       "degree": 1,
       "strength": "verified",
-      "message": "外部 payment-gateway（決済代行 A 社）の写し spec/external/payment-gateway/openapi.yaml が、仕様が前提にしているものと違います（仕様：版 2.3・sha256:0000000000000000000000000000000000000000000000000000000000000000、写し：sha256:eb387b9303ac687af5f3a67f42a2c4c2a8ca9574f15fb7e39c2b08b06b97b493）",
-      "question": "相手の約束の何が変わりましたか。変わった所を確かめ、context-map.yaml の version・uses・digest を直しますか。影響する範囲は sdh impact REL-0001 で分かります",
+      "message": "外部 payment-gateway（決済代行 A 社）のコピー spec/external/payment-gateway/openapi.yaml が、仕様が前提にしているものと違います（仕様：バージョン 2.3・sha256:0000000000000000000000000000000000000000000000000000000000000000、コピー：sha256:eb387b9303ac687af5f3a67f42a2c4c2a8ca9574f15fb7e39c2b08b06b97b493）",
+      "question": "相手の約束の何が変わりましたか。変わった所を確認し、context-map.yaml の version・uses・digest を直しますか。影響する範囲は sdh impact REL-0001 で分かります",
       "facts": [],
       "trace": [
         "spec/strategic/context-map.yaml:5",
@@ -29,8 +29,8 @@
       "severity": "error",
       "degree": 1,
       "strength": "verified",
-      "message": "外部 points（ポイント C 社）の写し spec/external/points/api.yaml がありません",
-      "question": "相手の仕様書を取得して、この場所に置きますか。置き場所を変えたなら、snapshot を直しますか",
+      "message": "外部 points（ポイント C 社）のコピー spec/external/points/api.yaml がありません",
+      "question": "相手の仕様書を取得して、この場所に置きますか。保存場所を変えたなら、snapshot を直しますか",
       "facts": [],
       "trace": [
         "spec/strategic/context-map.yaml:28"
@@ -56,7 +56,7 @@
       "degree": 1,
       "strength": "verified",
       "message": "外部 \"payment-gateway\" の \"authorize\" に、翻訳する層の型の名前（type）がありません（EXTERNAL-ACL-FIELDS が照合する）",
-      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式の版を上げる提案をしますか",
+      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか",
       "facts": [],
       "trace": [
         "spec/strategic/context-map.yaml:5"
@@ -69,7 +69,7 @@
       "degree": 1,
       "strength": "verified",
       "message": "外部 \"mailer\" の \"Mail\" に、使う項目（fields）がありません",
-      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式の版を上げる提案をしますか",
+      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか",
       "facts": [],
       "trace": [
         "spec/strategic/context-map.yaml:18"
@@ -82,7 +82,7 @@
       "degree": 1,
       "strength": "verified",
       "message": "外部 \"mailer\" の \"Mail\" に、使う項目（fields）がありません",
-      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式の版を上げる提案をしますか",
+      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか",
       "facts": [],
       "trace": [
         "spec/strategic/context-map.yaml:18"
@@ -95,7 +95,7 @@
       "degree": 1,
       "strength": "verified",
       "message": "外部 \"mailer\" の \"Mail\" に、翻訳する層の型の名前（type）がありません（EXTERNAL-ACL-FIELDS が照合する）",
-      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式の版を上げる提案をしますか",
+      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか",
       "facts": [],
       "trace": [
         "spec/strategic/context-map.yaml:18"
@@ -108,7 +108,7 @@
       "degree": 1,
       "strength": "verified",
       "message": "外部 \"mailer\" の \"Mail\" に、翻訳する層の型の名前（type）がありません（EXTERNAL-ACL-FIELDS が照合する）",
-      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式の版を上げる提案をしますか",
+      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか",
       "facts": [],
       "trace": [
         "spec/strategic/context-map.yaml:18"
@@ -121,7 +121,7 @@
       "degree": 1,
       "strength": "verified",
       "message": "外部 \"points\" に、使う操作・イベント（uses）がありません。何を使うかが無いと、相手の変更の影響を照合できません",
-      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式の版を上げる提案をしますか",
+      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか",
       "facts": [],
       "trace": [
         "spec/strategic/context-map.yaml:28"
@@ -134,7 +134,7 @@
       "degree": 1,
       "strength": "verified",
       "message": "外部 \"legacy\" に、使う操作・イベント（uses）がありません。何を使うかが無いと、相手の変更の影響を照合できません",
-      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式の版を上げる提案をしますか",
+      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか",
       "facts": [],
       "trace": [
         "spec/strategic/context-map.yaml:35"
@@ -147,7 +147,7 @@
       "degree": 1,
       "strength": "verified",
       "message": "外部 \"legacy\" の digest \"SHA256:abc\" は、sha256:<16 進 64 桁> の形で書きます",
-      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式の版を上げる提案をしますか",
+      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか",
       "facts": [],
       "trace": [
         "spec/strategic/context-map.yaml:35"
@@ -160,7 +160,7 @@
       "degree": 1,
       "strength": "verified",
       "message": "外部 \"legacy\" の写し \"../outside/api.yaml\" は、spec/external/ の下に置きます（.. や絶対パスは使えません）",
-      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式の版を上げる提案をしますか",
+      "question": "形式（02）どおりに直せますか。形式に無い書き方が要るなら、形式のバージョンを上げる提案をしますか",
       "facts": [],
       "trace": [
         "spec/strategic/context-map.yaml:35"
@@ -172,8 +172,8 @@
       "severity": "warning",
       "degree": 1,
       "strength": "verified",
-      "message": "外部の写しを取り直すワークフローがありません（.github/workflows/ の中に、sdh external list を呼ぶものが無い）。写しが取り直されず、相手の変更に気づけません",
-      "question": "templates/github/sdh-external.yml を .github/workflows/ に写しますか。ほかの CI で取り直すなら、その理由で受け容れますか（sdh accept）",
+      "message": "外部のコピーを取り直すワークフローがありません（.github/workflows/ の中に、sdh external list を呼ぶものが無い）。コピーが取り直されず、相手の変更に気づけません",
+      "question": "templates/github/sdh-external.yml を .github/workflows/ にコピーしますか。ほかの CI で取り直すなら、その理由で受け容れますか（sdh accept）",
       "facts": [],
       "trace": [
         "spec/strategic/context-map.yaml:5"
@@ -185,7 +185,7 @@
       "severity": "warning",
       "degree": 1,
       "strength": "verified",
-      "message": "外部 mailer に、写しの取得元（source）がありません。写しが自動で取り直されず、相手の変更に気づけません",
+      "message": "外部 mailer に、コピーの取得元（source）がありません。コピーが自動で取り直されず、相手の変更に気づけません",
       "question": "相手の仕様書の取得元（URL）を source に書きますか。人が手で取り直すと決めたなら、その理由で受け容れますか（sdh accept）",
       "facts": [],
       "trace": [
@@ -198,7 +198,7 @@
       "severity": "warning",
       "degree": 1,
       "strength": "verified",
-      "message": "外部 points に、写しの取得元（source）がありません。写しが自動で取り直されず、相手の変更に気づけません",
+      "message": "外部 points に、コピーの取得元（source）がありません。コピーが自動で取り直されず、相手の変更に気づけません",
       "question": "相手の仕様書の取得元（URL）を source に書きますか。人が手で取り直すと決めたなら、その理由で受け容れますか（sdh accept）",
       "facts": [],
       "trace": [
@@ -211,7 +211,7 @@
       "severity": "warning",
       "degree": 1,
       "strength": "verified",
-      "message": "外部 legacy に、写しの取得元（source）がありません。写しが自動で取り直されず、相手の変更に気づけません",
+      "message": "外部 legacy に、コピーの取得元（source）がありません。コピーが自動で取り直されず、相手の変更に気づけません",
       "question": "相手の仕様書の取得元（URL）を source に書きますか。人が手で取り直すと決めたなら、その理由で受け容れますか（sdh accept）",
       "facts": [],
       "trace": [
@@ -222,13 +222,13 @@
   "unobserved": [
     {
       "what": "稼働中の仕様の変更（SPEC-LIVE-CHANGE）",
-      "reason": "比べる基点が無い（sdh check --base <基点> で確かめる）"
+      "reason": "比較する基点が無い（sdh check --base <基点> で確認する）"
     }
   ],
   "assumptions": [],
   "non_claims": [
     "振る舞いが正しいこと",
-    "テストの中身が受入基準と合っていること",
+    "テストの内容が受入基準と合っていること",
     "目視に漏れが無いこと",
     "AI の領域が人の領域と意味の上で食い違っていないこと",
     "視野外：決済代行・メール配信の内部の振る舞い（ソースが無い。約束は spec/external/ の写しと EXTERNAL-SNAPSHOT で確かめる）"

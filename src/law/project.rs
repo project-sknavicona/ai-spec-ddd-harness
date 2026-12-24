@@ -182,7 +182,7 @@ pub fn polestar_clean(s: &Spec, findings: &[Finding]) -> Vec<Finding> {
                 degree: 1.0,
                 strength: f.strength.clone(),
                 message: format!("北極星（{}）の {} が {} に違反しています：{}", ps.pattern, ps.path, f.law, f.message),
-                question: "このコードを手本として真似させてよいですか。北極星を直しますか、それとも登録を外しますか".into(),
+                question: "このコードを手本として真似させてよいですか。北極星を直しますか、それとも登録を解除しますか".into(),
                 facts: f.facts.clone(),
                 trace: f.trace.clone(),
                 ..Default::default()

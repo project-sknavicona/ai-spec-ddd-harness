@@ -20,7 +20,7 @@ use crate::visual;
 /// どの結果にも付ける「主張しないこと」（03）。
 pub const NON_CLAIMS: &[&str] = &[
     "振る舞いが正しいこと",
-    "テストの中身が受入基準と合っていること",
+    "テストの内容が受入基準と合っていること",
     "目視に漏れが無いこと",
     "AI の領域が人の領域と意味の上で食い違っていないこと",
 ];
@@ -138,7 +138,7 @@ pub fn run_with(root: &Path, tool_version: &str, base_spec: Option<&Spec>, today
     if !missing.is_empty() {
         r.unobserved.push(Unobserved {
             what: format!("法則 {}", missing.join("・")),
-            reason: format!("この版の sdh（{tool_version}）では未実装"),
+            reason: format!("このバージョンの sdh（{tool_version}）では未実装"),
         });
     }
 
@@ -252,7 +252,7 @@ fn observe_code(s: &Spec, tool_version: &str) -> CodeResult {
             }
             None => out.unobserved.push(Unobserved {
                 what: format!("{} のコード", rd.lang),
-                reason: format!("{} の望遠鏡は、この版の sdh（{tool_version}）では未実装", rd.lang),
+                reason: format!("{} の望遠鏡は、このバージョンの sdh（{tool_version}）では未実装", rd.lang),
             }),
         }
     }
@@ -356,7 +356,7 @@ fn mark_accepted(s: &Spec, r: &mut Report, today: Option<&str>) {
     if unchecked > 0 {
         r.unobserved.push(Unobserved {
             what: format!("受容の見直しの期限（{unchecked} 件）"),
-            reason: "今日の日付（--today）が渡されていないので、期限を過ぎたかを確かめていない".into(),
+            reason: "今日の日付（--today）が渡されていないので、期限を過ぎたかを確認していない".into(),
         });
     }
 }
