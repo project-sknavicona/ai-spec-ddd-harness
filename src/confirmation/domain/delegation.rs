@@ -98,7 +98,7 @@ impl Delegation {
         if self.cycle != CYCLE_CHANGE {
             return Some(BundleName::of_stage(Stage::Verify));
         }
-        // 人に確認中：ID を文字列として比較する（spec/detail/FEAT-0024-COMPAT.md の「0.9.19 と違う動き」）
+        // 0.9.19 と同じ動き：ID を文字列として比較する（spec/detail/FEAT-0024-COMPAT.md の「同じ動きにしたもの」）
         let own = spec.changes.iter().map(|c| &c.value).filter(|c| c.story == self.story);
         own.map(|c| c.id.as_str()).max().map(BundleName::of_change)
     }

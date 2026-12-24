@@ -110,3 +110,19 @@ fn ac_0010_43_merges_two_coverage_files() {
     assert_eq!(merged(["cov", "lcov"]), "go-coverprofile+lcov statements+lines a/x.go=3/3 src/x.py=7/10");
     assert_eq!(merged(["lcov", "cob"]), "lcov+cobertura lines src/x.py=8/12");
 }
+
+#[test]
+fn ac_0010_40_clean_clippy_is_read_as_go_vet() {
+    let p = ReceiptProject::new(&["AC@0001-01"]);
+    p.write(
+        "c.json",
+        "{\"reason\":\"compiler-artifact\",\"target\":{\"kind\":[\"lib\"],\"crate_types\":[\"lib\"]}}\n{\"reason\":\"build-finished\",\"success\":true}\n",
+    );
+    let output = p.attest(&["--lint", "c.json", "--", "true"]);
+    let lint = p.receipt().lint.expect("静的解析の結果がありません");
+    println!("実際: {lint:?} {:?}", output.stdout);
+    assert_eq!(lint.tools, ["go vet"]);
+    assert!(output.stdout.contains("  静的解析：go vet。指摘 2 件"));
+    let got: Vec<(&str, &str, i64)> = lint.findings.iter().map(|f| (f.rule.as_str(), f.file.as_str(), f.line as i64)).collect();
+    assert_eq!(got, [("kind", "", 0), ("crate_types", "", 0)]);
+}

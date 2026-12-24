@@ -238,3 +238,41 @@ fn ac_0011_16_go_is_not_installed() {
     let want = "受領証と再実行の結果が合いません：TestA（受領証：pass、再実行：結果なし）\n";
     assert_eq!((output.code, output.stdout.as_str()), (1, want));
 }
+
+#[test]
+fn ac_0011_08_go_arguments() {
+    let rerun = |command: &str| {
+        let command: Vec<String> = command.split(' ').map(str::to_string).collect();
+        let rerun = rerun_command(&command, &strings(&["TestA", "TestB.x"])).unwrap().join(" ");
+        println!("実際: {rerun}");
+        rerun
+    };
+    let want = "go test -json -count=1 -run ^(TestA|TestB\\.x)$ ./... -v";
+    assert_eq!(rerun("go test -count=1 -run X ./... -v"), want);
+    assert_eq!(rerun("go test -count=1 -run=X ./... -v"), want);
+    assert_eq!(rerun("go test -json -run X ./..."), "go test -json -run ^(TestA|TestB\\.x)$ ./...");
+}
+
+#[test]
+fn ac_0011_14_go_value_in_the_next_argument() {
+    let mut got = vec![];
+    for command in ["go test -timeout 30s ./...", "go test -count 1 ./...", "go test -tags x ./..."] {
+        let p = ReceiptProject::new(&["AC@0001-01"]);
+        p.write("go.mod", "module example.com/t\n\ngo 1.22\n");
+        p.write("a/a_test.go", "package a\n\nimport \"testing\"\n\nfunc TestA(t *testing.T) {}\nfunc TestB(t *testing.T) {}\n");
+        p.commit();
+        let command = command.replace("go test", "go test -json");
+        let args: Vec<&str> = std::iter::once("--").chain(command.split(' ')).collect();
+        p.attest(&args);
+        p.commit();
+        let output = p.recheck(&[]);
+        let words: Vec<String> = command.split(' ').map(str::to_string).collect();
+        let rerun = rerun_command(&words, &strings(&["TestA", "TestB"])).unwrap().join(" ");
+        println!("実際: {rerun} 終了コード={}", output.code);
+        let (option, value) = (&words[3], &words[4]);
+        assert_eq!(rerun, format!("go test -json {option} -run ^(TestA|TestB)$ {value} ./..."));
+        got.push((output.code, ["TestA", "TestB"].iter().all(|test| output.stdout.contains(&format!("{test}（受領証：pass、再実行：結果なし）"))), output.stdout.contains("2 件を再実行し、結果が一致しました")));
+    }    println!("実際: {got:?}");
+    // -tags では、-run がタグの値として読まれ、選んだテストに絞られない
+    assert_eq!(got, [(1, true, false), (1, true, false), (0, false, true)]);
+}

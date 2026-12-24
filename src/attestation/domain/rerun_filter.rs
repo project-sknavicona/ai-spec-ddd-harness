@@ -73,7 +73,7 @@ fn go_command(options: &[String], tests: &[String]) -> Vec<String> {
     // 「パッケージ#名前」は、名前だけを渡す
     let names: BTreeSet<&str> = tests.iter().map(|test| test.rsplit_once('#').map_or(test.as_str(), |(_, name)| name)).collect();
     let names: Vec<String> = names.into_iter().map(quoted_for_regex).collect();
-    // 人に確認中：値を別の引数に書いたオプションがあると、-run がその間に入る（spec/detail/FEAT-0024-COMPAT.md の「0.9.19 と違う動き」）
+    // 0.9.19 と同じ動き：値を別の引数に書いたオプションがあると、-run がその間に入る（spec/detail/FEAT-0024-COMPAT.md の「同じ動きにしたもの」）
     let packages = options.iter().position(|arg| !arg.starts_with('-')).unwrap_or(options.len());
     let mut command = vec!["go".to_string(), "test".to_string()];
     if !options.iter().any(|arg| arg == "-json") {

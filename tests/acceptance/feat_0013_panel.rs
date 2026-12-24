@@ -184,6 +184,19 @@ fn ac_0013_34_cycle() {
 }
 
 #[test]
+fn ac_0013_36_cycle() {
+    let project = full_project().with("spec/changes/CHG-9999.yaml", &story_change("CHG-9999")).with("spec/changes/CHG-10000.yaml", &story_change("CHG-10000"));
+    let at = "2026-01-03T00:00:00Z";
+    for (id, want) in [("CHG-10000", DelegationState::Active), ("CHG-9999", DelegationState::Used(at.into()))] {
+        let c = Confirming::new(&project);
+        entrust(&c, true, "2026-01-02T10:00:00Z");
+        let got = delegation_after(&c, &format!("change:{id}"), at);
+        println!("実際: {id} を確認した後={got:?}");
+        assert_eq!(got, want);
+    }
+}
+
+#[test]
 fn ac_0013_35_cycle() {
     let c = entrusted(&full_project());
     let at = "2026-01-03T00:00:00Z";

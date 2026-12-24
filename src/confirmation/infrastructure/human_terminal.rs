@@ -22,7 +22,7 @@ pub fn decide(claude_values: &[OsString], stdin_is_terminal: bool) -> Result<(),
 }
 
 /// 標準入力が文字デバイスか。
-// 人に確認中：端末かどうかを、文字デバイスかだけで判断する（spec/detail/FEAT-0024-COMPAT.md の「0.9.19 と違う動き」）
+// 0.9.19 と同じ動き：端末かどうかを、文字デバイスかだけで判断する（spec/detail/FEAT-0024-COMPAT.md の「同じ動きにしたもの」）
 #[cfg(unix)]
 fn stdin_is_terminal() -> bool {
     use std::os::fd::AsFd;

@@ -86,7 +86,7 @@ impl TestReadings {
         if !report.outcomes.is_empty() {
             self.formats.push(format);
         }
-        // 人に確認中：同じ名前のテストが 2 つの形式にあると、後から読んだ結果だけが残る（spec/detail/FEAT-0024-COMPAT.md の「0.9.19 と違う動き」）
+        // 0.9.19 と同じ動き：同じ名前のテストが 2 つの形式にあると、後から読んだ結果だけが残る（spec/detail/FEAT-0024-COMPAT.md の「同じ動きにしたもの」）
         self.report.outcomes.extend(report.outcomes);
         self.report.evidence.extend(report.evidence);
     }

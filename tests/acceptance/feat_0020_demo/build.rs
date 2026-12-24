@@ -120,3 +120,23 @@ fn ac_0020_49_build_wording() {
     assert!(out.code == 0 && has(&w, "demo/product.html"));
     assert!(!format!("{}{}", out.stdout, out.stderr).contains("言い換え") && !out.stdout.contains("wording"));
 }
+
+#[test]
+fn ac_0020_45_credit_is_hidden_on_narrow_screens() {
+    let w = project();
+    w.write(PRODUCT, product(SCENE));
+    assert_eq!(run(&w, &["--no-voice", PRODUCT]).code, 0);
+    let html = w.read("demo/product.html");
+    let element = html.lines().find(|line| line.contains("class=\"credit\"")).unwrap();
+    let rules: Vec<&str> = html.lines().filter(|line| line.contains(".credit{")).collect();
+    println!("実際: 要素={element:?} CSS={rules:?}");
+    assert!(element.contains("<span class=\"credit\">音声：VOICEVOX:四国めたん</span>"));
+    assert_eq!(rules.len(), 2);
+    assert!(!rules[0].starts_with("@media") && !["display:none", "visibility:hidden", "opacity:0"].iter().any(|hide| rules[0].contains(hide)));
+    assert_eq!(rules[1], "@media (max-width:760px){.credit{display:none}}");
+    // 親の nav.controls とクレジットの要素を隠す指定は無い
+    let parent = html.lines().find(|line| line.contains("<nav class=\"controls\"")).unwrap();
+    assert!(!parent.contains("hidden") && !element.contains(" hidden"));
+    let hides = |rule: &str| rule.starts_with(".controls{") && ["display:none", "visibility:hidden", "opacity:0"].iter().any(|hide| rule.contains(hide));
+    assert!(!html.split('}').any(|rule| hides(rule.trim_start())));
+}

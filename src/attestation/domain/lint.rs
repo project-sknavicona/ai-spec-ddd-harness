@@ -45,7 +45,7 @@ impl Lint {
         {
             return Ok(eslint(paths, &files));
         }
-        // 人に確認中：指摘の無い cargo clippy の出力は、go vet の指摘として読む（spec/detail/FEAT-0024-COMPAT.md の「0.9.19 と違う動き」）
+        // 0.9.19 と同じ動き：指摘の無い cargo clippy の出力は、go vet の指摘として読む（spec/detail/FEAT-0024-COMPAT.md の「同じ動きにしたもの」）
         if ["\"reason\":\"compiler-message\"", "\"reason\": \"compiler-message\""].iter().any(|reason| text.contains(reason)) {
             return Ok(clippy(paths, text));
         }

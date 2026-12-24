@@ -166,3 +166,45 @@ fn ac_0010_44_skip_comes_before_pass() {
     p.attest(&["--junit", "r.xml", "--", "sh", "-c", &format!("echo '{xml}' > r.xml")]);
     assert_eq!(shown(&p.receipt().tests), ["a.B#t=fail"]);
 }
+
+/// 同じ名前のテストの結果が 2 つの形式にあるときの、受領証のテスト・受入基準の結果・終了コード。
+fn after_both(link: (&str, &str), outputs: [String; 2], junit: Option<String>) -> String {
+    let p = ReceiptProject::new(&["AC@0001-01"]).link("AC@0001-01", link.0, link.1);
+    p.write("out.txt", outputs.concat());
+    let output = match junit {
+        Some(xml) => {
+            p.write("in.xml", xml);
+            p.attest(&["--junit", "r.xml", "--", "sh", "-c", "cat out.txt; cat in.xml > r.xml"])
+        }
+        None => p.attest(&["--", "cat", "out.txt"]),
+    };
+    let receipt = p.receipt();
+    let result = results(&receipt)[0].rsplit_once('=').unwrap().1.to_string();
+    format!("{} / {result} / {}", shown(&receipt.tests).join(","), output.code)
+}
+
+/// 前に読む結果と、後から読む結果の 6 通り。
+const PAIRS: [(&str, &str); 6] = [("fail", "pass"), ("pass", "fail"), ("skip", "pass"), ("pass", "skip"), ("fail", "skip"), ("skip", "fail")];
+
+#[test]
+fn ac_0010_39_last_format_wins() {
+    let cargo = |outcome: &str| format!("test TestA ... {}\n", match outcome { "pass" => "ok", "fail" => "FAILED", _ => "ignored" });
+    let got = PAIRS.map(|(go, rust)| after_both(("TestA", "a_test.go"), [event(go, "", "TestA"), cargo(rust)], None));
+    println!("実際: {got:?}");
+    assert_eq!(got, ["TestA=pass / pass / 0", "TestA=fail / fail / 1", "TestA=pass / pass / 0", "TestA=skip / not_run / 0", "TestA=skip / not_run / 0", "TestA=fail / fail / 1"]);
+}
+
+#[test]
+fn ac_0010_50_last_format_wins_for_the_same_package() {
+    let xml = |outcome: &str| {
+        let inner = match outcome { "fail" => "<failure/>", "skip" => "<skipped/>", _ => "" };
+        format!("<testsuite><testcase classname=\"ex.com/t/src/a/domain\" name=\"TestA\">{inner}</testcase></testsuite>")
+    };
+    let got = PAIRS.map(|(go, junit)| {
+        let console = [event(go, "ex.com/t/src/a/domain", "TestA"), event("pass", "ex.com/t/src/b", "TestA")];
+        after_both(("TestA", "src/a/domain/o_test.go"), console, Some(xml(junit)))
+    });
+    println!("実際: {got:?}");
+    let want = [("pass", "pass", 0), ("fail", "fail", 1), ("pass", "pass", 0), ("skip", "not_run", 0), ("skip", "not_run", 0), ("fail", "fail", 1)];
+    assert_eq!(got, want.map(|(test, result, code)| format!("ex.com/t/src/a/domain#TestA={test},ex.com/t/src/b#TestA=pass / {result} / {code}")));
+}

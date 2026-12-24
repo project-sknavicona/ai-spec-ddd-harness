@@ -12,7 +12,7 @@ use super::shown_date::japanese_date;
 use super::speech::Speech;
 
 const PAGE: &str = include_str!("page.html");
-// 幅 760px 以下ではクレジットが隠れる。0.9.19 と同じ動き。直すかは人に確認中（spec/detail/FEAT-0024-COMPAT.md の「0.9.19 と違う動き」）
+// 幅 760px 以下ではクレジットが隠れる。0.9.19 と同じ動き（spec/detail/FEAT-0024-COMPAT.md の「同じ動きにしたもの」）
 const STYLE: &str = include_str!("page.css");
 const PLAYER: &str = include_str!("player.js");
 
