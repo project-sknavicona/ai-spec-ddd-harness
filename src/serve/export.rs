@@ -29,6 +29,7 @@ fn folder(kind: &str) -> &'static str {
         "r" => "source",   // 原文
         "s" => "design",   // 概要
         "a" => "adr",      // 設計判断の記録
+        "e" => "explain",  // 審査・承認が済んだ工程の解説
         _ => unreachable!("不明なパスの接頭辞：{kind}"),
     }
 }
@@ -70,7 +71,7 @@ fn relink(html: &str, bundles: &[String], parts: &BTreeMap<String, Vec<String>>,
     h = regex::Regex::new(r#"href="/a/(ADR-[0-9]+(?:-[A-Z][A-Z0-9]*)*)""#).expect("正規表現").replace_all(&h, format!("href=\"{up}{}/$1.html\"", folder("a")).as_str()).into_owned();
     for b in bundles {
         let (p, f) = (show::url_path(b), file_name(b));
-        for (kind, end) in [("b", "\""), ("b", "#"), ("c", "\""), ("c", "#"), ("r", "\""), ("r", "#"), ("s", "\""), ("s", "#")] {
+        for (kind, end) in [("b", "\""), ("b", "#"), ("c", "\""), ("c", "#"), ("r", "\""), ("r", "#"), ("s", "\""), ("s", "#"), ("e", "\"")] {
             h = h.replace(&format!("href=\"/{kind}/{p}{end}"), &format!("href=\"{up}{}/{f}.html{end}", folder(kind)));
         }
         // 全文の入口（/d/<工程>/）は、最初の部分のページへ
@@ -85,7 +86,7 @@ fn relink(html: &str, bundles: &[String], parts: &BTreeMap<String, Vec<String>>,
         }
     }
     // まだ作っていない工程などへのリンクは、zip の中に行き先が無いので、文字だけにする
-    static LEFT: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r#"(<a\b[^>]*?)\shref="/(?:s|b|r|d|c)/[^"]*""#).expect("正規表現"));
+    static LEFT: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r#"(<a\b[^>]*?)\shref="/(?:s|b|r|d|c|e)/[^"]*""#).expect("正規表現"));
     LEFT.replace_all(&h, "$1").into_owned()
 }
 
@@ -234,6 +235,13 @@ pub fn export(cfg: Config, no_voice: bool, out: &Path, log: &mut dyn Write) -> R
         }
         if !b.contains(':') {
             sections.push((b.clone(), page.clone()));
+            // 済んだ工程の解説は、要判断事項の一覧から外れるので、別のページに入れる
+            if let Some(mut h) = super::listen_page(&st, &s, b) {
+                if let ScriptState::Ok(e) = show::script_state(&s, b) {
+                    h = embed_images(&st, &h, b, &e);
+                }
+                files.push((format!("{TOP}/{}/{f}.html", folder("e")), rename(relink(&h, &bundles, &parts, "../")).into_bytes()));
+            }
         } else {
             files.push((format!("{TOP}/{}/{f}.html", folder("b")), rename(relink(&page, &bundles, &parts, "../")).into_bytes()));
         }

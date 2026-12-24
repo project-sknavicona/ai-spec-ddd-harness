@@ -857,8 +857,6 @@ pub fn cmd_status(args: &[String], io: &mut Io) -> i32 {
     let mut next_bundle = String::new();
     // 前の工程の要らない承認（変更要求）。工程の順とは別に、いつでもできる
     let mut anytime: Vec<String> = vec![];
-    // 書き直しが要る解説の台本。承認済みの変更要求の台本は、その時点の記録なので書き直さない（古くて当然）
-    let mut scripts: Vec<String> = vec![];
     // 一人で通した工程成果物（承認の工程で、審査の記録で有効になっているもの）と、一人で通せない理由
     let mut solo_done: Vec<String> = vec![];
     let mut solo_blocked: Vec<String> = vec![];
@@ -890,11 +888,6 @@ pub fn cmd_status(args: &[String], io: &mut Io) -> i32 {
             line += "　AI の合議で確認した";
         }
         let _ = writeln!(io.stdout, "{line}");
-        let approved_change = b.starts_with("change:") && st.status == signoff::VALID;
-        if !approved_change && let show::ScriptState::Problems(ps) = show::script_state(&s, &b) {
-            let why = if ps.iter().any(|p| p.starts_with("台本が古い")) { "古い（本文が変わった）" } else { "問題がある" };
-            scripts.push(format!("{b}：{why}（{}）", show::script_path(&s.root, &b).display()));
-        }
         if st.status == signoff::VALID {
             continue;
         }
@@ -983,10 +976,22 @@ pub fn cmd_status(args: &[String], io: &mut Io) -> i32 {
             let _ = writeln!(io.stdout, "  原因の種類（cause）が無い変更要求 {} 件は、数えていません", cor.without_cause);
         }
     }
+    let scripts = show::script_gaps(&s);
     if !scripts.is_empty() {
-        let _ = writeln!(io.stdout, "解説の台本の書き直しが要るもの（AI に /sdh:sdh-run で頼むと書き直す。sdh explain --check <工程成果物> で詳しく見られる）：");
-        for x in &scripts {
-            let _ = writeln!(io.stdout, "  {x}");
+        let _ = writeln!(io.stdout, "解説の台本を書く・書き直す必要があるもの（AI に /sdh:sdh-run で頼むと書く。sdh explain --check <工程成果物> で詳しく見られる）：");
+        for (b, why) in &scripts {
+            let _ = writeln!(io.stdout, "  {b}：{why}（{}）", show::script_path(&s.root, b).display());
+        }
+    }
+    let audio = show::tracked_audio(&s.root);
+    if let Some(first) = audio.first() {
+        let _ = writeln!(io.stdout, "git に入っている音声：{} 件（{first} など）。音声は台本から作り直せるので、git に入れません（git rm --cached で外す。手元のファイルは残る）", audio.len());
+    }
+    let loose = show::untracked_scripts(&s.root);
+    if !loose.is_empty() {
+        let _ = writeln!(io.stdout, "git に入っていない解説の台本（台本はコミットして残す）：");
+        for (p, why) in &loose {
+            let _ = writeln!(io.stdout, "  {p}：{why}");
         }
     }
     let unclaimed = unclaimed_observations(&s);
