@@ -137,3 +137,11 @@ entries:
       by: ai-panel
       at: "2026-12-24T16:05:51Z"
       via: panel
+    - key: S6:term-指摘
+      rule: S6
+      title: 5 語は、コンテキストによって意味が違います。この区別でよいですか。
+      how: accepted
+      note: そのままでよい。足した 3 つの意味は procedure の Finding、showcase の Signoff と Baseline のコードの型と一致し、コンテキストごとに指すものが違うことを正しく示している。受入基準の ID と失効の区別も、番号だけの形と目視の失効という実際の違いに基づく
+      by: ai-panel
+      at: "2026-12-24T22:55:46Z"
+      via: panel
