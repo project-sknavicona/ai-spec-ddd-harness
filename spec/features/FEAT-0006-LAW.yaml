@@ -1,0 +1,422 @@
+format: sdh/feature@1
+id: FEAT-0006-LAW
+title: "法則"
+purpose: "sdh を開発・保守する人が、仕様の抜けと、仕様とコードの食い違いを、変更のたびに同じ基準で見つけられるようにする。組み込みの法則と、案件だけの法則（spec/laws.yaml）が、何を違反とし、何を違反にしないかを決める"
+stories: [STORY-0001]
+requirements:
+  - id: REQ-0006-01-RATIONALE
+    ears: "変換・不変条件・方針・通しの約束・要求・案件の法則・変更要求のどれかに rationale が無いか空のとき、システムは SPEC-RATIONALE のエラーを出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。なぜそう決めたかが残らず、変えてよいかを後の人が決められない"
+    touches:
+      context: verdict
+      elements: [Report, POL-0501-PURE]
+  - id: REQ-0006-02-LIVE-CHANGE
+    ears: "基点で稼働中だった仕様の要素が、変更要求の affects に無いまま変わるか消えるか、中に要素が増えたとき、システムは SPEC-LIVE-CHANGE のエラーを出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。稼働中の約束が、理由の記録なしに変わる"
+    touches:
+      context: verdict
+      elements: [Report, POL-0501-PURE]
+      contracts: ["git コマンド"]
+  - id: REQ-0006-03-BLUR-TOUCH
+    ears: "要求がどの要素に触れるかを決められないとき、システムは SPEC-BLUR の警告を出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。何を作るかが決まらず、AI が何通りもの実装から推測で選ぶ"
+    touches:
+      context: verdict
+      elements: [Report, POL-0501-PURE]
+  - id: REQ-0006-04-BLUR-WORD
+    ears: "要求の ears か受入基準の then に、満たしたかを確認できない語の一覧の語があるとき、システムは文ごとに 1 件の SPEC-BLUR の警告を出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。合否が読む人によって変わる受入基準が残り、テストを書けない"
+    touches:
+      context: verdict
+      elements: [Report, POL-0501-PURE]
+  - id: REQ-0006-05-LAYER
+    ears: "ドメイン層のコードが、ほかの層のコードに依存しているとき、システムは LAYER-DIRECTION のエラーを出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。データの保存や画面を変更しただけで、業務の規則のコードも直すことになる"
+    touches:
+      context: verdict
+      elements: [Report, POL-0501-PURE]
+  - id: REQ-0006-06-BOUNDARY
+    ears: "コードが別のコンテキストのコードに依存し、使う側を下流、使われる側を上流にする関係が宣言されていないとき、システムは CONTEXT-BOUNDARY のエラーを出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。宣言の無い依存が増え、1 つのコンテキストを変更すると、別のコンテキストが動かなくなる"
+    touches:
+      context: verdict
+      elements: [Report, POL-0501-PURE]
+  - id: REQ-0006-07-MODEL-NAME
+    ears: "仕様の集約か値オブジェクトと同じ名前の型が、同じコンテキストのコードに無いとき、システムは MODEL-CODE-NAME のエラーを出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。仕様とコードの名前がずれ、仕様を読んでもどのコードを変えるかが分からない"
+    touches:
+      context: verdict
+      elements: [Report, POL-0501-PURE]
+  - id: REQ-0006-08-CARRIES
+    ears: "Go のコードが別のコンテキストのドメイン層の型を使い、その 2 つを結ぶ関係の carries に型の名前が無いとき、システムは CARRIES-TYPE のエラーを出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。宣言していない値がコンテキストの間で使われ、型の変更の影響が分からない"
+    touches:
+      context: verdict
+      elements: [Report, POL-0501-PURE]
+  - id: REQ-0006-09-GLOSSARY
+    ears: "用語集の code_name と同じ名前の型が、その用語の意味を書いたコンテキストのコードに無いとき、システムは GLOSSARY-CODE-NAME のエラーを出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。用語集とコードで別の名前を使い、同じ意味のものを二重に作る"
+    touches:
+      context: verdict
+      elements: [Report, POL-0501-PURE]
+  - id: REQ-0006-10-AC-TEST
+    ears: "テストのコードを読めるとき、システムは受入基準を番号の部分でテストと照合し、テストの無い受入基準と、仕様に無い受入基準を指すテストを AC-TEST で出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。テストで確認していない受入基準に気づけず、変更で別の所が動かなくなっても分からない"
+    touches:
+      context: verdict
+      elements: [Report, POL-0501-PURE, AcceptanceId]
+      flows: [FLOW-0010-TEST-LINK]
+  - id: REQ-0006-11-STATE-NAME
+    ears: "集約の遷移か終端の状態が states に無い名前を指しているとき、システムは STATE-UNDECLARED のエラーを名前の出た所ごとに出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。綴りの違う状態がコードに書かれ、次の状態へ移れなくなる"
+    touches:
+      context: verdict
+      elements: [Report, POL-0501-PURE]
+  - id: REQ-0006-12-STATE-REACH
+    ears: "遷移か終端の状態を書いた集約に、states の先頭の状態から遷移をたどって着けない状態があるとき、システムは STATE-UNREACHABLE のエラーを状態ごとに出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。使われない状態の処理が残り、業務で起きない場合を実装する"
+    touches:
+      context: verdict
+      elements: [Report, POL-0501-PURE]
+  - id: REQ-0006-13-STATE-END
+    ears: "遷移か終端の状態を書いた集約で、terminal に無い状態から出る遷移が無いか、terminal の状態から出る遷移があるとき、システムは STATE-DEAD-END のエラーを出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。途中の状態から業務が進まず、次に何をするかが決まっていないことに気づけない"
+    touches:
+      context: verdict
+      elements: [Report, POL-0501-PURE]
+  - id: REQ-0006-14-VISUAL
+    ears: "AI の目視のファイルに、形か出典が誤っている行か、出典のファイルが変わった行があるとき、システムは誤りを VISUAL-STALE のエラー、古い行を未観測として出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。今のコードに無い観測を根拠に、合格か違反と判定する"
+    touches:
+      context: verdict
+      elements: [Report, POL-0501-PURE]
+  - id: REQ-0006-15-DETAIL-REF
+    ears: "spec/detail/ の直下の Markdown の先頭の YAML を読めないか、derives_from が仕様に無い要素を指すとき、システムは DETAIL-REF のエラーを出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。どの決定から導いたか分からない詳細が残り、決定と違うコードが書かれる"
+    touches:
+      context: verdict
+      elements: [Report, POL-0501-PURE]
+  - id: REQ-0006-16-DETAIL-STALE
+    ears: "詳細の derives_from に書いたハッシュ値が、要素のあるファイルの今のハッシュ値と違うとき、システムは DETAIL-STALE の警告を出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。元の決定が変わったのに、前の決定のとおりの詳細を見てコードが書かれる"
+    touches:
+      context: verdict
+      elements: [Report, POL-0501-PURE, ContentDigest]
+      flows: [FLOW-0011-DETAIL-DIGEST]
+      contracts: ["git コマンド"]
+  - id: REQ-0006-17-SIGNOFF-STALE
+    ears: "記録のある審査・承認が失効しているとき、システムは SIGNOFF-STALE の警告を工程成果物ごとに出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。確認していない内容のまま、次の工程へ進む"
+    touches:
+      context: verdict
+      elements: [Report, POL-0502-INPUT-FROM-LATER, POL-0503-ALWAYS-ON, BundleName]
+      flows: [FLOW-0007-BUNDLE-NAME]
+  - id: REQ-0006-18-THRESHOLD
+    ears: "観測記録の測った値が目標のしきい値の範囲に入らず、その観測記録を sources に書いた変更要求が無いとき、システムは THRESHOLD-CHANGE の警告を出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。目標を満たさない計測の結果が、対応を決めないまま残る"
+    touches:
+      context: verdict
+      elements: [Report, POL-0501-PURE]
+  - id: REQ-0006-19-PROJECT
+    ears: "spec/laws.yaml の forbid に当たる観測事実があり、検査範囲がその法則を選んでいるとき、システムは観測事実ごとに、法則の ID を付けたエラーを出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。案件ごとに決めた依存の禁止が守られているかを、人が読んで探すことになる"
+    touches:
+      context: verdict
+      elements: [Report, POL-0501-PURE]
+  - id: REQ-0006-20-POLESTAR
+    ears: "spec/polestars.yaml に登録したファイルが、gap が inner-gap の指摘の位置に含まれるとき、システムは POLESTAR-CLEAN のエラーを指摘ごとに出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。違反のあるコードを手本にして、同じ違反が増える"
+    touches:
+      context: verdict
+      elements: [Report, POL-0501-PURE]
+acceptance:
+  - id: AC-0006-01-MISSING
+    requirement: REQ-0006-01-RATIONALE
+    given: "集約の 1 つ目の不変条件に rationale が無く、1 つ目の関係の 1 つ目の変換の rationale が空の文字列である"
+    when: "sdh check を実行する"
+    then: "SPEC-RATIONALE のエラーが 2 件で、メッセージは「aggregates[0].invariants[0]：理由（rationale）がありません」と「relations[0].translations[0]：理由（rationale）がありません」、位置はそれぞれの要素の行である。rationale を書くと 0 件になる"
+  - id: AC-0006-02-OPTIONAL
+    requirement: REQ-0006-01-RATIONALE
+    given: "関係（REL-…）に rationale が無く、不変条件に rationale はあるが basis が無い"
+    when: "sdh check を実行する"
+    then: "SPEC-RATIONALE は 0 件である"
+  - id: AC-0006-03-CHANGED
+    requirement: REQ-0006-02-LIVE-CHANGE
+    given: "基点で status: live の FEAT-0001-ONE の、受入基準 AC-0001-01-ONE の then だけを変えてある"
+    when: "sdh check --base HEAD を、affects が無い・[AC-0001-02-TWO]・[AC-0001-01-ONE]・[REQ-0001-01-ONE]（その受入基準の要求）・[FEAT-0001-ONE] の 5 通りで実行する"
+    then: "初めの 2 通りは「稼働中の AC-0001-01-ONE が、変更要求なしに変わっています」のエラーが 1 件、残りの 3 通りは 0 件である"
+  - id: AC-0006-04-REMOVED
+    requirement: REQ-0006-02-LIVE-CHANGE
+    given: "基点で live のコンテキスト a にある集約 Order（不変条件が 2 つ）を、変更要求なしに削除してある"
+    when: "sdh check --base HEAD を実行する"
+    then: "「稼働中の a.Order が、変更要求なしに消えています」のエラーが 1 件だけ出て、中の不変条件の分は出ない"
+  - id: AC-0006-05-ADDED
+    requirement: REQ-0006-02-LIVE-CHANGE
+    given: "基点で live の FEAT-0001-ONE に受入基準 AC-0001-04-FOUR を追加し、live の集約 a.Order に操作 go と不変条件 INV-0002 を追加してある"
+    when: "変更要求なしで sdh check --base HEAD を実行する"
+    then: "「稼働中の FEAT-0001-ONE が、変更要求なしに変わっています（AC-0001-04-FOUR を追加）」と「稼働中の a.Order が、変更要求なしに変わっています（a.Order.go を追加）」の 2 件が出る。追加した不変条件の分は出ない。affects に AC-0001-04-FOUR を書くと、1 件目は出ない"
+  - id: AC-0006-06-RELATION-LIVE
+    requirement: REQ-0006-02-LIVE-CHANGE
+    given: "status の無い関係が 2 つある。REL-0001 は上流も下流も live のコンテキストを結び、REL-0002 は下流だけが live である。両方の pattern を変えてある"
+    when: "変更要求なしで sdh check --base HEAD を実行する"
+    then: "REL-0001 だけがエラーになる"
+  - id: AC-0006-07-NO-BASE
+    requirement: REQ-0006-02-LIVE-CHANGE
+    given: "live の要素がある仕様"
+    when: "--base を付けずに sdh check --format json を実行する"
+    then: "SPEC-LIVE-CHANGE の指摘は 0 件で、unobserved に what が「稼働中の仕様の変更（SPEC-LIVE-CHANGE）」、reason が「比較する基点が無い（sdh check --base <基点> で確認する）」の 1 件がある"
+  - id: AC-0006-08-NO-ELEMENT
+    requirement: REQ-0006-03-BLUR-TOUCH
+    given: "touches が無い要求、touches に context だけがある要求、elements に集約 Order がある要求、elements が無く flows に FLOW-0001 がある要求が 1 つずつある"
+    when: "sdh check を実行する"
+    then: "初めの 2 つに「どの集約・方針・流れに触れるかが書かれていません（touches が無いか、コンテキストだけ）」の警告が 1 件ずつ出て、残りの 2 つには出ない"
+  - id: AC-0006-09-VALUE-OBJECT
+    requirement: REQ-0006-03-BLUR-TOUCH
+    given: "elements に値オブジェクト Money を書いた要求が 2 つあり、1 つ目は flows が無く、2 つ目は flows に FLOW-0001 がある"
+    when: "sdh check を実行する"
+    then: "1 つ目だけに「値オブジェクト Money に触れるのに、その値をやり取りする流れが書かれていません」の警告が出る"
+  - id: AC-0006-10-ORDER
+    requirement: REQ-0006-03-BLUR-TOUCH
+    given: "ears に「前に」「後に」「してから」「より先」「の後」「before」「after」のどれか 1 つを含み、touches に集約 Order を書いた要求を、語ごとに 1 つ用意する。方針 POL-0001（名前 TaxOrder）は order の before に値があり、POL-0002 は order が無い"
+    when: "elements を [Order]、[Order, POL-0002]、[Order, POL-0001]、[Order, TaxOrder] の 4 通りにして sdh check を実行する"
+    then: "7 語のどれでも、初めの 2 通りで「処理の順序に関わる言葉があるのに、順序（order）を持つ方針を参照していません」の警告が 1 件出て、残りの 2 通りでは出ない"
+  - id: AC-0006-11-LIST
+    requirement: REQ-0006-04-BLUR-WORD
+    given: "一覧の 10 語「適切に」「適切な」「速やかに」「すみやかに」「必要に応じて」「合理的な範囲」「原則として」「使いやすい」「法令を遵守」「法令遵守」を、1 語ずつ ears に書いた要求と、then に書いた受入基準がある"
+    when: "sdh check を実行する"
+    then: "20 件の警告が出て、メッセージは「<要求の ID>：ears に、検証できない語があります（「<語>」）」か「<受入基準の ID>：then に、検証できない語があります（「<語>」）」である。位置は、その要求か受入基準の id の行である"
+  - id: AC-0006-12-ONE-PER-TEXT
+    requirement: REQ-0006-04-BLUR-WORD
+    given: "ears が「注文を受けたとき、システムは速やかに、適切な通知を送らなければならない」の要求 REQ-0001-01 がある。一覧の順に語を並べた期待する文は「REQ-0001-01：ears に、検証できない語があります（「適切な」「速やかに」）」である"
+    when: "sdh check を実行する"
+    then: "警告は 1 件で、メッセージは期待する文と同じである（語は、文の中の順ではなく一覧の順に並ぶ）"
+  - id: AC-0006-13-NOT-IN-LIST
+    requirement: REQ-0006-04-BLUR-WORD
+    given: "then が「適切性の検査の結果が 0 件である」と「原則 P4 に従う」の受入基準と、given と when に「速やかに」を書いた受入基準がある"
+    when: "sdh check を実行する"
+    then: "検証できない語の警告は 0 件である"
+  - id: AC-0006-14-DOMAIN-OUT
+    requirement: REQ-0006-05-LAYER
+    given: "domain 層の src/ordering/domain/order.go の 6 行が infrastructure 層を import し、同じファイルが標準ライブラリの database/sql も import している。infrastructure 層のコードは domain 層を import している"
+    when: "sdh check を実行する"
+    then: "エラーは 1 件で、メッセージは「ドメイン層の src/ordering/domain が、infrastructure 層の src/ordering/infrastructure に依存しています」、位置は src/ordering/domain/order.go:6 である"
+  - id: AC-0006-15-VISUAL
+    requirement: REQ-0006-05-LAYER
+    given: "AI の目視が、domain 層のファイルから infrastructure 層のファイルへの depends_on を、今のソースのハッシュ値付きで記録している"
+    when: "sdh check --format json を実行する"
+    then: "LAYER-DIRECTION のエラーが 1 件で、strength は visual である"
+  - id: AC-0006-16-DIRECTION
+    requirement: REQ-0006-06-BOUNDARY
+    given: "上流が ordering、下流が payment の関係だけが宣言されている。payment のコードは ordering を、ordering のコードは payment を import している。同じコンテキストの中の import もある"
+    when: "sdh check を実行する"
+    then: "エラーは ordering から payment への依存の 1 件だけで、メッセージは「ordering から payment への関係が宣言されていません」で終わり、位置は import の行である"
+  - id: AC-0006-17-OUTSIDE
+    requirement: REQ-0006-06-BOUNDARY
+    given: "code.contexts のどれにも当たらないフォルダーのコードが、ordering のコードを import している"
+    when: "sdh check を実行する"
+    then: "CONTEXT-BOUNDARY は 0 件である"
+  - id: AC-0006-18-MISSING
+    requirement: REQ-0006-07-MODEL-NAME
+    given: "コンテキスト ordering の仕様に集約 Order と Coupon がある。ordering のコードには型 Order だけがあり、型 Coupon は payment のコードにある"
+    when: "sdh check を実行する"
+    then: "エラーは 1 件で「集約 Coupon に当たる型（またはプログラム）が、ordering のコードにありません」、位置は model.yaml の Coupon の name の行である"
+  - id: AC-0006-19-BEFORE-CODE
+    requirement: REQ-0006-07-MODEL-NAME
+    given: "集約のあるコンテキストが 2 つある。payment は検査範囲にコードが無く、ordering はコードのファイルはあるが型の宣言が 1 つも無い"
+    when: "sdh check --format json を実行する"
+    then: "MODEL-CODE-NAME の指摘は 0 件で、unobserved に payment の「payment のコードを解析できていない（検査範囲に無い、または読み方が未実装）」と、ordering の「ordering のコードに、型の宣言がまだ無い（型を書く前）」がある"
+  - id: AC-0006-20-PROGRAM
+    requirement: REQ-0006-07-MODEL-NAME
+    given: "コードが NetCOBOL だけのコンテキストに集約 Invoice がある。プログラムは INV001 で、field.yaml の code.names を、無し・aggregate が Invoice で program が inv*・aggregate が Invoice で program が ZZZ* の 3 通りにする"
+    when: "sdh check --format json を実行する"
+    then: "1 通り目は指摘が無く、reason が「型の無い言語（NetCOBOL）の命名のルールが field.yaml の code.names に無い」の未観測が出る。2 通り目は大文字と小文字を区別せずに当たり、指摘も未観測も無い。3 通り目はエラーが 1 件出る"
+  - id: AC-0006-21-NOT-CARRIED
+    requirement: REQ-0006-08-CARRIES
+    given: "上流が ordering、下流が payment の関係がある。payment の Go のコードが、ordering の domain 層の型 Order と application 層の型 Service を使っている"
+    when: "carries を [Money] と [Money, Order] の 2 通りにして sdh check を実行する"
+    then: "[Money] では Order のエラーが 1 件だけで、メッセージは「payment から ordering への関係の運ぶ値（carries）に Order がありません」で終わる。[Money, Order] では 0 件である。Service の分はどちらでも出ない"
+  - id: AC-0006-22-NO-RELATION
+    requirement: REQ-0006-08-CARRIES
+    given: "payment の Go のコードが ordering の domain 層の型を使い、2 つを結ぶ関係が無い"
+    when: "sdh check を実行する"
+    then: "CARRIES-TYPE は 0 件で、CONTEXT-BOUNDARY のエラーが出る"
+  - id: AC-0006-23-OTHER-LANG
+    requirement: REQ-0006-08-CARRIES
+    given: "関係が 1 つある仕様で、検査範囲のコードが Rust と Java である"
+    when: "sdh check --format json を実行する"
+    then: "unobserved に what が「java・rust のコードの型の参照（CARRIES-TYPE）」、reason が「型の参照を読めるのは Go のコード解析だけ」の 1 件がある。関係が 1 つも無ければ出ない"
+  - id: AC-0006-24-MISSING
+    requirement: REQ-0006-09-GLOSSARY
+    given: "用語「決済の依頼」の code_name が PaymentRequest で、意味のコンテキストは payment である。payment のコードには型 Payment だけがある"
+    when: "sdh check を実行する"
+    then: "「言葉 決済の依頼 の code_name PaymentRequest に当たる型（またはプログラム）が、payment のコードにありません」のエラーが 1 件で、位置は glossary.yaml の code_name の行である。payment のコードに型 PaymentRequest を追加すると 0 件になる"
+  - id: AC-0006-25-SKIP
+    requirement: REQ-0006-09-GLOSSARY
+    given: "code_name が集約の名前と同じ用語、code_name の無い用語、意味のコンテキストが a と b の 2 つで型が b だけにある用語がある"
+    when: "sdh check を実行する"
+    then: "GLOSSARY-CODE-NAME は 0 件である"
+  - id: AC-0006-26-BEFORE-CODE
+    requirement: REQ-0006-09-GLOSSARY
+    given: "意味のコンテキストのコードに、型の宣言が 1 つも無い用語がある"
+    when: "sdh check --format json を実行する"
+    then: "指摘は 0 件で、unobserved に、用語と code_name を示し、reason が「その言葉を使うコンテキストのコードに、型の宣言が無い（検査範囲に無い、または書く前）」の 1 件がある"
+  - id: AC-0006-27-SEVERITY
+    requirement: REQ-0006-10-AC-TEST
+    given: "テストの無い受入基準が 1 つずつある機能仕様で、status が live のもの、status が無く feature の承認が有効なもの、status が無く承認の記録も無いものの 3 通りがある。別のテストの ID は 1 つ以上読めている"
+    when: "それぞれで sdh check を実行する"
+    then: "1 つ目はエラー、2 つ目は警告、3 つ目は 0 件である。メッセージは「受入基準 <ID> を確認するテストがありません（<機能の ID> は本番で動いている）」で、2 つ目は最後が「承認済み）」になる"
+  - id: AC-0006-28-KEYWORD
+    requirement: REQ-0006-10-AC-TEST
+    given: "status: live の機能仕様に受入基準 AC-0001-01-ONE があり、Go のテスト TestAC_0001_01_One がある"
+    when: "sdh check を実行する"
+    then: "AC-TEST は 0 件である"
+  - id: AC-0006-29-UNKNOWN
+    requirement: REQ-0006-10-AC-TEST
+    given: "仕様に無い番号 AC-0009-01 を指すテストが 2 つある"
+    when: "sdh check を実行する"
+    then: "警告は番号ごとに 1 件で、「が、仕様に無い受入基準 AC-0009-01 を指しています」で終わり、位置はそのテストの行である"
+  - id: AC-0006-30-NO-ID
+    requirement: REQ-0006-10-AC-TEST
+    given: "承認が有効な機能仕様に、テストの無い受入基準が 3 つある。テストのファイルは検査範囲の外にある"
+    when: "sdh check を実行する"
+    then: "受入基準ごとの警告 3 件に加え、「テストから受入基準の ID を 1 つも読めていません」で始まり、位置が spec/field.yaml、degree が 3 の警告が 1 件出る"
+  - id: AC-0006-31-NOT-READ
+    requirement: REQ-0006-10-AC-TEST
+    given: "機能仕様があり、検査範囲の読み方が NetCOBOL だけである"
+    when: "sdh check --format json を実行する"
+    then: "AC-TEST の指摘は 0 件で、unobserved に what が「受入基準とテストの結び付き（AC-TEST）」の 1 件がある。機能仕様が 1 つも無ければ出ない"
+  - id: AC-0006-32-UNDECLARED
+    requirement: REQ-0006-11-STATE-NAME
+    given: "集約 ordering.Order の states が [draft, confirmed]、terminal が [closed]、操作 confirm が draft から confirmd、操作 reopen が shipped から draft である"
+    when: "sdh check を実行する"
+    then: "エラーは 3 件で、「操作 confirm の遷移先 confirmd」「操作 reopen の遷移元 shipped」「終端の状態 closed」が states に宣言されていないと出る。1 件目の位置は、遷移の行と states の行の 2 つである"
+  - id: AC-0006-33-DECLARED
+    requirement: REQ-0006-11-STATE-NAME
+    given: "states が [draft, confirmed, cancelled]、terminal が [cancelled]、confirm が draft から confirmed、cancel が draft と confirmed から cancelled の集約がある"
+    when: "sdh check --format json を実行する"
+    then: "STATE-UNDECLARED・STATE-UNREACHABLE・STATE-DEAD-END の指摘も未観測も 0 件である"
+  - id: AC-0006-34-CODE-ONLY
+    requirement: REQ-0006-11-STATE-NAME
+    given: "仕様に宣言された集約の状態と違う遷移を、AI の目視だけが記録している"
+    when: "sdh check を実行する"
+    then: "STATE-UNDECLARED は 0 件である"
+  - id: AC-0006-35-UNREACHABLE
+    requirement: REQ-0006-12-STATE-REACH
+    given: "states が [draft, confirmed, cancelled, archived] で、confirm が draft から confirmed、archive が cancelled から archived の集約がある"
+    when: "sdh check --format json を実行する"
+    then: "エラーは cancelled と archived の 2 件で、archived の facts は states の宣言と archive の遷移の 2 つである"
+  - id: AC-0006-36-CYCLE
+    requirement: REQ-0006-12-STATE-REACH
+    given: "states が [open, suspended] で、suspend が open から suspended、resume が suspended から open の集約がある"
+    when: "sdh check を実行する"
+    then: "STATE-UNREACHABLE も STATE-DEAD-END も 0 件である"
+  - id: AC-0006-37-NO-TRANSITION
+    requirement: REQ-0006-12-STATE-REACH
+    given: "遷移も terminal も無い集約が 2 つあり、a.Order は states が 2 つ、a.Cart は 1 つである"
+    when: "sdh check --format json を実行する"
+    then: "STATE-UNREACHABLE と STATE-DEAD-END の指摘は 0 件で、unobserved は a.Order の 1 件だけであり、reason は「遷移（commands の from・to）が書かれていない」である"
+  - id: AC-0006-38-NO-EXIT
+    requirement: REQ-0006-13-STATE-END
+    given: "states が [draft, confirmed, cancelled]、confirm が draft から confirmed、cancel が draft から cancelled の集約がある"
+    when: "terminal を、無し・[cancelled]・[confirmed, cancelled] の 3 通りにして sdh check を実行する"
+    then: "STATE-DEAD-END は順に 2 件（confirmed と cancelled）、1 件（confirmed）、0 件である"
+  - id: AC-0006-39-TERMINAL-EXIT
+    requirement: REQ-0006-13-STATE-END
+    given: "terminal が [cancelled] の集約に、cancelled から draft へ移る操作 reopen がある"
+    when: "sdh check を実行する"
+    then: "「状態 cancelled は終端（terminal）と書かれていますが、操作 reopen で draft へ移る遷移があります」のエラーが 1 件出る"
+  - id: AC-0006-40-INVALID
+    requirement: REQ-0006-14-VISUAL
+    given: "目視のファイルの 3 行目に digest が無く、4 行目の出典 src/missing.cs が無い"
+    when: "sdh check --format json を実行する"
+    then: "gap が visual のエラーが 2 件で、メッセージは「目視の形か出典が違います：」で始まり、位置は目視のファイルの :3 と :4 である"
+  - id: AC-0006-41-STALE
+    requirement: REQ-0006-14-VISUAL
+    given: "出典 src/a/x.cs を持つ目視が 2 行あり、どちらの digest も今のファイルの値と違う。その 1 行は domain 層から infrastructure 層への依存を記録している"
+    when: "sdh check --format json を実行する"
+    then: "VISUAL-STALE と LAYER-DIRECTION の指摘は 0 件で、unobserved に what が「src/a/x.cs の目視（2 件）」の 1 件がある"
+  - id: AC-0006-42-FORM
+    requirement: REQ-0006-15-DETAIL-REF
+    given: "詳細のファイルを 5 通り用意する。--- で始まらない／先頭の YAML が --- で閉じていない／YAML として読めない／format が sdh/detail@2／derives_from が無い"
+    when: "それぞれで sdh check を実行する"
+    then: "どれもエラーが 1 件で、メッセージは「AI の領域の詳細の形が違います：」で始まる。続く文は順に「先頭に --- で囲んだ YAML（derives_from）が無い」「先頭の YAML が --- で閉じていない」「先頭の YAML を読めない：」で始まる文「format は sdh/detail@1 でなければならない」「derives_from が無い（どの決定から導いたかが分からない詳細は置かない）」である"
+  - id: AC-0006-43-MISSING
+    requirement: REQ-0006-15-DETAIL-REF
+    given: "derives_from に、仕様にある INV-0001、集約の名前 Order、仕様に無い INV-0099 を書いた詳細がある。ファイルの改行は CRLF である"
+    when: "sdh check を実行する"
+    then: "「AI の領域の詳細が、人の領域に無い要素 INV-0099 を指しています」のエラーが 1 件だけ出る"
+  - id: AC-0006-44-CHANGED
+    requirement: REQ-0006-16-DETAIL-STALE
+    given: "INV-0001 のある model.yaml の git のブロブ ID を derives_from に書いた詳細がある"
+    when: "そのまま sdh check を実行し、model.yaml に注釈を 1 行追加してもう一度実行する"
+    then: "1 回目は 0 件である。2 回目は「（INV-0001 のある spec/contexts/a/model.yaml が、詳細を書いた後に変わった）」を含む警告が 1 件で、位置は詳細のファイルと model.yaml の 2 つである"
+  - id: AC-0006-45-CRLF
+    requirement: REQ-0006-16-DETAIL-STALE
+    given: "core.autocrlf が true で、CRLF の model.yaml がある"
+    when: "derives_from の blob を、LF に直した内容の値、CRLF のままの値、どちらとも違う値の 3 通りにして sdh check を実行する"
+    then: "初めの 2 通りは 0 件、3 つ目は警告が 1 件である"
+  - id: AC-0006-46-UNREADABLE
+    requirement: REQ-0006-16-DETAIL-STALE
+    given: "derives_from が指す要素のあるファイルを、判定に渡す入力の中で読めなかったものにする"
+    when: "判定を実行する"
+    then: "DETAIL-REF も DETAIL-STALE も、その要素の分は 0 件である"
+  - id: AC-0006-47-CHANGED
+    requirement: REQ-0006-17-SIGNOFF-STALE
+    given: "field の審査の記録があり、記録した spec/field.yaml の内容が変わっている"
+    when: "sdh check を実行する"
+    then: "「工程成果物 field の審査が失効しています（記録の後に変わったファイルがある：spec/field.yaml）」の警告が 1 件で、位置は spec/examinations/field.yaml、degree は 1、問いに sdh examine field を含む"
+  - id: AC-0006-48-CHAINED
+    requirement: REQ-0006-17-SIGNOFF-STALE
+    given: "field の審査の記録だけが古く、strategy の審査の記録のファイルは変わっていない"
+    when: "sdh check --format json を実行する"
+    then: "field と strategy の 2 件が出る。strategy の理由は「前の工程（field）の審査が有効でない」で、degree は 0 である"
+  - id: AC-0006-49-NOT-STALE
+    requirement: REQ-0006-17-SIGNOFF-STALE
+    given: "field の審査が有効で、strategy・model・feature には記録が無い"
+    when: "sdh check を実行する"
+    then: "SIGNOFF-STALE は 0 件である"
+  - id: AC-0006-50-EDGE
+    requirement: REQ-0006-18-THRESHOLD
+    given: "QLT-0001 の threshold が max: 2、単位が秒、OPS-0002 の threshold が min: 99.9、単位が % である"
+    when: "測った値を QLT-0001 は 2 と 2.8、OPS-0002 は 99.9 と 99.5 にして sdh check --format json を実行する"
+    then: "2 と 99.9 では 0 件である。2.8 は degree が 0.8 で「測った値 2.8 秒が、QLT-0001 のしきい値（2 秒以下）を外れています」、99.5 は degree が 0.4 で「測った値 99.5%が、OPS-0002 のしきい値（99.9%以上）を外れています」を含む警告になる"
+  - id: AC-0006-51-SOURCED
+    requirement: REQ-0006-18-THRESHOLD
+    given: "しきい値の範囲に入らない観測記録 OBS-0001 と、sources が [OBS-0001] の変更要求 CHG-0001 がある"
+    when: "CHG-0001 がある状態と、削除した状態で sdh check を実行する"
+    then: "ある状態では 0 件、削除した状態では、位置が spec/observations/OBS-0001.yaml:2 の警告が 1 件である"
+  - id: AC-0006-52-NOT-JUDGED
+    requirement: REQ-0006-18-THRESHOLD
+    given: "measured_by の無い目標 QLT-0002、threshold の無い目標を測った OBS-0003、status が deprecated で、測った値がしきい値の範囲に入らない目標がある"
+    when: "sdh check --format json を実行する"
+    then: "指摘は 0 件で、unobserved に「測る手段（measured_by）が無い」と「目標にしきい値（threshold）が無いので、外れたかを判定できない」がある。deprecated の目標の分は、指摘にも未観測にも出ない"
+  - id: AC-0006-53-BOTH-ORIGINS
+    requirement: REQ-0006-19-PROJECT
+    given: "subject が { context: a }、predicate が depends_on、object が { context: b } の LAW-0001（title は「a は b に依存しない」、question は無い）がある。a を下流、b を上流にする関係を宣言し、a のコードが b を import している"
+    when: "sdh check を実行する"
+    then: "エラーは 2 件で、メッセージの最後が「（仕様）」と「（コード）」である。位置は、観測事実の出典と laws.yaml の LAW-0001 の行の 2 つである。問いは「「a は b に依存しない」に反してよい理由はありますか。あるなら、例外として ADR に残しますか」で、question を書くとその文になる"
+  - id: AC-0006-54-ROLE-LAYER
+    requirement: REQ-0006-19-PROJECT
+    given: "subject が { role: orbital }、object が { role: stellar-core, layer: domain } の法則がある。role が orbital の payment のコードが、role が stellar-core の ordering の domain 層と application 層を import している"
+    when: "sdh check を実行する"
+    then: "エラーは domain 層への依存の 1 件だけである"
+  - id: AC-0006-55-TARGET
+    requirement: REQ-0006-19-PROJECT
+    given: "subject が { layer: application }、predicate が imports_external で、object が { target: os/exec } の法則と { target: \"net/**\" } の法則がある。application 層の Go のコードが os/exec・net/http・fmt を、infrastructure 層のコードが os/exec を import している"
+    when: "sdh check を実行する"
+    then: "application 層の os/exec と net/http の 2 件だけがエラーになる"
+  - id: AC-0006-56-DIRTY
+    requirement: REQ-0006-20-POLESTAR
+    given: "pattern が aggregate の手本コード src/ordering/domain/order.go に、LAYER-DIRECTION と CONTEXT-BOUNDARY のエラーが 1 件ずつある"
+    when: "sdh check を実行する"
+    then: "POLESTAR-CLEAN のエラーが 2 件で、「手本コード（aggregate）の src/ordering/domain/order.go が LAYER-DIRECTION に違反しています：」と、CONTEXT-BOUNDARY の同じ形の文で始まる。facts と位置は元の指摘と同じである"
+  - id: AC-0006-57-PROJECT-LAW
+    requirement: REQ-0006-20-POLESTAR
+    given: "手本コードのファイルが、案件の法則 LAW-0001 にだけ違反している"
+    when: "sdh check を実行する"
+    then: "「が LAW-0001 に違反しています：」を含む POLESTAR-CLEAN のエラーが 1 件出る"
+  - id: AC-0006-58-CLEAN
+    requirement: REQ-0006-20-POLESTAR
+    given: "手本コードのファイルには指摘が無く、別のファイルに LAYER-DIRECTION、仕様のファイルに SPEC-BLUR の指摘がある"
+    when: "sdh check を実行する"
+    then: "POLESTAR-CLEAN は 0 件である"

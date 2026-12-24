@@ -1,0 +1,392 @@
+format: sdh/feature@1
+id: FEAT-0003-OBSERVE
+title: "コードと仕様を読み、観測事実にする"
+purpose: "sdh を開発・保守する人の「変更すると別の所が壊れる」という困りごとに、言語ごとの読み方を受入基準として残して応える。読み方を変えたときに、どの言語の、どの書き方が読めなくなったかをテストで見つけられるようにする"
+stories: [STORY-0001]
+requirements:
+  - id: REQ-0003-01-SCOPE
+    ears: "コードを観測するとき、システムは、field.yaml の code の include に一致し exclude に一致しないファイルだけを読み、code.contexts の最初に一致した対応でコンテキストと層を決めなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。読む範囲が変わると、今の案件で出ていた指摘が消えるか、検査しないと決めたコードに指摘が出る"
+    touches:
+      context: observation
+      elements: [Fact, POL-0301-NEVER-SILENT]
+  - id: REQ-0003-02-COMMAND
+    ears: "sdh observe が実行されたとき、システムは、仕様・コード解析・AI の目視の観測事実を、判定をせずに 1 行に 1 つの JSON で標準出力に出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。観測事実の JSON を読むツールと適合テストが、今と同じ形で読めなくなる"
+    touches:
+      context: observation
+      elements: [Fact, INV-0301-EVIDENCE, INV-0303-SORTED, POL-0302-NO-JUDGE]
+  - id: REQ-0003-03-SPEC
+    ears: "仕様を読んだとき、システムは、コンテキスト・関係・モデル・流れ・受入基準の宣言を、出どころが spec の観測事実にしなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。仕様の宣言が事実にならないと、コードと仕様を比較する法則が判定できない"
+    touches:
+      context: observation
+      elements: [Fact, INV-0301-EVIDENCE, POL-0303-AC-READ, AcceptanceId]
+      flows: [FLOW-0004-FACT-ID, FLOW-0002-ACCEPTANCE-RESULT, FLOW-0010-TEST-LINK]
+  - id: REQ-0003-04-FACT-ID
+    ears: "観測事実を作ったとき、システムは、出どころ・種類・観点・主語・述語・値だけから、0.9.19 と同じ ID を求めなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。ID が変わると、指摘の根拠の経路と適合テストの期待値が合わなくなる。行の移動で変わると、基点との比較で同じ事実が別のものになる"
+    touches:
+      context: observation
+      elements: [Fact, INV-0302-STABLE-ID, FactId]
+      flows: [FLOW-0004-FACT-ID]
+  - id: REQ-0003-05-READER
+    ears: "field.yaml の code.readers に従って読むとき、システムは、読めない言語・文字コード・ファイルを、理由と一緒に未観測として返さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。検査していないコードを、問題の無いコードと取り違える"
+    touches:
+      context: observation
+      elements: [POL-0301-NEVER-SILENT, Fact]
+  - id: REQ-0003-06-AC-ID
+    ears: "テストから受入基準の ID を読んだとき、システムは、キーワードを除いた番号の部分だけの ID を主語にした tested_by を返さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。番号だけで指した今の案件のテストが、受入基準と結び付かなくなる"
+    touches:
+      context: observation
+      elements: [POL-0303-AC-READ, AcceptanceId]
+      flows: [FLOW-0002-ACCEPTANCE-RESULT, FLOW-0010-TEST-LINK]
+  - id: REQ-0003-07-GO
+    ears: "Go のコードを読むとき、システムは、パッケージのフォルダーを 1 つのモジュールとし、パッケージ・型・import・型の参照・テストを観測事実にしなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。Go の案件の層と境界の検査と、テストの結び付きが働かなくなる"
+    touches:
+      context: observation
+      elements: [Fact, POL-0301-NEVER-SILENT, POL-0303-AC-READ]
+  - id: REQ-0003-08-JAVA
+    ears: "Java のコードを読むとき、システムは、パッケージのフォルダーを 1 つのモジュールとし、型・import・継承と実装・テストを観測事実にし、実行時に決まる結び付きを未観測にしなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。Java の案件の層と境界の検査と、テストの結び付きが働かなくなる"
+    touches:
+      context: observation
+      elements: [Fact, POL-0301-NEVER-SILENT, POL-0303-AC-READ]
+  - id: REQ-0003-09-TYPESCRIPT
+    ears: "TypeScript のコードを読むとき、システムは、ファイルを 1 つのモジュールとし、型・import・テストを観測事実にし、行き先の決まらない読み込みを未観測にしなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。TypeScript と Vue の案件の層と境界の検査と、テストの結び付きが働かなくなる"
+    touches:
+      context: observation
+      elements: [Fact, POL-0301-NEVER-SILENT, POL-0303-AC-READ]
+  - id: REQ-0003-10-PYTHON
+    ears: "Python のコードを読むとき、システムは、ファイルを 1 つのモジュールとし、クラス・import・テストを観測事実にし、行き先の決まらない読み込みを未観測にしなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。Python の案件の層と境界の検査と、テストの結び付きが働かなくなる"
+    touches:
+      context: observation
+      elements: [Fact, POL-0301-NEVER-SILENT, POL-0303-AC-READ]
+  - id: REQ-0003-11-RUST
+    ears: "Rust のコードを読むとき、システムは、ファイルを 1 つのモジュールとし、型・use とパスの依存・テストを観測事実にし、テストのコードの依存と型を除かなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。Rust の案件（sdh 自身を含む）の層と境界の検査と、テストの結び付きが働かなくなる"
+    touches:
+      context: observation
+      elements: [Fact, POL-0301-NEVER-SILENT, POL-0303-AC-READ]
+  - id: REQ-0003-12-NETCOBOL
+    ears: "NetCOBOL のコードを読むとき、システムは、プログラムのファイルを 1 つのモジュールとし、PROGRAM-ID・CALL・COPY・埋め込み SQL を観測事実にし、行き先の決まらないものを未観測にしなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。NetCOBOL の案件の層と境界の検査が働かなくなる"
+    touches:
+      context: observation
+      elements: [Fact, POL-0301-NEVER-SILENT]
+  - id: REQ-0003-13-CEDAR
+    ears: "Cedar のスキーマを読むとき、システムは、.cedarschema のファイルを 1 つのモジュールとし、エンティティ型と共通型の宣言だけを型として返さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。Cedar を使う案件で、仕様の名前とスキーマの型の名前を照合できなくなる"
+    touches:
+      context: observation
+      elements: [Fact, POL-0301-NEVER-SILENT]
+  - id: REQ-0003-14-MEMBERS
+    ears: "項目を持つ型を読むとき、システムは、型の本体に直接書いた項目と送受信の名前を、declares_record と declares_field にしなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。外部のシステムの約束の項目と、翻訳する層の型を照合できなくなる"
+    touches:
+      context: observation
+      elements: [Fact, POL-0301-NEVER-SILENT]
+  - id: REQ-0003-15-CODE-DIGEST
+    ears: "検査範囲のコード全体のハッシュ値を求めるとき、システムは、0.9.19 と同じ方法で 1 つの値にしなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。今の AI レビューの記録が、コードを変えていないのに今のコードのものではないと判定される"
+    touches:
+      context: observation
+      elements: [CodeDigest]
+      flows: [FLOW-0006-CODE-DIGEST]
+      contracts: [git コマンド]
+acceptance:
+  - id: AC-0003-01-GLOB
+    requirement: REQ-0003-01-SCOPE
+    given: "パターンとパスの組がある：(src/**, src/a/b.go)・(src/**, src)・(src/**, test/a.go)・(src/ordering/domain/**, src/ordering/domainx/order.go)・(src/**/domain/*.go, src/ordering/domain/order.go)・(src/**/domain/*.go, src/domain/order.go)・(src/cobol/STL*.cbl, src/cobol/STL001.cbl)・(src/cobol/STL*.cbl, src/cobol/sub/STL001.cbl)"
+    when: "それぞれのパターンがパスに一致するかを調べる"
+    then: "順に、一致・一致・不一致・不一致・一致・一致・一致・不一致になる（** は 0 個以上のフォルダー、* は / を含まない文字の並び）"
+  - id: AC-0003-02-WALK
+    requirement: REQ-0003-01-SCOPE
+    given: "include が **、exclude が src/legacy/**、読み方が java で、すべてのファイルが a の domain 層に対応する。.hid/a.java（class A）・src/.h/b.java（class B）・spec/c.java（class C）・src/.x.java（class D）・src/spec/e.java（class E）・src/legacy/f.java（class F）がある"
+    when: "sdh observe --origin telescope を実行する"
+    then: "declares_type の name は D と E だけである（名前が . で始まるフォルダー、根の spec フォルダー、exclude に一致したファイルは読まない。名前が . で始まるファイルと、根ではない spec フォルダーは読む）"
+  - id: AC-0003-03-FIRST
+    requirement: REQ-0003-01-SCOPE
+    given: "code.contexts の 1 番目が src/a/domain/X.java を a の domain 層、2 番目が src/a/domain/** を b の domain 層に対応させ、同じフォルダーに X.java（class X）と Y.java（class Y）がある"
+    when: "sdh observe --origin telescope と sdh check --format json を実行する"
+    then: "class X は context=a・layer=domain で出る。class Y は観測事実に出ず、未観測に what「src/a/domain/Y.java:1」、reason「同じモジュール src/a/domain の中で、コンテキストか層の対応が違う」が出る"
+  - id: AC-0003-04-UNMAPPED
+    requirement: REQ-0003-01-SCOPE
+    given: "field.yaml の code.contexts は、src/a/domain/** が a の domain 層、src/a/infra/** が a の infrastructure 層、src/b/domain/** が b の domain 層である。どの対応にも一致しない src/c/z.go（Go）と src/lib.rs（Rust）が 1 ファイルずつあり、go と rust を読む"
+    when: "sdh observe --origin telescope と sdh check --format json を実行する"
+    then: "未観測に what「src/c の Go のコード（1 ファイル）」と「src の rust のコード（1 ファイル）」が、どちらも reason「コンテキストの対応が無い（field.yaml の code.contexts）」で出る。同じフォルダーの同じ言語のファイルは 1 件にまとめ、件数を出す"
+  - id: AC-0003-05-JSONL
+    requirement: REQ-0003-02-COMMAND
+    given: "spec/strategic/context-map.yaml の 3 行目に、名前が a で、ほかの項目の無いコンテキストがある。sdh のバージョンは 0.9.19 とする"
+    when: "sdh observe --origin spec を実行する"
+    then: "終了コード 0 で、{\"id\":\"F-edb594d13a7d3b0a\",\"kind\":\"component\",\"axis\":\"context\",\"subject\":\"a\",\"predicate\":\"is_context\",\"content\":{\"value\":{\"context\":\"a\",\"status\":\"\"},\"evidence\":{\"origin\":\"spec\",\"source\":\"spec/strategic/context-map.yaml:3\",\"observer\":\"sdh-spec@0.9.19\"}}} の行が出る（digest は、空なら項目を出さない。value のキーは名前の順。< > & は \\u の形にせずそのまま出す）"
+  - id: AC-0003-06-ORIGIN
+    requirement: REQ-0003-02-COMMAND
+    given: "仕様・コード解析・AI の目視の観測事実が 1 件以上ずつあり、コードに LAYER-DIRECTION の違反がある"
+    when: "sdh observe を、--origin を付けない・spec・telescope・visual・other の 5 通りで実行する"
+    then: "順に、全部・evidence.origin が spec のものだけ・telescope のものだけ・visual のものだけ・0 行が出る。終了コードはすべて 0 で、法則の名前は出ない"
+  - id: AC-0003-07-ERRORS
+    requirement: REQ-0003-02-COMMAND
+    given: "spec/ が無いフォルダーと、field.yaml の readers に形の誤りが 1 件ある案件がある"
+    when: "それぞれで sdh observe を実行する"
+    then: "spec/ が無いときは終了コード 2 で、標準エラーに「spec/ がありません。--root でリポジトリの根を指定してください」が出る。形の誤りがあるときは終了コード 0 で、読めた範囲の観測事実を標準出力に、「仕様の形の問題が 1 件あります（sdh check で見られます）。読めた範囲の観測事実を出します」を標準エラーに出す"
+  - id: AC-0003-08-SORT
+    requirement: REQ-0003-02-COMMAND
+    given: "仕様とコードから、種類・主語・述語の違う観測事実が 10 件以上出る案件がある"
+    when: "sdh observe を 2 回実行する"
+    then: "2 回の標準出力はバイト列まで同じで、行は kind・subject・predicate・id の順に、文字列として小さい順に並ぶ"
+  - id: AC-0003-09-MODEL
+    requirement: REQ-0003-03-SPEC
+    given: "コンテキスト a のモデルに、規約が unit: yen の値オブジェクト M、状態 n・d と終端 d を持ち、不変条件 INV-0001 と、n から d へ遷移して E を発行する操作 go を持つ集約 O、項目が id: string で version が 1 の公開イベント E、order の before が x・after が y の方針 P（POL-0001）がある"
+    when: "sdh observe --origin spec を実行する"
+    then: "has_convention（主語 a.M）・is_aggregate・has_states・has_terminal_states・has_invariant・has_command・has_transition（主語 a.O）・is_event（主語 a.E）・is_policy（主語 a.P）が 1 件ずつ出る。has_transition の value は command=go・context=a・from=n・to=d、is_event の fields は [\"id:string\"]、is_policy の before は [\"x\"]、after は [\"y\"] である"
+  - id: AC-0003-10-MAP
+    requirement: REQ-0003-03-SPEC
+    given: "context-map.yaml に、下流 b・上流 a の関係 REL-0001（運ぶ値は M）と、その変換 TRN-0001 がある"
+    when: "sdh observe --origin spec を実行する"
+    then: "主語 b の depends_on（axis=context、target=a、from_context=b、to_context=a、relation=REL-0001、carries=[\"M\"]）と、主語 TRN-0001 の translates（relation=REL-0001 と value・source・from・to）が 1 件ずつ出る。carries を書いていない関係では carries が null、空の一覧 [] を書いた関係では [] になる"
+  - id: AC-0003-11-TRACE
+    requirement: REQ-0003-03-SPEC
+    given: "M を a から運ぶ流れ FLOW-0001（通しの約束 E2E-0001、tolerance は 0）と、REQ-0001-01 の受入基準 AC-0001-01-ONE（機能は FEAT-0001）がある"
+    when: "sdh observe --origin spec を実行する"
+    then: "主語 FLOW-0001 の carries_through（value=M、steps は context と via の組）と promises（id=E2E-0001・tolerance=0）、主語 AC-0001-01-ONE の accepts（feature=FEAT-0001・requirement=REQ-0001-01）が 1 件ずつ出る。accepts の主語からキーワードを除かない"
+  - id: AC-0003-12-MOVE
+    requirement: REQ-0003-04-FACT-ID
+    given: "a の domain 層の src/a/domain/A.java が「package p;」と「class A {}」の 2 行のものと、その前に空の行を追加して class A を 5 行目に移したものがある"
+    when: "それぞれで sdh observe --origin telescope を実行する"
+    then: "どちらも declares_type の ID は F-ed389804e87c4674、is_unit の ID は F-bc05da50da28366a、declares_record の ID は F-379c6fea3bfe5437 である。declares_type の source の行だけが 2 と 5 に分かれる"
+  - id: AC-0003-13-ESCAPE
+    requirement: REQ-0003-04-FACT-ID
+    given: "出どころ visual、種類 effect、観点 data、主語 X、述語 writes、値 {\"a\":1,\"b\":\"<x>&\",\"context\":\"a\",\"layer\":\"domain\"} の観測事実がある"
+    when: "ID を求める"
+    then: "ID は F-ec03a6680a3b2e48 である。字下げと空白の無い JSON の配列 [出どころ,種類,観点,主語,述語,値] を、値のキーを名前の順に並べ、< > & を \\u003c \\u003e \\u0026 と書いた UTF-8 のバイト列の sha256 の、先頭 16 桁に F- を付けたものになる"
+  - id: AC-0003-14-SAME-CONTENT
+    requirement: REQ-0003-04-FACT-ID
+    given: "go.mod の module が example.com/s で、src/a/domain の o.go（6 行目）と q.go（3 行目）が、どちらも example.com/s/src/b/domain を import している。field.yaml の code.contexts は、src/a/domain/** が a の domain 層、src/a/infra/** が a の infrastructure 層、src/b/domain/** が b の domain 層である。"
+    when: "sdh observe --origin telescope を実行する"
+    then: "主語 src/a/domain・target=src/b/domain の depends_on が、どちらも ID は F-842e581c58d0cd9a のまま、source が src/a/domain/o.go:6 と src/a/domain/q.go:3 の 2 件出る（ID が同じでも、出典が違えば 1 件にまとめない）"
+  - id: AC-0003-15-NONE
+    requirement: REQ-0003-05-READER
+    given: "include に一致するファイルがあり、readers が無い。もう 1 つの案件では、readers に lang が ruby、by が telescope のものだけがある。バージョンは 0.9.19 とする"
+    when: "sdh check --format json を実行する"
+    then: "前の案件の未観測に what「コード（<include のパターンを ・ で連結したもの>）」、reason「読み方（field.yaml の code.readers）が決まっていない」が出る。もう 1 つの案件の未観測に what「ruby のコード」、reason「ruby のコード解析は、このバージョンの sdh（0.9.19）では未実装」が出る"
+  - id: AC-0003-16-UTF8
+    requirement: REQ-0003-05-READER
+    given: "field.yaml の code.contexts は、src/a/domain/** が a の domain 層、src/a/infra/** が a の infrastructure 層、src/b/domain/** が b の domain 層である。encoding の指定が無い java の読み方で、src/a/domain/X.java は Shift_JIS で書いた「class 注文 {}」、src/a/infra/B.java は BOM（EF BB BF）付きの UTF-8 で書いた「class Y {}」である"
+    when: "sdh observe --origin telescope と sdh check --format json を実行する"
+    then: "X.java は観測事実に出ず、未観測に what「src/a/domain/X.java」、reason「文字コードを読めない（UTF-8 として読めない）」が出る。型 Y は declares_type に出る"
+  - id: AC-0003-17-JAPANESE
+    requirement: REQ-0003-05-READER
+    given: "field.yaml の code.contexts は、src/a/domain/** が a の domain 層、src/a/infra/** が a の infrastructure 層、src/b/domain/** が b の domain 層である。src/a/domain/X.java に「class 注文 {}」がある。文字コードが Shift_JIS で encoding が shift_jis の案件と、EUC-JP で euc-jp の案件がある"
+    when: "sdh observe --origin telescope と sdh check --format json を実行する"
+    then: "どちらの案件でも name=注文 の declares_type が ID F-c48e8a555b9f716a で出て、未観測に X.java は出ない"
+  - id: AC-0003-18-UNKNOWN
+    requirement: REQ-0003-05-READER
+    given: "java の読み方の encoding が latin1 である。検査範囲に src/a/domain/X.java がある"
+    when: "sdh observe --origin telescope と sdh check --format json を実行する"
+    then: "X.java の観測事実は出ず、未観測に what「src/a/domain/X.java」、reason「文字コードを読めない（文字コード \"latin1\" は読めない）」が出る"
+  - id: AC-0003-19-TEXT
+    requirement: REQ-0003-06-AC-ID
+    given: "field.yaml の code.contexts は、src/a/domain/** が a の domain 層、src/a/infra/** が a の infrastructure 層、src/b/domain/** が b の domain 層である。src/a/domain/t_test.go の関数 TestA の直前のコメントが「AC-0001-01の確認 XAC-0009-01 AC-0001-02-key AC-009-01 AC-0001-03、AC-0001-03-K」である"
+    when: "sdh observe --origin telescope を実行する"
+    then: "test=TestA の tested_by の主語は AC-0001-01・AC-0001-02・AC-0001-03 の 3 つだけである（前後が英数字か _ なら ID として読まず、日本語の文字は区切りとして扱う。同じ ID は 1 件にまとめる。英小文字のキーワードは読まない）"
+  - id: AC-0003-20-VALUE
+    requirement: REQ-0003-06-AC-ID
+    given: "field.yaml の code.contexts は、src/a/domain/** が a の domain 層、src/a/infra/** が a の infrastructure 層、src/b/domain/** が b の domain 層である。src/a/domain/OrderTest.java の 6 行目に、コメント AC-0001-01-KEY を付けた @Test のメソッド places がある"
+    when: "sdh observe --origin telescope を実行する"
+    then: "kind=trace・axis=test・主語 AC-0001-01 の tested_by が、value は file=src/a/domain/OrderTest.java・lang=java・test=places、source は src/a/domain/OrderTest.java:6 で 1 件出る"
+  - id: AC-0003-21-TESTS-READ
+    requirement: REQ-0003-06-AC-ID
+    given: "readers の組が、go（telescope）だけ・netcobol（telescope）だけ・csharp（visual）だけ・ruby（telescope）だけ・cedar（telescope）だけ・netcobol と go（どちらも telescope）の 6 通りある"
+    when: "観測の結果の「テストを読むコード解析を実行したか」を調べる"
+    then: "順に、実行した・していない・していない・していない・実行した・実行した になる（cedar を実行したと数えるのは、0.9.19 と同じにするため）"
+  - id: AC-0003-22-GO-DEPENDS
+    requirement: REQ-0003-07-GO
+    given: "field.yaml の code.contexts は、src/a/domain/** が a の domain 層、src/a/infra/** が a の infrastructure 層、src/b/domain/** が b の domain 層である。go.mod は「module example.com/s // c」である。src/a/domain/o.go が 4 行目で fmt、5 行目で inf という名前を付けて example.com/s/src/a/infra、6 行目で example.com/s/src/b/domain を import し、型 O を宣言する。同じフォルダーの o_test.go は testing を import する"
+    when: "sdh observe --origin telescope を実行する"
+    then: "主語 src/a/domain の is_package（name は package の名前）と、主語 src/a/domain.O の declares_type が出る。target=src/a/infra の depends_on が to_layer=infrastructure・source=src/a/domain/o.go:5 で、target=fmt の imports_external が source=src/a/domain/o.go:4 で出る。target=testing は出ない"
+  - id: AC-0003-23-GO-TYPE-REF
+    requirement: REQ-0003-07-GO
+    given: "field.yaml の code.contexts は、src/a/domain/** が a の domain 層、src/a/infra/** が a の infrastructure 層、src/b/domain/** が b の domain 層である。src/a/domain/a.go は 6 行目で pay という名前を付けて src/b/domain を import し、9 行目と 10 行目で pay.Money、11 行目で関数 pay.Zero を使う。src/a/domain/b.go は同じパッケージを名前を付けずに import し、5 行目で domain.Card、7 行目で h.c.domain.Money と書く。src/b/domain は package domain で、型 Money・Card と関数 Zero を宣言する"
+    when: "sdh observe --origin telescope を実行する"
+    then: "uses_type は、target=src/b/domain.Money・type=Money・to_context=b が source=src/a/domain/a.go:9 で 1 件、target=src/b/domain.Card が source=src/a/domain/b.go:5 で 1 件だけ出る。Zero と、b.go の Money は出ない"
+  - id: AC-0003-24-GO-UNREAD
+    requirement: REQ-0003-07-GO
+    given: "field.yaml の code.contexts は、src/a/domain/** が a の domain 層、src/a/infra/** が a の infrastructure 層、src/b/domain/** が b の domain 層である。src/a/domain/bad.go の内容が「package domain」と「func {」である。もう 1 つの案件には go.mod が無く、src/a/domain/x.go が fmt を import する"
+    when: "sdh observe --origin telescope と sdh check --format json を実行する"
+    then: "前の案件の未観測に「src/a/domain/bad.go」「Go の構文として読めない」が出る。もう 1 つの案件の未観測に「Go の import の行き先」「go.mod が無く、リポジトリの中のパッケージを特定できない」が出て、depends_on と imports_external は 0 件である"
+  - id: AC-0003-25-GO-TEST
+    requirement: REQ-0003-07-GO
+    given: "field.yaml の code.contexts は、src/a/domain/** が a の domain 層、src/a/infra/** が a の infrastructure 層、src/b/domain/** が b の domain 層である。_test.go のファイルに、直前のコメントが「AC-0001-01-KEY と AC-0001-02」の TestO、名前が TestAC_0001_03_X の関数、Testac_0009_01、コメント AC-0009-02 との間に空の行がある TestFar、BenchmarkAC_0009_03、関数の中のコメントに AC-0009-04・文字列に AC-0009-05 を書いた TestIn がある。どの対応にも一致しない test/x_test.go には、コメント AC-0001-04 を付けた TestOut がある"
+    when: "sdh observe --origin telescope を実行する"
+    then: "tested_by の主語は AC-0001-01（TestO）・AC-0001-02（TestO）・AC-0001-03（TestAC_0001_03_X）・AC-0001-04（TestOut）の 4 件だけである。読むのは、名前が Test で始まりレシーバーの無い関数の、すぐ上の行で終わるコメントと、大文字の AC で書いた名前だけである"
+  - id: AC-0003-26-JAVA-DEPENDS
+    requirement: REQ-0003-08-JAVA
+    given: "field.yaml の code.contexts は、src/a/domain/** が a の domain 層、src/a/infra/** が a の infrastructure 層、src/b/domain/** が b の domain 層である。src/a/domain/Order.java（package x.domain）が、2 行目で java.util.List、3 行目で static x.infra.Dao.save、4 行目で x.b.* を import し、class Order と enum K と注釈の宣言 @interface Ann を宣言する。文字列の中に「import x.infra.No;」、コメントの中に「import x.infra.No2;」がある。src/a/infra に x.infra の Dao、src/b/domain に x.b の record Y がある"
+    when: "sdh observe --origin telescope を実行する"
+    then: "主語 src/a/domain の is_unit は name=x.domain、declares_type は Order と K が出て、Ann は出ない。depends_on は target=src/a/infra（source の行は 3）と target=src/b/domain（source の行は 4）の 2 件だけである"
+  - id: AC-0003-27-JAVA-SUPER
+    requirement: REQ-0003-08-JAVA
+    given: "field.yaml の code.contexts は、src/a/domain/** が a の domain 層、src/a/infra/** が a の infrastructure 層、src/b/domain/** が b の domain 層である。import の無い src/a/domain/P.java が「class P extends x.infra.Base<Integer> implements java.io.Serializable {}」で、src/a/infra に x.infra の Base がある"
+    when: "sdh observe --origin telescope を実行する"
+    then: "主語 src/a/domain・target=src/a/infra の depends_on が 1 件だけ出る"
+  - id: AC-0003-28-JAVA-DYNAMIC
+    requirement: REQ-0003-08-JAVA
+    given: "field.yaml の code.contexts は、src/a/domain/** が a の domain 層、src/a/infra/** が a の infrastructure 層、src/b/domain/** が b の domain 層である。src/a/domain/Order.java に @Autowired の項目と Class.forName の呼び出しがある"
+    when: "sdh check --format json を実行する"
+    then: "未観測に what「src/a/domain/Order.java の実行時の結び付き」、reason「リフレクションや DI（@Autowired・Class.forName）で、接続するモジュールがソースから決まらない」が 1 件出る。@Inject・@Resource も同じように数える"
+  - id: AC-0003-29-JAVA-TEST
+    requirement: REQ-0003-08-JAVA
+    given: "OrderTest.java に、直前のコメントが AC-0001-01 の @Test places、@org.junit.jupiter.api.Test と @DisplayName(\"AC-0001-02 と AC-0001-03\") の rounds、@ParameterizedTest の ac_0001_04_param、行末にコメント AC-0009-01 がある @RepeatedTest(3) の AC0001_05、その次に注釈の無い helper_ac_0009_02 と @Test next がある"
+    when: "sdh observe --origin telescope を実行する"
+    then: "tested_by は、AC-0001-01（places）・AC-0001-02（rounds）・AC-0001-03（rounds）・AC-0001-04（ac_0001_04_param）・AC-0001-05（AC0001_05）の 5 件だけである。テストのファイルは、src/test/ の下か、名前が Test.java・Tests.java・IT.java で終わるものである"
+  - id: AC-0003-30-TS-DEPENDS
+    requirement: REQ-0003-09-TYPESCRIPT
+    given: "field.yaml の code.contexts は、src/a/domain/** が a の domain 層、src/a/infra/** が a の infrastructure 層、src/b/domain/** が b の domain 層である。tsconfig.json は、コメントと末尾のカンマを含み、baseUrl が .、paths が @i/* から src/a/infra/* である。src/a/domain/o.ts が @i/g を import し、./m.js を import type し、./idx を export * し、react を import し、./m を require し、文字列の中に「import q from './m'」を含む。class C・interface I・type T・enum E も宣言する。行き先のファイル src/a/infra/g.ts・src/a/domain/m.ts・src/a/domain/idx/index.ts がある"
+    when: "sdh observe --origin telescope を実行する"
+    then: "主語 src/a/domain/o.ts の depends_on は、target が src/a/infra/g.ts（to_layer=infrastructure）・src/a/domain/m.ts・src/a/domain/idx/index.ts の 3 件だけである。declares_type は C・I・T・E の 4 件が出る"
+  - id: AC-0003-31-TS-UNREAD
+    requirement: REQ-0003-09-TYPESCRIPT
+    given: "field.yaml の code.contexts は、src/a/domain/** が a の domain 層、src/a/infra/** が a の infrastructure 層、src/b/domain/** が b の domain 層である。tsconfig.json の paths は @i/* だけである。o.ts の 5 行目が一致するファイルの無い @i/none、6 行目が無いファイル ./none を import し、9 行目が require(s)、10 行目が import(s) で、s は変数である。もう 1 つの案件の tsconfig.json は {\"compilerOptions\": [1]} である"
+    when: "sdh observe --origin telescope と sdh check --format json を実行する"
+    then: "未観測に「src/a/domain/o.ts:5 の import @i/none」「tsconfig.json のパスの別名 @i/* で解決できない」、「src/a/domain/o.ts:6 の import ./none」「読み込む先のファイルが検査範囲に無い」、「src/a/domain/o.ts:9 の require」と「src/a/domain/o.ts:10 の import(…)」「読み込む先が変数で、ソースから決まらない」が出る。もう 1 つの案件では「tsconfig.json」「tsconfig.json を読めない（パスの別名を解決できない）」が出る"
+  - id: AC-0003-32-TS-VUE
+    requirement: REQ-0003-09-TYPESCRIPT
+    given: "reader の tsconfig が frontend/tsconfig.app.json で、baseUrl が .、paths が @/* から src/* である。BookList.vue の <template> に「import { X } from \"../infra/x\"」の文字があり、<script setup lang=\"ts\"> が @/api/books と ./BookRow.vue を import し、interface Props を宣言する。行き先の 2 ファイルがある"
+    when: "sdh observe --origin telescope と sdh check --format json を実行する"
+    then: "BookList.vue の depends_on は frontend/src/api/books.ts と BookRow.vue の 2 件だけで、Props の declares_type が出る。BookList.vue の未観測は 0 件である"
+  - id: AC-0003-33-TS-TEST
+    requirement: REQ-0003-09-TYPESCRIPT
+    given: "a.test.tsx に、describe(\"AC-0001-01 opt\") の中の it(\"in1\") と、<p>Don't</p> を描く it(\"in2\")、行末にコメント AC-0001-09 がある it(\"outside\")、it(\"next\")、it.each([[1, (2)]])(\"AC-0001-02の確認 %i\")、直前のコメントが AC-0001-03 の test.each`a|b`(\"table\")、it.only(\"テストAC-0001-04\")、test.describe(\"AC-0001-05\") の中の test(\"pw\")、/x/.test(\"AC-0009-02\")、Deno.test(\"AC-0001-07\")、it(\"ac_0001_08 low\") がある"
+    when: "sdh observe --origin telescope を実行する"
+    then: "tested_by の主語と test の組は、AC-0001-01 と in1・AC-0001-01 と in2・AC-0001-02 と「AC-0001-02の確認 %i」・AC-0001-03 と table・AC-0001-04 と「テストAC-0001-04」・AC-0001-05 と pw・AC-0001-07 と「AC-0001-07」の 7 件だけである（TypeScript では、_ で区切った書き方を読まない）"
+  - id: AC-0003-34-TS-TEST-FILE
+    requirement: REQ-0003-09-TYPESCRIPT
+    given: "コメント AC-0001-01 を付けた it(\"x\") だけを書いた、同じ内容のファイルが、a.test.ts・a.spec.tsx・__tests__/b.ts・c.ts・test.ts の 5 つある"
+    when: "sdh observe --origin telescope を実行する"
+    then: "tested_by の file は a.test.ts・a.spec.tsx・__tests__/b.ts の 3 つだけである"
+  - id: AC-0003-35-PY-DEPENDS
+    requirement: REQ-0003-10-PYTHON
+    given: "field.yaml の code.contexts は、src/a/domain/** が a の domain 層、src/a/infra/** が a の infrastructure 層、src/b/domain/** が b の domain 層である。src/a/domain/s.py が、1 行目で os と a.infra.led（as q）を import し、2 行目で ..infra から led、3 行目で . から money、4 行目からの括弧の中の複数行で .money から Money を import し、7 行目で importlib.import_module(\"a.infra\") を呼ぶ。class S を宣言し、三重引用符の文字列の中に「class No: pass」がある。src/a/infra/led.py・src/a/infra/__init__.py・src/a/domain/money.py がある"
+    when: "sdh observe --origin telescope を実行する"
+    then: "主語 src/a/domain/s.py の depends_on は、target が src/a/infra/led.py・src/a/domain/money.py・src/a/infra/__init__.py の 3 件だけである。declares_type は S が出て、No は出ない"
+  - id: AC-0003-36-PY-UNREAD
+    requirement: REQ-0003-10-PYTHON
+    given: "field.yaml の code.contexts は、src/a/domain/** が a の domain 層、src/a/infra/** が a の infrastructure 層、src/b/domain/** が b の domain 層である。src/a/domain/s.py の 8 行目が importlib.import_module(n) で、n は変数である"
+    when: "sdh check --format json を実行する"
+    then: "未観測に what「src/a/domain/s.py:8 の import_module」、reason「読み込む先が変数で、ソースから決まらない」が出る。__import__(n) なら what の最後が「の __import__」になる"
+  - id: AC-0003-37-PY-TEST
+    requirement: REQ-0003-10-PYTHON
+    given: "test_s.py に、直前のコメントが AC-0001-01 で、複数行のデコレーターの付いた async def test_a（中の行末のコメントに AC-0009-01）、docstring が「AC-0001-02-KEY の確認」の test_b、test_ac_0001_03_z、クラスの中で直前のコメントが AC-0001-04 のメソッド test_in_class、コメント AC-0009-02 と代入の文 x = 1 に続く test_c（中のコメントに AC-0009-03）、helper_ac_0009_04 がある"
+    when: "sdh observe --origin telescope を実行する"
+    then: "tested_by は、AC-0001-01（test_a）・AC-0001-02（test_b）・AC-0001-03（test_ac_0001_03_z）・AC-0001-04（test_in_class）の 4 件だけである。テストのファイルは、名前が test_ で始まる .py、_test.py で終わるもの、tests.py である"
+  - id: AC-0003-38-RS-DEPENDS
+    requirement: REQ-0003-11-RUST
+    given: "field.yaml の code.contexts は、src/a/domain/** が a の domain 層、src/a/infra/** が a の infrastructure 層、src/b/domain/** が b の domain 層である。Cargo.toml の package の name は shop-app で、src/lib.rs がある。src/a/domain/o.rs が、1 行目で crate::a::infra::db::{self, Db}、続けて std::io と other_crate::Z を use し、マクロの定義の中に crate::b::domain::x::f()、関数の中に crate::b::domain::p::g() と struct Loc、モジュールの直下に struct O と #[cfg(feature = \"x\")] の struct Feat を書く。行き先の db.rs・x.rs・p.rs がある"
+    when: "sdh observe --origin telescope を実行する"
+    then: "is_unit の name は shop_app::a::domain::o である。depends_on は、target=src/a/infra/db.rs（via=use、1 行目）・src/b/domain/x.rs（via=path）・src/b/domain/p.rs（via=path）の 3 件だけである。declares_type は O と Feat が出て、Loc は出ない"
+  - id: AC-0003-39-RS-CRATE
+    requirement: REQ-0003-11-RUST
+    given: "package の name が shop-app の案件に、src/lib.rs（mod ordering; を書く）、src/ordering/domain.rs、shop_app::ordering::domain::Order を use する src/main.rs と tests/api.rs、super::super::infra を use する src/ordering/domain.rs、src/infra/mod.rs がある。すべてコンテキストに対応する"
+    when: "sdh observe --origin telescope を実行する"
+    then: "src/main.rs から src/ordering/domain.rs と、src/ordering/domain.rs から src/infra/mod.rs への depends_on が via=use で出る。mod ordering; による依存と、tests/api.rs の依存は出ない"
+  - id: AC-0003-40-RS-TEST-CODE
+    requirement: REQ-0003-11-RUST
+    given: "field.yaml の code.contexts は、src/a/domain/** が a の domain 層、src/a/infra/** が a の infrastructure 層、src/b/domain/** が b の domain 層である。src/a/domain/o.rs の #[cfg(test)] mod tests の中に、use crate::b::domain::p; と struct TestOnly がある。同じファイルの #[cfg(test)] mod extra; が読み込む src/a/domain/o/extra.rs にも、同じ use がある"
+    when: "sdh observe --origin telescope を実行する"
+    then: "src/b/domain/p.rs への depends_on と、TestOnly の declares_type は出ない"
+  - id: AC-0003-41-RS-UNREAD
+    requirement: REQ-0003-11-RUST
+    given: "Cargo.toml がある案件の src/a/domain/o.rs の 9 行目に、読み込む先のファイルが無い mod gone; がある。Cargo.toml が無い案件の、a の domain 層に対応する src/a/domain/a.rs に use crate::c::D; がある"
+    when: "sdh observe --origin telescope と sdh check --format json を実行する"
+    then: "前の案件の未観測に「src/a/domain/o.rs:9 の mod gone」「読み込む先のファイルが検査範囲に無い」が、もう 1 つの案件の未観測に「src/a/domain/a.rs の crate:: のパス」「Cargo.toml が無く、クレートの根を特定できない」が出る"
+  - id: AC-0003-42-RS-TEST
+    requirement: REQ-0003-11-RUST
+    given: "field.yaml の code.contexts は、src/a/domain/** が a の domain 層、src/a/infra/** が a の infrastructure 層、src/b/domain/** が b の domain 層である。src/a/domain/o.rs の mod tests に、直前のコメントが AC-0001-01-KEY の #[test] fn t1、中の文字列に AC-0001-03・コメントに AC-0001-04 を書いた #[tokio::test(flavor = \"x\")] async fn ac_0001_02_y、行末にコメント AC-0009-01 がある fn helper、#[rstest] fn ac_0009_02 がある。どの対応にも一致しない tests/api.rs に、doc コメント AC-0001-05 を付けた #[test] fn api がある"
+    when: "sdh observe --origin telescope を実行する"
+    then: "tested_by は、AC-0001-01（a::domain::o::tests::t1）、AC-0001-02・AC-0001-03・AC-0001-04（a::domain::o::tests::ac_0001_02_y）、AC-0001-05（api）の 5 件だけである。test の値は cargo test が出すパスと同じである"
+  - id: AC-0003-43-COB-CALL
+    requirement: REQ-0003-12-NETCOBOL
+    given: "field.yaml の code.contexts は、src/a/domain/** が a の domain 層、src/a/infra/** が a の infrastructure 層、src/b/domain/** が b の domain 層である。固定形式の src/a/domain/BIL001.cbl が、5 行目で call 'bil900'、6 行目で検査範囲に無い CALL 'OUTER'、7 行目で CALL WS-P、9 行目の注記行（7 桁目が *）で CALL 'BIL900' と書く。src/a/infra/BIL900.cbl の PROGRAM-ID は BIL900 である"
+    when: "sdh observe --origin telescope と sdh check --format json を実行する"
+    then: "主語 src/a/domain/BIL001.cbl.BIL001 の declares_program と、target=src/a/infra/BIL900.cbl・via=call・program=bil900・source の行が 5 の depends_on が 1 件出る。未観測に what「src/a/domain/BIL001.cbl:7 の CALL WS-P」、reason「呼び出す先を変数で渡していて、ソースから決まらない」が出る。OUTER は観測事実にも未観測にも出ない"
+  - id: AC-0003-44-COB-COPY
+    requirement: REQ-0003-12-NETCOBOL
+    given: "copybook_paths が [src/copy] で、src/copy/BILSQL.cpy に「EXEC SQL SELECT A FROM :T:_H END-EXEC.」がある。src/a/domain/BIL001.cbl の 4 行目が COPY BILSQL REPLACING ==:T:== BY ==INVOICE==.、8 行目が COPY NONE. である"
+    when: "sdh observe --origin telescope と sdh check --format json を実行する"
+    then: "target=src/copy/BILSQL.cpy・via=copy の depends_on と、主語 src/a/domain/BIL001.cbl の sql（op=SELECT・table=INVOICE_H、source は src/copy/BILSQL.cpy:1）が出る。未観測に what「src/a/domain/BIL001.cbl:8 の COPY NONE」、reason「登録集が copybook_paths に見つからない」が出る"
+  - id: AC-0003-45-COB-SQL
+    requirement: REQ-0003-12-NETCOBOL
+    given: "プログラムに、EXEC SQL の INSERT INTO t1、UPDATE pay SET A=1、DELETE FROM T2、SELECT A INTO :B FROM T3、COMMIT WORK がある"
+    when: "sdh observe --origin telescope を実行する"
+    then: "kind=effect・axis=data の sql が、op と table の組 INSERT と T1・UPDATE と PAY・DELETE と T2・SELECT と T3 の 4 件だけ出る"
+  - id: AC-0003-46-COB-COLUMNS
+    requirement: REQ-0003-12-NETCOBOL
+    given: "Shift_JIS の固定形式で、73 桁目からの CALL 'TAIL'、7 桁目が * の行の CALL 'COMMENT'、「CALL 'REAL'.」の行と、7 桁目が - で「    'X'.」と続く行がある。日本語の 1 文字は 2 桁と数える"
+    when: "コメントと継続行を処理した行にする"
+    then: "TAIL と COMMENT は残らず、「CALL 'REAL'.X'.」が 1 行になる。7 桁目が /・D・d の行も読まない"
+  - id: AC-0003-47-COB-FREE
+    requirement: REQ-0003-12-NETCOBOL
+    given: "field.yaml の code.contexts は、src/a/domain/** が a の domain 層、src/a/infra/** が a の infrastructure 層、src/b/domain/** が b の domain 層である。format が free の案件で、src/a/domain/A.cob の 1 行目が「PROGRAM-ID. A1. *> CALL 'B1'.」、2 行目が「CALL 'B1'.」で、src/a/infra/B.cobol が「program-id. b1.」である"
+    when: "sdh observe --origin telescope を実行する"
+    then: "via=call・target=src/a/infra/B.cobol・source が src/a/domain/A.cob:2 の depends_on が 1 件だけ出る"
+  - id: AC-0003-48-COB-REPLACE
+    requirement: REQ-0003-12-NETCOBOL
+    given: "「INSERT INTO :P:_HEADER」に :P: を INV とする置き換え、「MOVE WS-A TO WS-AB」に WS-A を WS-X とする置き換えがある"
+    when: "REPLACING の置き換えをする"
+    then: "「INSERT INTO INV_HEADER」と「MOVE WS-X TO WS-AB」になる（両端が : の語だけ、語の一部も置き換える）"
+  - id: AC-0003-49-CEDAR-TYPES
+    requirement: REQ-0003-13-CEDAR
+    given: "field.yaml の code.contexts は、src/a/domain/** が a の domain 層、src/a/infra/** が a の infrastructure 層、src/b/domain/** が b の domain 層である。src/a/domain/x.cedarschema に、名前空間 N と、@doc(\"entity F;\") を付けた entity U in [G]（type という名前の属性を持つ）、entity A, B、type M、action \"v\" がある。同じフォルダーに x.cedarschema.json と p.cedar がある"
+    when: "sdh observe --origin telescope を実行する"
+    then: "is_unit は src/a/domain/x.cedarschema の 1 件（name=x・lang=cedar）、declares_type は U・A・B・M の 4 件だけである"
+  - id: AC-0003-50-CEDAR-BROKEN
+    requirement: REQ-0003-13-CEDAR
+    given: "内容が「entity」「entity A {」「namespace X {」「type T =」「\"abc」「@doc(」「entity A, 」「} } ;」「action \"x\" appliesTo {」の 9 つのスキーマがある"
+    when: "それぞれを読む"
+    then: "どれも 1 秒以内に読み終わり、異常終了しない"
+  - id: AC-0003-51-GO-FIELDS
+    requirement: REQ-0003-14-MEMBERS
+    given: "Go の struct に、json:\"order_id\" のタグの OrderID、「Amount, Fee int64」、json:\"-\" のタグの Secret、埋め込みの Base、中に項目 X を持つ Nested があり、別に type Alias = int がある"
+    when: "sdh observe --origin telescope を実行する"
+    then: "declares_field の name と wire の組は、OrderID と order_id・Amount と空・Fee と空・Nested と空の 4 件で、declares_record の count は 4 である。Alias には declares_record が出ない"
+  - id: AC-0003-52-JAVA-FIELDS
+    requirement: REQ-0003-14-MEMBERS
+    given: "Java の class に、static の MAX、@JsonProperty(\"order_id\") の orderId、初期値のある Map<String, List<Integer>> の items、コンストラクター、メソッド、入れ子の class があり、別に record Res(@JsonProperty(\"approval_code\") String code, long amount) がある"
+    when: "sdh observe --origin telescope を実行する"
+    then: "class の declares_field は orderId（wire=order_id）と items の 2 件、Res は code（wire=approval_code）と amount の 2 件である。@SerializedName と @JsonbProperty も、送受信の名前として読む"
+  - id: AC-0003-53-TS-FIELDS
+    requirement: REQ-0003-14-MEMBERS
+    given: "TypeScript の interface に、orderId: string、readonly amount?: number、'currency-code': string、メソッド callback(x: number): void、handler: (x: number) => void があり、class に private id!: string、static VERSION = 1、count = 0、コンストラクター、メソッドがある"
+    when: "sdh observe --origin telescope を実行する"
+    then: "interface の項目は orderId・amount・currency-code・handler の 4 件、class の項目は id・count の 2 件で、wire はすべて空である"
+  - id: AC-0003-54-PY-FIELDS
+    requirement: REQ-0003-14-MEMBERS
+    given: "Python の class に、「note: これは項目ではない」を含む複数行の docstring、order_id: str = Field(alias=\"orderId\")、amount: int = 0、MAX = 3、中に x: int = 1 を書いたメソッドがある"
+    when: "sdh observe --origin telescope を実行する"
+    then: "項目は order_id（wire=orderId）と amount の 2 件だけである"
+  - id: AC-0003-55-RS-FIELDS
+    requirement: REQ-0003-14-MEMBERS
+    given: "Rust の struct Req<'a, T> where T: Clone に、#[serde(rename = \"order_id\")] pub order_id_x、pub(crate) amount: Vec<Option<T>>、r#type: String、f: fn(i32) -> i32 があり、別に pub struct Tuple(i32); がある"
+    when: "sdh observe --origin telescope を実行する"
+    then: "Req の項目は order_id_x（wire=order_id）・amount・type・f の 4 件である。Tuple には declares_record が出ない"
+  - id: AC-0003-56-CODE-VALUE
+    requirement: REQ-0003-15-CODE-DIGEST
+    given: "検査範囲のコードが、内容が「fn a() {}」と改行の src/a.rs と、内容が「fn b() {}」と改行の src/b.rs の 2 つで、git の core.autocrlf は false である"
+    when: "コード全体のハッシュ値を求める"
+    then: "6ac54b7f345524fc759de62830e59839fc5bb0bc になる（パスの順に、パス・NUL・git のブロブ ID 40 桁・LF を連結したバイト列の sha1）"
+  - id: AC-0003-57-CODE-CHANGE
+    requirement: REQ-0003-15-CODE-DIGEST
+    given: "上と同じ 2 ファイルの案件がある"
+    when: "src/b.rs を 1 文字変える・src/b.rs の名前を src/c.rs に変える・検査範囲に git に入れていない src/n.rs を追加する・.gitignore の対象の src/gen.rs を追加する・検査範囲の外の README.md を変える、をそれぞれ行って求める"
+    then: "前の 3 つでは値が変わり、後の 2 つでは変わらない"
+  - id: AC-0003-58-CODE-CRLF
+    requirement: REQ-0003-15-CODE-DIGEST
+    given: "src/a.rs の改行が LF のものと CRLF のものがある。NUL を含む src/bin.rs の CRLF と LF の違いもある"
+    when: "core.autocrlf が true・input・false の 3 通りで求める"
+    then: "true と input では、src/a.rs の改行の違いだけなら値が同じで、NUL を含む src/bin.rs の違いなら値が変わる。false では、どちらの違いでも値が変わる"

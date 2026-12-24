@@ -1,0 +1,333 @@
+format: sdh/feature@1
+id: FEAT-0019-EXPLAIN
+title: "資料を見る（sdh explain）"
+purpose: "仕様を変えて別の所が壊れていないかを確認する人は、YAML と記録を直接読むだけでは、何が決まっていて、何が変わり、何を決めればよいかをつかめない。今の仕様・テストの結果・決めること・前回との差を、ブラウザーで見られるページと、サーバー無しで読める zip にする。"
+stories: [STORY-0001]
+requirements:
+  - id: REQ-0019-01-SERVE
+    ears: "人が sdh explain を実行したとき、システムは資料の HTTP サーバーを起動し、開く URL を標準出力に出さなければならない。"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。URL とポートが決まっていないと、人が資料を開けない。"
+    touches:
+      context: showcase
+      elements: [POL-0801-NO-JUDGE]
+      contracts: ["OS のコマンドと機能"]
+  - id: REQ-0019-02-HTTP
+    ears: "サーバーが要求を受けたとき、システムは GET と HEAD だけに答え、公開すると決めた URL だけを返さなければならない。"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。LAN の端末から認証なしで見えるので、決めた範囲の外のファイルを返すと、見せてはいけないものが漏れる。"
+    touches:
+      context: showcase
+      elements: [POL-0801-NO-JUDGE, BundleName]
+      flows: [FLOW-0007-BUNDLE-NAME]
+  - id: REQ-0019-03-CURRENT
+    ears: "人がページを開いたとき、システムは要求のたびに今の spec/ を読んで作り、仕様と記録のファイルを変えてはならない。"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。古い内容を見て判断したり、見ただけで審査・承認が失効したりする。"
+    touches:
+      context: showcase
+      elements: [POL-0801-NO-JUDGE]
+  - id: REQ-0019-04-DECISIONS
+    ears: "人が要判断事項の一覧（/j/）を開いたとき、システムは、確認が済んでいない工程の決めることをすべて出し、審査・承認が有効な工程の項目は出さず、済んだことと記録の場所を出さなければならない。"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。決めることを見落とすか、済んだものを読み直すことになる。"
+    touches:
+      context: showcase
+      elements: [ResolutionKey, BundleName, POL-0801-NO-JUDGE]
+      flows: [FLOW-0003-RESOLUTION-KEY, FLOW-0007-BUNDLE-NAME]
+  - id: REQ-0019-05-RECEIPT
+    ears: "資料にテストの結果を出すとき、システムは、今のコミットの受領証・コミットしていない変更がある状態の受領証・以前のコミットの受領証・受領証なしを区別して示さなければならない。"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。古い結果を今の結果と取り違え、今の失敗を見落とす。"
+    touches:
+      context: showcase
+      elements: [AcceptanceId, POL-0801-NO-JUDGE]
+      flows: [FLOW-0002-ACCEPTANCE-RESULT]
+  - id: REQ-0019-06-DIFF
+    ears: "前回の審査・承認から変わった工程か、変更要求の資料を出すとき、システムは、追加・変更・削除した要素を比較の基点と一緒に示さなければならない。"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。どこが変わったかを人が探すことになり、変更の影響を見落とす。"
+    touches:
+      context: showcase
+      elements: [ContentDigest, BundleName, POL-0801-NO-JUDGE]
+      flows: [FLOW-0007-BUNDLE-NAME, FLOW-0001-CONTENT-DIGEST]
+      contracts: ["git コマンド"]
+  - id: REQ-0019-07-STORIES
+    ears: "人が最初のページ・要望・デモのページを開いたとき、システムは、ストーリーごとに、対応する機能のテストの集計・変更要求・デモを示し、無いものは無いと示さなければならない。"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。頼んだことがどこまでできたかを、仕様の ID を知らない人が確認できない。"
+    touches:
+      context: showcase
+      elements: [DemoScript, AcceptanceId, POL-0801-NO-JUDGE]
+      flows: [FLOW-0002-ACCEPTANCE-RESULT]
+  - id: REQ-0019-08-SEARCH
+    ears: "人が ID か用語を資料の中で探すとき、システムは、すべてのページから探せる索引と、ID の意味の説明を渡さなければならない。"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。変更した要素がほかのどのページに出てくるかを、1 ページずつ開いて探すことになる。"
+    touches:
+      context: showcase
+      elements: [AcceptanceId, BundleName, POL-0801-NO-JUDGE]
+      flows: [FLOW-0002-ACCEPTANCE-RESULT, FLOW-0007-BUNDLE-NAME]
+  - id: REQ-0019-09-VOICE
+    ears: "資料の図の読み上げを求められたとき、システムは、ページにある文の音声だけを作り、作った音声を使い回し、作れなければ理由を端末に出してページの表示を続けなければならない。"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。開くたびに音声を再作成して待たされるか、VOICEVOX が無い PC で資料を読めなくなる。"
+    touches:
+      context: showcase
+      elements: [POL-0801-NO-JUDGE, POL-0802-OWN-ENGINE]
+      contracts: ["VOICEVOX ENGINE"]
+  - id: REQ-0019-10-EXPORT
+    ears: "人が sdh explain --export を実行したとき、システムは、すべての資料とデモを、ブラウザーだけで読める 1 つの zip にしなければならない。"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。別の PC の人に資料を渡せない。"
+    touches:
+      context: showcase
+      elements: [POL-0803-OFFLINE-ZIP, POL-0801-NO-JUDGE, BundleName]
+      flows: [FLOW-0007-BUNDLE-NAME]
+  - id: REQ-0019-11-EXPORT-VOICE
+    ears: "zip に音声を入れるとき、システムは、音声を MP3 にして入れ、作れない音声があれば zip を作ったうえで件数を示し、終了コードを 1 にしなければならない。"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。音声が欠けた資料を、完全なものとして人に渡してしまう。"
+    touches:
+      context: showcase
+      elements: [POL-0803-OFFLINE-ZIP, DemoScript]
+      contracts: ["VOICEVOX ENGINE"]
+  - id: REQ-0019-12-KANA
+    ears: "人が sdh explain --kana を実行したとき、システムは、図の読み上げ文ごとに VOICEVOX の読みを出し、案件の読みの辞書を適用しなければならない。"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。用語の読み違いを、音声をすべて聞かないと見つけられない。"
+    touches:
+      context: showcase
+      elements: [POL-0801-NO-JUDGE]
+      contracts: ["VOICEVOX ENGINE"]
+  - id: REQ-0019-13-STOP
+    ears: "人が sdh explain --stop を実行したとき、システムは、sdh が起動した VOICEVOX だけを停止し、結果を標準エラーに出さなければならない。"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。残った VOICEVOX がメモリを使い続けるか、人が使っている VOICEVOX が停止する。"
+    touches:
+      context: showcase
+      elements: [POL-0802-OWN-ENGINE]
+      contracts: ["コンテナの実行環境", "OS のコマンドと機能"]
+acceptance:
+  - id: AC-0019-01-PORT
+    requirement: REQ-0019-01-SERVE
+    given: "spec/ があり、ポート 8765 をほかのプログラムが使っている"
+    when: "sdh explain --no-open を実行する"
+    then: "ポート 8766 で待ち受ける。標準出力に http://127.0.0.1:8766/ と、LAN の端末から見る URL（http://<LAN の IP アドレス>:8766/。IP アドレスが分からなければ http://<この PC のアドレス>:8766/）が出る。ブラウザーは起動しない"
+  - id: AC-0019-02-PORT-FULL
+    requirement: REQ-0019-01-SERVE
+    given: "--port で指定した番号から 10 個のポートが、すべて使用中である"
+    when: "sdh explain --no-open --port <その番号> を実行する"
+    then: "標準エラーに「待ち受けられません」と「<その番号> から 10 個」が出て、終了コードは 2"
+  - id: AC-0019-03-OPEN
+    requirement: REQ-0019-01-SERVE
+    given: "ブラウザーを開くコマンドが 1 つも無い環境で、--no-open を付けていない"
+    when: "sdh explain を実行する"
+    then: "サーバーは停止せず、http://127.0.0.1:<ポート>/ が 200 を返す"
+  - id: AC-0019-04-REFUSE
+    requirement: REQ-0019-01-SERVE
+    given: "spec/ が無いフォルダー、spec/ があるフォルダーに引数 field を付けた場合、--url https://127.0.0.1 を付けた場合の 3 つ"
+    when: "それぞれで sdh explain --no-open を実行する"
+    then: "どれもサーバーを起動せず、終了コードは 2。spec/ が無い場合は、標準エラーに「spec/ がありません」が出る"
+  - id: AC-0019-05-METHOD
+    requirement: REQ-0019-02-HTTP
+    given: "サーバーが動いている"
+    when: "/ に GET・HEAD・POST を送る"
+    then: "GET は 200 と本文、HEAD は 200 と空の本文、POST は 405 と「GET だけを受け付けます」を返す。応答には Cache-Control: no-store がある"
+  - id: AC-0019-06-ROUTES
+    requirement: REQ-0019-02-HTTP
+    given: "STORY-0001・CHG-0001・ADR-0001・機能仕様があり、工程は field・strategy・model・feature・verify・change:CHG-0001 である"
+    when: "/、/st/、/st/STORY-0001、/spec/、/demo/、/j/、/b/field、/b/change%3ACHG-0001、/s/model、/d/feature/、/d/feature/*、/r/strategy、/c/field、/a/ADR-0001、/m/、/v/、/search.js、/spec/?x=1 に GET を送る"
+    then: "すべて 200 を返す。/b/field の本文は /j/ と同じ。/search.js の Content-Type は text/javascript で、本文は window.SDH_INDEX= で始まる"
+  - id: AC-0019-07-NOT-FOUND
+    requirement: REQ-0019-02-HTTP
+    given: "上と同じ仕様がある"
+    when: "/st/STORY-9999、/b/change:CHG-9999、/s/none、/d/feature/none、/none、/audio/xyz.wav に GET を送る"
+    then: "すべて 404 を返す"
+  - id: AC-0019-08-DEMO-FILES
+    requirement: REQ-0019-02-HTTP
+    given: "demo/ に product.html・product.yaml・assets/a.png があり、リポジトリの根に secret.html がある"
+    when: "/demo/product.html、/demo/assets/a.png、/demo/product.yaml、/demo/../secret.html、/demo/%2e%2e/secret.html、/demo//etc/hosts、/demo/none.html に GET を送る"
+    then: "はじめの 2 つは 200。残りはすべて 404 で「ありません」を返す。demo/ から返すのは、拡張子が html・mp3・wav・png・jpg・jpeg・gif・webp・svg のファイルだけである"
+  - id: AC-0019-09-RELOAD
+    requirement: REQ-0019-03-CURRENT
+    given: "サーバーが動いていて、STORY-0001 の title は「期限切れ」である"
+    when: "title を「督促の一覧」に書き換え、サーバーを起動し直さずに /st/ を開く"
+    then: "本文に「督促の一覧」があり、「期限切れ」は無い"
+  - id: AC-0019-10-BROKEN
+    requirement: REQ-0019-03-CURRENT
+    given: "サーバーが動いている間に、spec/field.yaml を YAML として読めない内容にする"
+    when: "/spec/ を開き、spec/field.yaml を元に戻して、もう一度 /spec/ を開く"
+    then: "1 回目は 200 で、読めない理由を書いたページを返す。2 回目は元の資料を返す。サーバーは停止しない"
+  - id: AC-0019-11-READ-ONLY
+    requirement: REQ-0019-03-CURRENT
+    given: "審査・承認の記録があり、sdh status の出力と、.sdh/explain/ の外にある全ファイルのハッシュ値を控えてある"
+    when: "/、/st/、/spec/、/j/、/s/feature、/d/feature/* を開き、sdh explain --export も実行する"
+    then: "sdh status の出力も、.sdh/explain/ の外の全ファイルのハッシュ値も、控えたものと同じである"
+  - id: AC-0019-12-SAME-HTML
+    requirement: REQ-0019-03-CURRENT
+    given: "仕様・記録・コミットが同じで、日付も同じである"
+    when: "/spec/、/s/model、/d/model/*、/j/ を 2 回ずつ開く"
+    then: "1 回目と 2 回目の本文は、バイト単位で同じである"
+  - id: AC-0019-13-PENDING
+    requirement: REQ-0019-04-DECISIONS
+    given: "field の審査は有効で、要判断事項が 2 件ある。strategy は未審査で、要判断事項が 3 件ある"
+    when: "/j/ を開く"
+    then: "strategy の 3 件の問いがすべて出る。field の問いは 1 件も出ず、「この工程は審査が済んでいます」と、審査した日付・記録した人・spec/examinations/ の記録のパスが出る。「審査・承認が済んだ工程の 2 件は除いています」が出る"
+  - id: AC-0019-14-PAST
+    requirement: REQ-0019-04-DECISIONS
+    given: "strategy の審査が失効していて、今の要判断事項と同じ鍵（<規則>:<場所>）の前の対処が 4 件ある。いちばん新しいものは、対処が「そのまま認めた」で、理由は「規模が小さい」である"
+    when: "/j/ を開く"
+    then: "その項目に「前にも出た項目です。前の対処」と、新しい順に 3 件の対処が出て、先頭に「そのまま認めた」と「規模が小さい」がある。4 件目は出ない。鍵が違う項目には、前の対処は出ない"
+  - id: AC-0019-15-SAME-AS-CLI
+    requirement: REQ-0019-04-DECISIONS
+    given: "未審査の model に、要判断事項がある"
+    when: "/j/ と /c/model を開き、sdh examine model が示す要判断事項と比較する"
+    then: "項目の数と、項目ごとの問いの文が、3 つとも同じである"
+  - id: AC-0019-16-CLEAN
+    requirement: REQ-0019-05-RECEIPT
+    given: "今のコミットの受領証があり（dirty は false）、AC-0001-01 は通過である"
+    when: "/st/STORY-0001 と /d/verify/* を開く"
+    then: "AC-0001-01 の結果は通過と出る。どちらのページにも、以前のコミットや、コミットしていない変更についての断り書きは無い"
+  - id: AC-0019-17-DIRTY
+    requirement: REQ-0019-05-RECEIPT
+    given: "今のコミットの受領証があり、dirty は true である"
+    when: "/st/STORY-0001 を開く"
+    then: "結果と一緒に「保存（コミット）していない変更がある状態で確認した結果なので、今の内容の結果とは限りません」が出る"
+  - id: AC-0019-18-OLD
+    requirement: REQ-0019-05-RECEIPT
+    given: "今のコミットに当たる受領証は無く、以前のコミットの受領証が 2 つある"
+    when: "/st/STORY-0001 を開く"
+    then: "新しいほうの受領証の結果が、そのコミットの ID の先頭 10 桁と一緒に出て、「その後に変えた内容では、まだ確認していません」が出る"
+  - id: AC-0019-19-NONE
+    requirement: REQ-0019-05-RECEIPT
+    given: "受領証が 1 つも無い"
+    when: "/st/STORY-0001 と /d/verify/* を開く"
+    then: "どちらのページでも、AC-0001-01 は「結果なし」と出て、通過と出る受入基準は無い。/st/STORY-0001 には「テストの受領証がまだありません」が出る"
+  - id: AC-0019-20-STALE
+    requirement: REQ-0019-06-DIFF
+    given: "model の審査の記録があり、その内容は git にある。記録より新しい変更で、不変条件を 1 つ追加し、別の 1 つの statement を変え、別の 1 つを削除した"
+    when: "/j/ と /d/model/* を開く"
+    then: "/j/ に「前回から変わったもの（追加した 1・変えた 1・削除した 1）」と 3 つの ID が出る。/d/model/* では、追加した要素に data-d=\"add\"、変えた要素に data-d=\"chg\" が付き、変える前の statement も出る"
+  - id: AC-0019-21-CHANGE
+    requirement: REQ-0019-06-DIFF
+    given: "CHG-0001 のファイルを、3 番目のコミットで初めて git に入れた。別の CHG-0002 のファイルは、まだコミットしていない"
+    when: "/b/change:CHG-0001 と /b/change:CHG-0002 を開く"
+    then: "CHG-0001 は 2 番目のコミットの内容と比較し、CHG-0002 は HEAD の内容と比較した結果を出す"
+  - id: AC-0019-22-NO-BASE
+    requirement: REQ-0019-06-DIFF
+    given: "一度も審査していない model と、審査の記録が指す内容を git から取り出せない field がある"
+    when: "/j/ を開く"
+    then: "200 を返す。model には「比較する前回の記録がありません」、field には「前回の記録の中身を git から取り出せないので、比較できません」が出る"
+  - id: AC-0019-23-ESCAPE
+    requirement: REQ-0019-06-DIFF
+    given: "審査の記録の files に、path が ../../escaped.txt の項目がある"
+    when: "/j/ を開く"
+    then: "一時フォルダーの外にも、リポジトリの外にも、escaped.txt はできない"
+  - id: AC-0019-24-TALLY
+    requirement: REQ-0019-07-STORIES
+    given: "STORY-0001 に対応する機能の受入基準が 16 件あり、通過 13 件・失敗 1 件・未実行 2 件である。STORY-0002 に対応する機能は無い。どのストーリーも書いていない FEAT-0009 がある"
+    when: "/st/ を開く"
+    then: "STORY-0001 に「テスト 16 件のうち 13 件が合格（不合格 1 件・まだ確認していない 2 件）」が出る。FEAT-0009 は、どの要望にも対応しない機能として出る。/st/STORY-0002 には「まだ作っていません」が出る"
+  - id: AC-0019-25-PLAIN-WORDS
+    requirement: REQ-0019-07-STORIES
+    given: "STORY-0001 と FEAT-0001 と受領証がある"
+    when: "/st/STORY-0001 を開き、折りたたみ「開発者向けの詳しい情報」の外の文字を取り出す"
+    then: "「受入基準」「機能仕様」「受領証」「要判断事項の一覧」「FEAT-」「AC-0001」は、どれも含まれない。折りたたみの中には FEAT-0001 と AC-0001-01 がある"
+  - id: AC-0019-26-DEMO-LIST
+    requirement: REQ-0019-07-STORIES
+    given: "demo/ に、製品のデモ、STORY-0001 の最新と初期版、CHG-0001 の変更点のデモの HTML がある。CHG-0001 の story は STORY-0001 で、affects は STORY-0002 に対応する要求である。STORY-0002 の台本だけがあり、HTML は無い"
+    when: "/demo/ を開く"
+    then: "製品、ストーリーの順に並ぶ。CHG-0001 のデモは、STORY-0001 と STORY-0002 の両方の下に出る。STORY-0002 のデモは「まだ作られていません」と出て、再生するボタンは押せない"
+  - id: AC-0019-27-CREDITS
+    requirement: REQ-0019-07-STORIES
+    given: "demo/ に、クレジットが VOICEVOX:ずんだもん の台本と、VOICEVOX:四国めたん の台本がある"
+    when: "/demo/ を開く"
+    then: "両方のクレジットが出る"
+  - id: AC-0019-28-EMPTY
+    requirement: REQ-0019-07-STORIES
+    given: "ストーリーもデモも無い仕様がある"
+    when: "/st/ と /demo/ を開く"
+    then: "/st/ に「要望はまだありません」、/demo/ に「デモはまだありません」が出る"
+  - id: AC-0019-29-INDEX
+    requirement: REQ-0019-08-SEARCH
+    given: "STORY-0001・REQ-0001-01-LIST・AC-0001-01-LIST・用語「督促」・ADR-0001 がある"
+    when: "/search.js を取得し、SDH_INDEX の各項目の見出しと本文を調べる"
+    then: "5 つとも、どれかの項目に含まれる。項目の u（URL の / より後ろの部分）を http://127.0.0.1:<ポート>/ の後ろに付けた URL は、すべて 200 を返す"
+  - id: AC-0019-30-TIPS
+    requirement: REQ-0019-08-SEARCH
+    given: "REQ-0001-01-LIST の ears が「督促の対象を出す」で、ほかのページの本文に REQ-0001-01 と書いてある"
+    when: "そのページを開く"
+    then: "REQ-0001-01 の部分に、「督促の対象を出す」を含む説明が付く。script・style・title の中と、HTML の属性の値は変わらない"
+  - id: AC-0019-31-ONCE
+    requirement: REQ-0019-09-VOICE
+    given: "VOICEVOX の代わりをする HTTP サーバーがあり、sdh explain --url <その URL> が動いている。/spec/ の図に、読み上げ文と /audio/<16 桁の 16 進>.wav がある"
+    when: "その URL に GET を 2 回送る"
+    then: "2 回とも 200 で同じ音声を返す。VOICEVOX への音声合成の要求は 1 回だけである。音声は .sdh/explain/audio/ にあり、.sdh/explain/.gitignore に audio/ がある"
+  - id: AC-0019-32-NO-ENGINE
+    requirement: REQ-0019-09-VOICE
+    given: "--url の VOICEVOX は動いておらず、起動もできない"
+    when: "図の音声に GET を 2 回続けて送り、/spec/ も開く"
+    then: "音声は 2 回とも 503、/spec/ は 200。理由が端末に出る。1 回目の失敗から 30 秒以内の 2 回目では、VOICEVOX に接続し直さない"
+  - id: AC-0019-33-UNKNOWN-AUDIO
+    requirement: REQ-0019-09-VOICE
+    given: "どのページにも出ていない 16 桁の 16 進の名前がある"
+    when: "/audio/<その名前>.wav に GET を送る"
+    then: "404 を返し、VOICEVOX に接続しない"
+  - id: AC-0019-34-IDLE
+    requirement: REQ-0019-09-VOICE
+    given: "sdh explain が VOICEVOX を起動して、音声を 1 つ作った。比較のため、人が起動した VOICEVOX を使う sdh explain でも、音声を 1 つ作った"
+    when: "どちらも、音声を求めないまま 70 秒待つ"
+    then: "sdh が起動した VOICEVOX は停止している。人が起動した VOICEVOX は動いている"
+  - id: AC-0019-35-LAYOUT
+    requirement: REQ-0019-10-EXPORT
+    given: "STORY-0001・FEAT-0001・CHG-0001・ADR-0001・demo/product.html・demo/product.yaml がある"
+    when: "sdh explain --export --no-voice を実行する"
+    then: ".sdh/explain/export/sdh-explain.zip ができ、終了コードは 0、標準出力に「出力しました」が出る。zip の一番上にあるファイルは「はじめに開く.html」だけで、ほかは「資料/」の下にある。資料/ の下に index.html・spec.html・stories/index.html・stories/STORY-0001.html・demo.html・demo/product.html・decisions.html・map.html・changes/change-CHG-0001.html・search.js・はじめに.txt がある。demo/product.yaml は無い"
+  - id: AC-0019-36-LINKS
+    requirement: REQ-0019-10-EXPORT
+    given: "上と同じ仕様がある"
+    when: "sdh explain --export --no-voice で作った zip を展開し、デモを除く全 HTML の href と src を調べる"
+    then: "/ で始まる URL も、http://127.0.0.1 を指す URL も無い。相対パスの行き先のファイルは、すべて zip の中にある"
+  - id: AC-0019-37-DATE
+    requirement: REQ-0019-10-EXPORT
+    given: "今日は 2026 年 12 月 22 日である"
+    when: "sdh explain --export --no-voice を実行し、資料/index.html と 資料/spec.html を読む"
+    then: "どちらにも「2026 年 12 月 22 日 時点の資料です。」がある"
+  - id: AC-0019-38-OUT
+    requirement: REQ-0019-10-EXPORT
+    given: "--out に /tmp/x/a.zip を指定する場合と、書き込めないフォルダーの中のパスを指定する場合がある"
+    when: "それぞれ sdh explain --export --no-voice --out <パス> を実行する"
+    then: "前者は /tmp/x/a.zip を作り、終了コードは 0。後者は終了コードが 1 で、指定したパスにファイルは残らない"
+  - id: AC-0019-39-ZIP-FORMAT
+    requirement: REQ-0019-10-EXPORT
+    given: "日本語の名前のファイルを含む資料がある"
+    when: "できた zip を、sdh とは別の zip の実装で開く"
+    then: "全ファイルを展開でき、CRC-32 も一致する。ファイル名は UTF-8 で、圧縮方式は無圧縮（stored）である"
+  - id: AC-0019-40-MP3
+    requirement: REQ-0019-11-EXPORT-VOICE
+    given: "VOICEVOX の代わりをする HTTP サーバーが、16 kHz・16 ビット・モノラルの WAV を返す"
+    when: "sdh explain --export --url <その URL> を実行する"
+    then: "資料/audio/ のファイルはすべて .mp3 で、元の WAV の 1/4 より小さい。終了コードは 0"
+  - id: AC-0019-41-MISSING
+    requirement: REQ-0019-11-EXPORT-VOICE
+    given: "--url の VOICEVOX は動いておらず、起動もできない。図の読み上げの音声は N 件必要である"
+    when: "sdh explain --export --url <その URL> を実行する"
+    then: "zip はできる。「エラー：音声を N 件作れませんでした」が出て、終了コードは 1"
+  - id: AC-0019-42-NO-VOICE
+    requirement: REQ-0019-11-EXPORT-VOICE
+    given: "demo/audio/product/ に mp3 が 1 つあり、VOICEVOX は無い"
+    when: "sdh explain --export --no-voice を実行する"
+    then: "終了コードは 0。zip に図の読み上げの音声は無く、デモの mp3 はある。VOICEVOX を探さず、起動もしない"
+  - id: AC-0019-43-OLD-SCRIPT
+    requirement: REQ-0019-11-EXPORT-VOICE
+    given: "廃止した解説の台本 .sdh/explain/field.yaml が残っている"
+    when: "sdh explain --export --no-voice と sdh status を実行する"
+    then: "どちらも終了コードは 0。zip に、解説のページと /explain/ へのリンクは無い。sdh status の出力に「台本」は無い"
+  - id: AC-0019-44-READINGS
+    requirement: REQ-0019-12-KANA
+    given: "VOICEVOX の代わりをする HTTP サーバーがある。.sdh/explain/readings.yaml に「督促: とくそく」と「督促状: とくそくじょう」があり、図の読み上げ文に「督促状」がある"
+    when: "sdh explain --kana --url <その URL> を実行する"
+    then: "VOICEVOX に送る文では「督促状」が「とくそくじょう」になっている（長い語を先に置き換える）。標準出力に、文とタブで始まるカナの行が、組で出る。終了コードは 0"
+  - id: AC-0019-45-ARGS
+    requirement: REQ-0019-12-KANA
+    given: "VOICEVOX の代わりをする HTTP サーバーがある"
+    when: "sdh explain --kana figures、sdh explain --kana field、接続できない --url を付けた sdh explain --kana を実行する"
+    then: "終了コードは順に 0・2・2"
+  - id: AC-0019-46-PARTIAL
+    requirement: REQ-0019-12-KANA
+    given: "VOICEVOX の代わりをする HTTP サーバーが、1 つの文だけに 422 を返す"
+    when: "sdh explain --kana --url <その URL> を実行する"
+    then: "ほかの文の読みはすべて出て、終了コードは 1"
+  - id: AC-0019-47-STOP-OWN
+    requirement: REQ-0019-13-STOP
+    given: "sdh-voicevox という名前のコンテナと、別の名前の VOICEVOX のコンテナが動いている"
+    when: "sdh explain --stop を 2 回実行する"
+    then: "1 回目は「停止しました：sdh-voicevox」が出て、sdh-voicevox だけが停止する。2 回目は「sdh コマンドが起動したコンテナ（sdh-voicevox）は動いていません」が出る。終了コードは 2 回とも 0"

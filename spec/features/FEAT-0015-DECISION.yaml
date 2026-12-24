@@ -1,0 +1,430 @@
+format: sdh/feature@1
+id: FEAT-0015-DECISION
+title: "要判断事項と、対処・受容の記録"
+purpose: "仕様の形から見つかる「人が決めること」を決まった規則で一覧にし、どう対処したか、どの警告を受け容れたかを理由と一緒に残す。確認する人が、検査していない部分や理由の無い決定に気づかないまま承認し、別の所が壊れるのを防ぐ"
+stories: [STORY-0001]
+requirements:
+  - id: REQ-0015-01-KEY
+    ears: "要判断事項を求めるとき、システムは同じ仕様から同じ一覧を同じ順で作り、項目ごとに「<規則>:<場所>」の鍵を付けなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。鍵が変わると、前に決めた項目を毎回聞き直すことになる"
+    touches:
+      context: verdict
+      elements: [DecisionPoint, INV-0505-KEY, INV-0506-NOT-DECIDED, ResolutionKey]
+      flows: [FLOW-0003-RESOLUTION-KEY]
+  - id: REQ-0015-02-FIELD
+    ears: "検査範囲の要判断事項を求めるとき、システムは対応の漏れ・検査対象外・外部の契約の書き漏れを、F1 から F9 の規則で項目にしなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。検査していないコードがあることに、確認する人が気づけない"
+    touches:
+      context: verdict
+      elements: [DecisionPoint, INV-0505-KEY, INV-0506-NOT-DECIDED, ResolutionKey]
+      flows: [FLOW-0003-RESOLUTION-KEY]
+  - id: REQ-0015-03-STRATEGY
+    ears: "戦略設計の要判断事項を求めるとき、システムは関係・変換・流れ・用語・公開契約の決定を、S1 から S9 の規則で項目にしなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。コンテキストの境界を誰も判断しないまま、戦術設計へ進む"
+    touches:
+      context: verdict
+      elements: [DecisionPoint, INV-0505-KEY, INV-0506-NOT-DECIDED, ResolutionKey]
+      flows: [FLOW-0003-RESOLUTION-KEY]
+  - id: REQ-0015-04-MODEL
+    ears: "戦術設計の要判断事項を求めるとき、システムは理由の無い不変条件・方針と、個別に決めた理由を、M1 から M5 の規則で項目にしなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。理由の無い規則は、変えてよいかを後で判断できない"
+    touches:
+      context: verdict
+      elements: [DecisionPoint, INV-0505-KEY, INV-0506-NOT-DECIDED, ResolutionKey]
+      flows: [FLOW-0003-RESOLUTION-KEY]
+  - id: REQ-0015-05-FEATURE
+    ears: "機能仕様の要判断事項を求めるとき、システムは理由・受入基準・触れる要素の漏れと、権限や秘密に関わる要求を、R1 から R10 の規則で項目にしなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。影響範囲をたどれない要求や、危険な権限の要求を見落とす"
+    touches:
+      context: verdict
+      elements: [DecisionPoint, INV-0505-KEY, INV-0506-NOT-DECIDED, ResolutionKey]
+      flows: [FLOW-0003-RESOLUTION-KEY]
+  - id: REQ-0015-06-COMMON
+    ears: "理由の要判断事項を求めるとき、システムは最初の「。」までが同じ理由が 3 件以上あり、理由のある要素の半分以上を占めるときだけ、共通の理由とみなさなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。まとめて決めた理由と個別の理由を区別できず、個別の決定を見落とす"
+    touches:
+      context: verdict
+      elements: [DecisionPoint, INV-0505-KEY, INV-0506-NOT-DECIDED, ResolutionKey]
+      flows: [FLOW-0003-RESOLUTION-KEY]
+  - id: REQ-0015-07-VERIFY
+    ears: "検証の要判断事項を求めるとき、システムは受領証・AI レビュー・コミットしていない変更で足りない点を、V1 から V10 の規則で項目にしなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。テストで確認していない部分があるまま、検証済みになる"
+    touches:
+      context: verdict
+      elements: [DecisionPoint, INV-0505-KEY, INV-0506-NOT-DECIDED, ResolutionKey]
+      flows: [FLOW-0003-RESOLUTION-KEY]
+      contracts: ["git コマンド"]
+  - id: REQ-0015-08-CHANGE
+    ears: "変更要求の要判断事項を求めるとき、システムは判定の基準の変更・たどれない範囲・縮小と削除・原因の書き漏れを、C1 から C4 の規則で項目にしなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。影響の大きい変更を、ほかの変更と同じに通してしまう"
+    touches:
+      context: verdict
+      elements: [DecisionPoint, INV-0505-KEY, INV-0506-NOT-DECIDED, ResolutionKey, Impact]
+      flows: [FLOW-0003-RESOLUTION-KEY]
+  - id: REQ-0015-09-RESOLVE
+    ears: "sdh resolve に項目と対処の内容を渡したとき、システムは直したことを、項目ごとの記録の末尾に追加しなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。直した内容が残らないと、同じ項目がまた出たときに前の対処を調べられない"
+    touches:
+      context: confirmation
+      elements: [Resolution, INV-0615-APPEND-ONLY, ResolutionKey]
+      flows: [FLOW-0003-RESOLUTION-KEY]
+  - id: REQ-0015-10-ACCEPT
+    ears: "sdh accept を実行したとき、システムは指定した法則と位置の警告だけを、理由と一緒に、位置のファイルが入る最初の工程成果物の受容として記録しなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。人が受け容れていない警告まで、受容済みとして扱われる"
+    touches:
+      context: confirmation
+      elements: [Waiver, INV-0614-REASON, INV-0603-HUMAN-TERMINAL, WaiverKey]
+      flows: [FLOW-0005-WAIVER-KEY, FLOW-0001-CONTENT-DIGEST]
+  - id: REQ-0015-11-UNTIL
+    ears: "sdh accept に見直しの期限を指定したとき、システムは暦にある今日以降の日付だけを受け付け、同じ警告の前の受容を置き換えなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。期限を過ぎた受容や、暦に無い期限が残ると、見直す時期が分からない"
+    touches:
+      context: confirmation
+      elements: [Waiver, WaiverKey]
+      flows: [FLOW-0005-WAIVER-KEY]
+acceptance:
+  - id: AC-0015-01-KEY
+    requirement: REQ-0015-01-KEY
+    given: "F6 と F8 だけに当たる field"
+    when: "sdh resolve field を 2 回実行する"
+    then: "どちらも「決めること 1　F6:field-out」「決めること 2　F8:field-uses」を出し、出力が 1 バイトも違わない。終了コード 0"
+  - id: AC-0015-02-KEY
+    requirement: REQ-0015-01-KEY
+    given: "検査対象外が 1 件の field"
+    when: "検査対象外を 1 件追加して、要判断事項を求め直す"
+    then: "問いの件数は変わるが、鍵は F6:field-out のまま"
+  - id: AC-0015-03-KEY
+    requirement: REQ-0015-01-KEY
+    given: "各工程のすべての規則に当たる仕様"
+    when: "工程ごとに要判断事項を求める"
+    then: "規則の順は、field が F1・F2・F3・F4・F5・F6・F7・F8・F9、strategy が S1 か S2・S3・S4・S5・S6・S8・S9・S7、model が M1・M3・M4・M5・M2、feature が R1・R2・R3・R10・R5・R7・R6・R8・R4・R9、verify が V1 か V2 と V3・V6・V10・V7・V8 か V9・V5・V4、change が C1・C2・C3・C4"
+  - id: AC-0015-04-KEY
+    requirement: REQ-0015-01-KEY
+    given: "どの規則にも当たらない工程成果物と、存在しない変更要求 CHG-9999"
+    when: "sdh resolve をそれぞれに実行する"
+    then: "前者は「の要判断事項の一覧に、決めることはありません」を含む文を出して終了コード 0、後者は「変更要求 CHG-9999 がありません」を含む文を出して終了コード 2"
+  - id: AC-0015-05-KEY
+    requirement: REQ-0015-01-KEY
+    given: "30 件以下の一覧を持つ 2 つの項目に、同じ要素の ID が出る仕様"
+    when: "要判断事項を求める"
+    then: "両方の根拠に、その ID と「決めること <番号> にも出ています」を出す"
+  - id: AC-0015-06-FIELD
+    requirement: REQ-0015-02-FIELD
+    given: "code.include が src/** と tools/**、code.contexts の対応は src の下だけ"
+    when: "その工程成果物の要判断事項を求める"
+    then: "tools/** について F1:field-scope が 1 件出る。include の最上位が * で対応が 1 つ以上あるとき、または対応の最上位が * のときは出ない"
+  - id: AC-0015-07-FIELD
+    requirement: REQ-0015-02-FIELD
+    given: "contexts が a と b、code.contexts の割り当てが a と c"
+    when: "その工程成果物の要判断事項を求める"
+    then: "F2:field-row-b と F2:field-row-c が出る。両方が a と b なら出ない"
+  - id: AC-0015-08-FIELD
+    requirement: REQ-0015-02-FIELD
+    given: "コンテキスト名と層名を置き換えると同じ形になる対応が 2 件と、違う形の対応が 3 番目に 1 件ある"
+    when: "その工程成果物の要判断事項を求める"
+    then: "F3:field-map-3 が出る。対応が 2 件以下のとき、または最多の形が過半数でないときは出ない"
+  - id: AC-0015-09-FIELD
+    requirement: REQ-0015-02-FIELD
+    given: "readers に by: visual の言語が go・python の順に 2 つある"
+    when: "その工程成果物の要判断事項を求める"
+    then: "F4:field-reader-go が 1 件だけ出る。by: visual が無ければ出ない"
+  - id: AC-0015-10-FIELD
+    requirement: REQ-0015-02-FIELD
+    given: "laws に builtin/ で始まるものが無い"
+    when: "その工程成果物の要判断事項を求める"
+    then: "F5:field-laws が出る。builtin/ で始まるものが 1 つでもあれば出ない"
+  - id: AC-0015-11-FIELD
+    requirement: REQ-0015-02-FIELD
+    given: "out_of_field が 2 件ある"
+    when: "その工程成果物の要判断事項を求める"
+    then: "F6:field-out が 1 件だけ出る。0 件なら出ない"
+  - id: AC-0015-12-FIELD
+    requirement: REQ-0015-02-FIELD
+    given: "out_of_field の 1 件目の item が 200 字、2 件目が 201 字"
+    when: "その工程成果物の要判断事項を求める"
+    then: "2 件目だけについて F7:field-out-2 が出る"
+  - id: AC-0015-13-FIELD
+    requirement: REQ-0015-02-FIELD
+    given: "field.yaml に external_contracts が無く、context-map.yaml にも external を持つコンテキストが無い"
+    when: "その工程成果物の要判断事項を求める"
+    then: "F8:field-uses が出る。external_contracts が [] のとき、または external を持つコンテキストがあるときは出ない"
+  - id: AC-0015-14-FIELD
+    requirement: REQ-0015-02-FIELD
+    given: "external_contracts の 1 件に contexts が無い"
+    when: "その工程成果物の要判断事項を求める"
+    then: "F9:field-uses が出る。すべてに contexts があれば出ない"
+  - id: AC-0015-15-STRATEGY
+    requirement: REQ-0015-03-STRATEGY
+    given: "コンテキストが 2 つで、関係が 0 件"
+    when: "その工程成果物の要判断事項を求める"
+    then: "S1:cm-map が出て、S2 は出ない。コンテキストが 1 つなら S1 は出ない"
+  - id: AC-0015-16-STRATEGY
+    requirement: REQ-0015-03-STRATEGY
+    given: "コンテキスト a・b・c のうち、関係は a と b の間だけ"
+    when: "その工程成果物の要判断事項を求める"
+    then: "S2:cm-ctx-c が出る。S1 は出ない"
+  - id: AC-0015-17-STRATEGY
+    requirement: REQ-0015-03-STRATEGY
+    given: "変換 TR-0001 の from と to で、規約の値か有無が違う"
+    when: "その工程成果物の要判断事項を求める"
+    then: "S3:tr-TR-0001 が出る。from と to の規約が同じ変換では出ない"
+  - id: AC-0015-18-STRATEGY
+    requirement: REQ-0015-03-STRATEGY
+    given: "流れ FLOW-0001 と FLOW-0002 の通しの約束が共通の理由を持ち、FLOW-0002 には個別の理由の約束もある"
+    when: "その工程成果物の要判断事項を求める"
+    then: "共通の理由の約束は S4:sec-e2e-FLOW-0001 の 1 件にまとまり、個別の理由の約束は S4:sec-e2e-FLOW-0002 に出る。通しの約束が無ければ出ない"
+  - id: AC-0015-19-STRATEGY
+    requirement: REQ-0015-03-STRATEGY
+    given: "steps のコンテキストが 1 つだけの流れが 2 つある"
+    when: "その工程成果物の要判断事項を求める"
+    then: "S5:sheet-flows が 1 件だけ出る。どの流れも 2 つ以上のコンテキストを通れば出ない"
+  - id: AC-0015-20-STRATEGY
+    requirement: REQ-0015-03-STRATEGY
+    given: "meanings が 2 つの用語が、注文・顧客の順に 2 つある"
+    when: "その工程成果物の要判断事項を求める"
+    then: "S6:term-注文 が 1 件だけ出る。meanings が 1 つの用語だけなら出ない"
+  - id: AC-0015-21-STRATEGY
+    requirement: REQ-0015-03-STRATEGY
+    given: "コンテキストが 1 つ以上ある"
+    when: "その工程成果物の要判断事項を求める"
+    then: "ほかの規則に当たらなくても S7:sheet-summary が出る"
+  - id: AC-0015-22-STRATEGY
+    requirement: REQ-0015-03-STRATEGY
+    given: "context-map.yaml の name・purpose・background のうち、background だけが空"
+    when: "その工程成果物の要判断事項を求める"
+    then: "S8:cm-why が出る。3 つとも書いてあれば出ない"
+  - id: AC-0015-23-STRATEGY
+    requirement: REQ-0015-03-STRATEGY
+    given: "context-map.yaml に public_contracts が無い"
+    when: "その工程成果物の要判断事項を求める"
+    then: "S9:sec-public が出る。public_contracts が [] なら出ない"
+  - id: AC-0015-24-MODEL
+    requirement: REQ-0015-04-MODEL
+    given: "理由の無い不変条件 INV-0001 と方針 POL-0001 がある"
+    when: "その工程成果物の要判断事項を求める"
+    then: "M1:inv-INV-0001 が 1 件だけ出る。理由の無いものが POL-0001 だけなら M1:pol-POL-0001 になり、すべてに理由があれば出ない"
+  - id: AC-0015-25-MODEL
+    requirement: REQ-0015-04-MODEL
+    given: "共通の理由を持つ要素が 3 件と、違う理由を持つ INV-0009、理由が空の INV-0010 がある"
+    when: "その工程成果物の要判断事項を求める"
+    then: "M2:inv-INV-0009 が出る。INV-0010 は M2 に含めず、M1 に出す"
+  - id: AC-0015-26-MODEL
+    requirement: REQ-0015-04-MODEL
+    given: "前回の model の記録と、今の spec/polestars.yaml の内容が違う"
+    when: "その工程成果物の要判断事項を求める"
+    then: "M3:sec-polestars が出る。同じ内容のとき、前回の記録が無いときは出ない"
+  - id: AC-0015-27-MODEL
+    requirement: REQ-0015-04-MODEL
+    given: "共通の理由を持つ要素が 3 件ある"
+    when: "その工程成果物の要判断事項を求める"
+    then: "M4:sheet-summary が出る。共通の理由が無ければ出ない"
+  - id: AC-0015-28-MODEL
+    requirement: REQ-0015-04-MODEL
+    given: "共通の理由を持つ INV-0002 の補足に「上限は 5 件に決めた」とある"
+    when: "その工程成果物の要判断事項を求める"
+    then: "M5:inv-INV-0002 が出て、INV-0002 は M4 の一覧に出ない。補足が「後で決めておける」だけなら M5 は出ない"
+  - id: AC-0015-29-FEATURE
+    requirement: REQ-0015-05-FEATURE
+    given: "REQ-0001-01 と REQ-0001-02 に理由が無い"
+    when: "その工程成果物の要判断事項を求める"
+    then: "R1:req-REQ-0001-01 が 1 件だけ出る。すべてに理由があれば出ない"
+  - id: AC-0015-30-FEATURE
+    requirement: REQ-0015-05-FEATURE
+    given: "REQ-0001-02 を指す受入基準が無い"
+    when: "その工程成果物の要判断事項を求める"
+    then: "R2:req-REQ-0001-02 が出る。すべての要求に受入基準があれば出ない"
+  - id: AC-0015-31-FEATURE
+    requirement: REQ-0015-05-FEATURE
+    given: "どの要求の touches の flows にも無い流れがある"
+    when: "その工程成果物の要判断事項を求める"
+    then: "R3:feat-flows が 1 件出る。勧める機能仕様は、流れに関わる要求の多い順に 3 件まで出す。すべての流れに触れていれば出ない"
+  - id: AC-0015-32-FEATURE
+    requirement: REQ-0015-05-FEATURE
+    given: "共通の理由を持つ要求が 3 件と、違う理由の REQ-0002-01 がある"
+    when: "その工程成果物の要判断事項を求める"
+    then: "R4:req-REQ-0002-01 が出る。違う理由の要求が無ければ出ない"
+  - id: AC-0015-33-FEATURE
+    requirement: REQ-0015-05-FEATURE
+    given: "REQ-0001-01 に touches が無く、REQ-0001-02 の touches は 4 つの欄がすべて空"
+    when: "その工程成果物の要判断事項を求める"
+    then: "R5:req-REQ-0001-01 が 1 件だけ出て、一覧に 2 つの要求が並ぶ。context・elements・flows・contracts のどれか 1 つでもあれば、その要求は含めない"
+  - id: AC-0015-34-FEATURE
+    requirement: REQ-0015-05-FEATURE
+    given: "共通の理由を持つ要求が 3 件ある"
+    when: "その工程成果物の要判断事項を求める"
+    then: "R6:sheet-summary が出る。共通の理由が無ければ出ない"
+  - id: AC-0015-35-FEATURE
+    requirement: REQ-0015-05-FEATURE
+    given: "ears に「パスワード」を含む REQ-0001-01 と、「NOPASSWD」を含む REQ-0001-02 がある"
+    when: "その工程成果物の要判断事項を求める"
+    then: "R7:req-REQ-0001-02 が出る。一覧は dangerously・IS_SANDBOX・NOPASSWD・--privileged・label=disable・docker.sock を含む要求だけになり、REQ-0001-01 は件数だけを出す。どちらの種類の語も無ければ出ない"
+  - id: AC-0015-36-FEATURE
+    requirement: REQ-0015-05-FEATURE
+    given: "ears に「トークン」を含む REQ-0001-01 だけがある"
+    when: "その工程成果物の要判断事項を求める"
+    then: "R7:req-REQ-0001-01 が出る。sudo・パスワード・秘密・トークン・資格情報のどれでも同じ"
+  - id: AC-0015-37-FEATURE
+    requirement: REQ-0015-05-FEATURE
+    given: "共通の理由を持つ REQ-0001-03 の補足に、共通の理由に無い ADR-0002 が書いてある"
+    when: "その工程成果物の要判断事項を求める"
+    then: "R8:req-REQ-0001-03 が出て、REQ-0001-03 は R6 の一覧に出ない"
+  - id: AC-0015-38-FEATURE
+    requirement: REQ-0015-05-FEATURE
+    given: "FEAT-0002 の purpose が無い"
+    when: "その工程成果物の要判断事項を求める"
+    then: "R9:why-FEAT-0002 が出る。すべての機能仕様に purpose があれば出ない"
+  - id: AC-0015-39-FEATURE
+    requirement: REQ-0015-05-FEATURE
+    given: "使っている外部の契約のうち 1 つが、deprecated でない機能仕様のどの touches の contracts にも無い。仕様の最初の要求は REQ-0001-01"
+    when: "その工程成果物の要判断事項を求める"
+    then: "R10:req-REQ-0001-01 が出る。すべての契約に触れているとき、または要求が 1 件も無いときは出ない"
+  - id: AC-0015-40-COMMON
+    requirement: REQ-0015-06-COMMON
+    given: "最初の「。」までが同じ理由の不変条件が 2 件・3 件"
+    when: "要判断事項を求める"
+    then: "2 件では M4 も M2 も出ない。3 件では M4 が出る"
+  - id: AC-0015-41-COMMON
+    requirement: REQ-0015-06-COMMON
+    given: "理由のある不変条件が 6 件・7 件で、そのうち 3 件の最初の文が同じ"
+    when: "要判断事項を求める"
+    then: "6 件（半分ちょうど）では共通の理由とみなし、7 件ではみなさない"
+  - id: AC-0015-42-COMMON
+    requirement: REQ-0015-06-COMMON
+    given: "最初の文が同じで、その続きの文だけが違う 3 件"
+    when: "要判断事項を求める"
+    then: "共通の理由とみなし、続きの文は要素ごとの補足として扱う"
+  - id: AC-0015-43-VERIFY
+    requirement: REQ-0015-07-VERIFY
+    given: "今のコミットに使える受領証が無い"
+    when: "その工程成果物の要判断事項を求める"
+    then: "V1:verify-receipt が出て、受領証の内容を調べる V2・V3・V6〜V10 は出ない"
+  - id: AC-0015-44-VERIFY
+    requirement: REQ-0015-07-VERIFY
+    given: "受領証の dirty が true"
+    when: "その工程成果物の要判断事項を求める"
+    then: "V2:verify-receipt が出る。false なら出ない"
+  - id: AC-0015-45-VERIFY
+    requirement: REQ-0015-07-VERIFY
+    given: "受入基準の結果に fail・not_run・結果なしが 1 件ずつある"
+    when: "その工程成果物の要判断事項を求める"
+    then: "V3:verify-notpass が 1 件出て、一覧に 3 つの受入基準が並ぶ。すべて pass なら出ない"
+  - id: AC-0015-46-VERIFY
+    requirement: REQ-0015-07-VERIFY
+    given: "verify の AI レビューの記録に declined の指摘が 1 件ある"
+    when: "その工程成果物の要判断事項を求める"
+    then: "V4:verify-review が出る。open と false_positive でも出て、指摘が 0 件なら出ない"
+  - id: AC-0015-47-VERIFY
+    requirement: REQ-0015-07-VERIFY
+    given: "src/ のファイルにコミットしていない変更がある"
+    when: "その工程成果物の要判断事項を求める"
+    then: "V5:verify-receipt が出る。変更が spec/・.sdh/・記録・デモのファイルだけなら出ない"
+  - id: AC-0015-48-VERIFY
+    requirement: REQ-0015-07-VERIFY
+    given: "受領証のテストのコマンドに cat result.json がある"
+    when: "その工程成果物の要判断事項を求める"
+    then: "V6:verify-receipt が出る。cargo test だけなら出ない"
+  - id: AC-0015-49-VERIFY
+    requirement: REQ-0015-07-VERIFY
+    given: "受領証にカバレッジが無い"
+    when: "その工程成果物の要判断事項を求める"
+    then: "V7:verify-receipt が出る。カバレッジがあれば出ない"
+  - id: AC-0015-50-VERIFY
+    requirement: REQ-0015-07-VERIFY
+    given: "受領証に静的解析の結果が無い"
+    when: "その工程成果物の要判断事項を求める"
+    then: "V8:verify-receipt が出て、V9 は出ない"
+  - id: AC-0015-51-VERIFY
+    requirement: REQ-0015-07-VERIFY
+    given: "受領証の静的解析に warning が 31 件ある"
+    when: "その工程成果物の要判断事項を求める"
+    then: "V9:verify-receipt が出て、一覧は 30 件までになる。error でも出て、note だけなら出ない"
+  - id: AC-0015-52-VERIFY
+    requirement: REQ-0015-07-VERIFY
+    given: "pass の受入基準 AC-0001-01 のテストに、実際の値の記録が無い"
+    when: "その工程成果物の要判断事項を求める"
+    then: "V10:verify-receipt が出て、一覧に AC-0001-01 が並ぶ。値の記録があれば出ない。テストとの対応が無い 0.9.14 以前の受領証では、今のテストのコードから対応を補って調べる"
+  - id: AC-0015-53-CHANGE
+    requirement: REQ-0015-08-CHANGE
+    given: "CHG-0001 の affects に、通しの約束・法則・コンテキストのどれか 1 つがある"
+    when: "その工程成果物の要判断事項を求める"
+    then: "C1:chg-CHG-0001 が出る。不変条件だけなら出ない"
+  - id: AC-0015-54-CHANGE
+    requirement: REQ-0015-08-CHANGE
+    given: "CHG-0001 の影響範囲に、検査対象外の「外部の決済」がある"
+    when: "その工程成果物の要判断事項を求める"
+    then: "C2:chg-CHG-0001 が出て、一覧に「外部の決済（検査対象外）」が並ぶ。たどれない部分が無ければ出ない"
+  - id: AC-0015-55-CHANGE
+    requirement: REQ-0015-08-CHANGE
+    given: "CHG-0001 の kind が shrink・remove・add・modify の 4 つの場合"
+    when: "その工程成果物の要判断事項を求める"
+    then: "shrink と remove では C3:chg-CHG-0001 が出て、add と modify では出ない"
+  - id: AC-0015-56-CHANGE
+    requirement: REQ-0015-08-CHANGE
+    given: "CHG-0001 に cause が無い"
+    when: "その工程成果物の要判断事項を求める"
+    then: "C4:chg-CHG-0001 が出る。cause があれば出ない"
+  - id: AC-0015-57-RESOLVE
+    requirement: REQ-0015-09-RESOLVE
+    given: "F6:field-out が決めること 1 の field"
+    when: "sdh resolve --note 決済を検査範囲に入れた field 1 を実行する。別の案件で、番号の代わりに F6:field-out を指定する"
+    then: "どちらも spec/resolutions/field.yaml（format は sdh/resolutions@1）に、key・rule・title・how（fixed）・note・by・at・via（resolve）の記録が 1 件加わり、終了コード 0"
+  - id: AC-0015-58-RESOLVE
+    requirement: REQ-0015-09-RESOLVE
+    given: "対処が 2 件ある F6:field-out"
+    when: "sdh resolve --note 直した field F6:field-out と、sdh resolve field を順に実行する"
+    then: "前の 2 件は変わらず、3 件目が末尾に加わる。一覧には「前の対処」が古い順に 3 件とも出る"
+  - id: AC-0015-59-RESOLVE
+    requirement: REQ-0015-09-RESOLVE
+    given: "F6:field-out が一覧から消えた field"
+    when: "sdh resolve --note 直した field F6:field-out と、sdh resolve --note 直した field abc を実行する"
+    then: "前者は「直して消えた項目として残しました」を含む文を出して終了コード 0。後者は鍵の形でないので終了コード 2 で、記録しない"
+  - id: AC-0015-60-RESOLVE
+    requirement: REQ-0015-09-RESOLVE
+    given: "決めることが 2 件の field"
+    when: "番号に 3 を指定する・--note を省いて番号 1 を指定する・--note に空白だけを渡す・引数を 0 個か 3 個にする"
+    then: "どれも終了コード 2 で、記録しない。番号 3 では「field で決めることは 2 件です」を含む"
+  - id: AC-0015-61-ACCEPT
+    requirement: REQ-0015-10-ACCEPT
+    given: "spec/features/FEAT-0001.yaml:5 に SPEC-BLUR の警告がある案件"
+    when: "sdh accept --law SPEC-BLUR --at spec/features/FEAT-0001.yaml:5 --reason 次のバージョンで直す に y と答える"
+    then: "spec/acceptances.yaml（format は sdh/acceptances@1）に law・trace・message・reason・bundle（feature）・by・at の受容が加わる。until は書かない。終了コード 0"
+  - id: AC-0015-62-ACCEPT
+    requirement: REQ-0015-10-ACCEPT
+    given: "同じ案件"
+    when: "--law・--at・--reason のどれかを省く・--reason に空白だけを渡す"
+    then: "使い方を出し、終了コード 2。この検査は、人の端末でない場合でも先に行う"
+  - id: AC-0015-63-ACCEPT
+    requirement: REQ-0015-10-ACCEPT
+    given: "位置にエラーの指摘がある・位置に警告が無い・位置のファイルがどの工程成果物にも入らない"
+    when: "それぞれに sdh accept を実行する"
+    then: "順に「エラーは受け容れられません」「受け容れていない警告で、その法則と位置のものはありません」「が、どの工程の工程成果物にも入っていません」を含む文を出し、終了コード 1"
+  - id: AC-0015-64-ACCEPT
+    requirement: REQ-0015-10-ACCEPT
+    given: "警告がある案件"
+    when: "sdh accept に n と答える"
+    then: "「やめました」を出し、終了コード 1。spec/acceptances.yaml は変わらない"
+  - id: AC-0015-65-ACCEPT
+    requirement: REQ-0015-10-ACCEPT
+    given: "field・strategy・feature がすべて有効な案件"
+    when: "feature に属する警告を受容する"
+    then: "feature の確認だけが失効する。field と strategy は有効のまま"
+  - id: AC-0015-66-UNTIL
+    requirement: REQ-0015-11-UNTIL
+    given: "今日が 2026-12-01"
+    when: "--until に 2026-12-01・2026-11-30・2027-02-30・2026/12/31 を渡す"
+    then: "2026-12-01 は受け付け、受容に until を書く。ほかは終了コード 2 で、2027-02-30 と 2026/12/31 では「--until は YYYY-MM-DD の日付です」を含む"
+  - id: AC-0015-67-UNTIL
+    requirement: REQ-0015-11-UNTIL
+    given: "期限の無い受容がある警告"
+    when: "--until を付けない場合と、--until 2027-03-31 を付けた場合で sdh accept を実行する"
+    then: "付けない場合は「期限の無い受容に期限を付けるときは --until」を含む文を出して終了コード 1。付けた場合は前の受容を置き換え、同じ警告の受容は 1 件のまま"
+  - id: AC-0015-68-UNTIL
+    requirement: REQ-0015-11-UNTIL
+    given: "属する工程成果物が feature と field の受容"
+    when: "受容を追加して spec/acceptances.yaml を読む"
+    then: "受容は工程成果物の名前、鍵の順に並ぶ"
+  - id: AC-0015-69-UNTIL
+    requirement: REQ-0015-11-UNTIL
+    given: "spec/acceptances.yaml に until が 2027-02-30 の受容がある"
+    when: "記録を読む"
+    then: "「until（2027-02-30）が YYYY-MM-DD の日付ではありません」を含む誤りになり、記録全体を使わない"

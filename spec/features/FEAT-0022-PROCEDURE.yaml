@@ -1,0 +1,200 @@
+format: sdh/feature@1
+id: FEAT-0022-PROCEDURE
+title: "手順と文書の実在の検査"
+purpose: "sdh を開発・保守する人が、コマンドや skill の名前を変えたときに、手順と文書の修正漏れをテストで見つけられるようにする。書き直した手順が、実在しないコマンドやファイルのところで進めなくなるのを防ぐ"
+stories: [STORY-0001]
+requirements:
+  - id: REQ-0022-01-SKILLS
+    ears: "プラグインを配布するとき、システムは、0.9.19 と同じ名前の 18 件の skill を skills/<名前>/SKILL.md にすべて置かなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「手順と文書も全部」書き直すと答えた。名前が欠けるか変わると、人が覚えている呼び方と、手順の途中の呼び出しが使えなくなる"
+    touches:
+      context: procedure
+      elements: [ProcedureDocument, INV-0902-REAL-FILE]
+      contracts: ["Claude Code のプラグインとフック"]
+  - id: REQ-0022-02-AGENTS
+    ears: "プラグインを配布するとき、システムは、0.9.19 と同じ名前と使えるツールを持つ 11 件のエージェントを agents/<名前>.md にすべて置かなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「手順と文書も全部」書き直すと答えた。レビュアーや合議の役に書き込みのツールを渡すと、確認する側が成果物を書き換えられる"
+    touches:
+      context: procedure
+      elements: [ProcedureDocument, INV-0902-REAL-FILE]
+      contracts: ["Claude Code のプラグインとフック"]
+  - id: REQ-0022-03-DOCS
+    ears: "sdh の書き直しを終えるとき、システムは、README と docs/ の 11 件の文書をすべて置き、skill とエージェントを合わせた 40 件のすべてを 0.9.19 と違う内容にしなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「手順と文書も全部」書き直すと答えた。書き直しから漏れた文書があると、古い手順が残っていることに気づけない"
+    touches:
+      context: procedure
+      elements: [ProcedureDocument, INV-0902-REAL-FILE]
+  - id: REQ-0022-04-COMMANDS
+    ears: "検査対象の文書にコードの書式で sdh のコマンドが書いてあるとき、システムは、コマンドとサブコマンドの名前が受け取った一覧に無ければ、ファイル・行番号・書いてある名前を指摘として返さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「手順と文書も全部」書き直すと答えた。コマンドの名前を変えたときの修正漏れを見つける。実在しないコマンドを実行した AI は、手順の途中で進めなくなる"
+    touches:
+      context: procedure
+      elements: [ProcedureDocument, INV-0901-REAL-COMMAND]
+  - id: REQ-0022-05-OPTIONS
+    ears: "検査対象の文書にコードの書式でオプション付きの sdh のコマンドが書いてあるとき、システムは、オプションがそのコマンドの一覧に無ければ、ファイル・行番号・コマンド・オプションを指摘として返さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「手順と文書も全部」書き直すと答えた。オプションだけを変えたときの修正漏れは、コマンドの名前の検査では見つからない"
+    touches:
+      context: procedure
+      elements: [ProcedureDocument, INV-0901-REAL-COMMAND]
+  - id: REQ-0022-06-FILES
+    ears: "検査対象の文書がプラグインのファイルを指しているとき、システムは、そのファイルか見出しが無ければ、ファイル・行番号・指している先を指摘として返さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「手順と文書も全部」書き直すと答えた。ファイルを移動したときの修正漏れを見つける。指す先が無いと、AI も人も説明を読めない"
+    touches:
+      context: procedure
+      elements: [ProcedureDocument, INV-0902-REAL-FILE]
+  - id: REQ-0022-07-NAMES
+    ears: "検査対象の文書に sdh:<名前> か /sdh:<名前> が書いてあるとき、システムは、その名前の skill かエージェントが無ければ、ファイル・行番号・名前を指摘として返さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「手順と文書も全部」書き直すと答えた。片方の名前だけを変えると、手順の途中で次の skill が見つからず、作業が進まなくなる"
+    touches:
+      context: procedure
+      elements: [ProcedureDocument, INV-0902-REAL-FILE]
+      contracts: ["Claude Code のプラグインとフック"]
+  - id: REQ-0022-08-CATALOG
+    ears: "コマンド・skill・エージェントの一覧を載せる文書があるとき、システムは、一覧に載っている名前と実際の名前を過不足なく一致させなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「手順と文書も全部」書き直すと答えた。追加したコマンドや skill が文書に載らないと、あることを誰も知れない"
+    touches:
+      context: procedure
+      elements: [ProcedureDocument, INV-0901-REAL-COMMAND, INV-0902-REAL-FILE]
+  - id: REQ-0022-09-QUOTES
+    ears: "skill か README が sdh の出力の文言を判断の目印として引用しているとき、システムは、その文言を sdh の実際の出力と一致させなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。AI は sdh status の文を読んで次の工程を選ぶ。引用と出力が違うと、AI が作業を中断するか、違う工程へ進む"
+    touches:
+      context: procedure
+      elements: [ProcedureDocument, INV-0901-REAL-COMMAND]
+  - id: REQ-0022-10-GIVEN-LIST
+    ears: "文書を検査するとき、システムは、実際にあるコマンドとオプションの一覧を引数で受け取り、受け取った一覧だけを基準にして判定しなければならない"
+    rationale: "AI が決めた：文書の検査がコマンドのエントリーポイントに依存すると、コンテキストの依存が一方向でなくなり、変更すると別の所が壊れる原因になる"
+    touches:
+      context: procedure
+      elements: [ProcedureDocument, POL-0901-LIST-GIVEN]
+acceptance:
+  - id: AC-0022-01-SKILL-SET
+    requirement: REQ-0022-01-SKILLS
+    given: "配布するリポジトリがある"
+    when: "skills/ の下のフォルダーと SKILL.md の一覧を取り出す"
+    then: "フォルダーは sdh-change・sdh-demo・sdh-explain・sdh-feature・sdh-field・sdh-implement・sdh-issue・sdh-model・sdh-observe・sdh-panel・sdh-repair・sdh-run・sdh-setup・sdh-status・sdh-story・sdh-strategy・sdh-verify・sdh-visual の 18 件と過不足なく一致し、それぞれに SKILL.md がある"
+  - id: AC-0022-02-SKILL-HEADER
+    requirement: REQ-0022-01-SKILLS
+    given: "18 件の SKILL.md がある"
+    when: "先頭の YAML（--- で囲んだ部分）を読む"
+    then: "どれも YAML として読めて、name はフォルダー名と同じ、description は空でない"
+  - id: AC-0022-03-SKILL-AUDIENCE
+    requirement: REQ-0022-01-SKILLS
+    given: "18 件の SKILL.md の先頭の YAML がある"
+    when: "user-invocable の値を調べる"
+    then: "sdh-run・sdh-status・sdh-setup・sdh-issue の 4 件には user-invocable: false が無く、残りの 14 件にはある"
+  - id: AC-0022-04-AGENT-SET
+    requirement: REQ-0022-02-AGENTS
+    given: "配布するリポジトリがある"
+    when: "agents/ の下のファイルの一覧と、先頭の YAML を読む"
+    then: "ファイルは code-reviewer・domain-reviewer・flow-reviewer・panel-advocate・panel-neutral・panel-skeptic・repair-proposer・spec-reviewer・ui-reviewer・visual-observer・wording-fixer の 11 件と過不足なく一致し、name はファイル名の .md を除いた部分と同じ、description は空でない"
+  - id: AC-0022-05-AGENT-TOOLS
+    requirement: REQ-0022-02-AGENTS
+    given: "11 件のエージェントの先頭の YAML がある"
+    when: "tools と model の値を調べる"
+    then: "tools は、flow-reviewer が Read・Grep・Glob・Bash、ui-reviewer が Read・Glob、visual-observer が Read・Grep・Glob・Write・Edit、wording-fixer が Read・Edit・Grep・Bash、残りの 7 件が Read・Grep・Glob になる。model は wording-fixer だけにあり、haiku である"
+  - id: AC-0022-06-DOC-SET
+    requirement: REQ-0022-03-DOCS
+    given: "配布するリポジトリがある"
+    when: "README.md と docs/ の下の .md の一覧を取り出す"
+    then: "README.md、docs/00-terms.md、docs/01-method.md、docs/02-spec-format.md、docs/03-facts-and-laws.md、docs/04-tool.md、docs/05-plugin.md、docs/06-open-questions.md、docs/07-wording.md、docs/references/aat-sft.md、docs/references/spec-ddd-kit.md の 11 件がすべてあり、どれも空でない"
+  - id: AC-0022-07-REWRITTEN
+    requirement: REQ-0022-03-DOCS
+    given: "0.9.19 の skill 18 件・エージェント 11 件・README と docs/ の文書 11 件の、パスと git のブロブ ID の一覧（FEAT-0022 の詳細に書いたもの）がある"
+    when: "今の 40 件のブロブ ID を求めて、同じパスの値と比較する"
+    then: "40 件とも、0.9.19 の値と違う"
+  - id: AC-0022-08-REAL-COMMANDS
+    requirement: REQ-0022-04-COMMANDS
+    given: "書き直した 40 件の文書と、sdh の実際のコマンドの一覧がある"
+    when: "40 件を検査する"
+    then: "指摘は 0 件になる"
+  - id: AC-0022-09-WRONG-COMMAND
+    requirement: REQ-0022-04-COMMANDS
+    given: "3 行目のインラインコードに sdh chek、7 行目のコードブロックの中に cd x && sdh visual show と書いた文書がある"
+    when: "その文書を検査する"
+    then: "3 行目の chek と 7 行目の visual show の 2 件だけを返す"
+  - id: AC-0022-10-NOT-COMMAND
+    requirement: REQ-0022-04-COMMANDS
+    given: "本文に「sdh コマンド」、インラインコードに sdh <コマンド>・sdh 0.9.19・sdh:sdh-run・grep \"sdh foo\" docs と書いた文書がある"
+    when: "その文書を検査する"
+    then: "コマンドの指摘は 0 件になる"
+  - id: AC-0022-11-REAL-OPTIONS
+    requirement: REQ-0022-05-OPTIONS
+    given: "書き直した 40 件の文書と、sdh の実際のコマンドごとのオプションの一覧がある"
+    when: "40 件を検査する"
+    then: "指摘は 0 件になる"
+  - id: AC-0022-12-WRONG-OPTION
+    requirement: REQ-0022-05-OPTIONS
+    given: "インラインコードに sdh check --newonly、sdh impact --new-only、sdh accept [--untl <日付>] と書いた文書がある。--new-only は check にあり、impact には無い"
+    when: "その文書を検査する"
+    then: "3 件とも指摘として返す"
+  - id: AC-0022-13-OTHER-PROGRAM
+    requirement: REQ-0022-05-OPTIONS
+    given: "コードブロックに sdh attest --junit out.xml -- cargo test --no-fail-fast と、sdh check --today \"$(date -u +%F)\" | tee -a log と書いた文書がある"
+    when: "その文書を検査する"
+    then: "-- より右の引数、$( ) の中の引数、| より右のコマンドの引数は調べず、指摘は 0 件になる"
+  - id: AC-0022-14-REAL-FILES
+    requirement: REQ-0022-06-FILES
+    given: "書き直した 40 件の文書と、プラグインのファイルの一覧がある"
+    when: "40 件を検査する"
+    then: "指摘は 0 件になる"
+  - id: AC-0022-15-BROKEN-LINK
+    requirement: REQ-0022-06-FILES
+    given: "docs/a.md に、Markdown のリンク 04-tols.md、リンク 04-tool.md#無い見出し、リンク #無い見出し、インラインコード templates/github/none.yml を 1 行ずつ書いた。docs/04-tool.md はある"
+    when: "docs/a.md を検査する"
+    then: "4 件を、それぞれの行番号と一緒に返す"
+  - id: AC-0022-16-CASE-PATHS
+    requirement: REQ-0022-06-FILES
+    given: "インラインコードに spec/field.yaml・src/ordering/domain/order.go・demo/product.yaml・.github/workflows/sdh.yml、リンクに https://example.com/a と書いた文書がある"
+    when: "その文書を検査する"
+    then: "案件の側のファイルと Web のリンクは調べず、指摘は 0 件になる"
+  - id: AC-0022-17-REAL-NAMES
+    requirement: REQ-0022-07-NAMES
+    given: "書き直した 40 件の文書と、18 件の skill・11 件のエージェントの名前がある"
+    when: "40 件を検査する"
+    then: "指摘は 0 件になる"
+  - id: AC-0022-18-WRONG-NAME
+    requirement: REQ-0022-07-NAMES
+    given: "sdh:sdh-verfy、sdh:spec-reviwer、/sdh:sdh-field と書いた文書がある。sdh-field は user-invocable: false の skill である"
+    when: "その文書を検査する"
+    then: "3 件とも指摘として返す。3 件目は、人が / で呼び出せない skill を指しているためである"
+  - id: AC-0022-19-REACHABLE
+    requirement: REQ-0022-07-NAMES
+    given: "書き直した 18 件の skill と 11 件のエージェントがある"
+    when: "自分以外の skill の本文から sdh:<名前> で呼ばれている名前を集める"
+    then: "user-invocable: false の skill 14 件と、エージェント 11 件が、すべて 1 回以上呼ばれている。sdh-issue を除く 17 件の skill の本文には sdh:sdh-issue がある"
+  - id: AC-0022-20-COMMAND-CATALOG
+    requirement: REQ-0022-08-CATALOG
+    given: "docs/04-tool.md と、sdh help が出すコマンドの一覧がある"
+    when: "docs/04-tool.md にコードの書式で書いた sdh のコマンドの名前を集める"
+    then: "sdh help に出るすべてのコマンドが 1 回以上出てくる"
+  - id: AC-0022-21-PLUGIN-CATALOG
+    requirement: REQ-0022-08-CATALOG
+    given: "docs/05-plugin.md と README.md がある"
+    when: "docs/05-plugin.md の「skill」と「サブエージェント」の節の表にある名前と、README.md の「人が使うもの」の節の表にある /sdh: の名前を集める"
+    then: "docs/05-plugin.md の表は skill 18 件とエージェント 11 件に、README.md の表は sdh-run・sdh-status・sdh-setup・sdh-issue の 4 件に、過不足なく一致する"
+  - id: AC-0022-22-SOURCE-TREE
+    requirement: REQ-0022-08-CATALOG
+    given: "docs/04-tool.md と docs/05-plugin.md に、フォルダーの構成を示すコードブロックがある"
+    when: "各行の先頭に書いたパスを取り出す"
+    then: "プラグインのリポジトリにすべて実在する"
+  - id: AC-0022-23-STATUS-QUOTES
+    requirement: REQ-0022-09-QUOTES
+    given: "field の確認の回数が目安に達して model の確認にまとめられる案件と、その案件で審査・承認を AI の合議に任せたものがある"
+    when: "それぞれで sdh status を実行し、skills/sdh-run/SKILL.md の本文と比較する"
+    then: "「の確認にまとめられます」と「見直しの提案」は 1 つ目の出力に、「AI の合議に任されているので、見直さずにこのまま確認して進みます」は 2 つ目の出力にあり、3 つとも skills/sdh-run/SKILL.md の本文に同じ文字列である"
+  - id: AC-0022-24-ERROR-QUOTES
+    requirement: REQ-0022-09-QUOTES
+    given: "README.md の「困ったとき」の節がある"
+    when: "標準入力が端末でない状態での sdh examine field、書いた本人の sdh approve model、取得先に無いファイルを指す bin/sdh、sdh check --bogus を実行し、標準エラー出力と比較する"
+    then: "順に「人の端末からしかできません」「承認は書いた人以外しかできません」「取ってこられませんでした」「flag provided but not defined」が出力にあり、4 つとも README.md の「困ったとき」の節に同じ文字列である"
+  - id: AC-0022-25-LIST-CHANGED
+    requirement: REQ-0022-10-GIVEN-LIST
+    given: "sdh wording と sdh check を 1 回ずつ書いた文書がある"
+    when: "コマンドの一覧に check だけを渡した場合、check と wording を渡した場合、空の一覧を渡した場合で検査する"
+    then: "指摘は順に、wording の 1 件、0 件、check と wording の 2 件になる"
+  - id: AC-0022-26-LIST-SOURCE
+    requirement: REQ-0022-10-GIVEN-LIST
+    given: "sdh の実際のコマンドの一覧（文書の検査に渡すもの）がある"
+    when: "一覧のコマンドとオプションを、それぞれ sdh に渡して実行する"
+    then: "「不明なコマンドです」と「flag provided but not defined」は 1 件も出ない。sdh help に出るコマンドは、すべて一覧にある"

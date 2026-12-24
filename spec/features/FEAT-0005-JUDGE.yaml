@@ -1,0 +1,319 @@
+format: sdh/feature@1
+id: FEAT-0005-JUDGE
+title: "判定と報告"
+purpose: "sdh を開発・保守する人が、変更によって別の所の動きが変わり、違反が増えたことに気づけるようにする。仕様とコードを検査した結果を、合否・指摘・検査していない範囲に分けて出し、基点から新しく増えた指摘を見分けられるようにする"
+stories: [STORY-0001]
+requirements:
+  - id: REQ-0005-01-VERDICT
+    ears: "sdh check を実行したとき、システムは指摘・未観測・仮定から合否を 3 つのどれかに決め、合否に対応する終了コードを返さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。検査した範囲だけの合格を、すべての合格と取り違える。終了コードが変わると、案件の CI が違反を通すか、今まで通っていた変更を不合格にする"
+    touches:
+      context: verdict
+      elements: [Report, INV-0501-THREE-VERDICTS]
+      contracts: ["sdh コマンド（AI と CI が使うもの）"]
+  - id: REQ-0005-02-SELECT
+    ears: "検査範囲の laws に実行する法則が書いてあるとき、システムは選んだ法則と、必ず実行すると決めた法則だけを実行しなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。選び忘れた法則が検査されないまま合格になるか、案件が選んでいない法則で不合格になる"
+    touches:
+      context: verdict
+      elements: [Report, POL-0503-ALWAYS-ON]
+  - id: REQ-0005-03-WAIVE
+    ears: "警告に受容の記録があるとき、システムは法則・先頭の位置・メッセージの 3 つがすべて同じ警告だけを受容済みにし、結果に残さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。人が受け容れていない警告まで受容済みになるか、今の案件の受容の記録が使えなくなる"
+    touches:
+      context: verdict
+      elements: [Report, INV-0503-WAIVER-WARNING-ONLY, WaiverKey]
+      flows: [FLOW-0005-WAIVER-KEY]
+  - id: REQ-0005-04-UNTIL
+    ears: "期限のある受容があるとき、システムは --today で受け取った日付と期限を比較し、期限の日までは受容済み、次の日からは警告として出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。期限の日の扱いが 1 日ずれると、案件の CI の結果が 0.9.19 と変わる。時計を読むと、同じ入力でも実行した日で結果が変わる"
+    touches:
+      context: verdict
+      elements: [Report, INV-0504-WAIVER-UNTIL, POL-0501-PURE, WaiverKey]
+      flows: [FLOW-0005-WAIVER-KEY]
+  - id: REQ-0005-05-BASE
+    ears: "--base で基点を指定されたとき、システムは基点と今の両方を同じ法則と同じ日付で検査し、指摘を解消・新規・継続に分けて出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。変更で増えた違反と、前からある違反を見分けられない"
+    touches:
+      context: verdict
+      elements: [Report, POL-0504-NEW-ONLY, POL-0501-PURE]
+      contracts: ["git コマンド", "sdh コマンド（AI と CI が使うもの）"]
+  - id: REQ-0005-06-AUTOCRLF
+    ears: "core.autocrlf が true の環境で基点と比較するとき、システムは基点の審査・承認の状態を、取り出したファイルと、取り出した一時フォルダーから見える git の設定で決めなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。基点の指摘の分け方が 0.9.19 と変わる。0.9.19 を実行して確認した動きで、設定をリポジトリだけに書いた環境では、基点の審査・承認が失効と判定される"
+    touches:
+      context: verdict
+      elements: [Report, POL-0501-PURE]
+      contracts: ["git コマンド"]
+  - id: REQ-0005-07-NEW-ONLY
+    ears: "--new-only を指定されたとき、システムは基点に無い指摘だけを結果に残し、合否をその指摘だけから計算し直さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。前からある違反で今の変更が不合格になり、作業の終了時の検査が使えなくなる"
+    touches:
+      context: verdict
+      elements: [Report, POL-0504-NEW-ONLY]
+      contracts: ["git コマンド", "sdh コマンド（AI と CI が使うもの）"]
+  - id: REQ-0005-08-INTERFERE
+    ears: "基点との比較で、解消した違反と、別の法則の新しい違反が、同じ観測事実を根拠に含むとき、システムはその組を干渉の候補として出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。ある所を直したことで別の違反が生じたことに気づけない"
+    touches:
+      context: verdict
+      elements: [Report, POL-0505-INTERFERENCE, FactId]
+      flows: [FLOW-0004-FACT-ID]
+  - id: REQ-0005-09-TEXT
+    ears: "--format を指定されないか text を指定されたとき、システムは合否・指摘・問い・比較・未観測と仮定の件数を、決まった順と文言で出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。AI の手順と CI の記録がこの文言を読むので、変わると結果を読み違える"
+    touches:
+      context: verdict
+      elements: [Report, INV-0502-SHOW-UNOBSERVED]
+      contracts: ["sdh コマンド（AI と CI が使うもの）"]
+  - id: REQ-0005-10-JSON
+    ears: "--format json を指定されたとき、システムは検査範囲・指摘・未観測・仮定・主張しないことを、合格のときも含めて決まった項目の名前で出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。項目の名前が変わると、JSON を読む CI が指摘を 0 件と数えて通す。未観測を省略すると、検査していないことが合格に見える"
+    touches:
+      context: verdict
+      elements: [Report, INV-0502-SHOW-UNOBSERVED]
+      contracts: ["sdh コマンド（AI と CI が使うもの）"]
+  - id: REQ-0005-11-SARIF
+    ears: "--format sarif を指定されたとき、システムは JSON と同じ結果を SARIF 2.1.0 の形で出し、合否と終了コードを変えてはならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。GitHub の code scanning に指摘が表示されなくなるか、形式を変えただけで CI の合否が変わる"
+    touches:
+      context: verdict
+      elements: [Report]
+      contracts: ["GitHub Actions と GitHub の操作", "sdh コマンド（AI と CI が使うもの）"]
+  - id: REQ-0005-12-DECISION
+    ears: "指摘に関わる設計判断があるとき、システムはその ID・題名・位置・選ばなかった案を指摘に付けなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。AI が、前に選ばなかった案をもう一度提案する"
+    touches:
+      context: verdict
+      elements: [Report]
+  - id: REQ-0005-13-WHY
+    ears: "sdh why を法則の ID で実行したとき、システムは当たる指摘ごとに、メッセージ・反例・設計判断・根拠の観測事実の出典・位置を出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。指摘がどのファイルのどの行から来たかをたどれず、直す所を決められない"
+    touches:
+      context: verdict
+      elements: [Report, FactId]
+      flows: [FLOW-0004-FACT-ID]
+      contracts: ["sdh コマンド（AI と CI が使うもの）"]
+  - id: REQ-0005-14-ARGS
+    ears: "sdh check の引数が誤っているか検査できないとき、システムは検査の結果を出さずに理由を標準エラーに出し、終了コード 2 を返さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。CI が、検査できなかったことを合格か不合格と取り違える"
+    touches:
+      context: verdict
+      elements: [Report]
+      contracts: ["sdh コマンド（AI と CI が使うもの）"]
+acceptance:
+  - id: AC-0005-01-FAIL
+    requirement: REQ-0005-01-VERDICT
+    given: "エラーの指摘が 1 件、警告が 1 件、未観測が 1 件ある仕様"
+    when: "sdh check --format json を実行する"
+    then: "verdict は fail で、終了コードは 1 である"
+  - id: AC-0005-02-BOUNDARY
+    requirement: REQ-0005-01-VERDICT
+    given: "エラーの指摘が無い 4 つの入力。未観測が 1 件だけある／仮定が 1 件だけある／強さが assumed の警告が 1 件だけある／強さが visual の警告が 1 件だけある"
+    when: "それぞれの合否を計算する"
+    then: "4 つとも verdict は pass_with_boundary で、sdh check の終了コードは 0 である"
+  - id: AC-0005-03-PASS
+    requirement: REQ-0005-01-VERDICT
+    given: "エラー・未観測・仮定が無い 2 つの入力。指摘が 0 件／強さが verified の警告が 1 件ある"
+    when: "それぞれの合否を計算する"
+    then: "2 つとも verdict は pass で、sdh check の終了コードは 0 である"
+  - id: AC-0005-04-ALWAYS
+    requirement: REQ-0005-02-SELECT
+    given: "laws が [LAYER-DIRECTION] だけの検査範囲。不変条件の 1 つに rationale が無く、field の審査の記録を残した spec/field.yaml がその記録と違う内容になっている"
+    when: "sdh check を実行する"
+    then: "SPEC-RATIONALE のエラーと SIGNOFF-STALE の警告が出る。必ず実行する法則は SPEC-SCHEMA・SPEC-ID・SPEC-RATIONALE・SIGNOFF-STALE・EXTERNAL-SNAPSHOT・EXTERNAL-ACL-FIELDS・EXTERNAL-PUBLISHED・EXTERNAL-REFRESH の 8 つである"
+  - id: AC-0005-05-PATTERN
+    requirement: REQ-0005-02-SELECT
+    given: "しきい値 2 秒以下の目標 QLT-0001 と、測った値が 2.8 で変更要求の無い観測記録がある。laws を [SPEC-*]、[SPEC-*, THRESHOLD-CHANGE]、[builtin/*]、[builtin/THRESHOLD-*] の 4 通りにする"
+    when: "それぞれで sdh check を実行する"
+    then: "[SPEC-*] では THRESHOLD-CHANGE が出ず、残りの 3 通りでは警告が 1 件ずつ出る"
+  - id: AC-0005-06-PROJECT
+    requirement: REQ-0005-02-SELECT
+    given: "spec/laws.yaml に、どちらも違反のある LAW-0001 と LAW-0002 がある。laws を [builtin/*]、[project/*]、[project/LAW-0002] の 3 通りにする"
+    when: "それぞれで sdh check を実行する"
+    then: "[builtin/*] ではどちらも出ず、[project/*] では両方が出て、[project/LAW-0002] では LAW-0002 だけが出る"
+  - id: AC-0005-07-MATCH
+    requirement: REQ-0005-03-WAIVE
+    given: "spec/features/FEAT-0001.yaml:5 の REQ-0001-01 の ears と、同じファイルの 10 行の AC-0001-01 の then に、SPEC-BLUR の警告が 1 件ずつある。5 行の警告だけを受容した記録がある"
+    when: "sdh check を実行する"
+    then: "「[警告・受容済み] SPEC-BLUR spec/features/FEAT-0001.yaml:5」と「[警告] SPEC-BLUR spec/features/FEAT-0001.yaml:10」が 1 行ずつ出る。受容済みの警告には「問い:」の行が無い"
+  - id: AC-0005-08-CHANGED
+    requirement: REQ-0005-03-WAIVE
+    given: "1 語だけを含むメッセージの警告を受容した記録がある。3 つの変更のどれかをする。ears に検証できない語をもう 1 つ追加する／ファイルの先頭に注釈を 1 行追加して位置を 1 行ずらす／記録の law を別の法則の ID にする"
+    when: "それぞれで sdh check を実行する"
+    then: "3 つとも、その警告は「[警告]」と出て、JSON に accepted が無い"
+  - id: AC-0005-09-ERROR
+    requirement: REQ-0005-03-WAIVE
+    given: "法則・先頭の位置・メッセージがエラーの指摘と同じ受容の記録と、位置（trace）が空の警告と同じ法則・メッセージの受容の記録がある"
+    when: "受容を当てはめて合否を計算する"
+    then: "エラーにも、位置の無い警告にも accepted が付かず、verdict は fail である"
+  - id: AC-0005-10-BROKEN
+    requirement: REQ-0005-03-WAIVE
+    given: "受容の記録が 4 件ある spec/acceptances.yaml で、1 件の until が 2026-02-30 になっている"
+    when: "sdh check --format json を実行する"
+    then: "どの警告にも accepted が付かない。unobserved に what が spec/acceptances.yaml で、reason に「until（2026-02-30）が YYYY-MM-DD の日付ではありません」を含む 1 件がある"
+  - id: AC-0005-11-EDGE
+    requirement: REQ-0005-04-UNTIL
+    given: "until が 2999-12-31 の受容に当たる警告が 1 件ある"
+    when: "sdh check --format json を、--today 2999-12-31 と --today 3000-01-01 で実行する"
+    then: "2999-12-31 では accepted が true、accepted_until が 2999-12-31 で、acceptance_expired が無い。3000-01-01 では accepted が無く、accepted_until が 2999-12-31、acceptance_expired が true である。終了コードはどちらも 0 である"
+  - id: AC-0005-12-EXPIRED-TEXT
+    requirement: REQ-0005-04-UNTIL
+    given: "until が 2026-06-30 の受容に当たる警告が 1 件ある"
+    when: "sdh check --today 2026-07-01 を実行する"
+    then: "「[警告・受容の期限切れ（見直しの期限 2026-06-30）]」で始まる行と、「問い:」の行が出る"
+  - id: AC-0005-13-NO-TODAY
+    requirement: REQ-0005-04-UNTIL
+    given: "until のある受容に当たる警告が 2 件、until の無い受容に当たる警告が 1 件ある"
+    when: "--today を付けずに sdh check --format json を実行する"
+    then: "3 件とも accepted が true である。unobserved に what が「受容の見直しの期限（2 件）」、reason が「今日の日付（--today）が渡されていないので、期限を過ぎたかを確認していない」の 1 件がある"
+  - id: AC-0005-14-OVERLAP
+    requirement: REQ-0005-04-UNTIL
+    given: "同じ警告の受容が 2 件ある。until の組は（2026-06-30 と 2026-12-31）と（2026-06-30 と無し）の 2 通り"
+    when: "sdh check --today 2026-07-01 --format json を実行する"
+    then: "1 つ目の組では accepted が true で accepted_until が 2026-12-31、2 つ目の組では accepted が true で accepted_until が無い。記録の並び順を逆にしても同じ結果である"
+  - id: AC-0005-15-SPLIT
+    requirement: REQ-0005-05-BASE
+    given: "基点には指摘 A と B があり、今は B と C がある。B は位置の行番号だけが 3 から 9 に変わっている。C は B と法則・メッセージが同じで、位置のファイルだけが違う"
+    when: "sdh check --base HEAD --format json を実行する"
+    then: "comparison の base は HEAD、resolved は A だけ、continued は B だけ、new は C だけである。findings には B と C の両方がある"
+  - id: AC-0005-16-SNAPSHOT
+    requirement: REQ-0005-05-BASE
+    given: ".gitattributes に「/src export-ignore」があり、基点の src/ に受入基準のテストがある。今はそのテストのファイルを削除していて、機能仕様は status: live である"
+    when: "sdh check --base HEAD --new-only を実行する"
+    then: "テストが無いことを示す AC-TEST のエラーが新規として出る。実行の前と後で、git の index と作業ツリーは変わらない"
+  - id: AC-0005-17-SUBFOLDER
+    requirement: REQ-0005-05-BASE
+    given: "git のリポジトリの app/ フォルダーに spec/ がある"
+    when: "リポジトリの一番上で sdh check --root app --base HEAD を実行する"
+    then: "app/ の中だけを基点として比較し、「解消 0 件、新規 0 件」と出る"
+  - id: AC-0005-18-NO-REF
+    requirement: REQ-0005-05-BASE
+    given: "git に無い名前 nosuch を基点にする"
+    when: "sdh check --base nosuch を実行する"
+    then: "標準エラーに「基点 nosuch を git から取り出せません」で始まる文が出て、標準出力は空で、終了コードは 2 である"
+  - id: AC-0005-19-NO-SPEC-AT-BASE
+    requirement: REQ-0005-05-BASE
+    given: "基点のコミットに spec/ が無く、今は spec/ があって指摘が 2 件ある"
+    when: "sdh check --base HEAD --format json を実行する"
+    then: "comparison の new が 2 件、resolved と continued が 0 件である"
+  - id: AC-0005-20-LOCAL
+    requirement: REQ-0005-06-AUTOCRLF
+    given: "field の審査の記録が有効なコミットがあり、core.autocrlf = true をリポジトリの設定だけに書いて、ファイルを CRLF で取り出してある"
+    when: "sdh check --base HEAD --format json を実行する"
+    then: "field.examined は true で、comparison の resolved に SIGNOFF-STALE が 1 件ある"
+  - id: AC-0005-21-GLOBAL
+    requirement: REQ-0005-06-AUTOCRLF
+    given: "同じコミットで、core.autocrlf = true を利用者全体の設定（GIT_CONFIG_GLOBAL のファイル）に書いてある"
+    when: "sdh check --base HEAD --format json を実行する"
+    then: "field.examined は true で、comparison の resolved・new・continued のどれにも SIGNOFF-STALE が無い"
+  - id: AC-0005-22-OLD-ONLY
+    requirement: REQ-0005-07-NEW-ONLY
+    given: "HEAD にも今にも同じエラーの指摘が 2 件あり、ほかの指摘・未観測・仮定は無い"
+    when: "--base を付けずに sdh check --new-only を実行する"
+    then: "基点は HEAD になり、「結果: 合格（pass）」と「基点 HEAD と比較して：解消 0 件、新規 0 件、継続 2 件」が出て、終了コードは 0 である"
+  - id: AC-0005-23-ADDED
+    requirement: REQ-0005-07-NEW-ONLY
+    given: "HEAD で status: live のコンテキスト a と b を結ぶ関係 REL-0001 の pattern を、変更要求なしに変えてある"
+    when: "sdh check --new-only を実行する"
+    then: "findings は SPEC-LIVE-CHANGE の 1 件だけで、「新規 1 件」と出て、終了コードは 1 である"
+  - id: AC-0005-24-SHARED
+    requirement: REQ-0005-08-INTERFERE
+    given: "基点では、コンテキスト a のコードが b のコードに依存し、関係の宣言が無いので CONTEXT-BOUNDARY のエラーがある。今は関係を宣言したが、a から b への依存を禁じる LAW-0001 を追加してある"
+    when: "sdh check --base HEAD --format json を実行する"
+    then: "comparison の interference が 1 件で、resolved が「CONTEXT-BOUNDARY：」、new が「LAW-0001：」で始まり、shared_facts は両方の指摘の facts に共通する ID だけである"
+  - id: AC-0005-25-NOT-SHARED
+    requirement: REQ-0005-08-INTERFERE
+    given: "2 つの比較がある。解消した違反と新しい違反の法則が同じで、根拠の観測事実も同じ／法則は違うが、共通する観測事実が無い"
+    when: "比較の結果を求める"
+    then: "どちらも interference は 0 件である"
+  - id: AC-0005-26-LINES
+    requirement: REQ-0005-09-TEXT
+    given: "エラー 1 件と警告 1 件、未観測 3 件、仮定 2 件がある"
+    when: "sdh check を実行する"
+    then: "1 行目は「結果: 不合格（fail）」、指摘は空行に続く「[エラー] <法則> <先頭の位置>  <メッセージ>」と、字下げ 2 つの「問い: <問い>」の 2 行、最後の行は「未観測 3 件、仮定 2 件（内容は --format json で見られます）」である。合否の表示は、ほかに「合格（pass）」と「条件付きの合格（pass_with_boundary）」がある"
+  - id: AC-0005-27-ORDER
+    requirement: REQ-0005-09-TEXT
+    given: "警告 SPEC-BLUR が x.yaml:2 に、エラー SPEC-ID が x.yaml:10 と x.yaml:9 に、エラー AC-TEST が z.yaml:1 にある"
+    when: "検査の結果を出す"
+    then: "指摘は AC-TEST z.yaml:1、SPEC-ID x.yaml:9、SPEC-ID x.yaml:10、SPEC-BLUR x.yaml:2 の順に並ぶ。法則と位置が同じなら、メッセージの文字の順に並ぶ"
+  - id: AC-0005-28-NO-COUNT
+    requirement: REQ-0005-09-TEXT
+    given: "未観測も仮定も無い仕様"
+    when: "sdh check を実行する"
+    then: "「未観測」で始まる行が出ない"
+  - id: AC-0005-29-KEYS
+    requirement: REQ-0005-10-JSON
+    given: "指摘・未観測・仮定が無い仕様"
+    when: "sdh check --format json を、基点なしと --base HEAD で実行する"
+    then: "基点なしでは、最上位の項目は verdict・field・findings・unobserved・assumptions・non_claims の順で、空の一覧も [] として出る。--base HEAD では最後に comparison が加わる"
+  - id: AC-0005-30-FINDING
+    requirement: REQ-0005-10-JSON
+    given: "受容・反例・設計判断のどれも無い指摘と、反例のある指摘がある"
+    when: "sdh check --format json を実行する"
+    then: "1 つ目の項目は law・gap・severity・degree・strength・message・question・facts・trace の順で、accepted・accepted_until・acceptance_expired・decisions・counterexample が無い。2 つ目は question と facts の間に counterexample がある"
+  - id: AC-0005-31-FIELD
+    requirement: REQ-0005-10-JSON
+    given: "contexts が [b, a]、out_of_field に item が「外部」で reason が「見られない」の 1 件がある検査範囲。field の審査は有効で、model の承認の記録は無い"
+    when: "sdh check --format json を実行する"
+    then: "field の examined は true、approved は false、digest は「sha256:」と spec/field.yaml の sha256 の 16 進 64 桁、contexts は [a, b] である。non_claims の最後は「検査対象外：外部（見られない）」である"
+  - id: AC-0005-32-NON-CLAIMS
+    requirement: REQ-0005-10-JSON
+    given: "out_of_field の無い検査範囲"
+    when: "sdh check --format json を実行する"
+    then: "non_claims は「振る舞いが正しいこと」「テストの内容が受入基準と合っていること」「目視に漏れが無いこと」「AI の領域が人の領域と意味の上で食い違っていないこと」の 4 件が、この順に並ぶ"
+  - id: AC-0005-33-SAME
+    requirement: REQ-0005-10-JSON
+    given: "同じ内容の仕様とコードを、別の 2 つのフォルダーに置く"
+    when: "それぞれで sdh check --today 2026-07-01 --format json を 2 回ずつ実行する"
+    then: "4 回の標準出力がバイト単位で同じである"
+  - id: AC-0005-34-RESULT
+    requirement: REQ-0005-11-SARIF
+    given: "エラーの LAW-0001 の位置が src/a.go:3・spec/laws.yaml:2・spec/flows/FLOW-0001.yaml の 3 つあり、問いが q である"
+    when: "sdh check --format sarif を実行する"
+    then: "version は 2.1.0 で、結果の ruleId は LAW-0001、level は error、message.text に「問い：q」を含む。locations は src/a.go の startLine 3 の 1 件、relatedLocations は 2 件で、行番号の無い位置には region が無い。終了コードは 1 である"
+  - id: AC-0005-35-RULES
+    requirement: REQ-0005-11-SARIF
+    given: "組み込みの SPEC-BLUR と、spec/laws.yaml に title のある LAW-0001 の指摘がある"
+    when: "sdh check --format sarif を実行する"
+    then: "rules は指摘に出た法則だけを ID の順に並べた LAW-0001・SPEC-BLUR で、shortDescription.text は LAW-0001 が title、SPEC-BLUR が「仕様が曖昧でないか（順序の言葉・検証できない語）」である。各結果の ruleIndex は rules の並びの番号と合う"
+  - id: AC-0005-36-WAIVED
+    requirement: REQ-0005-11-SARIF
+    given: "受容済みの警告が 1 件、未観測が 1 件（what が x、reason が y）ある"
+    when: "sdh check --format sarif を実行する"
+    then: "警告の結果に suppressions（kind が external、status が accepted）がある。invocations[0].toolExecutionNotifications に level が note で「未観測：x（y）」の 1 件がある。runs[0].properties に verdict・assumptions・non_claims がある"
+  - id: AC-0005-37-BOTH
+    requirement: REQ-0005-12-DECISION
+    given: "relates_to が [CONTEXT-BOUNDARY, ordering] の ADR-0001 がある。指摘は、ordering が関わる CONTEXT-BOUNDARY、payment だけが関わる CONTEXT-BOUNDARY、ordering が関わる LAYER-DIRECTION の 3 件である"
+    when: "sdh check --format json を実行する"
+    then: "1 つ目の指摘だけに decisions があり、id が ADR-0001、at が spec/decisions/ADR-0001.md:3 で、rejected に option と reason の組がある"
+  - id: AC-0005-38-ONE-SIDE
+    requirement: REQ-0005-12-DECISION
+    given: "relates_to が [LAYER-DIRECTION] だけの ADR、集約の名前 [Coupon] だけの ADR、空の一覧の ADR がある。LAYER-DIRECTION の指摘と、集約 Coupon の行を位置に持つ MODEL-CODE-NAME の指摘がある"
+    when: "sdh check --format json を実行する"
+    then: "1 つ目の ADR は LAYER-DIRECTION の指摘に、2 つ目は MODEL-CODE-NAME の指摘に付き、3 つ目はどの指摘にも付かない"
+  - id: AC-0005-39-TEXT
+    requirement: REQ-0005-12-DECISION
+    given: "案 x を理由 y で選ばなかった ADR-0001（題名 t、位置 spec/decisions/ADR-0001.md:3）が付く指摘がある"
+    when: "sdh check を実行する"
+    then: "問いの次の行に「設計判断 ADR-0001「t」（spec/decisions/ADR-0001.md:3）。選ばなかった案：x（y）」と出る"
+  - id: AC-0005-40-PATH
+    requirement: REQ-0005-13-WHY
+    given: "src/a/domain/a.go:3 を根拠にした LAW-0001 の指摘と、別の位置の LAW-0001 の指摘がある"
+    when: "sdh why --law LAW-0001 --at src/a/domain/a.go:3 を実行する"
+    then: "当たる 1 件だけについて「（inner-gap、主張の強さ：verified）」で終わる見出し、「観測事実 F-」と 16 桁の 16 進数で始まる行、「出どころ：src/a/domain/a.go:3（telescope、」を含む行、指摘の trace の数だけの「位置：」の行が出て、終了コードは 0 である。--at を付けなければ 2 件とも出る"
+  - id: AC-0005-41-NONE
+    requirement: REQ-0005-13-WHY
+    given: "LAW-0001 の指摘が src/a/domain/a.go:3 だけにある"
+    when: "sdh why --law LAW-0001 --at nowhere:1 と、--law を付けない sdh why を実行する"
+    then: "1 つ目は標準エラーに「その法則と位置の指摘はありません」と出て終了コード 1、2 つ目は「使い方: sdh why --law <法則> [--at <位置>]」と出て終了コード 2 である"
+  - id: AC-0005-42-BAD
+    requirement: REQ-0005-14-ARGS
+    given: "検査できる仕様がある"
+    when: "sdh check に --format xml、--today 3000-1-1、--today 2026-02-30、知らない引数 --nosuch のどれかを付けて実行する"
+    then: "どれも標準出力は空で、終了コードは 2 である。標準エラーは、1 つ目が「--format は text・json・sarif のどれかです: xml」、2 つ目が「--today は YYYY-MM-DD の日付です: 3000-1-1」である"
+  - id: AC-0005-43-NO-SPEC
+    requirement: REQ-0005-14-ARGS
+    given: "spec/ の無いフォルダー"
+    when: "sdh check を実行する"
+    then: "標準エラーに「spec/ がありません。--root でリポジトリの根を指定してください」と出て、終了コードは 2 である"

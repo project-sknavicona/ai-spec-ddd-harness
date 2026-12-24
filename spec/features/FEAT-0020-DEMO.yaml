@@ -1,0 +1,318 @@
+format: sdh/feature@1
+id: FEAT-0020-DEMO
+title: "デモと音声（sdh demo）"
+purpose: "頼んだものができたか、変更で何が変わったかを確認する人は、仕様やコードを読まないと結果が分からず、台本だけが新しい古いデモを見ると、今と違う動きを正しいと思い込む。台本から、ブラウザーで再生できる HTML と読み上げの音声を作り、台本と合わないデモを見つける。"
+stories: [STORY-0001]
+requirements:
+  - id: REQ-0020-01-SCRIPT
+    ears: "台本を読んだとき、システムは、種類ごとに決めた場所と形に合わない台本を、理由を示して拒否し、終了コードを 1 にしなければならない。"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。どのストーリーのデモかが決まらず、画面に出ない項目や、案件の外のファイルを指す台本が通る。"
+    touches:
+      context: showcase
+      elements: [DemoScript]
+  - id: REQ-0020-02-CREDIT
+    ears: "台本が声を指定したとき、システムは、利用を確認した声だけを受け付け、クレジットをデモのページに必ず出さなければならない。"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。声の利用規約に反したデモを、人に見せてしまう。"
+    touches:
+      context: showcase
+      elements: [DemoScript, INV-0802-CREDIT]
+  - id: REQ-0020-03-LINES
+    ears: "スライドのセリフと強調の指定を読んだとき、システムは、文に分けて長さを計算し、長すぎるセリフと、画面に無い場所の強調を拒否しなければならない。"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。字幕が枠に収まらないか、何も強調されないデモができる。"
+    touches:
+      context: showcase
+      elements: [DemoScript]
+  - id: REQ-0020-04-CHAPTERS
+    ears: "製品の台本に chapters があるとき、システムは、ストーリーごとの章と目次を作り、章とスライドの対応が合わない台本を拒否しなければならない。"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。どの困りごとに応えた機能かが分からないデモになる。"
+    touches:
+      context: showcase
+      elements: [DemoScript]
+  - id: REQ-0020-05-FROM
+    ears: "製品の台本のスライドに from があるとき、システムは、指したストーリーの最新のデモのスライドを使い、指した先が無いか、内容を重ねて書いた台本を拒否しなければならない。"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。同じ説明を 2 か所に書くことになり、片方だけを変更したときに食い違う。"
+    touches:
+      context: showcase
+      elements: [DemoScript, INV-0801-MATCH-HTML]
+  - id: REQ-0020-06-BUILD
+    ears: "sdh demo が HTML を作るとき、システムは、台本の内容のハッシュ値を埋め込み、画面の中のスクリプトが動かず、外部のサーバーを使わずに再生できる 1 つの HTML にしなければならない。"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。台本と違うデモに気づけないか、デモを開いただけで意図しないスクリプトが動く。"
+    touches:
+      context: showcase
+      elements: [DemoScript, INV-0801-MATCH-HTML]
+  - id: REQ-0020-07-CHECK
+    ears: "sdh demo --check を実行したとき、システムは、何も書かずに、台本の誤り・HTML が無いこと・台本より古い HTML・音声が無いことを見つけ、1 つでもあれば終了コードを 1 にしなければならない。"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。台本と違うデモや、途中で音声が無くなるデモを、人に見せてしまう。"
+    touches:
+      context: showcase
+      elements: [DemoScript, INV-0801-MATCH-HTML]
+  - id: REQ-0020-08-AUDIO
+    ears: "sdh demo が音声を作るとき、システムは、足りない音声だけを作り、台本から消えた文の音声を削除し、音声を git の対象から除外しなければならない。"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。デモを作るたびに全部の音声を待つことになり、リポジトリに音声がたまる。"
+    touches:
+      context: showcase
+      elements: [DemoScript, INV-0804-NO-AUDIO-IN-GIT]
+      contracts: ["VOICEVOX ENGINE"]
+  - id: REQ-0020-09-SYNTHESIS
+    ears: "VOICEVOX に音声を求めるとき、システムは、読みの辞書を適用し、日本語に隣り合う空白を除いた文を送り、速さとサンプリング周波数だけを変えなければならない。"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。用語の読み違いや、文の途中の不自然な間が残る。"
+    touches:
+      context: showcase
+      elements: [DemoScript]
+      contracts: ["VOICEVOX ENGINE"]
+  - id: REQ-0020-10-INITIAL
+    ears: "ストーリーのデモの台本を初めて書き直してデモを作るとき、システムは、最後のコミットの台本と画像を初期版として残し、すでにある初期版を書き換えてはならない。"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。頼んだときの姿と今の姿を比較できず、変更で失われた動きに気づけない。"
+    touches:
+      context: showcase
+      elements: [DemoScript, INV-0803-KEEP-INITIAL]
+      contracts: ["git コマンド"]
+  - id: REQ-0020-11-PROBLEMS
+    ears: "sdh status がデモの状態を求めたとき、システムは、台本の誤り・古い HTML・足りない音声・製品のデモに無いストーリー・書き換えられた初期版を、1 件ずつ文にして渡さなければならない。"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。機能を追加しても、古いデモが今の姿として残る。"
+    touches:
+      context: showcase
+      elements: [DemoScript, INV-0801-MATCH-HTML, INV-0803-KEEP-INITIAL]
+      contracts: ["git コマンド"]
+  - id: REQ-0020-12-CONNECT
+    ears: "音声が要るとき、システムは、指定された URL か決めた候補の VOICEVOX を使い、無ければ、URL がこの PC のときだけ起動しなければならない。"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。VOICEVOX を手で起動していない人が音声を作れないか、ほかの PC のつもりで別の VOICEVOX を使う。"
+    touches:
+      context: showcase
+      elements: [POL-0802-OWN-ENGINE]
+      contracts: ["VOICEVOX ENGINE", "コンテナの実行環境"]
+  - id: REQ-0020-13-INSTALL
+    ears: "この PC にコンテナの実行環境が無いとき、システムは、決めたバージョンの公式の VOICEVOX ENGINE を利用者のデータのフォルダーに一度だけ取得し、展開先の外に書いてはならない。"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。コンテナを使えない PC では音声を作れず、配布物の中の名前しだいで案件の外のファイルが書き換わる。"
+    touches:
+      context: showcase
+      elements: [POL-0802-OWN-ENGINE]
+      contracts: ["VOICEVOX ENGINE の配布物", "curl・wget コマンド", "OS のコマンドと機能"]
+  - id: REQ-0020-14-STOP
+    ears: "音声を作り終えたとき、システムは、sdh が起動した VOICEVOX だけを停止しなければならない。"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。VOICEVOX がメモリを使い続けるか、人が使っている VOICEVOX が停止する。"
+    touches:
+      context: showcase
+      elements: [POL-0802-OWN-ENGINE]
+      contracts: ["コンテナの実行環境", "OS のコマンドと機能"]
+acceptance:
+  - id: AC-0020-01-PLACE
+    requirement: REQ-0020-01-SCRIPT
+    given: "正しい場所は、product が demo/product.yaml、story が demo/story-STORY-0001.yaml、edition: initial の story が demo/story-STORY-0001-initial.yaml、change が demo/change-CHG-0001.yaml、以前の種類 full が demo/full.yaml である"
+    when: "それぞれの種類の台本を、正しい場所と demo/x.yaml に置いて sdh demo --no-voice <台本> を実行する"
+    then: "正しい場所の 5 つは HTML ができて終了コード 0。demo/x.yaml に置いたものはエラーになり、HTML はできず、終了コードは 1"
+  - id: AC-0020-02-REQUIRED
+    requirement: REQ-0020-01-SCRIPT
+    given: "台本が 1 つずつあり、誤りは順に、format が sdh/demo@9、title が無い、scenes が空、story の無い story の台本、change が CHG-0001 で変更要求が無い、change の台本に edition がある、date が 2026-13-01、date が 2026/12/22、である"
+    when: "それぞれ sdh demo --no-voice <台本> を実行する"
+    then: "どれも [エラー] と理由が出て、HTML はできず、終了コードは 1。変更要求が無いものには「変更要求 CHG-0001 はありません」が出る"
+  - id: AC-0020-03-SCREEN
+    requirement: REQ-0020-01-SCRIPT
+    given: "screen が順に、kind: html で body に <script を含む、kind: html で body が空、kind: image で src が https://example.invalid/a.png、/etc/a.png、../a.png、無いファイル assets/none.png、kind: video である"
+    when: "それぞれの台本で sdh demo --no-voice を実行する"
+    then: "どれもエラーになり、終了コードは 1"
+  - id: AC-0020-04-NONE
+    requirement: REQ-0020-01-SCRIPT
+    given: "demo/ に台本が 1 つも無い"
+    when: "sdh demo を引数なしで実行する"
+    then: "標準出力に「デモの台本はまだありません」が出て、終了コードは 0"
+  - id: AC-0020-05-CONTINUE
+    requirement: REQ-0020-01-SCRIPT
+    given: "demo/product.yaml に誤りがあり、demo/story-STORY-0001.yaml は正しい"
+    when: "sdh demo --no-voice を引数なしで実行する"
+    then: "product のエラーが出る。demo/story-STORY-0001.html はできる。終了コードは 1"
+  - id: AC-0020-06-ALLOWED
+    requirement: REQ-0020-02-CREDIT
+    given: "voice.credit が VOICEVOX:冥鳴ひまり・VOICEVOX:ずんだもん・VOICEVOX:四国めたん の台本と、voice の無い台本がある"
+    when: "sdh demo --no-voice を実行する"
+    then: "4 つとも HTML ができ、指定したクレジットが HTML にある。voice の無い台本は、話者 2・速さ 1.0・VOICEVOX:四国めたん になる"
+  - id: AC-0020-07-DENIED
+    requirement: REQ-0020-02-CREDIT
+    given: "voice は speaker が 99、credit が VOICEVOX:だれか である"
+    when: "sdh demo --no-voice を実行する"
+    then: "「利用規約」を含むエラーが出て、HTML はできず、終了コードは 1"
+  - id: AC-0020-08-SPLIT
+    requirement: REQ-0020-03-LINES
+    given: "narration は「一覧を開く。（期限。延滞）を見る。」である"
+    when: "sdh demo --no-voice を実行し、HTML のセリフを数える"
+    then: "セリフは「一覧を開く。」と「（期限。延滞）を見る。」の 2 つである（括弧の中の「。」では分けない）"
+  - id: AC-0020-09-LENGTH
+    requirement: REQ-0020-03-LINES
+    given: "初期版ではない台本に、90 字のセリフと 91 字のセリフがある。別に、初期版の台本に 91 字のセリフがある"
+    when: "それぞれ sdh demo --no-voice を実行する"
+    then: "90 字は受け付ける。91 字は、初期版ではエラーにならず、初期版でなければエラーになって終了コードは 1"
+  - id: AC-0020-10-SECONDS
+    requirement: REQ-0020-03-LINES
+    given: "スライドのセリフは 50 字の 1 つで、seconds が無い場合と、seconds が 9 の場合がある。表紙などほかのページの長さは除いて数える"
+    when: "デモの長さを計算する"
+    then: "そのスライドは順に 8 秒と 9 秒になる"
+  - id: AC-0020-11-FOCUS
+    requirement: REQ-0020-03-LINES
+    given: "terminal の画面は 3 行、html の画面には data-k=\"a\" の要素が 1 つ、image の画面には実在する画像がある"
+    when: "focus に、terminal で 2-3 と 4、html で a と b、image で 10,10,50,50 と 60,10,50,50、screen の無いスライドで a を書いて sdh demo --no-voice を実行する"
+    then: "2-3、a、10,10,50,50 は受け付ける。4、b、60,10,50,50（左と幅の合計が 100 を超える）、screen の無い a はエラーになる"
+  - id: AC-0020-12-EXCLUSIVE
+    requirement: REQ-0020-03-LINES
+    given: "1 つのスライドに lines と narration の両方がある台本と、mood が happy の台本がある"
+    when: "sdh demo --no-voice を実行する"
+    then: "どちらもエラーになり、終了コードは 1。mood が normal・bright・strong・gentle・serious・worried の台本は受け付ける"
+  - id: AC-0020-13-TOC
+    requirement: REQ-0020-04-CHAPTERS
+    given: "chapters に STORY-0001 と STORY-0002 があり、スライドは順に、story なし、STORY-0001、STORY-0002、story なし、である"
+    when: "sdh demo --no-voice を実行し、ページの順を調べる"
+    then: "表紙、目次、story なしのスライド、第 1 章の始め、STORY-0001 のスライド、第 2 章の始め、STORY-0002 のスライド、story なしのスライドの順になる。目次の項目は「はじめに」「第 1 章」「第 2 章」「最後に」で始まる"
+  - id: AC-0020-14-MISMATCH
+    requirement: REQ-0020-04-CHAPTERS
+    given: "製品の台本が 1 つずつあり、誤りは順に、章のストーリーのスライドが無い、スライドの story に章が無い、STORY-0001 のスライドの間に STORY-0002 のスライドがある、章の narration が無い、である。別に、chapters のある story の台本がある"
+    when: "それぞれ sdh demo --no-voice を実行する"
+    then: "どれもエラーになり、終了コードは 1。間に別のストーリーがある台本のエラーには「まとめて並べます」がある"
+  - id: AC-0020-15-REUSE
+    requirement: REQ-0020-05-FROM
+    given: "demo/story-STORY-0001.yaml に 2 枚のスライドがあり、製品の台本に、STORY-0001 の章と、from: { story: STORY-0001, scene: 2 } と mood: bright のスライドがある"
+    when: "sdh demo --no-voice demo/product.yaml を実行する"
+    then: "demo/product.html に、2 枚目のスライドの題・セリフ・画面が入り、終了コードは 0"
+  - id: AC-0020-16-REFUSE-FROM
+    requirement: REQ-0020-05-FROM
+    given: "from の誤りは順に、scene が 3 で 2 枚しか無い、指したストーリーの台本が無い、from と一緒に title がある、story の台本に from がある、である"
+    when: "それぞれ sdh demo --no-voice を実行する"
+    then: "どれもエラーになり、終了コードは 1。1 つ目には「スライド 3 はありません」、3 つ目には「from と一緒に」がある"
+  - id: AC-0020-17-OUTPUT
+    requirement: REQ-0020-06-BUILD
+    given: "as が「司書」のストーリー STORY-0001 と、kind: html の画面を持つ demo/story-STORY-0001.yaml がある"
+    when: "sdh demo --no-voice demo/story-STORY-0001.yaml を 2 回実行する"
+    then: "demo/story-STORY-0001.html ができ、<meta name=\"sdh-demo-digest\"> の content は 16 桁の 16 進である。画面は、allow-scripts を持たない sandbox 属性の iframe に入る。「司書」は HTML に無い。HTML は 2 回ともバイト単位で同じで、終了コードは 0"
+  - id: AC-0020-18-SELF-CONTAINED
+    requirement: REQ-0020-06-BUILD
+    given: "image の画面と音声のある台本から HTML を作った"
+    when: "HTML の src と href を調べる"
+    then: "http:// と https:// で始まるものは無い"
+  - id: AC-0020-19-CHECK-STATES
+    requirement: REQ-0020-07-CHECK
+    given: "状態は順に、HTML が無い、HTML を作った後で台本の summary を変えた、HTML を作った後で from が指すストーリーの台本を変えた、HTML は合っている、である"
+    when: "それぞれ sdh demo --check --no-voice を実行する"
+    then: "順に、[無い] で終了コード 1、[古い] で 1、[古い] で 1、「問題ありません」で 0。demo/ のファイルは増えず、内容も変わらない"
+  - id: AC-0020-20-CHECK-AUDIO
+    requirement: REQ-0020-07-CHECK
+    given: "HTML は台本と合っていて、読み上げの音声が 1 つも無い"
+    when: "sdh demo --check と sdh demo --check --no-voice を実行する"
+    then: "前者は [音声が無い] と足りない件数が出て、終了コードは 1。後者は 0"
+  - id: AC-0020-21-CHECK-WORDING
+    requirement: REQ-0020-07-CHECK
+    given: "合っている demo/product.yaml の 8 行目に「写した」があり、初期版の台本にも「写した」がある"
+    when: "sdh demo --check --no-voice を実行する"
+    then: "「[言い換え] demo/product.yaml:8: 「写し」→」で始まる行が出て、終了コードは 0。初期版の候補は出ない"
+  - id: AC-0020-22-CHECK-WORDING-MANY
+    requirement: REQ-0020-07-CHECK
+    given: "合っている台本に、言い換えの候補が 23 か所ある"
+    when: "sdh demo --check --no-voice を実行する"
+    then: "[言い換え] の候補が 20 か所出て、「ほか 3 か所」が出る。終了コードは 0"
+  - id: AC-0020-23-INCREMENTAL
+    requirement: REQ-0020-08-AUDIO
+    given: "VOICEVOX の代わりをする HTTP サーバーがあり、3 つのセリフのデモの音声をすべて作ってある。1 つのセリフだけを書き換えた"
+    when: "sdh demo --url <その URL> demo/product.yaml を実行する"
+    then: "音声合成の要求は、書き換えたセリフの 1 回だけである。demo/audio/product/ から、書き換える前のセリフの mp3 が無くなる。終了コードは 0"
+  - id: AC-0020-24-SHARE
+    requirement: REQ-0020-08-AUDIO
+    given: "demo/audio/story-STORY-0001/ に、同じ声・速さ・文の mp3 があり、製品のデモは from でそのスライドを使う"
+    when: "sdh demo --url <VOICEVOX の代わりをする HTTP サーバーの URL> demo/product.yaml を実行する"
+    then: "その文の mp3 は demo/audio/product/ にコピーされ、その文の音声合成の要求は送られない"
+  - id: AC-0020-25-GITIGNORE
+    requirement: REQ-0020-08-AUDIO
+    given: "demo/.gitignore が無い場合と、内容が「x」の demo/.gitignore がある場合がある"
+    when: "それぞれ sdh demo --url <VOICEVOX の代わりをする HTTP サーバーの URL> を実行する"
+    then: "無い場合は、audio/ の行がある demo/.gitignore ができる。ある場合の内容は「x」のままである。--no-voice を付けたときは作らない"
+  - id: AC-0020-26-SUBTITLE-ONLY
+    requirement: REQ-0020-08-AUDIO
+    given: "--url の VOICEVOX は動いておらず、起動もできない"
+    when: "sdh demo --url <その URL> demo/product.yaml を実行する"
+    then: "HTML はでき、「音声を作れません」と「字幕だけで進みます」が出て、終了コードは 1"
+  - id: AC-0020-27-PARTIAL-AUDIO
+    requirement: REQ-0020-08-AUDIO
+    given: "VOICEVOX の代わりをする HTTP サーバーが、3 つの文のうち 1 つだけに 422 を返す場合と、本文を途中までしか返さない場合がある"
+    when: "それぞれ sdh demo --url <その URL> を実行する"
+    then: "どちらも、ほかの 2 つの mp3 はでき、失敗した文のファイルは残らず、終了コードは 1"
+  - id: AC-0020-28-SPACES
+    requirement: REQ-0020-09-SYNTHESIS
+    given: "文は「PC を何台も使う。Claude Code の設定」である"
+    when: "音声を作り、VOICEVOX の代わりをする HTTP サーバーが受け取った text を調べる"
+    then: "text は「PCを何台も使う。Claude Codeの設定」である"
+  - id: AC-0020-29-QUERY
+    requirement: REQ-0020-09-SYNTHESIS
+    given: "audio_query の応答に speedScale・pitchScale・outputSamplingRate・accent_phrases があり、台本の速さは 1.2 である"
+    when: "音声を作り、synthesis の要求の本文を audio_query の応答と比較する"
+    then: "speedScale は 1.2、outputSamplingRate は 16000 で、ほかの値は応答と同じである"
+  - id: AC-0020-30-READINGS
+    requirement: REQ-0020-09-SYNTHESIS
+    given: "台本の readings に、word が 督促・say が とくそく の項目と、word が 督促状・say が とくそくじょう の項目があり、セリフに「督促状」がある"
+    when: "音声を作り、受け取った text と、HTML の字幕を調べる"
+    then: "text では「とくそくじょう」、字幕では「督促状」になっている"
+  - id: AC-0020-31-KEEP
+    requirement: REQ-0020-10-INITIAL
+    given: "demo/story-STORY-0001.yaml と、その screen が指す demo/assets/a.png をコミットしてある。初期版は無い。台本の summary を書き換えた"
+    when: "sdh demo --no-voice demo/story-STORY-0001.yaml を実行する"
+    then: "demo/story-STORY-0001-initial.yaml ができる。内容は、HEAD の台本の先頭に、# で始まる説明の行と edition: initial と date（初めてコミットした日）を追加し、src を assets/initial/STORY-0001/a.png に変えたもので、ほかは同じである。画像も demo/assets/initial/STORY-0001/a.png にあり、初期版の HTML もできる"
+  - id: AC-0020-32-KEEP-ONCE
+    requirement: REQ-0020-10-INITIAL
+    given: "上の初期版ができたあとで、台本をコミットし、もう一度書き換えた"
+    when: "sdh demo --no-voice demo/story-STORY-0001.yaml を実行する"
+    then: "初期版の台本の内容は変わらない"
+  - id: AC-0020-33-NOT-KEEP
+    requirement: REQ-0020-10-INITIAL
+    given: "初期版は無い。場合は順に、台本が HEAD と同じ、改行コードだけが違う、台本を一度もコミットしていない、git のリポジトリではない、書き換えて --no-initial を付ける、書き換えて --check を付ける、である"
+    when: "それぞれ sdh demo --no-voice を実行する"
+    then: "どの場合も、初期版のファイルはできない"
+  - id: AC-0020-34-NO-IMAGE
+    requirement: REQ-0020-10-INITIAL
+    given: "HEAD の台本が指す画像が、HEAD にも作業ツリーにも無い。台本は書き換えてある"
+    when: "sdh demo --no-voice demo/story-STORY-0001.yaml を実行する"
+    then: "理由がエラーとして出て、初期版の台本はできず、終了コードは 1"
+  - id: AC-0020-35-LIST-PROBLEMS
+    requirement: REQ-0020-11-PROBLEMS
+    given: "状態は順に、demo/full.yaml の HTML が台本より古い、機能が応える STORY-0002 のスライドが demo/product.yaml に無い、コミットした初期版の台本を書き換えた、HTML はあるが音声が無い、である"
+    when: "それぞれ sdh status を実行する"
+    then: "順に「demo/full.html が台本より古い」、「STORY-0002 のスライドがありません」、「初期版は書き直しません」、音声が無いことを含む行が出る。sdh status の終了コードは 0"
+  - id: AC-0020-36-URL-FORM
+    requirement: REQ-0020-12-CONNECT
+    given: "URL は順に、http://127.0.0.1:50021、http://127.0.0.1:50021/、http://[::1]:8080/v、http://example.invalid、https://127.0.0.1、http://、abc である"
+    when: "それぞれを VOICEVOX の URL として読む"
+    then: "はじめの 4 つは受け付け、ポートは順に 50021・50021・8080・80 になる。残りの 3 つは拒否し、https には「http:// で始めてください」が出る"
+  - id: AC-0020-37-CANDIDATES
+    requirement: REQ-0020-12-CONNECT
+    given: "--url も環境変数 VOICEVOX_URL も無い場合、VOICEVOX_URL が空の文字列の場合、VOICEVOX_URL が http://127.0.0.1:9 の場合、VOICEVOX_URL に加えて --url が http://127.0.0.1:8 の場合がある"
+    when: "それぞれ、接続を試す URL を調べる"
+    then: "前の 2 つは、http://127.0.0.1:50021、名前を引ける host.containers.internal と host.docker.internal の順。3 つ目は http://127.0.0.1:9 だけ、4 つ目は http://127.0.0.1:8 だけである"
+  - id: AC-0020-38-REMOTE
+    requirement: REQ-0020-12-CONNECT
+    given: "--url は、応答の無いほかの PC の http://192.0.2.1:1 である"
+    when: "sdh demo --url http://192.0.2.1:1 demo/product.yaml を実行する"
+    then: "「この PC の外なので、起動できません」が出て、podman も docker も実行せず、終了コードは 1"
+  - id: AC-0020-39-RUNTIME
+    requirement: REQ-0020-12-CONNECT
+    given: "sdh はコンテナの外で動いていて、VOICEVOX は動いていない。PATH に、docker の代わりをするプログラムと、info が失敗する podman の代わりをするプログラムがある"
+    when: "sdh demo --url http://127.0.0.1:50099 demo/product.yaml を実行する"
+    then: "docker で、名前 sdh-voicevox、イメージ voicevox/voicevox_engine:cpu-0.26.1、127.0.0.1:50099 を 50021 に割り当てる指定のコンテナが起動する。image inspect が成功するので、pull は実行しない"
+  - id: AC-0020-40-RUNTIME-FIXED
+    requirement: REQ-0020-12-CONNECT
+    given: "VOICEVOX は動いていない。--runtime に指定した nerdctl は無い。docker の代わりをするプログラムはある"
+    when: "sdh demo --runtime nerdctl demo/product.yaml を実行する"
+    then: "docker を実行せず、VOICEVOX ENGINE のダウンロードもせず、理由が出て、終了コードは 1"
+  - id: AC-0020-41-WAIT
+    requirement: REQ-0020-12-CONNECT
+    given: "コンテナの代わりをするプログラムは起動に成功するが、VOICEVOX の応答は返らない。--wait は 2 である"
+    when: "sdh demo --wait 2 demo/product.yaml を実行する"
+    then: "2 秒を過ぎると待つのをやめ、起動したコンテナを停止し、理由が出て、終了コードは 1"
+  - id: AC-0020-42-INSTALL-ONCE
+    requirement: REQ-0020-13-INSTALL
+    given: "コンテナの実行環境が無い Linux で、XDG_DATA_HOME は一時フォルダーである。curl の代わりをするプログラムが、小さな配布物を返す"
+    when: "音声が要る sdh demo を 2 回実行する"
+    then: "<XDG_DATA_HOME>/sdh/voicevox/0.26.1 に展開され、.sdh-installed ができる。2 回目は、配布物をダウンロードしない"
+  - id: AC-0020-43-UNSAFE-NAME
+    requirement: REQ-0020-13-INSTALL
+    given: "配布物の一覧に、ファイル名 ../a.7z.001、/a.7z.001、a\\b.7z.001 がある"
+    when: "それぞれの配布物を取得する"
+    then: "どれも拒否し、展開先のフォルダーの外にファイルはできず、.sdh-installed もできない"
+  - id: AC-0020-44-STOP-OWN
+    requirement: REQ-0020-14-STOP
+    given: "sdh demo が VOICEVOX を起動した場合と、人が起動した VOICEVOX が 127.0.0.1:50021 で動いている場合がある"
+    when: "それぞれ、音声を作る sdh demo を実行し、終了を待つ"
+    then: "前者の VOICEVOX は停止している。後者は動き続けている"
