@@ -1,0 +1,19 @@
+format: sdh/resolutions@1
+bundle: field
+entries:
+    - key: F1:field-scope
+      rule: F1
+      title: 検査の対象に含めたフォルダー `tests/acceptance/**` は、どのコンテキストにも割り当てていないので、未観測になります。
+      how: accepted
+      note: そのままでよい。受入基準のテストは複数のコンテキストをまたぐので、1 つに割り当てるほうが不正確になる。code.include には入っており、コンテキストの対応が無い Rust のファイルでもテストと受入基準の結び付きは読まれる（src/telescope/rust.rs の説明で確認）。失うのはテストのコード自体の境界の検査だけで、out_of_field に理由がある。
+      by: ai-panel
+      at: "2026-12-24T15:42:02Z"
+      via: panel
+    - key: F6:field-out
+      rule: F6
+      title: 次の 8 件は、sdh コマンドが検査しません。検査しないまま進めてよいですか。
+      how: accepted
+      note: そのままでよい。8 件とも、検査できない理由と代わりの確認方法（実際に動かすテスト、CI、AI レビュー、ブラウザーでの操作、検証での一覧）が書いてある。弱いのは「src/main.rs・src/lib.rs・src/entry/」（業務の規則が無いことの確認がコードレビューだけ）と「CI で実行できない環境」（ビルドの確認だけ）の 2 件だが、どちらも限界が明記されていて、後の工程で確かめられる。
+      by: ai-panel
+      at: "2026-12-24T15:42:02Z"
+      via: panel

@@ -1,0 +1,37 @@
+format: sdh/story@1
+id: STORY-0001
+title: sdh を sdh で作り直す
+as: "sdh を開発・保守する人"
+want: "sdh を sdh を使ってゼロから作り直したい"
+so_that: "変更すると別の所が壊れるから。sdh が使えることを示したいから"
+questions:
+  - stage: story
+    q: "技術的な前提を確かめますか"
+    a: "確かめる"
+  - stage: story
+    q: "この作業（実装と検証まで）の審査・承認を、どう進めますか"
+    a: "AI に任せる"
+  - stage: story
+    q: "今の sdh（0.9.19）で作った案件の spec/ や審査・承認の記録、コマンドの使い方と、同じに動く必要がありますか"
+    a: "同じに動かす。今の案件の spec/・記録・コマンド名・CI の設定を、そのまま使えるようにする"
+  - stage: story
+    q: "作り直した sdh は、どう使うものにしますか"
+    a: "今と同じ構成。Claude Code のプラグイン（skill・エージェント・フック）と、端末で打つ sdh コマンドと、sdh explain で開くブラウザーの画面"
+  - stage: story
+    q: "どこで動けばよいですか"
+    a: "今と同じ 6 種類。Linux（WSL を含む）・Windows・macOS の、それぞれ x86_64 と ARM64"
+  - stage: story
+    q: "作る言語と外部の部品は、どうしますか"
+    a: "Rust を続ける。外部の部品は、今使っているもの（YAML・正規表現・ハッシュ・XML・MP3 など）の範囲にとどめる"
+  - stage: story
+    q: "配り方と更新のしかたは、どうしますか"
+    a: "今と同じ。このリポジトリのプラグインとして入れ、/plugin update で更新する。実行ファイルは初めて動くときに GitHub リリースから取得する"
+  - stage: story
+    q: "前提にしてよい外部のソフトやサービスは何ですか"
+    a: "今と同じ。Claude Code・git・GitHub（リリースと CI）・curl か wget・VOICEVOX。VOICEVOX が無くても音声以外は使える"
+  - stage: story
+    q: "設定やデータは、どこに残しますか"
+    a: "今と同じ。仕様と記録は案件のリポジトリ（spec/・.sdh/・demo/）に置いて git で残す。ログと音声は git に入れない。端末用の sdh と VOICEVOX は利用者のデータフォルダーに置く"
+  - stage: story
+    q: "ゼロから書き直すのは、どこまでですか"
+    a: "手順と文書も全部。コマンドに加えて、skill・エージェント・README・docs/ もすべて書き直す"

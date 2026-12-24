@@ -1,0 +1,30 @@
+format: sdh/context-map@1
+name: sdh
+contexts:
+  - name: specification
+    title: 仕様
+    layers: [domain, application, infrastructure, presentation]
+  - name: observation
+    title: 観測
+    layers: [domain, application, infrastructure, presentation]
+  - name: verdict
+    title: 判定
+    layers: [domain, application, infrastructure, presentation]
+  - name: confirmation
+    title: 審査・承認
+    layers: [domain, application, infrastructure, presentation]
+  - name: attestation
+    title: 受領証
+    layers: [domain, application, infrastructure, presentation]
+  - name: gate
+    title: 工程の制御
+    layers: [domain, application, infrastructure, presentation]
+  - name: showcase
+    title: 資料とデモ
+    layers: [domain, application, infrastructure, presentation]
+  - name: procedure
+    title: 手順
+    layers: [domain, infrastructure]
+  - name: foundation
+    title: 共通基盤
+    layers: [domain, infrastructure]

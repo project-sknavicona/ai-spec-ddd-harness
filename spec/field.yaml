@@ -1,0 +1,174 @@
+format: sdh/field@1
+contexts: [specification, observation, verdict, confirmation, attestation, gate, showcase, procedure, foundation]
+laws: [builtin/*, project/*]
+flows: [FLOW-*]
+code:
+  include:
+    - src/specification/**
+    - src/observation/**
+    - src/verdict/**
+    - src/confirmation/**
+    - src/attestation/**
+    - src/gate/**
+    - src/showcase/**
+    - src/procedure/**
+    - src/foundation/**
+    - src/entry/**
+    - src/main.rs
+    - src/lib.rs
+    - tests/acceptance/**
+  readers:
+    - { lang: rust, by: telescope, encoding: utf-8 }
+  contexts:
+    - { match: "src/specification/domain/**",         context: specification, layer: domain }
+    - { match: "src/specification/application/**",    context: specification, layer: application }
+    - { match: "src/specification/infrastructure/**", context: specification, layer: infrastructure }
+    - { match: "src/specification/presentation/**",   context: specification, layer: presentation }
+    - { match: "src/observation/domain/**",           context: observation,   layer: domain }
+    - { match: "src/observation/application/**",      context: observation,   layer: application }
+    - { match: "src/observation/infrastructure/**",   context: observation,   layer: infrastructure }
+    - { match: "src/observation/presentation/**",     context: observation,   layer: presentation }
+    - { match: "src/verdict/domain/**",               context: verdict,       layer: domain }
+    - { match: "src/verdict/application/**",          context: verdict,       layer: application }
+    - { match: "src/verdict/infrastructure/**",       context: verdict,       layer: infrastructure }
+    - { match: "src/verdict/presentation/**",         context: verdict,       layer: presentation }
+    - { match: "src/confirmation/domain/**",          context: confirmation,  layer: domain }
+    - { match: "src/confirmation/application/**",     context: confirmation,  layer: application }
+    - { match: "src/confirmation/infrastructure/**",  context: confirmation,  layer: infrastructure }
+    - { match: "src/confirmation/presentation/**",    context: confirmation,  layer: presentation }
+    - { match: "src/attestation/domain/**",           context: attestation,   layer: domain }
+    - { match: "src/attestation/application/**",      context: attestation,   layer: application }
+    - { match: "src/attestation/infrastructure/**",   context: attestation,   layer: infrastructure }
+    - { match: "src/attestation/presentation/**",     context: attestation,   layer: presentation }
+    - { match: "src/gate/domain/**",                  context: gate,          layer: domain }
+    - { match: "src/gate/application/**",             context: gate,          layer: application }
+    - { match: "src/gate/infrastructure/**",          context: gate,          layer: infrastructure }
+    - { match: "src/gate/presentation/**",            context: gate,          layer: presentation }
+    - { match: "src/showcase/domain/**",              context: showcase,      layer: domain }
+    - { match: "src/showcase/application/**",         context: showcase,      layer: application }
+    - { match: "src/showcase/infrastructure/**",      context: showcase,      layer: infrastructure }
+    - { match: "src/showcase/presentation/**",        context: showcase,      layer: presentation }
+    - { match: "src/procedure/domain/**",             context: procedure,     layer: domain }
+    - { match: "src/procedure/infrastructure/**",     context: procedure,     layer: infrastructure }
+    - { match: "src/foundation/domain/**",            context: foundation,    layer: domain }
+    - { match: "src/foundation/infrastructure/**",    context: foundation,    layer: infrastructure }
+external_contracts:
+  - name: Claude Code のプラグインとフック
+    kind: プラグインの形式と、標準入出力の JSON
+    provider: Anthropic
+    contexts: [gate, confirmation, procedure]
+    check: フックの入力の実例を使うテストと、プラグインを読み込んだ Claude Code での動作確認
+    items:
+      - { name: PreToolUse, description: ツール（Write・Edit・MultiEdit・NotebookEdit・Bash）の実行前に、許可・拒否と渡す文脈を返す（permissionDecision・additionalContext） }
+      - { name: PostToolUse, description: ツールの実行後に、書いた結果の誤りを返す（decision） }
+      - { name: Stop, description: 作業の終了時に、残っている違反を返す（decision） }
+      - { name: フックの入力の項目, description: tool_name・tool_input・cwd・session_id・stop_hook_active を読む }
+      - { name: CLAUDECODE・CLAUDE_CODE_ENTRYPOINT, description: 審査・承認が AI のセッションから実行されたかを判定する }
+      - { name: CLAUDE_PLUGIN_ROOT, description: フックの設定から起動スクリプトの場所を求める }
+      - { name: skills・agents・plugin.json・marketplace.json, description: skill とエージェントを読み込ませ、プラグインとして配布・更新する }
+  - name: git コマンド
+    kind: コマンド
+    provider: Git プロジェクト
+    contexts: [foundation, verdict, confirmation, attestation, gate, showcase, procedure]
+    check: 一時的なリポジトリを作って git を実際に動かすテスト
+    items:
+      - { name: log・show・cat-file, description: 変更した人・過去の内容・コミットの有無を読む }
+      - { name: rev-parse・merge-base, description: コミット・基点・リポジトリの場所を求める }
+      - { name: status・diff・ls-files, description: コミットしていない変更と、git で管理しているファイルを調べる }
+      - { name: read-tree・checkout-index, description: 基点の時点のファイルを一時フォルダーに取り出して比較する }
+      - { name: config, description: 作業する人のメールアドレスと改行の設定を読む }
+      - { name: ls-tree・hash-object, description: 配布用スクリプトが、リリースのソースが同じかを確認する }
+  - name: GitHub Actions と GitHub の操作
+    kind: 環境変数・イベントとワークフローのファイル・ログの注記・コマンド
+    provider: GitHub
+    contexts: [foundation, specification, confirmation, verdict, procedure]
+    check: イベントのファイルの実例を使うテスト。sdh の CI のひな型は、このリポジトリでも実際に動かす
+    items:
+      - { name: GITHUB_ACTIONS・GITHUB_EVENT_PATH, description: CI の中かどうかと、検査するコミットの範囲を読む }
+      - { name: "::error の注記", description: 審査・承認の記録の誤りをファイルの行に表示する }
+      - { name: .github/workflows/ のファイル, description: 外部の仕様書のコピーを更新するワークフロー（sdh external list を呼ぶもの）があるかを調べる }
+      - { name: gh コマンド, description: リリースの作成、不具合の起票、外部の仕様書の更新のプルリクエストの作成に使う }
+      - { name: SARIF のアップロード（code scanning）, description: 指摘をプルリクエストの差分に表示する }
+  - name: GitHub リリース
+    kind: Web からのダウンロード
+    provider: GitHub
+    contexts: [procedure]
+    check: 配布の CI と、起動スクリプトのテスト
+    items:
+      - { name: "releases/download/v<バージョン>", description: 起動スクリプト（bin/sdh）が、OS と CPU に合う実行ファイルと SHA256SUMS を取得する }
+  - name: VOICEVOX ENGINE
+    kind: Web API
+    provider: VOICEVOX プロジェクト
+    version: "0.26.1"
+    contexts: [showcase]
+    check: 応答をまねるサーバーを使うテストと、実際の VOICEVOX での音声の作成
+    items:
+      - { name: GET /version, description: 動いているかを確認する }
+      - { name: POST /audio_query, description: 文から読みと読み上げの設定を作る }
+      - { name: POST /synthesis, description: 設定から音声を作る }
+  - name: VOICEVOX ENGINE の配布物
+    kind: Web からのダウンロードと、起動の引数
+    provider: VOICEVOX プロジェクト
+    version: "0.26.1"
+    contexts: [showcase]
+    check: ダウンロードをまねるコマンドを使うテストと、ローカルでの動作確認
+    items:
+      - { name: "Docker Hub の voicevox/voicevox_engine:cpu-0.26.1", description: コンテナで動かすイメージを取得する }
+      - { name: GitHub リリースの分割された 7z と一覧, description: コンテナを使えないときに、実行ファイルを取得して展開する }
+      - { name: "--host・--port", description: 展開した VOICEVOX ENGINE を起動する引数 }
+  - name: コンテナの実行環境
+    kind: コマンド
+    provider: Podman・Docker・nerdctl の各プロジェクト
+    contexts: [showcase]
+    check: 応答をまねるコマンドを使うテストと、ローカルでの動作確認
+    items:
+      - { name: podman・podman-remote・docker・nerdctl, description: 使えるかの確認（info）、イメージの確認と取得（image inspect・pull）、コンテナの起動・停止・削除（run・stop・rm）を行う }
+  - name: curl・wget コマンド
+    kind: コマンド
+    provider: curl・GNU Wget の各プロジェクト
+    contexts: [procedure, showcase]
+    check: 起動スクリプトのテストと、ローカルでの動作確認
+    items:
+      - { name: curl と wget, description: 起動スクリプトが sdh の実行ファイルを取得する。どちらかがあればよい }
+      - { name: curl だけ, description: コンテナを使えないときの VOICEVOX ENGINE を取得する }
+  - name: テスト・カバレッジ・静的解析の結果の形式
+    kind: ファイルと標準出力の形式、コマンドの引数
+    provider: Go・Rust・JUnit・LCOV・Cobertura・JaCoCo・ESLint・OASIS（SARIF）の各プロジェクトと団体
+    contexts: [attestation]
+    check: 各形式の実例を使うテスト
+    items:
+      - { name: go test -json, description: Go のテストごとの合否を読む }
+      - { name: cargo test の出力, description: Rust のテストごとの合否を読む }
+      - { name: JUnit の XML, description: Java・TypeScript・Python などのテストごとの合否を読む }
+      - { name: カバレッジ, description: Go の coverprofile・LCOV・Cobertura・JaCoCo を読む }
+      - { name: 静的解析, description: SARIF・go vet -json・cargo clippy の JSON・ESLint の JSON を読む }
+      - { name: go test -run・cargo test -- --exact, description: 受領証の照合で、選んだテストだけを再実行する }
+  - name: OS のコマンドと機能
+    kind: コマンド・環境変数・OS の API
+    provider: Linux・Windows・macOS
+    contexts: [showcase, confirmation, procedure, foundation]
+    check: Linux・Windows・macOS で動かす CI のテスト
+    items:
+      - { name: xdg-open・wslview・open・cmd /C start, description: ブラウザーで画面を開く }
+      - { name: SIGTERM・taskkill, description: sdh が起動した VOICEVOX ENGINE を停止する }
+      - { name: 標準入力が端末かの判定, description: 審査・承認を人の端末に限る }
+      - { name: uname・sha256sum・shasum, description: 起動スクリプトが、環境の種類とハッシュ値を求める }
+      - { name: powershell.exe・cygpath・環境変数 PATH, description: 端末で sdh を実行できるように設定する }
+      - { name: XDG_DATA_HOME・HOME・LOCALAPPDATA, description: 利用者のデータフォルダーの場所を求める }
+out_of_field:
+  - item: Linux・Windows・macOS の x86_64 と ARM64 の 6 種類のうち、CI でテストを実行できない環境での動作
+    reason: CI の実行環境が用意できない組み合わせでは、ビルドできることしか確認できない。実行できた環境と確認できなかった環境を、検証のときに一覧で示す
+  - item: tests/acceptance/ のコンテキストの対応
+    reason: 受入基準のテストは複数のコンテキストをまたいで動かすので、1 つのコンテキストに対応させない。受入基準との結び付きは検査される
+  - item: skill・エージェント・README・docs/ の文章の内容
+    reason: sdh コマンドは文章の意味を検査できない。文章に書いたコマンド・ファイル・skill の名前が実在するかはテストで確認し、手順として働くかは AI レビュアーと、evals.zip に入っている AI 評価で確認する
+  - item: 起動スクリプト（bin/sdh）・配布用スクリプト（scripts/）・フックの設定・CI の設定
+    reason: シェルと JSON・YAML の設定で、コード解析の対象の言語ではない。スクリプトを実際に動かすテストと CI で確認する
+  - item: src/main.rs と src/lib.rs と src/entry/
+    reason: すべてのコンテキストを呼び出すエントリーポイントなので、1 つのコンテキストに対応させられない。コマンドを実際に動かすテストで確認し、業務の規則を書いていないことはコードレビューで確認する
+  - item: 今の sdh 0.9.19 のテストと期待値（tests/cli.rs・tests/conformance.rs・conformance/testdata/）と、置き換える前の src/ のコード
+    reason: 新しい仕様の受入基準とは別の ID を例として含むので、検査すると取り違える。新しい sdh の出力が同じになるかを、期待値は変えずに、呼び出し方だけを新しい実行ファイルに合わせたテストで確認する
+  - item: ブラウザーの画面とデモの HTML に入れる JavaScript と CSS
+    reason: Rust に埋め込む画面用のファイルで、業務の規則を持たせない。見た目はスクリーンショットを AI レビュアーが見て、再生・一時停止・検索・図の操作はブラウザーで実際に操作して確認する
+  - item: Claude Code・git・GitHub・VOICEVOX・外部のクレートの内部の振る舞い
+    reason: 相手のソースを検査できない。使っている操作だけを、実例を使うテストで確認する
