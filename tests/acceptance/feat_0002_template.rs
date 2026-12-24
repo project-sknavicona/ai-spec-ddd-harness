@@ -1,1 +1,502 @@
-//! FEAT-0002-TEMPLATE の受入テスト：ひな型の作成・採番・ストーリーの木・形式の移行。
+//! FEAT-0002-TEMPLATE の受入テスト：init・new・story・migrate。
+//! コマンドの関数を直接呼ぶ。`sdh check` の終了コードの代わりに、形の誤りが無いことを値で調べる。
+
+use std::collections::BTreeMap;
+
+use sdh::foundation::infrastructure::clock;
+use sdh::specification::application::load::load;
+use sdh::specification::domain::migration::{Migration, migrate};
+
+use super::support::spec_project::{CONTEXT_MAP, FIELD, SpecProject, command, feature, lines, real_ids};
+use super::support::{Output, Workspace, repo_file};
+
+const NO_OLD_FILE: &str = "移すファイルはありません（すべて今の形式のバージョンです）\n";
+
+/// init を実行した直後の案件。
+fn initialized() -> Workspace {
+    let w = Workspace::empty();
+    assert_eq!(command(&w, &["init"]).code, 0);
+    w
+}
+
+/// 案件のすべてのファイルの中身。
+fn contents(w: &Workspace) -> BTreeMap<String, Vec<u8>> {
+    w.files().into_iter().map(|f| (f.clone(), std::fs::read(w.join(&f)).unwrap())).collect()
+}
+
+/// 形の誤り。
+fn problems(w: &Workspace) -> Vec<String> {
+    let found = lines(&load(w.path()).unwrap().all_problems("0.9.19"));
+    println!("実際: 形の誤り={found:?}");
+    found
+}
+
+fn expect(output: &Output, code: i32, stdout: &str, stderr: &str) {
+    assert_eq!((output.code, output.stdout.as_str(), output.stderr.as_str()), (code, real_ids(stdout).as_str(), stderr));
+}
+
+fn expect_created(output: &Output, path: &str) {
+    expect(output, 0, &format!("作りました：{path}\n"), "");
+}
+
+/// 詳細にある、見出し heading のひな型。
+fn template(heading: &str) -> String {
+    let detail = repo_file("spec/detail/FEAT-0002-TEMPLATE.md").replace("\r\n", "\n");
+    let section = detail.split_once(&format!("\n## {heading}\n")).unwrap_or_else(|| panic!("{heading} のひな型が無い")).1;
+    let body = section.split_once("```\n").unwrap().1;
+    body.split_once("\n```\n").unwrap().0.to_string() + "\n"
+}
+
+/// ファイルの中で、key で始まる行の値。
+fn line<'a>(text: &'a str, key: &str) -> Option<&'a str> {
+    text.lines().find_map(|line| line.strip_prefix(key))
+}
+
+#[test]
+fn ac_0002_01_init() {
+    let w = Workspace::empty();
+    expect(&command(&w, &["init"]), 0, "作りました：spec/field.yaml\n作りました：spec/harness.yaml\n作りました：spec/strategic/context-map.yaml\n", "");
+    for path in w.files() {
+        assert_eq!(w.read(&path), template(&format!("init：{path}")), "{path}");
+    }
+    assert!(problems(&w).is_empty());
+}
+
+#[test]
+fn ac_0002_02_init_keeps_an_existing_spec() {
+    let empty = Workspace::empty();
+    std::fs::create_dir(empty.join("spec")).unwrap();
+    let edited = initialized();
+    edited.write("spec/field.yaml", "書き換えた\n");
+    for w in [empty, edited] {
+        let before = contents(&w);
+        expect(&command(&w, &["init"]), 2, "", "spec/ はもうあります。上書きしません\n");
+        println!("実際: ファイルの数={}", w.files().len());
+        assert_eq!(contents(&w), before);
+    }
+}
+
+#[test]
+fn ac_0002_03_all_kinds() {
+    let w = initialized();
+    let before = w.files();
+    let created = [
+        (vec!["new", "story"], "spec/stories/STORY-0001.yaml"),
+        (vec!["new", "feature"], "spec/features/FEAT-0001.yaml"),
+        (vec!["new", "flow"], "spec/flows/FLOW-0001.yaml"),
+        (vec!["new", "observation"], "spec/observations/OBS-0001.yaml"),
+        (vec!["new", "adr"], "spec/decisions/ADR-0001.md"),
+        (vec!["new", "change", "--affects", "main", "--source", "OBS-0001"], "spec/changes/CHG-0001.yaml"),
+        (vec!["new", "feature"], "spec/features/FEAT-0002.yaml"),
+    ];
+    for (args, path) in &created {
+        expect_created(&command(&w, args), path);
+    }
+    let added: Vec<String> = w.files().into_iter().filter(|f| !before.contains(f)).collect();
+    let mut want: Vec<&str> = created.iter().map(|(_, path)| *path).collect();
+    want.sort();
+    assert_eq!(added, want);
+    assert!(problems(&w).is_empty());
+}
+
+#[test]
+fn ac_0002_04_content_is_the_same_as_the_detail() {
+    let w = initialized();
+    for (kind, path) in [
+        ("story", "spec/stories/STORY-0001.yaml"),
+        ("feature", "spec/features/FEAT-0001.yaml"),
+        ("flow", "spec/flows/FLOW-0001.yaml"),
+        ("observation", "spec/observations/OBS-0001.yaml"),
+    ] {
+        expect_created(&command(&w, &["new", kind]), path);
+        assert_eq!(w.read(path), template(&format!("new {kind}")), "{kind}");
+    }
+    let before = clock::today();
+    expect_created(&command(&w, &["new", "adr"]), "spec/decisions/ADR-0001.md");
+    let days = [before, clock::today()];
+    let adr = w.read("spec/decisions/ADR-0001.md");
+    let day = line(&adr, "- 日付：").unwrap();
+    println!("実際: 日付={day}");
+    assert!(days.iter().any(|d| d.to_string() == day));
+    let in_detail = template("new adr");
+    assert_eq!(adr, in_detail.replace(line(&in_detail, "- 日付：").unwrap(), day));
+
+    let change = ["new", "change", "--affects", "main", "--source", "issue-1"];
+    expect_created(&command(&w, &change), "spec/changes/CHG-0001.yaml");
+    assert_eq!(w.read("spec/changes/CHG-0001.yaml"), template("new change（--cause と --story を省いたとき）"));
+    expect_created(&command(&w, &[&change[..], &["--cause", "learning", "--story", "STORY-0001"]].concat()), "spec/changes/CHG-0002.yaml");
+    assert_eq!(w.read("spec/changes/CHG-0002.yaml"), template("new change（--cause learning --story STORY-0001）"));
+}
+
+#[test]
+fn ac_0002_05_flow_uses_the_first_context_and_value_object() {
+    let with_model = SpecProject::new()
+        .with("spec/strategic/context-map.yaml", "format: sdh/context-map@1\ncontexts: [{ name: ordering }, { name: main }]\n")
+        .with("spec/contexts/ordering/model.yaml", "format: sdh/model@1\ncontext: ordering\nvalue_objects: [{ name: Price }, { name: Other }]\n")
+        .on_disk();
+    for (w, value, context) in [(with_model, "Price", "ordering"), (initialized(), "Money", "main")] {
+        expect_created(&command(&w, &["new", "flow"]), "spec/flows/FLOW-0001.yaml");
+        let text = w.read("spec/flows/FLOW-0001.yaml");
+        println!("実際: ひな型={text:?}");
+        assert_eq!(line(&text, "carries: ").unwrap().split_whitespace().next(), Some(value));
+        assert_eq!(line(&text, "  - context: "), Some(context));
+    }
+}
+
+#[test]
+fn ac_0002_06_unknown_kind() {
+    let w = initialized();
+    let before = contents(&w);
+    expect(&command(&w, &["new", "zzz"]), 2, "", "不明な種類です: zzz（story・feature・flow・change・observation・adr）\n");
+    let no_kind = super::support::spec_project::raw_command("new", &[]);
+    expect(&no_kind, 2, "", "使い方: sdh new story|feature|flow|change|observation|adr [オプション]\n");
+    assert_eq!(contents(&w), before);
+}
+
+#[test]
+fn ac_0002_07_next_number_after_a_gap() {
+    let w = SpecProject::new().feature("FEAT-0001-COUPON", "").feature("FEAT-0007", "").on_disk();
+    expect_created(&command(&w, &["new", "feature"]), "spec/features/FEAT-0008.yaml");
+    let text = w.read("spec/features/FEAT-0008.yaml");
+    println!("実際: ひな型={text}");
+    assert!(text.contains("  - id: REQ-0008-01 ") && text.contains(&real_ids("  - id: AC@0008-01 ")));
+}
+
+#[test]
+fn ac_0002_08_numbers_of_unreadable_files() {
+    let w = SpecProject::new().with("spec/features/FEAT-0020-X.yaml", "a: [\n").with("spec/decisions/ADR-0012-foo.md", "# 見出し\n").on_disk();
+    expect_created(&command(&w, &["new", "feature"]), "spec/features/FEAT-0021.yaml");
+    expect_created(&command(&w, &["new", "adr"]), "spec/decisions/ADR-0013.md");
+}
+
+#[test]
+fn ac_0002_09_five_digits() {
+    let w = SpecProject::new().feature("FEAT-9999", "").on_disk();
+    expect_created(&command(&w, &["new", "feature"]), "spec/features/FEAT-10000.yaml");
+}
+
+#[test]
+fn ac_0002_10_keyword() {
+    let w = initialized();
+    expect_created(&command(&w, &["new", "feature", "--key", "SELF-UPDATE"]), "spec/features/FEAT-0001-SELF-UPDATE.yaml");
+    let text = w.read("spec/features/FEAT-0001-SELF-UPDATE.yaml");
+    println!("実際: ひな型={text}");
+    assert_eq!(line(&text, "id: "), Some("FEAT-0001-SELF-UPDATE"));
+    assert_eq!(line(&text, "  - id: ").unwrap().split_whitespace().next(), Some("REQ-0001-01"));
+}
+
+#[test]
+fn ac_0002_11_invalid_keyword() {
+    let w = initialized();
+    let before = contents(&w);
+    for key in ["abc", "A-1", "A_B", "A-"] {
+        let message = format!("--key {key} は使えません（英大文字で始まる語を - でつなぐ。例：DOOD、SELF-UPDATE）\n");
+        expect(&command(&w, &["new", "feature", "--key", key]), 2, "", &message);
+    }
+    assert_eq!(contents(&w), before);
+}
+
+#[test]
+fn ac_0002_12_words_are_quoted() {
+    let w = initialized();
+    let args = ["new", "story", "--as", "司書: \"A\"", "--want", "#1 を\n見る", "--so-that", "  なぜ\\  "];
+    expect_created(&command(&w, &args), "spec/stories/STORY-0001.yaml");
+    assert!(problems(&w).is_empty());
+    let story = load(w.path()).unwrap().spec.stories.remove(0).value;
+    println!("実際: as={:?} want={:?} so_that={:?}", story.who, story.want, story.so_that);
+    assert_eq!((story.who.as_str(), story.want.as_str(), story.so_that.as_str()), ("司書: \"A\"", "#1 を 見る", "なぜ\\"));
+}
+
+#[test]
+fn ac_0002_13_words_left_out() {
+    let w = initialized();
+    command(&w, &["new", "story"]);
+    let text = w.read("spec/stories/STORY-0001.yaml");
+    println!("実際: ひな型={text}");
+    assert_eq!(line(&text, "as: "), Some("（誰として。人の言葉のまま）"));
+    assert_eq!(line(&text, "want: "), Some("（何をしたい。人の言葉のまま）"));
+    assert_eq!(line(&text, "so_that: "), Some("（なぜなら。人の言葉のまま）"));
+    assert!(problems(&w).is_empty());
+}
+
+#[test]
+fn ac_0002_14_change_needs_affects_and_source() {
+    let w = initialized();
+    for given in [&["--affects", "main"][..], &["--source", "OBS-0001"], &[]] {
+        let message = "sdh new change には --affects（影響する要素）と --source（出典）が要ります\n";
+        expect(&command(&w, &[&["new", "change"], given].concat()), 2, "", message);
+    }
+    assert!(!w.files().iter().any(|f| f.starts_with("spec/changes/")));
+}
+
+const CHANGE: [&str; 6] = ["new", "change", "--affects", "main", "--source", "issue-1"];
+
+#[test]
+fn ac_0002_15_cause() {
+    let w = initialized();
+    let typo = command(&w, &[&CHANGE[..], &["--cause", "typo"]].concat());
+    expect(&typo, 2, "", "--cause typo は使えません（使えるのは environment・learning・correction）\n");
+    expect_created(&command(&w, &[&CHANGE[..], &["--cause", "correction"]].concat()), "spec/changes/CHG-0001.yaml");
+    let text = w.read("spec/changes/CHG-0001.yaml");
+    println!("実際: 原因の行={:?}", line(&text, "cause: "));
+    assert!(line(&text, "cause: ").unwrap().starts_with("correction "));
+    expect_created(&command(&w, &CHANGE), "spec/changes/CHG-0002.yaml");
+    let text = w.read("spec/changes/CHG-0002.yaml");
+    println!("実際: 省いたときのコメント={:?}", line(&text, "# cause:"));
+    assert!(line(&text, "# cause:").is_some() && line(&text, "cause:").is_none());
+    assert!(problems(&w).is_empty());
+}
+
+#[test]
+fn ac_0002_16_story_of_a_change() {
+    let w = initialized();
+    command(&w, &["new", "story"]);
+    expect_created(&command(&w, &[&CHANGE[..], &["--story", "STORY-0001"]].concat()), "spec/changes/CHG-0001.yaml");
+    assert!(w.read("spec/changes/CHG-0001.yaml").contains("\nstory: STORY-0001\n"));
+    let unknown = command(&w, &[&CHANGE[..], &["--story", "STORY-0009"]].concat());
+    expect(&unknown, 2, "", "--story STORY-0009 はありません（sdh new story で先に作る）\n");
+}
+
+#[test]
+fn ac_0002_17_sources() {
+    let w = initialized();
+    command(&w, &["new", "change", "--source", "#123,OBS-0001,12,GH: 1", "--affects", "main, FEAT-0001"]);
+    let text = w.read("spec/changes/CHG-0001.yaml");
+    println!("実際: sources={:?} affects={:?}", line(&text, "sources: "), line(&text, "affects: "));
+    assert_eq!(line(&text, "sources: "), Some(r##"["#123", OBS-0001, "12", "GH: 1"]"##));
+    assert_eq!(line(&text, "affects: "), Some("[main, FEAT-0001]"));
+}
+
+/// ストーリーを足す。rest は、id の次に入れる行。
+fn story(p: SpecProject, id: &str, rest: &str) -> SpecProject {
+    let text = format!("format: sdh/story@1\nid: {id}\n{rest}as: 司書\nwant: 期限切れを毎朝見たい\nso_that: 督促を漏れなくするため\n");
+    p.with(&format!("spec/stories/{id}.yaml"), &text)
+}
+
+const LIBRARIAN: &str = "司書として、期限切れを毎朝見たい。なぜなら、督促を漏れなくするため";
+
+#[test]
+fn ac_0002_18_list_of_stories() {
+    let w = story(story(SpecProject::new(), "STORY-0001", ""), "STORY-0002", "title: 返却\n").on_disk();
+    for args in [&["story"][..], &["story", "list"]] {
+        let output = command(&w, args);
+        assert_eq!((output.code, output.stderr.as_str()), (0, ""));
+        let shown: Vec<&str> = output.stdout.lines().collect();
+        assert_eq!(shown.len(), 2);
+        assert_eq!(shown[0], format!("STORY-0001  {LIBRARIAN}"));
+        assert!(shown[1].starts_with("STORY-0002  【返却】"));
+    }
+}
+
+#[test]
+fn ac_0002_19_no_story() {
+    const NONE: &str = "ストーリーはまだありません（sdh new story で作る）\n";
+    let w = initialized();
+    expect(&command(&w, &["story"]), 0, NONE, "");
+    expect(&command(&w, &["story", "tree"]), 0, NONE, "");
+    let with_change = initialized();
+    command(&with_change, &CHANGE);
+    for w in [SpecProject::new().feature("FEAT-0001", "").on_disk(), with_change] {
+        let output = command(&w, &["story", "tree"]);
+        assert_eq!(output.code, 0);
+        assert_eq!(output.stdout.lines().next(), Some("ストーリーに関連していないもの"));
+        expect(&command(&w, &["story"]), 0, NONE, "");
+    }
+}
+
+#[test]
+fn ac_0002_20_usage() {
+    let w = story(SpecProject::new(), "STORY-0001", "").on_disk();
+    for (args, message) in [
+        (&["story", "list", "STORY-0001"][..], "使い方: sdh story [list]"),
+        (&["story", "--format", "json"], "--format は text か mermaid です"),
+        (&["story", "--depth", "-1"], "--depth は 0 以上です"),
+    ] {
+        let output = command(&w, args);
+        assert_eq!((output.code, output.stdout.as_str()), (2, ""));
+        assert!(output.stderr.starts_with(message));
+    }
+}
+
+const LENDING_FIELD: &str = "external_contracts:\n  - { name: 貸出の API, kind: api, provider: A, items: [{ name: a, description: d }] }\n";
+
+/// コンテキスト lending に、集約 Loan と流れ FLOW-0001 がある案件。
+fn lending() -> SpecProject {
+    SpecProject::new()
+        .with("spec/field.yaml", &(FIELD.replace("main", "lending") + LENDING_FIELD))
+        .with("spec/strategic/context-map.yaml", &CONTEXT_MAP.replace("main", "lending"))
+        .with("spec/contexts/lending/model.yaml", "format: sdh/model@1\ncontext: lending\nvalue_objects: [{ name: Money }]\naggregates: [{ name: Loan }]\n")
+        .with("spec/flows/FLOW-0001.yaml", "format: sdh/flow@1\nid: FLOW-0001\ntitle: 貸出の流れ\ncarries: Money\nsteps: [{ context: lending }]\n")
+}
+
+/// 題と touches を持つ機能仕様。
+fn linked_feature(id: &str, story: &str, title: &str, touches: &str) -> String {
+    feature(id, &format!("stories: [{story}]\n")).replace("title: t", &format!("title: {title}")).replace("rationale: r", &format!("rationale: r, touches: {touches}"))
+}
+
+#[test]
+fn ac_0002_21_shape_of_the_tree() {
+    let p = story(lending(), "STORY-0001", "questions: [{ stage: feature, q: 問い, a: 答え }]\n")
+        .with("spec/features/FEAT-0001.yaml", &linked_feature("FEAT-0001", "STORY-0001", "貸出", "{ context: lending, elements: [Loan], flows: [FLOW-0001], contracts: [貸出の API] }"))
+        .with(
+            "spec/changes/CHG-0001.yaml",
+            "format: sdh/change@1\nid: CHG-0001\ntitle: 延長\nstory: STORY-0001\nsources: [x]\nkind: modify\naffects: [Loan]\nrationale: r\n",
+        );
+    p.expect(&[]);
+    let w = p.on_disk();
+    let output = command(&w, &["story", "tree", "STORY-0001"]);
+    print!("{}", output.stdout);
+    let want = format!(
+        "ストーリー STORY-0001  {LIBRARIAN}
+├─ 機能 FEAT-0001  貸出
+│  └─ 要求 REQ-0001-01  e
+│     ├─ 受入基準 AC@0001-01
+│     ├─ コンテキスト lending
+│     │  └─ 要素 Loan
+│     ├─ 流れ FLOW-0001  貸出の流れ
+│     └─ 依存する公開契約 貸出の API
+├─ 変更要求 CHG-0001  延長
+│  └─ 変える要素 Loan
+├─ まとめ
+│  ├─ コンテキスト：lending
+│  └─ 流れ：FLOW-0001
+└─ 人に聞いたこと：1 件
+"
+    );
+    expect(&output, 0, &want, "");
+}
+
+const LOOSE: &str = "ストーリーに関連していないもの";
+
+#[test]
+fn ac_0002_22_features_without_a_story() {
+    let w = story(SpecProject::new(), "STORY-0001", "").feature("FEAT-0002", "").on_disk();
+    let all = command(&w, &["story", "tree"]).stdout;
+    let below: Vec<&str> = all.lines().skip_while(|line| *line != LOOSE).collect();
+    assert!(below[1].starts_with("└─ 機能 FEAT-0002"), "{below:?}");
+    let one = command(&w, &["story", "tree", "STORY-0001"]).stdout;
+    assert!(!one.contains(LOOSE) && !one.contains("FEAT-0002"));
+}
+
+#[test]
+fn ac_0002_23_story_without_features() {
+    let w = story(SpecProject::new(), "STORY-0001", "").on_disk();
+    let want = format!("ストーリー STORY-0001  {LIBRARIAN}\n└─ （まだ機能仕様・変更要求と関連していない）\n");
+    expect(&command(&w, &["story", "tree", "STORY-0001"]), 0, &want, "");
+    expect(&command(&w, &["story", "tree", "STORY-0009"]), 1, "", "ストーリー STORY-0009 はありません\n");
+}
+
+#[test]
+fn ac_0002_24_long_sentences() {
+    let (forty, long) = ("あ".repeat(40), "い".repeat(41));
+    let lines = format!("|\n      {}\n      {}  {}　う\n", "う".repeat(10), "う".repeat(10), "う".repeat(16));
+    let text = format!(
+        "format: sdh/feature@1\nid: FEAT-0001\ntitle: t\nrequirements:\n  - {{ id: REQ-0001-01, ears: {forty}, rationale: r }}\n  - {{ id: REQ-0001-02, ears: {long}, rationale: r }}\n  - id: REQ-0001-03\n    rationale: r\n    ears: {lines}acceptance:\n  - {{ id: AC@0001-01, requirement: REQ-0001-01, given: g, when: w, then: t }}\n"
+    );
+    let p = SpecProject::new().with("spec/features/FEAT-0001.yaml", &text);
+    p.expect(&[]);
+    let output = command(&p.on_disk(), &["story", "tree"]);
+    let shown = |id: &str| output.stdout.lines().find_map(|line| line.split_once(&format!("要求 {id}  "))).unwrap().1.to_string();
+    // 3 つ目は、空白を 1 つにまとめ、両端を除くと、ちょうど 40 文字になる
+    let third = format!("{0} {0} {1} う", "う".repeat(10), "う".repeat(16));
+    assert_eq!(third.chars().count(), 40);
+    assert_eq!([shown("REQ-0001-01"), shown("REQ-0001-02"), shown("REQ-0001-03")], [forty, format!("{}…", "い".repeat(40)), third]);
+}
+
+#[test]
+fn ac_0002_25_depth() {
+    let w = story(SpecProject::new(), "STORY-0001", "").feature("FEAT-0001", "stories: [STORY-0001]\n").on_disk();
+    let shallow = command(&w, &["story", "tree", "--depth", "1"]).stdout;
+    assert!(shallow.contains("機能 FEAT-0001  t（下に 2 件。--depth を増やすと出る）\n"));
+    assert!(!shallow.contains("REQ-0001-01"));
+    let all = command(&w, &["story", "tree"]).stdout;
+    assert!(all.contains("要求 REQ-0001-01") && all.contains(&real_ids("受入基準 AC@0001-01")) && !all.contains("（下に"));
+    assert_eq!(command(&w, &["story", "tree", "--depth", "0"]).stdout, all);
+}
+
+#[test]
+fn ac_0002_26_mermaid() {
+    let p = story(story(lending(), "STORY-0001", ""), "STORY-0002", "")
+        .with("spec/features/FEAT-0001.yaml", &linked_feature("FEAT-0001", "STORY-0001", "'貸出 \"A\"'", "{ context: lending }"))
+        .with("spec/features/FEAT-0002.yaml", &linked_feature("FEAT-0002", "STORY-0002", "返却", "{ context: lending }"));
+    p.expect(&[]);
+    let chart = command(&p.on_disk(), &["story", "tree", "--format", "mermaid"]).stdout;
+    print!("{chart}");
+    assert_eq!(chart.lines().next(), Some("flowchart LR"));
+    let nodes = |label: &str| -> Vec<&str> {
+        chart.lines().filter(|line| line.contains(label) && !line.contains("-->")).map(|line| line.trim().split(['[', '(']).next().unwrap()).collect()
+    };
+    let context = nodes("\"コンテキスト lending");
+    assert_eq!(context.len(), 1);
+    for requirement in ["要求 REQ-0001-01", "要求 REQ-0002-01"] {
+        let from = nodes(requirement);
+        assert_eq!(from.len(), 1);
+        assert!(chart.lines().any(|line| line.trim() == format!("{} --> {}", from[0], context[0])), "{requirement} からの線");
+    }
+    assert!(chart.contains("機能 FEAT-0001  貸出 'A'"));
+}
+
+#[test]
+fn ac_0002_27_nothing_to_migrate() {
+    for w in [SpecProject::new().feature("FEAT-0001", "").on_disk(), Workspace::empty()] {
+        let before = contents(&w);
+        for args in [&["migrate"][..], &["migrate", "--dry-run"]] {
+            expect(&command(&w, args), 0, NO_OLD_FILE, "");
+        }
+        assert_eq!(contents(&w), before);
+    }
+}
+
+#[test]
+fn ac_0002_28_no_way_to_migrate() {
+    let old = feature("FEAT-0030", "").replace("sdh/feature@1\n", "sdh/feature@0  \r\n");
+    let new = feature("FEAT-0031", "").replace("sdh/feature@1", "sdh/feature@2");
+    let w = SpecProject::new().with("spec/features/FEAT-0030.yaml", &old).with("spec/features/FEAT-0031.yaml", &new).on_disk();
+    let before = contents(&w);
+    for args in [&["migrate"][..], &["migrate", "--dry-run"]] {
+        let output = command(&w, args);
+        assert_eq!(output.code, 1);
+        let shown = output.stdout + &output.stderr;
+        assert_eq!(
+            shown,
+            "spec/features/FEAT-0030.yaml：形式 sdh/feature@0 を移す手順がありません\nspec/features/FEAT-0031.yaml：形式 sdh/feature@2 は、このバージョンの sdh コマンド（0.9.19）より新しいバージョンです。sdh コマンドを新しくしてください\n"
+        );
+    }
+    assert_eq!(contents(&w), before);
+}
+
+#[test]
+fn ac_0002_29_requirement_without_a_context() {
+    let p = lending().with("spec/features/FEAT-0001.yaml", &linked_feature("FEAT-0001", "", "t", "{ elements: [Money] }"));
+    let output = command(&p.on_disk(), &["story", "tree"]);
+    let below: Vec<&str> = output.stdout.lines().skip_while(|line| !line.contains("要求 REQ-0001-01")).collect();
+    assert_eq!(below[2].trim(), "└─ 要素 Money");
+    assert!(!below.iter().any(|line| line.contains("コンテキスト ")));
+}
+
+#[test]
+fn ac_0002_30_files_that_are_not_migrated() {
+    let w = SpecProject::new()
+        .with("spec/misc/a.yaml", "format: \"sdh/feature@0\"\n")
+        .with("spec/misc/b.yaml", "format: sdh/feature@0 # c\n")
+        .with("spec/misc/c.yml", "format: sdh/feature@0\n")
+        .with("spec/decisions/ADR-0001.md", "---\nformat: sdh/decision@0\nid: ADR-0001\ntitle: t\n---\n")
+        .on_disk();
+    let before = contents(&w);
+    expect(&command(&w, &["migrate"]), 0, NO_OLD_FILE, "");
+    assert_eq!(contents(&w), before);
+    // 行の全体が形式のバージョンなら、対象になる
+    println!("実際: 対象になる書き方={:?}", migrate("format: sdh/feature@0\n"));
+    assert!(!matches!(migrate("format: sdh/feature@0\n"), Migration::Current));
+}
+
+#[test]
+fn ac_0002_31_several_stories() {
+    let w = ["STORY-0001", "STORY-0002", "STORY-0003"].iter().fold(SpecProject::new(), |p, id| story(p, id, "")).on_disk();
+    let output = command(&w, &["story", "tree", "STORY-0003", "STORY-0001"]);
+    assert_eq!(output.code, 0);
+    let tops: Vec<&str> = output.stdout.lines().filter_map(|line| line.strip_prefix("ストーリー ")).map(|line| &line[..10]).collect();
+    assert_eq!(tops, ["STORY-0001", "STORY-0003"]);
+    let unknown = command(&w, &["story", "tree", "STORY-0001", "STORY-0009", "STORY-0008"]);
+    expect(&unknown, 1, "", "ストーリー STORY-0009 はありません\n");
+}

@@ -11,9 +11,11 @@ use sdh::foundation::domain::yaml_node;
 use sdh::foundation::domain::yaml_write::{YamlValue, emit, scalar};
 use sdh::foundation::domain::json_read;
 use sdh::foundation::infrastructure::files;
+use sdh::specification::application::load::load;
 use sdh::{json_map, yaml_fields};
 
 use crate::support::rust_source::{Source, product_files, rust_files};
+use crate::support::spec_project::{SpecProject, command, lines, raw_command};
 use crate::support::{Workspace, repo_file, repo_root, strings};
 
 // ---- REQ-0024-01-JSON
@@ -486,4 +488,72 @@ fn ac_0024_37_no_read() {
     println!("実際: 検査用の文字列で見つかった行={lines:?}");
     assert_eq!(lines, [1, 2, 3]);
     assert_eq!(sample("fn f(p: &Path) { p.exists(); }\nuse chrono::Utc as Clock;\nfn g() { Clock::now(); }\n#[cfg(test)]\nmod tests { use std::fs; }\n"), [1, 3]);
+}
+
+// ---- 仕様のコマンド（story・new・external list）と読み込みで確かめられる部分。ほかのコマンドは、それぞれの担当の実装ができてから書く
+
+/// AC-0024-09 の形の検査の部分：適合テストの案件の YAML を BOM と CRLF にしても、形の誤りは変わらない。
+#[test]
+fn ac_0024_09_problems_do_not_depend_on_bom_and_newlines() {
+    for case in ["01-example-valid", "02-schema", "03-ids", "05-references"] {
+        let w = Workspace::from_case(case);
+        let problems = |w: &Workspace| lines(&load(w.path()).unwrap().all_problems("0.9.19"));
+        let before = problems(&w);
+        for f in w.files().iter().filter(|f| f.starts_with("spec/") && f.ends_with(".yaml")) {
+            let text = w.read(f).replace("\r\n", "\n");
+            w.write(f, format!("\u{feff}{}", text.replace('\n', "\r\n")));
+        }
+        let after = problems(&w);
+        println!("実際: {case} の形の誤り={after:?}");
+        assert_eq!(after, before, "{case}");
+    }
+}
+
+/// ストーリーが 2 つある案件。
+fn with_stories() -> Workspace {
+    let story = |id: &str| format!("format: sdh/story@1\nid: {id}\nas: a\nwant: w\nso_that: s\n");
+    SpecProject::new().with("spec/stories/STORY-0001.yaml", &story("STORY-0001")).with("spec/stories/STORY-0002.yaml", &story("STORY-0002")).on_disk()
+}
+
+/// AC-0024-11 の sdh story の部分。
+#[test]
+fn ac_0024_11_options_before_and_after_positional() {
+    let w = with_stories();
+    let root = w.path().to_str().unwrap();
+    let first = raw_command("story", &["tree", "STORY-0001", "--root", root]);
+    assert_eq!(first.code, 0);
+    assert!(first.stdout.starts_with("ストーリー STORY-0001") && !first.stdout.contains("STORY-0002"));
+    assert_eq!(raw_command("story", &["tree", "--root", root, "STORY-0001"]), first);
+    let after = raw_command("story", &["tree", "--root", root, "--", "-x"]);
+    assert_eq!((after.code, after.stderr.as_str()), (1, "ストーリー -x はありません\n"));
+}
+
+/// AC-0024-12 の sdh story の部分。
+#[test]
+fn ac_0024_12_wrong_value_of_story_depth() {
+    let output = command(&with_stories(), &["story", "--depth", "x"]);
+    assert_eq!((output.code, output.stdout.as_str()), (2, ""));
+    let head: Vec<&str> = output.stderr.lines().take(2).collect();
+    assert_eq!(head, ["invalid value \"x\" for flag -depth: parse error", "Usage of story list:"]);
+}
+
+/// AC-0024-16 の story・external list・new feature の部分。
+#[test]
+fn ac_0024_16_commands_without_a_spec_folder() {
+    let w = Workspace::empty();
+    for args in [&["story"][..], &["external", "list"], &["new", "feature"]] {
+        let output = command(&w, args);
+        assert_eq!((output.code, output.stdout.as_str(), output.stderr.as_str()), (2, "", "spec/ がありません。--root でリポジトリの根を指定してください\n"));
+    }
+    assert!(w.files().is_empty());
+}
+
+/// AC-0024-38 の sdh story の部分。
+#[test]
+fn ac_0024_38_default_of_story_depth() {
+    let output = raw_command("story", &["-h"]);
+    let help: Vec<&str> = output.stderr.lines().collect();
+    let at = help.iter().position(|line| *line == "  -depth int").expect("-depth の行");
+    assert_eq!((output.code, help[0]), (2, "Usage of story list:"));
+    assert!(help[at + 1].starts_with("    \t") && !help[at + 1].contains("(default"));
 }
