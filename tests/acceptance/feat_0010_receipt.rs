@@ -1,4 +1,21 @@
 //! FEAT-0010-RECEIPT の受入テスト。
+//!
+//! | 確かめること | ファイル |
+//! |---|---|
+//! | テストの実行と終了コード | [`running`] |
+//! | 受領証の JSON と、標準出力の要約 | [`format`] |
+//! | テストの結果の形式ごとの読み取りと、確認した値 | [`test_results`] |
+//! | カバレッジと静的解析の結果の読み取り | [`quality`] |
+//! | 受入基準とテストの結び付き | [`linking`] |
+//! | コミットしていない変更と、受領証の引き継ぎ | [`carrying`] |
+
+mod carrying;
+mod format;
+mod linking;
+pub mod project;
+mod quality;
+mod running;
+mod test_results;
 
 use sdh::specification::domain::record_place::keeps_receipt;
 
