@@ -194,7 +194,7 @@ relations:
     upstream: verdict
     downstream: showcase
     pattern: customer-supplier
-    rationale: "AI が決めた：要判断事項を受け取って見せる。影響範囲は、変更要求に関わるストーリーを選ぶために使う。コンテキストの表示名と、文の区切り方も、判定と同じものを使う。要判断事項の場所の名前は判定が決め、画面はそれを HTML の id と URL に使う"
+    rationale: "AI が決めた：要判断事項を受け取って見せる。コンテキストの表示名と、文の区切り方も、判定と同じものを使う。要判断事項の場所の名前は判定が決め、画面はそれを HTML の id と URL に使う"
     carries: [ResolutionKey, AcceptanceId, BundleName]
   - id: REL-0026-CONFIRM-GATE
     upstream: confirmation
@@ -206,7 +206,7 @@ relations:
     upstream: confirmation
     downstream: showcase
     pattern: customer-supplier
-    rationale: "AI が決めた：審査・承認の状態と、前の対処、前回の確認から変わった所を示すための記録のハッシュ値を受け取って見せる。要判断事項は、審査・承認を通して判定に求める"
+    rationale: "AI が決めた：審査・承認の状態と、前の対処、前回の確認から変わった所を示すための記録のハッシュ値を受け取って見せる。要判断事項と、変更要求の影響範囲（関わるストーリーを選ぶために使う）は、審査・承認を通して判定に求める"
     carries: [ResolutionKey, BundleName, ContentDigest]
   - id: REL-0028-SHOWCASE-GATE
     upstream: showcase

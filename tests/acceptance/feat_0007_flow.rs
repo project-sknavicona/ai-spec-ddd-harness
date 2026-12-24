@@ -201,6 +201,9 @@ fn ac_0007_08_when_two_translations_are_the_same() {
     for (second_from, want) in [(LINE_UP, 0), ("rounding: half_up, applied_at: per_line, tz: JST", 1), ("rounding: half_up, applied_at: \"per_line \"", 1)] {
         assert_eq!(of_law(&judged_project(&translations(&list(second_from))), "ROUTE-DECL").len(), want, "{second_from}");
     }
+    // 空文字の規約も、書いていないこととは違う（0.9.19 と違う動き）
+    let empty = [translation("TR-0001", "raw", "tz: \"\"", TOTAL_UP), translation("TR-0002", "raw", "unit: JPY", TOTAL_UP)];
+    assert_eq!(of_law(&judged_project(&translations(&empty)), "ROUTE-DECL").len(), 1);
 }
 
 #[test]

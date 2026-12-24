@@ -140,7 +140,7 @@ terms:
     code_name: Baseline
     meanings:
       - { context: verdict, definition: 比較の相手にする git のコミット。基点に無い指摘だけを、新たに生じたものとして扱う }
-      - { context: showcase, definition: 資料で今の内容と比較する、前の内容。前回の審査・承認のときの内容。変更要求では、変更要求を書く前のコミットの内容 }
+      - { context: showcase, definition: 資料で今の内容と比較する、前の内容。前回の審査・承認のときの内容。それが無い変更要求では、変更要求を書く前のコミットの内容 }
   - term: 影響範囲
     code_name: Impact
     meanings:
