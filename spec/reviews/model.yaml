@@ -1,7 +1,7 @@
 format: sdh/review@1
 bundle: model
 round: 1
-at: "2026-12-24T21:23:29Z"
+at: "2026-12-24T22:54:36Z"
 tool_version: 0.9.19
 files:
     - path: spec/contexts/attestation/model.yaml
@@ -47,9 +47,9 @@ files:
     - path: spec/flows/FLOW-0011-DETAIL-DIGEST.yaml
       blob: 0124130c6d754cad66623964a9a205e149f0b1e4
     - path: spec/strategic/context-map.yaml
-      blob: 96857ed72532b746e09a347eaba25a15e58c7937
+      blob: d0e9638374d4b5e41270147d1c28e01018017af5
     - path: spec/strategic/glossary.yaml
-      blob: 65cb8df934f0e21640ef9b40f55e320f6cc701fe
+      blob: a512a98ce7f5cbca10d62eec362b9290252cd6a3
 reviews:
     - reviewer: spec-reviewer
       findings:
@@ -60,12 +60,24 @@ reviews:
           - summary: POL-0404 の「go test と cargo test のほかのコマンド」は、「go と cargo の、別のコマンド」とも読める（任意。語句）
             at: spec/contexts/attestation/model.yaml
             resolution: declined
-            reason: 前の文が go test と cargo test のコマンドの話なので、それ以外のコマンドと読める。直すと、もう一度レビューが要る
+            reason: 前の文が go test と cargo test のコマンドの話なので、それ以外のコマンドと読める。前回の確認から変わっていない
     - reviewer: domain-reviewer
       findings:
           - summary: review.solo の記載を元に戻したとき、stale から valid に戻る遷移が restoreSoloValid に無い（任意）
             at: spec/contexts/confirmation/model.yaml
             resolution: declined
-            reason: stale から valid への遷移は restoreContent にあり、状態の決め方は INV-0601 の文で分かるので、誤った実装にはならない。レビューの上限の 4 回に達したので、直さずに合議の判断に回す
+            reason: stale から valid への遷移は restoreContent にあり、状態の決め方は INV-0601 の文で分かるので、誤った実装にはならない。前回の合議でも残すと決めた
+          - summary: FEAT-0024-COMPAT の詳細の AC-0020-45 の行が、context-map.yaml のもう無い文（声のクレジットを必ず表示する）を引用している（任意）
+            at: spec/detail/FEAT-0024-COMPAT.md
+            resolution: declined
+            reason: 今も動きと違うのは NOTICE.md だけ。仕様と動きには影響しない。クレジットの動きを直してよいかを人に聞いているので、返事に合わせて一緒に直す
+          - summary: verify のレビューの記録の 1 件が、理由に「REL-0025 の理由と用語集に書いた」と書くが、今の REL-0025 にその説明は無い（任意）
+            at: spec/reviews/verify.yaml
+            resolution: declined
+            reason: 記録の理由の文だけの違いで、指摘を残す判断（利用者に見える影響が無い）は変わらない。次に verify のレビューを記録するときに直す
     - reviewer: flow-reviewer
-      findings: []
+      findings:
+          - summary: 観測事実で古い受領証の結び付きを補う経路が、REL-0017・REL-0019 の carries と変換に出ていない（任意）
+            at: spec/strategic/context-map.yaml
+            resolution: declined
+            reason: 番号から仕様の ID への変換は attestation の 1 か所だけが行うので、値のずれは起きないと、レビュアーがコードで確かめた。次に context-map.yaml を直すときに説明を足す
