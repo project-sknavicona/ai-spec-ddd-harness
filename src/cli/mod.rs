@@ -238,6 +238,11 @@ fn cmd_explain(args: &[String], io: &mut Io) -> i32 {
         } else {
             std::path::PathBuf::from(fs.str("out"))
         };
+        let gaps = show::script_gaps(&s);
+        if !gaps.is_empty() {
+            let list = gaps.iter().map(|(b, why)| format!("{b}（{why}）")).collect::<Vec<_>>().join("、");
+            let _ = writeln!(io.stderr, "[注意] 解説の台本を書く・書き直す必要がある工程成果物があります：{list}。このまま出力すると、その解説は再生できません（AI に /sdh:sdh-run で「解説を zip にして」と頼むと、台本を書いてから出力します）");
+        }
         let cfg = serve::Config { root, version: VERSION.to_string(), url: u, auto, runtime: fs.str("runtime"), wait };
         return match serve::export(cfg, fs.flag("no-voice"), &out, io.stderr) {
             Ok((pages, fail)) => {

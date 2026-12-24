@@ -3818,8 +3818,10 @@ pub fn combine_sheets(s: &Spec, sections: &[(String, String)]) -> String {
                 if r.by.is_empty() { day } else { format!("{day}・{}", r.by) }
             });
             let when = when.filter(|w| !w.is_empty()).map(|w| format!("（{}）", esc(&w))).unwrap_or_default();
+            // 解説は、済んだ後も別のページで聞ける（台本があるとき）
+            let listen = if STEPS.is_match(page) { format!("<a class=\"jplay\" href=\"/e/{}\">▶ この工程の解説を聞く</a>", pct(b)) } else { String::new() };
             body.push_str(&format!(
-                "<section class=\"jsec done\" id=\"{}\"><div class=\"jsec-h\">{}</div><h2>{}</h2><p class=\"jdone\">この工程は{kind}が済んでいます{when}。決めたこと（{qn} 件）は、この要判断事項の一覧から除きました。{kind}の記録は <code>{}</code>、項目ごとの対処の記録は <code>{}</code> にあります。決まっている内容は<a href=\"/s/{}\">概要</a>にあります。仕様が変わって{kind}が失効すると、ここにまた出ます（前と同じ項目には、前の対処を添えます）。</p></section>",
+                "<section class=\"jsec done\" id=\"{}\"><div class=\"jsec-h\">{}{listen}</div><h2>{}</h2><p class=\"jdone\">この工程は{kind}が済んでいます{when}。決めたこと（{qn} 件）は、この要判断事項の一覧から除きました。{kind}の記録は <code>{}</code>、項目ごとの対処の記録は <code>{}</code> にあります。決まっている内容は<a href=\"/s/{}\">概要</a>にあります。仕様が変わって{kind}が失効すると、ここにまた出ます（前と同じ項目には、前の対処を添えます）。</p></section>",
                 esc(b),
                 signoff_tag(kind, &st.status),
                 esc(&bundle_name(b)),
@@ -3869,7 +3871,7 @@ pub fn combine_sheets(s: &Spec, sections: &[(String, String)]) -> String {
     let has_player = !scripts.is_empty();
     let script = if has_player {
         format!(
-            "<script>let STEPS=[],VOICES={{}};const SCRIPTS={{{}}};{JS}\nfunction use(b){{const x=SCRIPTS[b];if(!x)return;window.sdhPlayer.reset();STEPS=x.s;VOICES=x.v;}}\nconst first=Object.keys(SCRIPTS)[0];use(first);document.querySelectorAll('.jplay').forEach(e=>e.addEventListener('click',()=>{{use(e.dataset.b);document.getElementById('pl-start').click();}}));</script>",
+            "<script>let STEPS=[],VOICES={{}};const SCRIPTS={{{}}};{JS}\nfunction use(b){{const x=SCRIPTS[b];if(!x)return;window.sdhPlayer.reset();STEPS=x.s;VOICES=x.v;}}\nconst first=Object.keys(SCRIPTS)[0];use(first);document.querySelectorAll('.jplay[data-b]').forEach(e=>e.addEventListener('click',()=>{{use(e.dataset.b);document.getElementById('pl-start').click();}}));</script>",
             scripts.join(",")
         )
     } else {

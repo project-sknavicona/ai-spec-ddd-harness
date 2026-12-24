@@ -1891,6 +1891,55 @@ pub fn script_state(s: &Spec, bundle: &str) -> ScriptState {
     }
 }
 
+/// 解説の台本を書く（書き直す）必要のある工程成果物と、その理由。台本は、審査・承認の前に毎回書く（AI の合議に任せているときも、書き出しの前も）。
+/// - 無い：確認したことのある工程と、次に確認する工程。まだ始めていない工程は数えない
+/// - 古い・問題がある：どの工程でも
+/// - 承認済みの変更要求の台本は、その時点の記録なので、書き直しも書き足しもしない
+pub fn script_gaps(s: &Spec) -> Vec<(String, &'static str)> {
+    let mut out = vec![];
+    let mut reached = false; // 次に確認する工程まで見たか
+    for b in crate::signoff::all_bundles(s) {
+        let st = crate::signoff::evaluate(s, &b, crate::cli::VERSION).status;
+        let (change, valid) = (b.starts_with("change:"), st == crate::signoff::VALID);
+        if change && valid {
+            continue;
+        }
+        let due = change || valid || st == crate::signoff::STALE || !reached;
+        if !change && !valid {
+            reached = true;
+        }
+        match script_state(s, &b) {
+            ScriptState::Ok(_) => {}
+            ScriptState::None if due && build(s, &b).is_ok_and(|v| !v.files.is_empty()) => out.push((b, "まだ無い")),
+            ScriptState::None => {}
+            ScriptState::Problems(ps) => {
+                let why = if ps.iter().any(|p| p.starts_with("台本が古い")) { "古い（本文が変わった）" } else { "問題がある" };
+                out.push((b, why));
+            }
+        }
+    }
+    out
+}
+
+/// git に入っている音声（音声は台本から作り直せるので、git に入れない）。
+pub fn tracked_audio(root: &std::path::Path) -> Vec<String> {
+    let audio = format!("{EXPLAIN_DIR}/audio");
+    let out = crate::gitx::run(root, &["ls-files", "-z", "--", &audio, "demo/audio"]).unwrap_or_default();
+    out.split('\0').filter(|p| p.ends_with(".wav") || p.ends_with(".mp3")).map(str::to_string).collect()
+}
+
+/// git に入っていない解説の台本（コミットしていないもの・.gitignore で外れているもの）と、その理由。
+pub fn untracked_scripts(root: &std::path::Path) -> Vec<(String, &'static str)> {
+    let dir = format!("{EXPLAIN_DIR}/");
+    let script = |p: &str| p.strip_prefix(&dir).is_some_and(|x| !x.contains('/') && x.ends_with(".yaml"));
+    let mut out: Vec<(String, &'static str)> = crate::gitx::uncommitted(root).into_iter().filter(|p| script(p)).map(|p| (p, "コミットしていない")).collect();
+    let ignored = crate::gitx::run(root, &["ls-files", "-o", "-i", "--exclude-standard", "-z", "--", EXPLAIN_DIR]).unwrap_or_default();
+    out.extend(ignored.split('\0').filter(|p| script(p)).map(|p| (p.to_string(), ".gitignore で git から外れている（外している行を直す）")));
+    out.sort();
+    out.dedup();
+    out
+}
+
 /// 基点の本文（基点の仕様から、今の工程成果物と同じファイルを取り出して作る）。
 fn base_view(s: &Spec, v: &View, base_ref: &str) -> Result<(Spec, View, crate::check::TempDir), String> {
     let dir = crate::check::snapshot(&s.root, base_ref)?;

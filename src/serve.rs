@@ -247,6 +247,15 @@ fn prefetch_all(st: &State) {
     stop_vv(st);
 }
 
+/// 審査・承認が済んだ工程の解説のページ（要判断事項の一覧からは外れるので、別のページで聞けるようにする）。台本が無ければ出さない。
+fn listen_page(st: &State, s: &spec::Spec, bundle: &str) -> Option<String> {
+    let done = !bundle.contains(':') && signoff::all_bundles(s).iter().any(|b| b == bundle) && signoff::evaluate(s, bundle, &st.cfg.version).status == signoff::VALID;
+    if !done || !matches!(show::script_state(s, bundle), ScriptState::Ok(_)) {
+        return None;
+    }
+    Some(show::with_notice(&bundle_page(st, bundle).1, "この工程の審査・承認は済んでいます。このページは、解説を聞くためのものです。"))
+}
+
 /// 要判断事項の一覧（全工程）。工程ごとの要判断事項の一覧を、前の工程から順に 1 つのページに並べる（変更要求の解説は別のページ）。
 fn sheets_page(st: &State) -> (u16, String) {
     let s = match spec::load(&st.cfg.root) {
@@ -364,6 +373,12 @@ fn handle(st: &State, mut c: TcpStream) -> std::io::Result<()> {
         (code, "text/html; charset=utf-8", html.into_bytes())
     } else if let Some(b) = path.strip_prefix("/b/") {
         let (code, html) = bundle_page(st, b);
+        (code, "text/html; charset=utf-8", html.into_bytes())
+    } else if let Some(b) = path.strip_prefix("/e/") {
+        let (code, html) = match loaded() {
+            Ok(s) => listen_page(st, &s, b).map_or_else(|| (404, error_page("この工程の解説のページはありません（台本が無いか、審査・承認がまだです。要判断事項の一覧を見てください）")), |h| (200, h)),
+            Err(e) => (200, error_page(&e.to_string())),
+        };
         (code, "text/html; charset=utf-8", html.into_bytes())
     } else if let Some(b) = path.strip_prefix("/c/") {
         let (code, html) = checks_page(st, b);
@@ -522,12 +537,11 @@ fn index(st: &State) -> String {
                 signoff::STALE => format!("右の「決めること」を読んで、{how}し直す（{who}）"),
                 _ => format!("右の「決めること」を読んで{how}する（{who}）"),
             };
-            // 済んだ工程は、要判断事項の一覧から項目と解説を外すので、決めることの数・字数・解説の時間を出さない
+            // 済んだ工程は、要判断事項の一覧から項目を外すので、決めることの数・字数を出さない（解説は別のページで聞ける）
             let done = ev.status == signoff::VALID && !b.contains(':');
             // 承認が済んだ変更要求も、決めることは残っていない
             let checks = if ev.status == signoff::VALID { None } else { checks };
-            let (checks, seconds, chars, chars_all) = if done { (None, None, None, None) } else { (checks, seconds, chars, chars_all) };
-            let (script, bad) = if done { ("あり".to_string(), false) } else { (script, bad) };
+            let (checks, chars, chars_all) = if done { (None, None, None) } else { (checks, chars, chars_all) };
             IndexRow { how: how.to_string(), status: ev.status.clone(), bundle: b, script, script_bad: bad, checks, changed, seconds, chars, chars_all, next }
         })
         .collect();
