@@ -1,7 +1,7 @@
 ---
 format: sdh/detail@1
 derives_from:
-  - { id: FEAT-0020-DEMO, blob: a9e428dff93f912ed2ba8e1c8090ebda40a81655 }
+  - { id: FEAT-0020-DEMO, blob: 1ff70c66d0ca1747cdbb6d56fd20ab85166bd52d }
 ---
 # デモと音声（sdh demo）の画面の機能と、作りの細部
 

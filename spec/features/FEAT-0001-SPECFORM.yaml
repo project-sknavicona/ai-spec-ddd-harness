@@ -269,7 +269,7 @@ acceptance:
     requirement: REQ-0001-11-REF
     given: "要求の touches の elements に、集約 Loan・値オブジェクト LoanId・コンテキストを付けた lending.LoanId・方針の名前 Rule・イベント Lent・操作の名前・コンテキストの名前・不変条件の ID がある"
     when: "sdh check --format json を実行する"
-    then: "「仕様にありません」は 0 件である。先頭を小文字にした loan に変えると「要素 \"loan\" は仕様にありません」が出る"
+    then: "「仕様にありません」は 0 件である。先頭を小文字にした loan に変えると「要素 \"loan\" は仕様にありません」が出る。コンテキストを付けた名前で指せるのは集約・値オブジェクト・イベントだけで、lending.<操作の名前> と lending.<方針の ID か名前> に変えても同じ形のエラーが出る"
   - id: AC-0001-37-CHANGE
     requirement: REQ-0001-11-REF
     given: "変更要求が、出典に OBS-0009 と issue-1、affects に Nope、story に STORY-0009 を書き、機能仕様が stories に STORY-0009 を書いていて、OBS-0009・Nope・STORY-0009 が仕様に無い"
@@ -350,3 +350,8 @@ acceptance:
     given: "spec/detail/FEAT-0001-SPECFORM.md の「メッセージの一覧」の表の行ごとに、その誤りを 1 つ入れた案件がある"
     when: "sdh check --format json を実行する"
     then: "どの行でも、law・gap・severity・strength・degree・question は「指摘の値」の表と、message と trace は「メッセージの一覧」の表と、<…> に実際の値を入れて 1 文字も違わない。表の行に対応する案件が 1 つでも欠けていれば、テストは失敗する"
+  - id: AC-0001-53-AFFECTS
+    requirement: REQ-0001-11-REF
+    given: "external_contracts に「決済の API」、public_contracts に「貸出の API」がある。変更要求の affects が [決済の API, 貸出の API] で、要求の touches の elements と、観測記録・品質の目標・ADR の relates_to にも「決済の API」がある"
+    when: "sdh check --format json を実行する"
+    then: "変更要求には SPEC-ID が出ない。要求・観測記録・品質の目標の ID の行に「要素 \"決済の API\" は仕様にありません」、ADR の ID の行に「関わるもの \"決済の API\" は、法則にも仕様の要素にもありません」が、1 件ずつ出る"

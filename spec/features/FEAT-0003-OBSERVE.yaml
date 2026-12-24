@@ -402,16 +402,16 @@ acceptance:
     then: "depends_on は、主語 src/a/domain・target=src/a/infra・source=src/a/domain/A.java:2 の 1 件（ID は F-79ce0b7626e1344b）だけである（Go 以外の言語では、依存元と依存先のモジュールの組ごとに、初めに読んだ 1 件だけを出す。自分自身への依存は出さない）"
   - id: AC-0003-61-SPEC-TABLE
     requirement: REQ-0003-03-SPEC
-    given: "spec/detail/FEAT-0003-OBSERVE.md の「述語の一覧」の、出どころが spec の述語を 1 つ以上ずつ出す案件がある。操作 go は n から d へ遷移して E を発行し、操作 nop は emits と遷移を書いていない"
+    given: "spec/detail/FEAT-0003-OBSERVE.md の「述語の一覧」の、出どころが spec の述語を 1 つ以上ずつ出す案件がある。操作 go は n から d へ遷移して E を発行し、操作 nop は emits と遷移を書いていない。fields を書いていないイベント F（version は 1）と、steps を書いていない流れもある"
     when: "sdh observe --origin spec を実行する"
-    then: "各行の kind・axis・value のキー・source の行が一覧と同じで、一覧に無い述語は出ない。操作 go の has_command の ID は F-96fede91506fdec3、emits が null の nop の has_command の ID は F-187df3bda7e58efa、遷移の has_transition の ID は F-91bfacaceb247bae である（コンテキストは a、集約は O）"
+    then: "各行の kind・axis・value のキー・source の行が一覧と同じで、一覧に無い述語は出ない。操作 go の has_command の ID は F-96fede91506fdec3、emits が null の nop の has_command の ID は F-187df3bda7e58efa、遷移の has_transition の ID は F-91bfacaceb247bae である（コンテキストは a、集約は O）。イベント F の fields は []（is_event の ID は F-0ec8e480ca2f6295）、steps を書いていない流れの steps は [] で、どちらも null にしない"
   - id: AC-0003-62-CODE-TABLE
     requirement: REQ-0003-04-FACT-ID
-    given: "spec/detail/FEAT-0003-OBSERVE.md の「述語の一覧」の、出どころが telescope の述語を 1 つ以上ずつ出す、Go・Java・NetCOBOL・Rust・Cedar の案件がある"
+    given: "spec/detail/FEAT-0003-OBSERVE.md の「述語の一覧」の、出どころが telescope の述語を 1 つ以上ずつ出す、Go・Java・NetCOBOL・Rust・Cedar の案件がある。Go の案件の src/a/domain/x.go は、1・2 行目がコメント、3 行目が package domain である"
     when: "sdh observe --origin telescope を実行する"
-    then: "各行の kind・axis・value のキー・source の行が一覧と同じで、一覧に無い述語は出ない"
+    then: "各行の kind・axis・value のキー・source の行が一覧と同じで、一覧に無い述語は出ない。src/a/domain の is_package の source は src/a/domain/x.go:3 である"
   - id: AC-0003-63-RS-TOOLS
-    requirement: REQ-0003-10-PYTHON
+    requirement: REQ-0003-11-RUST
     given: "Cargo.toml（package の name は shop-app）と src/lib.rs がある。どの対応にも一致しない tools/x.rs に、直前のコメントが AC-0001-01 の #[test] fn t がある"
     when: "sdh observe --origin telescope と sdh check --format json を実行する"
     then: "file=tools/x.rs・test=t の tested_by（主語は AC-0001-01）が出て、未観測に what「tools の rust のコード（1 ファイル）」、reason「コンテキストの対応が無い（field.yaml の code.contexts）」も出る"

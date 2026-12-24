@@ -168,8 +168,8 @@ acceptance:
     then: "その項目に「前にも出た項目です。前の対処」と、新しい順に 3 件の対処が出て、先頭に「そのまま認めた」と「：規模が小さい」がある。理由が空の対処には「（理由の記録なし）」が出る。4 件目の内容は出ず、「ほかに 1 件（spec/resolutions/strategy.yaml）」が出る。鍵が違う項目には、前の対処は出ない"
   - id: AC-0019-15-SAME-AS-CLI
     requirement: REQ-0019-04-DECISIONS
-    given: "未審査の model に、要判断事項がある"
-    when: "/j/ と /c/model を開き、sdh examine model が示す要判断事項と比較する"
+    given: "未審査の field に要判断事項があり、field に関わるエラーの指摘は無い"
+    when: "/j/ の field の部分と /c/field を開き、sdh examine field が示す要判断事項と比較する"
     then: "項目の数と、項目ごとの問いの文が、3 つとも同じである。文は、ページでは HTML のタグを除き U+00A0 を空白に、sdh examine の出力では ` を除いて比較する"
   - id: AC-0019-16-CLEAN
     requirement: REQ-0019-05-RECEIPT
@@ -193,7 +193,7 @@ acceptance:
     then: "どちらのページでも、AC-0001-01 は「結果なし」と出て、通過と出る受入基準は無い。/st/STORY-0001 には「テストの受領証がまだありません」が出る"
   - id: AC-0019-20-STALE
     requirement: REQ-0019-06-DIFF
-    given: "model の審査の記録があり、その内容は git にある。記録より新しい変更で、不変条件を 1 つ追加し、別の 1 つの statement を変え、別の 1 つを削除した"
+    given: "model の承認の記録（spec/approvals/model.yaml）があり、その内容は git にある。記録より新しい変更で、不変条件を 1 つ追加し、別の 1 つの statement を変え、別の 1 つを削除した"
     when: "/j/ と /d/model/* を開く"
     then: "/j/ に「前回から変わったもの（追加した 1・変えた 1・削除した 1）」と 3 つの ID が出る。/d/model/* では、追加した要素に data-d=\"add\"、変えた要素に data-d=\"chg\" が付き、変える前の statement も出る"
   - id: AC-0019-21-CHANGE
@@ -203,7 +203,7 @@ acceptance:
     then: "CHG-0001 は 2 番目のコミットの内容と比較し、CHG-0002 は HEAD の内容と比較した結果を出す"
   - id: AC-0019-22-NO-BASE
     requirement: REQ-0019-06-DIFF
-    given: "一度も審査していない model と、審査の記録が指す内容を git から取り出せない field がある"
+    given: "一度も承認していない model と、審査の記録が指す内容を git から取り出せない field がある"
     when: "/j/ を開く"
     then: "200 を返す。model には「比較する前回の記録がありません」、field には「前回の記録の中身を git から取り出せないので、比較できません」が出る"
   - id: AC-0019-23-ESCAPE
@@ -378,9 +378,9 @@ acceptance:
     then: "200 を返し、「変える前のコミットを git から取り出せないので、比較できません」が出る"
   - id: AC-0019-57-PREV-STAGE
     requirement: REQ-0019-06-DIFF
-    given: "strategy と model の審査の記録があり、記録より新しい変更は strategy のファイルだけにある"
+    given: "field と strategy の審査の記録がある。記録より新しい変更は spec/field.yaml だけにある"
     when: "/j/ を開く"
-    then: "model の部分に「この工程の内容は、前回の審査・承認のときから変わっていません」と、確認し直しになった理由が出る"
+    then: "strategy の部分に「この工程の内容は、前回の審査・承認のときから変わっていません。前の工程（field）の審査が有効でなくなったため、確認し直しになっています。」が出る"
   - id: AC-0019-58-CHANGE-SUMMARY
     requirement: REQ-0019-06-DIFF
     given: "CHG-0001 のファイルを、2 番目のコミットで初めて git に入れた。承認の記録は無い"
@@ -388,7 +388,7 @@ acceptance:
     then: "変更要求の内容と同じページに、「変更の概要」と、基点（最初のコミット）の ID と、「追加した：」「変えた：」「削除した：」の行がある"
   - id: AC-0019-59-DEMO-STATES
     requirement: REQ-0019-07-STORIES
-    given: "demo/ の状態は順に、story-STORY-0001.yaml を YAML として読めない、STORY-0002 の台本が無い、台本はあるが HTML が 1 つも無い、である"
+    given: "demo/ の状態は順に、story-STORY-0001.yaml を YAML として読めない、STORY-0002 の台本が無い（product の台本はある）、台本はあるが HTML が 1 つも無い、である"
     when: "それぞれ /demo/ を開く"
     then: "順に「台本に誤りがあり、再生できません」、「紹介のスライドは、まだありません。」、「まだ作られていません」が出る。3 つ目では、再生枠の iframe が無い"
   - id: AC-0019-60-TALLY-FORMS

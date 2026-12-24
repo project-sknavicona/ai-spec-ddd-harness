@@ -1,7 +1,7 @@
 ---
 format: sdh/detail@1
 derives_from:
-  - { id: FEAT-0006-LAW, blob: 79a363632228806f0cb91549733b8844d37b7207 }
+  - { id: FEAT-0006-LAW, blob: 4cc385ea5d35f9cabd94bc0de68bed83ed65fc8a }
 ---
 # FEAT-0006-LAW の詳細
 
@@ -38,6 +38,22 @@ derives_from:
 | POLESTAR-CLEAN | inner-gap | エラー | 元の指摘と同じ |
 
 ほかの機能の法則では、EXTERNAL-ACL-FIELDS だけが inner-gap である。
+
+## facts
+
+JSON の facts に出す、観測事実の ID の並び。表の順に並べ、文字の順には並べ替えない。
+
+| 法則 | facts |
+|---|---|
+| LAYER-DIRECTION・CONTEXT-BOUNDARY・CARRIES-TYPE・案件の法則 | 指摘の根拠の観測事実 1 つ |
+| AC-TEST の、仕様に無い受入基準を指すテストの指摘 | その番号の最初のテストの観測事実（tested_by）1 つ |
+| STATE-UNDECLARED | 遷移（has_transition）か終端（has_terminal_states）、states（has_states。あれば） |
+| STATE-UNREACHABLE | states、その状態へ移る遷移すべて |
+| STATE-DEAD-END | 出る遷移が無い場合は states、終端から出る場合はその遷移。どちらも、終端（あれば）が続く |
+| POLESTAR-CLEAN | 元の指摘と同じ |
+| 上に無い法則と、AC-TEST のほかの指摘 | 空の一覧 [] |
+
+遷移の観測事実は、遷移元ごとに 1 つある。STATE の法則の位置は同じものを 1 つにまとめるが、facts はまとめない。
 
 ## メッセージ・問い・位置
 
@@ -135,7 +151,7 @@ STATE の 3 つの法則では、`<集約>` は `<コンテキスト>.<集約の
 
 - メッセージ：`目視の形か出典が違います：<理由>`
 - 問い：`この目視を書き直しますか。出典のファイルが消えたなら、目視も削除しますか`
-- 位置：目視のファイルの、その観測を書いた行
+- 位置：目視のファイルの、その観測を書いた行。ファイルを読めないときは、理由が `読めない`、位置が `<目視のファイル>:0` になる（:0 を省かない）
 - 古い目視の未観測：出典のファイルごとに 1 件。what は `<出典のファイル> の目視（<件数> 件）`、reason は `目視が古い（目視の後に出典のファイルが変わった）。sdh visual plan で、目視をやり直す部分が分かる`
 
 ### DETAIL-REF
@@ -146,6 +162,13 @@ STATE の 3 つの法則では、`<集約>` は `<コンテキスト>.<集約の
 | 指す要素が無い | `AI の領域の詳細が、人の領域に無い要素 <書いてある ID> を指しています` | `<書いてある ID> は消えたか、名前が変わりましたか。詳細の derives_from を直しますか` |
 
 - 位置：詳細のファイル（行は付けない）
+- 先頭の YAML を読めないときの理由：YAML の文法の誤りなら `先頭の YAML を読めない：yaml: <誤りの文>`。値の型の誤りなら `先頭の YAML を読めない：yaml: unmarshal errors:` に、誤りごとに、改行と字下げ 2 つの `line <行>: cannot unmarshal …` を続ける。行は、最初の --- の次の行を 1 と数える
+- 例：1 行目が ---、2 行目が format: sdh/detail@1、3 行目が derives_from: INV-0001、4 行目が --- のファイルでは、メッセージは次の 2 行になる
+
+```
+AI の領域の詳細の形が違います：先頭の YAML を読めない：yaml: unmarshal errors:
+  line 2: cannot unmarshal !!str `INV-0001` into []struct { ID string "yaml:\"id\""; Blob string "yaml:\"blob\"" }
+```
 
 ### DETAIL-STALE
 

@@ -276,7 +276,7 @@ acceptance:
     then: "呼んでいるのは src/confirmation/application/ の 1 つのファイルだけである"
   - id: AC-0024-36-SAME-RESULT
     requirement: REQ-0024-13-COLLECTOR
-    given: "エラーが 1 件と警告が 1 件ある案件がある"
+    given: "指摘の無い仕様をコミットした後に、エラー 1 件と警告 1 件が生じる変更をして、コミットしていない案件がある"
     when: "sdh check --format json、sdh hook stop、sdh explain の判定の一覧のページを、それぞれ実行する"
     then: "3 つが示すエラーの法則・位置・メッセージは同じである。sdh check と資料が示す警告も同じである"
   - id: AC-0024-37-NO-READ
@@ -286,6 +286,6 @@ acceptance:
     then: "どれも 0 件である。検査用に置いた、std::fs::read・use std::{env, fs}・SystemTime::now を 1 行ずつ含む文字列では、違反が 3 行とも見つかる"
   - id: AC-0024-38-INT-DEFAULT
     requirement: REQ-0024-04-FLAGS
-    given: "整数のオプション --depth（既定の値は 0）と --n（既定の値は 10）、既定の値が空の文字列の --base がある"
-    when: "sdh story -h、sdh recheck -h、sdh check -h を実行する"
-    then: "「  -depth int」と「  -base string」の説明には (default …) が付かず、「  -n int」の説明の最後には「 (default 10)」が付く"
+    given: "整数のオプション --depth（既定の値は 0）と --n（既定の値は 10）、既定の値が空の文字列の --base、何回でも書ける --junit がある"
+    when: "sdh story -h、sdh recheck -h、sdh check -h、sdh attest -h を実行する"
+    then: "「  -depth int」と「  -base string」の説明には (default …) が付かず、「  -n int」の説明の最後には「 (default 10)」が付く。何回でも書けるオプションの型の名前は value で、「  -junit value」と出る"

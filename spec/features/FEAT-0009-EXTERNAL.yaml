@@ -248,3 +248,8 @@ acceptance:
     given: "spec/detail/FEAT-0009-EXTERNAL.md の「指摘の値」の下の表の行ごとに、その指摘が出る案件がある。CONTRACT-VERSION の案件は git のリポジトリである"
     when: "sdh check --format json を実行する。CONTRACT-VERSION の案件では --base HEAD を付ける"
     then: "どの行でも、gap・severity・strength・degree・message・question・trace・facts は、<…> に実際の値を入れた表の内容と 1 文字も違わない。表の行に対応する案件が 1 つでも欠けていれば、テストは失敗する"
+  - id: AC-0009-35-SORTED
+    requirement: REQ-0009-03-DIGEST
+    given: "context が ordering の model.yaml のコピーに、公開するイベントが OrderShipped（version 10、項目 order_id: string）、OrderShipped（version 2、項目 order_id: string）、OrderConfirmed（version 1、項目 order_id: string と amount: Money）の順に書いてある"
+    when: "この順のままと、逆の順に書き直した場合で、sdh external list --format json を実行する"
+    then: "actual はどちらも sha256:89bd65d1dc222f117fd3e97e48b9c96191ab7753935bec16bbd069601d09e7a4 である（0.9.19 と同じ）。OrderConfirmed、OrderShipped の version 2、version 10 の順に並べた JSON から求めた値で、version は数として比較する"

@@ -129,6 +129,12 @@ requirements:
     touches:
       context: verdict
       elements: [Report, POL-0501-PURE]
+  - id: REQ-0006-21-TEXT
+    ears: "この機能の法則が指摘を出すとき、システムは詳細に書いた gap・severity・strength・degree・メッセージ・問い・位置・観測事実の ID のとおりに出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。警告のメッセージが 1 文字でも変わると、今の案件の受容の記録が使えなくなる。facts が変わると、sdh why と干渉の候補の結果が変わる"
+    touches:
+      context: verdict
+      elements: [Report, INV-0503-WAIVER-WARNING-ONLY]
 acceptance:
   - id: AC-0006-01-MISSING
     requirement: REQ-0006-01-RATIONALE
@@ -447,7 +453,7 @@ acceptance:
     then: "SIGNOFF-STALE は 0 件で、field.examined は false である"
   - id: AC-0006-64-NO-OBJECT
     requirement: REQ-0006-19-PROJECT
-    given: "object の無い法則 LAW-0001（subject が { context: a }、predicate が depends_on）がある。a のコードが、コンテキスト b のコードと、code.contexts のどれにも当たらない src/other のコードを import している"
+    given: "object の無い法則 LAW-0001（subject が { context: a }、predicate が depends_on）がある。a のコードが、コンテキスト b のコードと、code.contexts のどれにも当たらない src/other のコードを import している。a を下流にする関係は宣言していない"
     when: "sdh check を実行する"
     then: "LAW-0001 のエラーが 2 件出る"
   - id: AC-0006-65-INNER-GAP
@@ -455,3 +461,8 @@ acceptance:
     given: "手本コードのファイルを位置に持つ指摘が、指摘を出すすべての法則について 1 件ずつある。その中に警告の指摘もある"
     when: "すべての指摘の gap を調べ、POLESTAR-CLEAN を実行する"
     then: "gap が inner-gap なのは LAYER-DIRECTION・CONTEXT-BOUNDARY・MODEL-CODE-NAME・CARRIES-TYPE・GLOSSARY-CODE-NAME・AC-TEST・EXTERNAL-ACL-FIELDS・案件の法則・POLESTAR-CLEAN である。POLESTAR-CLEAN のエラーが出るのは、POLESTAR-CLEAN 自身を除くこの 8 種類の指摘だけで、元の指摘が警告でもエラーになる"
+  - id: AC-0006-66-TEXT
+    requirement: REQ-0006-21-TEXT
+    given: "spec/detail/FEAT-0006-LAW.md の「メッセージ・問い・位置」に書いたメッセージごとに、その指摘が出る案件がある。SPEC-LIVE-CHANGE の案件は git のリポジトリである"
+    when: "sdh check --format json を実行する。SPEC-LIVE-CHANGE の案件では --base HEAD を付ける"
+    then: "どれも、gap・severity・strength・degree・message・question・trace・facts は、<…> に実際の値を入れた詳細の内容と 1 文字も違わない。対応する案件が 1 つでも欠けていれば、テストは失敗する"

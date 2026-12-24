@@ -325,8 +325,8 @@ acceptance:
     then: "今ある指摘はすべて結果に出るが、解消した指摘・新規と継続の区別・干渉の候補はどこにも出ない。検査範囲の情報（JSON の field）も出ない"
   - id: AC-0005-45-FIELDS
     requirement: REQ-0005-11-SARIF
-    given: "位置が 1 つだけで設計判断 ADR-0001 が付く指摘、until が 2999-12-31 の受容済みの警告、期限を過ぎた受容の警告があり、未観測は 0 件である"
-    when: "sdh check --format sarif を実行する"
+    given: "位置が 1 つだけで設計判断 ADR-0001 が付く指摘、until が 2999-12-31 の受容済みの警告、until が 2026-06-30 の受容の警告がある。検査範囲の laws には、基点が無いと未観測を出す SPEC-LIVE-CHANGE と CONTRACT-VERSION が無く、ほかの未観測も 0 件である"
+    when: "sdh check --today 2026-07-01 --format sarif を実行する"
     then: "$schema は https://json.schemastore.org/sarif-2.1.0.json、tool.driver の name は sdh、version は sdh のバージョン、invocations[0] は executionSuccessful が true で toolExecutionNotifications が無い。どの結果の properties にも gap・degree・strength があり、accepted_until・acceptance_expired・decisions は当てはまる結果にだけある。1 つ目の結果は relatedLocations が無く、message.text の最後の行が「設計判断 ADR-0001」で始まる"
   - id: AC-0005-46-APPROVED
     requirement: REQ-0005-10-JSON

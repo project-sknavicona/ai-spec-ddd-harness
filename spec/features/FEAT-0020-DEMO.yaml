@@ -371,3 +371,18 @@ acceptance:
     given: "配布物の 7z の中に、../x という名前の項目がある"
     when: "その配布物を取得して展開する"
     then: "エラーになり、終了コードは 1。展開先のフォルダーの外に x はできず、.sdh-installed もできない"
+  - id: AC-0020-56-SPEAKER-ONLY
+    requirement: REQ-0020-02-CREDIT
+    given: "voice に speaker: \"2\" だけがあり、credit が無い"
+    when: "sdh demo --no-voice を実行する"
+    then: "「voice の credit は、利用規約を確認した声のどれかです」を含むエラーが出て、終了コードは 1。HTML はできない"
+  - id: AC-0020-57-CHAPTER-LENGTH
+    requirement: REQ-0020-03-LINES
+    given: "初期版ではない台本が 2 つある。片方は章の narration が 90 字の 1 文、もう片方は 91 字の 1 文である"
+    when: "それぞれ sdh demo --no-voice を実行する"
+    then: "90 字は受け付ける。91 字は「章 1 のセリフ 1：91 字あります」を含むエラーが出て、終了コードは 1"
+  - id: AC-0020-58-SPEED-DEFAULT
+    requirement: REQ-0020-09-SYNTHESIS
+    given: "voice の speed が 0 の台本と、-1 の台本がある"
+    when: "それぞれ音声を作り、VOICEVOX の代わりをする HTTP サーバーが受け取った speedScale を調べる"
+    then: "どちらも speedScale は 1 である"

@@ -1,7 +1,7 @@
 ---
 format: sdh/detail@1
 derives_from:
-  - { id: FEAT-0002-TEMPLATE, blob: 08168ac526885034a82ee31eaf12d1682f13ae43 }
+  - { id: FEAT-0002-TEMPLATE, blob: 33879d6ec4c09a24584ef3daf9f779fb3cb1dc17 }
 ---
 # ひな型の作成の詳細
 

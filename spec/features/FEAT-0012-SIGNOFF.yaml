@@ -242,7 +242,7 @@ acceptance:
     then: "審査は書いた本人でも記録でき、終了コード 0"
   - id: AC-0012-28-RECEIPT
     requirement: REQ-0012-07-RECEIPT
-    given: "コミットのある git のリポジトリで受領証が見つからない案件と、git のリポジトリでない案件"
+    given: "コミットのある git のリポジトリで受領証が見つからない案件と、git のリポジトリでない案件。前の工程はすべて有効（記録はテストで用意する）"
     when: "sdh approve verify を実行する"
     then: "前者は「今のコミットのテストの受領証が無い（sdh attest で作り、コミットする）」、後者は「git のコミットが無い」を標準出力に出し、どちらも終了コード 1。記録はできない"
   - id: AC-0012-29-RECEIPT
@@ -263,7 +263,7 @@ acceptance:
   - id: AC-0012-32-RECEIPT
     requirement: REQ-0012-07-RECEIPT
     given: "影響範囲に受入基準が無い変更要求と、affects から影響範囲をたどれない変更要求。受領証は無い"
-    when: "それぞれを承認する"
+    when: "それぞれを、残っている要判断事項の理由をすべて入力して承認する"
     then: "「■ 受領証で検査していないこと」に、前者は「影響範囲に受入基準が無いので、テストの受領証は検査していません」、後者は「affects の要素から影響範囲をたどれないので、テストの受領証は検査していません」を含む文を出し、記録して終了コード 0"
   - id: AC-0012-33-ERROR
     requirement: REQ-0012-08-ERROR
@@ -377,9 +377,9 @@ acceptance:
     then: "「（変わった。前回の内容を git から取り出せないので、差分は示せない）」を付けて出し、確認は続けられる"
   - id: AC-0012-55-CONFIRM
     requirement: REQ-0012-12-CONFIRM
-    given: "model を一人で通す審査で、AI レビューに declined と false_positive の指摘が 1 件ずつある"
+    given: "model を一人で通す審査で、AI レビューに、at が spec/contexts/a/model.yaml の declined の指摘と、at の無い false_positive の指摘が 1 件ずつある。別に、直さずに残した指摘が無い AI レビューがある"
     when: "sdh examine model を実行する"
-    then: "「AI レビュー：<回数> 回目。」とレビュアーの名前に続けて、declined は「[直さないとした]」、false_positive は「[指摘の誤りとした]」を付けて、レビュアーの名前・指摘の要旨と「理由: <理由>」を出す"
+    then: "「  AI レビュー：<回数> 回目。<レビュアーの名前を・で連結したもの>」に続けて、declined は「  [直さないとした] <レビュアー> spec/contexts/a/model.yaml <要旨>」、false_positive は「  [指摘の誤りとした] <レビュアー> <要旨>」を出し、それぞれの次の行に「    理由: <理由>」を出す。残した指摘が無ければ「  直さずに残した指摘はありません」を出す"
   - id: AC-0012-56-REASON
     requirement: REQ-0012-13-REASON
     given: "要判断事項が 2 件ある field"
@@ -417,7 +417,7 @@ acceptance:
     then: "その日時以前でいちばん新しい委任の by と同じ人だけが取り消せる。別の人は終了コード 1"
   - id: AC-0012-63-UNDO
     requirement: REQ-0012-14-UNDO
-    given: "記録が 1 つも無い案件、記録はあるが git のリポジトリでない案件、記録があり 前のバージョンを確認できない浅い clone"
+    given: "記録が 1 つも無い案件、記録はあるが git のリポジトリでない案件、記録があり前のバージョンを確認できない浅い clone"
     when: "sdh undo を実行する"
     then: "順に「取り消す審査・承認の記録がありません」で終了コード 1、「git のリポジトリではないので、前の記録を取り出せません」で終了コード 2、git fetch --unshallow の案内を出して終了コード 2"
   - id: AC-0012-64-UNDO
@@ -427,7 +427,7 @@ acceptance:
     then: "「やめました」を出し、終了コード 1。記録は変わらない"
   - id: AC-0012-65-RECEIPT
     requirement: REQ-0012-07-RECEIPT
-    given: "コミットが 1 つも無い git のリポジトリで、spec/ のファイルをまだ git に入れていない"
+    given: "コミットが 1 つも無い git のリポジトリで、spec/ のファイルをまだ git に入れていない。前の工程はすべて有効（記録はテストで用意する）"
     when: "sdh approve verify を実行する"
     then: "受領証を調べずに「にコミットしていない変更があります。書いた人以外が、コミットした内容を承認します」を含む文を出し、終了コード 1"
   - id: AC-0012-66-RECEIPT
@@ -500,3 +500,18 @@ acceptance:
     given: "review.solo の条件を満たさない model に、問題の無い AI レビューの記録がある"
     when: "sdh review model を実行する"
     then: "「model は、一人では通せません（書いた人以外の承認が要る）」と理由を出し、終了コード 0"
+  - id: AC-0012-80-RECORD
+    requirement: REQ-0012-02-RECORD
+    given: "前の工程がすべて有効で、見直しの後に 1 回確認して失効した model に、理由を聞く要判断事項が 1 件ある。別に、要判断事項の無い change:CHG-0001 がある"
+    when: "model を理由を入力して承認し、change:CHG-0001 も承認する"
+    then: "最後の行は、model が「記録しました：spec/approvals/model.yaml・spec/resolutions/model.yaml（この記録をコミットしてください。model は見直しの後 2 回目）」、change が「記録しました：spec/approvals/change-CHG-0001.yaml（この記録をコミットしてください）」"
+  - id: AC-0012-81-UNDO
+    requirement: REQ-0012-14-UNDO
+    given: "a@example.com が 2026-01-02T03:04:05Z に model を承認し、field の審査をまとめ、model の要判断事項 1 件をそのまま認めた。field には a@example.com の 2026-01-01 の前の記録があり、model には無い"
+    when: "a@example.com が sdh undo -y を実行する"
+    then: "標準出力に次の行を順に出す。「いちばん新しい確認（2026-01-02T03:04:05Z・a@example.com）を取り消します」「  - spec/examinations/field.yaml：field の審査（model の確認にまとめたもの）を取り消し、前の記録（2026-01-01・a@example.com）に復元する」「  - spec/approvals/model.yaml：model の承認を取り消す（前の記録が無いので、記録を削除する）」「  - spec/resolutions/model.yaml：この確認で残した「そのまま認めた」1 件を削除する（次の確認で、また理由を聞く）」、空行、「取り消します（-y）」「取り消しました：spec/examinations/field.yaml・spec/approvals/model.yaml・spec/resolutions/model.yaml（この変更をコミットしてください。続けて sdh undo を打てば、その前の確認も取り消せます）」"
+  - id: AC-0012-82-UNDO
+    requirement: REQ-0012-14-UNDO
+    given: "取り消せる記録がある"
+    when: "sdh undo を -y を付けずに実行する"
+    then: "取り消す記録の一覧に続けて、空行と、改行しない「取り消しますか？ [y/N] 」を出して答えを待つ"

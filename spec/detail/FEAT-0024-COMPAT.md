@@ -1,7 +1,7 @@
 ---
 format: sdh/detail@1
 derives_from:
-  - { id: FEAT-0024-COMPAT, blob: 87b793d1c5a7217533ce03969f6e1e4432131ece }
+  - { id: FEAT-0024-COMPAT, blob: 760e12d41c46ad05c2161a75d9b3e926edd37afd }
   - { id: ADR-0001-ONE-WAY, blob: 91e96958022678c1efdb925f865caa59bcbdfa0e }
 ---
 # 0.9.19 との互換の詳細
@@ -12,6 +12,7 @@ derives_from:
 - 記録に使う実行ファイルは、0.9.19 の `sdh-x86_64-unknown-linux-musl`（SHA-256 は `fc077859ad8758a41b8d93d99e0047c7426aa2672346972d395122d3f7f2a3f7`）にする。
 - 適合テストの入力は、一時フォルダーにコピーし、git のリポジトリでない状態で実行する。リポジトリの中で実行すると、このリポジトリの履歴が結果に入るため。
 - 0.9.19 で記録した案件（AC-0024-24・AC-0024-25 の入力）は、git のリポジトリごと 1 つのファイルにまとめて置く（`git bundle`）。人の端末でしか記録できない審査・承認は、0.9.19 のコードを使うテストから作る。
+- 出力の記録と比較のテストは、環境変数 `VOICEVOX_URL` を設定していない状態で実行する。この変数があると、`demo -h` と `explain -h` の `--url` の説明に「 (default "<URL>")」が付き、環境で出力が変わるため。
 - 環境の一覧は `tests/environments.yaml` に置き、`target`・`check`（test か build-only）・`reason` を書く。
 - 0.9.19 の動きを変えると決めたときは、変更要求を書き、その違いを「置き換え」の表に理由と一緒に加える。
 

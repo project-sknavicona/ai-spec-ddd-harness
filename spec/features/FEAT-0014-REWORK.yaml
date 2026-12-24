@@ -19,7 +19,7 @@ requirements:
       elements: [POL-0602-FOLD, Signoff]
       flows: [FLOW-0007-BUNDLE-NAME]
   - id: REQ-0014-03-PROPOSE
-    ears: "次に確認する工程の回数か変更の量が目安に達したとき、システムは目安を超えた項目と数値を示して見直しを提案しなければならない"
+    ears: "次に確認する工程の回数が目安を超えたとき、または変更の量か 1 回の確認に入る工程の数が目安に達したとき、システムはその項目と数値を示して見直しを提案しなければならない"
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。大きな変更を通常の確認と同じに扱い、全体の食い違いを見落とす"
     touches:
       context: confirmation
@@ -301,7 +301,7 @@ acceptance:
     then: "field・strategy・model の 3 つを記録する。strategy の記録は round が 1、via が model。終了コード 0"
   - id: AC-0014-46-FOLD
     requirement: REQ-0014-02-FOLD
-    given: "rounds の目安が 2。field と strategy は有効で、model を 2 回確認して失効している。model も feature も一人で通せて、feature の AI レビューの記録に問題が無い"
+    given: "rounds の目安が 2。field と strategy は有効で、model を 2 回確認して失効している。model も feature も一人で通せて、feature の AI レビューの記録に問題が無い。model の AI レビューの記録は無い"
     when: "信頼する作者が sdh examine feature を実行する"
     then: "model は承認でなく審査として spec/examinations/model.yaml に記録し、via は feature。終了コード 0"
   - id: AC-0014-47-PROPOSE
@@ -344,3 +344,28 @@ acceptance:
     given: "どの変更要求の出典にもなっていない観測記録 OBS-0001-SLOW・OBS-0002-ERROR・OBS-0003 がある。どれも通しの約束・不変条件・法則に関わらない"
     when: "sdh status を実行する"
     then: "末尾が数字の OBS-0003 を先に出し、キーワードの付いた OBS-0001-SLOW・OBS-0002-ERROR は、番号ではなく ID の文字の順で最後に出す"
+  - id: AC-0014-55-FOLD
+    requirement: REQ-0014-02-FOLD
+    given: "rounds の目安が 2。field を 2 回確認して失効し、strategy と model は書いてあるが記録が無い。要判断事項は無い"
+    when: "書いた人以外が sdh approve model を実行する"
+    then: "空行、「■ まとめて確認する前の工程（確認した回数が目安に達しているので、この確認にまとめます）」「  - field（これまで 2 回確認した。まとめても回数は増えない）」「  - strategy（これまで 0 回確認した。まとめても回数は増えない）」を順に出す。最後の行は「記録しました：spec/examinations/field.yaml・spec/examinations/strategy.yaml・spec/approvals/model.yaml（この記録をコミットしてください。model は見直しの後 1 回目）」"
+  - id: AC-0014-56-PROPOSE
+    requirement: REQ-0014-03-PROPOSE
+    given: "diff_percent の目安が 20 で、前回の確認からの差分が 39/200。別に、root_percent の目安が 10 で、主要な要素の追加が 1/11"
+    when: "それぞれの行を求める"
+    then: "画面の割合は四捨五入した整数、目安の判定は四捨五入しない値で行う。前者は「[目安の内] 前回の確認からの差分：20%（39 行 / 200 行。目安 20%）」、後者は「9%（1 / 11。目安 10%）」を含む「[目安の内]」の行になる"
+  - id: AC-0014-57-PROPOSE
+    requirement: REQ-0014-03-PROPOSE
+    given: "目安は既定のまま。field と strategy は有効で、model は見直しの後に 1 回確認して失効している。差分は 20/100、主要な要素は集約 billing/Invoice の追加で 1/10、変わったファイルに触れる機能仕様は 2/4"
+    when: "書いた人以外が sdh approve model を実行する"
+    then: "空行に続けて、次の行を順に出す。「■ 確認の回数と変更の量」「  [目安の内] model を確認するのは、見直しの後 2 回目（目安 2 回まで）」「  [目安の内] 1 回の確認に入る工程：1 工程（model。目安 3 工程以上で提案）」「  [目安を超えた] 前回の確認からの差分：20%（20 行 / 100 行。目安 20%）」「  [目安を超えた] 主要な要素（コンテキスト・集約・流れ）の追加・削除：10%（1 / 10。目安 10%）：集約 billing/Invoice」「  [目安を超えた] 変わったファイルに触れる機能仕様：50%（2 / 4。目安 50%）」「  → 目安を超えています。このまま確認するほかに、工程を一から見直すこともできます（sdh restart model --reason <理由>。直しの起点は model。別の工程からも始められる）。見直すと、その工程から後の回数は 0 になります」"
+  - id: AC-0014-58-PROPOSE
+    requirement: REQ-0014-03-PROPOSE
+    given: "5 つの目安のうち、rounds だけを 0 にした案件と、すべてを 0 にした案件。どちらも前の工程はすべて有効で、失効した model に前回の記録がある"
+    when: "書いた人以外が sdh approve model を実行する"
+    then: "前者は「■ 確認の回数と変更の量」に回数の行を出さず、残りの行を出す。後者は見出しも出さない"
+  - id: AC-0014-59-PROPOSE
+    requirement: REQ-0014-03-PROPOSE
+    given: "root_percent の目安が 10。strategy の前回の記録から、コンテキスト b と流れ FLOW-0002-B を追加した。前回と今を合わせた主要な要素は 10 個"
+    when: "strategy の確認の目安を調べる"
+    then: "「[目安を超えた] 主要な要素（コンテキスト・集約・流れ）の追加・削除：20%（2 / 10。目安 10%）：コンテキスト b・流れ FLOW-0002-B」の行を出す。要素は、文字の順に「・」で連結する"

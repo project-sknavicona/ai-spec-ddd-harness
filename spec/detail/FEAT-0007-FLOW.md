@@ -1,7 +1,7 @@
 ---
 format: sdh/detail@1
 derives_from:
-  - { id: FEAT-0007-FLOW, blob: 0fc5f9a7d95818638898c96b36abe39497617af3 }
+  - { id: FEAT-0007-FLOW, blob: 11be6865ad0d908028e4dbab312c15d5f6088de9 }
 ---
 # FEAT-0007-FLOW の詳細
 
@@ -29,6 +29,19 @@ derives_from:
 | ROUTE-DECL | route-gap | 1 | 1 つ目の変換の行、違う変換の行 |
 | FLOW-THROUGH | path-gap | 試した入力の中で最大の差 | 流れの行、通しの約束の行 |
 | ROUTE-CONSISTENT | route-gap | 試した入力の中で最大の差 | 経路の関係の行（経路の順、重複は除く） |
+
+JSON の facts は、次の主語を持つ観測事実の ID をすべて集め、重複を除いて ID の文字の順に並べる。
+
+| 法則 | 主語 |
+|---|---|
+| FLOW-PAIR | 変換の ID、`<コンテキスト>.<値>` |
+| FLOW-UNTRANSLATED | 流れの ID、上流と下流の `<コンテキスト>.<値>` |
+| ROUTE-DECL | 1 つ目の変換の ID、違う変換の ID |
+| FLOW-THROUGH | 流れの ID、通るコンテキストすべての `<コンテキスト>.<値>` |
+| ROUTE-CONSISTENT | すべての経路が通るコンテキストの `<コンテキスト>.<値>` |
+
+- 流れの ID を主語に持つのは、carries_through（1 つ）と、その流れの通しの約束すべての promises。変換の ID は translates、`<コンテキスト>.<値>` は has_convention。
+- 関係の観測事実（depends_on）は入らない。主語が関係の ID ではなく、下流のコンテキストの名前だからである。FLOW-UNTRANSLATED・FLOW-THROUGH・ROUTE-CONSISTENT では、使った変換の translates も入らない。
 
 ### FLOW-PAIR
 

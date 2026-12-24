@@ -1,14 +1,15 @@
 ---
 format: sdh/detail@1
 derives_from:
-  - { id: FEAT-0003-OBSERVE, blob: 91f30c9be0b2aa7c7c938c3c84c76163831a43ff }
+  - { id: FEAT-0003-OBSERVE, blob: 82c4d5e0e4df8caeb4cd348e7ca2ce7fdbcfa856 }
 ---
 # FEAT-0003-OBSERVE の詳細
 
 ## 0.9.19 と同じ出力にするために必要な細部
 
 - **ID の計算に使う文字列**：< > & は、\u003c \u003e \u0026 の形にしてから計算する。sdh observe の出力では、この形にしない。
-- **一覧が空のとき**：YAML に [] と書いた一覧は []、項目を書いていない一覧は null にする。ID が変わるので、同じ扱いにしない。
+- **一覧が空のとき**：関係の carries、操作の emits、方針の order の before と after は、YAML に [] と書けば []、項目を書いていなければ null にする。変換の from と to は、{} と書けば {}、書いていなければ null にする。is_event の fields と carries_through の steps は、書いていなくても [] にする。ID が変わるので、同じ扱いにしない。
+- **依存のまとめ方**：Go は、ファイルごと・行き先ごとに 1 件を出す。Go 以外の言語は、依存元と依存先のモジュールの組ごとに、初めに読んだ 1 件だけを出す。Go 以外の言語では、自分自身への依存を出さない。
 - **Go の declares_type と uses_type の値**：lang を入れない。ほかの言語の declares_type には lang を入れる。
 - **文字コード**：Go の読み方は encoding を使わず、いつも UTF-8 で読む。shift_jis と euc-jp では、読めないバイトを U+FFFD に置き換えて読み続け、未観測にしない。
 - **拡張子の比較**：大文字と小文字を区別しない。Go の .go だけは区別する。
@@ -36,7 +37,7 @@ value のキーと、kind・axis・述語は、ID の計算に入る。source �
 | spec | carries_through | runtime | flow | 流れの ID | value・steps（context と via の組の一覧） | 流れの ID |
 | spec | promises | contract | flow | 流れの ID | id・tolerance | 通しの約束 |
 | spec | accepts | trace | spec | 受入基準の ID | requirement・feature | 受入基準 |
-| telescope | is_package（Go）・is_unit（Go 以外） | component | code | モジュール | lang・name・context・layer | 初めに読んだファイルの 1 行目 |
+| telescope | is_package（Go）・is_unit（Go 以外） | component | code | モジュール | lang・name・context・layer | Go は、初めに読んだファイルの package の行。Go 以外は、初めに読んだファイルの 1 行目 |
 | telescope | declares_type | component | code | モジュール.型 | name・context・layer・lang（Go には無い） | 型の名前 |
 | telescope | declares_program | component | code | モジュール.プログラム | name・context・layer・lang | PROGRAM-ID |
 | telescope | declares_record | component | code | モジュール.型 | name・lang・count | 型の名前 |

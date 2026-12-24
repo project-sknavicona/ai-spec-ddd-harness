@@ -229,7 +229,7 @@ acceptance:
     then: "拒否する"
   - id: AC-0017-25-RESTARTED
     requirement: REQ-0017-07-FOLD
-    given: "field を 2 回確認した案件で、人が sdh restart field を実行し、field の確認の回数が 0 になった"
+    given: "確認の回数の目安は 2 回で、field と strategy の審査の記録がある案件で、field を 2 回確認した後に spec/field.yaml を変えて field の審査を失効させ、人が sdh restart field を実行して、field の確認の回数が 0 になった"
     when: "spec/contexts/a/model.yaml を Write の file_path に指定する"
     then: "拒否する"
   - id: AC-0017-26-CODE-FOLD

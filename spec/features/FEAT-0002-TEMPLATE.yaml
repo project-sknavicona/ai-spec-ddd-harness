@@ -182,9 +182,9 @@ acceptance:
     then: "STORY-0001 の下には「（まだ機能仕様・変更要求と関連していない）」が出て、終了コード 0。STORY-0009 は「ストーリー STORY-0009 はありません」を標準エラーに出し、終了コード 1 である"
   - id: AC-0002-24-LONG
     requirement: REQ-0002-08-TREE
-    given: "要求の ears が 40 文字ちょうどのものと、41 文字のものがある"
+    given: "要求の ears が 40 文字ちょうどのものと、41 文字のものと、YAML の複数行（|）で書いて間に改行と 2 つ続く空白があるものがある"
     when: "sdh story tree を実行する"
-    then: "40 文字の文はそのまま出る。41 文字の文は、先頭の 40 文字と「…」になる"
+    then: "40 文字の文はそのまま出る。41 文字の文は、先頭の 40 文字と「…」になる。複数行の文は、連続する空白・全角の空白・改行を半角の空白 1 つにまとめ、文の両端の空白を除いた文字数で数え、木では 1 行で出る"
   - id: AC-0002-25-DEPTH
     requirement: REQ-0002-08-TREE
     given: "機能 A の下に、子孫が合わせて 2 件ある"
@@ -215,3 +215,8 @@ acceptance:
     given: "spec/misc/ に、format: \"sdh/feature@0\"（引用符あり）の a.yaml、format: sdh/feature@0 # c（行末にコメントあり）の b.yaml、format: sdh/feature@0 の c.yml と、先頭の YAML の format が sdh/decision@0 の spec/decisions/ADR-0001.md がある"
     when: "sdh migrate を実行する"
     then: "4 つのどれについても何も出さず、「移すファイルはありません（すべて今の形式のバージョンです）」を出して、終了コード 0 で、ファイルは変わらない。対象にするのは、行の全体が format: sdh/<種類>@<数> である .yaml だけである"
+  - id: AC-0002-31-SEVERAL
+    requirement: REQ-0002-08-TREE
+    given: "STORY-0001・STORY-0002・STORY-0003 がある"
+    when: "sdh story tree STORY-0003 STORY-0001 と、sdh story tree STORY-0001 STORY-0009 STORY-0008 を実行する"
+    then: "1 つ目は、引数の順ではなくファイル名の順に、STORY-0001 と STORY-0003 の木を出し、終了コード 0 である。2 つ目は木を出さず、標準エラーに「ストーリー STORY-0009 はありません」の 1 行だけを出し、終了コード 1 である"

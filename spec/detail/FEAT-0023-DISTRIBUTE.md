@@ -1,7 +1,7 @@
 ---
 format: sdh/detail@1
 derives_from:
-  - { id: FEAT-0023-DISTRIBUTE, blob: 76a04416e843f23dd991f17fc802d34c1029bf8d }
+  - { id: FEAT-0023-DISTRIBUTE, blob: cede4ca4ec7f74f5be527c8e598da0ce108a2132 }
 ---
 # FEAT-0023-DISTRIBUTE の詳細
 

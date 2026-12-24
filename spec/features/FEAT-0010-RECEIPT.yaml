@@ -119,9 +119,9 @@ acceptance:
     then: "コマンドは入力待ちにならずに終わり、標準エラーに案件の根の絶対パスが出る（標準入力は空、コマンドの標準エラーはそのまま標準エラーに出す）"
   - id: AC-0010-04-NO-COMMIT
     requirement: REQ-0010-01-RUN
-    given: "git のコミットが無い案件がある"
-    when: "sdh attest -- true を実行する"
-    then: "終了コード 0 で、.sdh/attest/no-commit.json ができる。exit_code は 0、dirty は false である。git のリポジトリでないフォルダーの案件でも同じで、コマンドがシグナルで終わったときは、受領証の exit_code は 1 で、sdh attest の終了コードも 1 である"
+    given: "コミットが 1 件も無い案件が 2 つある。1 つは git init だけをして spec/ をコミットしていないもの、もう 1 つは git のリポジトリでないフォルダーのものである"
+    when: "それぞれで sdh attest -- true と、シグナルで終わるコマンドの sdh attest -- sh -c \"kill -9 $$\" を実行する"
+    then: "どちらの案件でも .sdh/attest/no-commit.json ができる。true では sdh attest の終了コードも受領証の exit_code も 0、シグナルで終わるコマンドではどちらも 1 である。git init だけの案件は dirty が true で、標準出力の 1 行目が「[注意] コミットしていない変更があるので、」で始まる。git のリポジトリでない案件は dirty が false で、「[注意]」の行が無い"
   - id: AC-0010-05-JSON
     requirement: REQ-0010-02-FORMAT
     given: "AC-0001-01-ONE は TestO（pass、テストの出力は「    x: 実際: 1」）、AC-0001-02 は TestP（skip）に結び付き、AC-0001-03 に結び付いたテストは無い。変更はすべてコミットしてある"
@@ -294,9 +294,9 @@ acceptance:
     then: "at が 2026-01-03T00:00:00Z のものを返す"
   - id: AC-0010-39-CROSS-FORMAT
     requirement: REQ-0010-07-LINK
-    given: "受入基準 1 件が TestA に結び付いている。TestA の結果は、go test -json の形の出力では fail、cargo test の形の出力では ok である"
-    when: "sdh attest -- <両方の出力を出すコマンド> を実行する。形式の組み合わせを、go と JUnit、cargo と JUnit に変え、fail になる形式も入れ替えて実行する"
-    then: "どの場合も tests の TestA は fail、受入基準のテストの結果は fail で、終了コードは 1 である（0.9.19 は後から読んだ形式の結果だけを残し、pass にすることがあった）"
+    given: "受入基準 1 件が TestA に結び付いている。1 つの出力に、go test -json の形の TestA の結果と、cargo test の形の TestA の結果がある"
+    when: "（go の結果, cargo の結果）を (fail, ok)・(ok, fail)・(skip, ok)・(ok, skip)・(fail, skip)・(skip, fail) の 6 通りにして、sdh attest -- <両方の出力を出し、0 で終わるコマンド> を実行する"
+    then: "tests の TestA は順に fail・fail・skip・skip・fail・fail、受入基準のテストの結果は fail・fail・not_run・not_run・fail・fail、終了コードは 1・1・0・0・1・1 である（同じ名前の結果は fail・skip・pass の順に優先する。0.9.19 は後から読んだ cargo の結果だけを残すので、(fail, ok) と (skip, ok) が pass、(fail, skip) が skip になる）"
   - id: AC-0010-40-CLIPPY-CLEAN
     requirement: REQ-0010-10-LINT
     given: "cargo clippy --message-format=json の出力のファイル c.json が、target の kind と crate_types が [\"lib\"] の compiler-artifact の行と、build-finished の行だけで、compiler-message の行が無い"
@@ -342,3 +342,13 @@ acceptance:
     given: "dirty が false の受領証のあるコミットの次に、記録だけを変えたコミットがある。今のコミットにも受領証があり、JSON として読めないものと、dirty が true のものの 2 通りである"
     when: "今のコミットの受領証を探す"
     then: "読めないときは親の受領証が見つかる。dirty が true のときは、親へさかのぼらず、今のコミットの dirty の受領証になる"
+  - id: AC-0010-49-JUNIT-OTHER-NAME
+    requirement: REQ-0010-07-LINK
+    given: "受入基準 1 件が、src/a/domain/o_test.go の TestA に結び付く Go の案件と、tests/api.rs の t に結び付く Rust の案件がある。JUnit の testcase は classname が C で、name は順に TestA と t である。go か cargo の結果と JUnit の結果は、片方が pass、もう片方が fail である"
+    when: "どちらを fail にするかを替えて 2 通りずつ、sdh attest --junit r.xml -- <両方の結果を出し、0 で終わるコマンド> を実行する"
+    then: "4 通りとも、tests には TestA と C#TestA（Rust の案件では t と C#t）が別々に残り、受入基準のテストの結果は fail、終了コードは 1 である（名前が違うので 1 件にまとめない。テストのファイル名とモジュールのパスで絞る規則は、AC-0010-19・20 のまま 0.9.19 と同じにする。例えば JUnit の classname が ex.com/t/src/a/domain なら JUnit の 1 件に絞られ、go の fail は受入基準のテストの結果に入らない）"
+  - id: AC-0010-50-JUNIT-SAME-NAME
+    requirement: REQ-0010-07-LINK
+    given: "go test -json の出力で、TestA が ex.com/t/src/a/domain と ex.com/t/src/b の 2 つのパッケージにあり、受入基準 1 件が src/a/domain/o_test.go の TestA に結び付いている。JUnit の testcase は classname が ex.com/t/src/a/domain、name が TestA である。ex.com/t/src/b の TestA は pass である"
+    when: "（go の ex.com/t/src/a/domain の結果, JUnit の結果）を (fail, pass)・(pass, fail)・(skip, pass)・(pass, skip)・(fail, skip)・(skip, fail) の 6 通りにして、sdh attest --junit r.xml -- <両方の結果を出し、0 で終わるコマンド> を実行する"
+    then: "tests の ex.com/t/src/a/domain#TestA は順に fail・fail・skip・skip・fail・fail、受入基準のテストの結果は fail・fail・not_run・not_run・fail・fail、終了コードは 1・1・0・0・1・1 である（0.9.19 は後から読んだ JUnit の結果だけを残すので、(fail, pass) と (skip, pass) が pass、(fail, skip) が skip になる）"

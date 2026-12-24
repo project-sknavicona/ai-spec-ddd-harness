@@ -252,7 +252,7 @@ acceptance:
     when: "templates/ssa-laws.yaml を spec/laws.yaml にコピーし、検査範囲の laws に project/* を入れて sdh check を実行する"
     then: "laws.yaml の形のエラーは無く、LAW-0901 の指摘が 1 件以上出る"
   - id: AC-0023-32-TEMPLATE-TAG
-    requirement: REQ-0023-13-TEMPLATES
+    requirement: REQ-0023-09-VERSION
     given: "templates/github/ のワークフローと .claude-plugin/plugin.json がある"
     when: "ワークフローの cargo install の --tag の値を集めて、plugin.json の version と比較する"
     then: "すべて v<version> と同じである。違うタグが 1 つでもあれば、ファイル名と値を示してテストが失敗する（0.9.19 のひな型は、存在しないタグ v0.1.0 を指していた）"
