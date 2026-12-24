@@ -263,6 +263,8 @@ fn ac_0002_16_story_of_a_change() {
     assert!(w.read("spec/changes/CHG-0001.yaml").contains("\nstory: STORY-0001\n"));
     let unknown = command(&w, &[&CHANGE[..], &["--story", "STORY-0009"]].concat());
     expect(&unknown, 2, "", "--story STORY-0009 はありません（sdh new story で先に作る）\n");
+    println!("実際: 変更要求のファイル={:?}", w.files().iter().filter(|f| f.starts_with("spec/changes/")).collect::<Vec<_>>());
+    assert!(!w.join("spec/changes/CHG-0002.yaml").exists());
 }
 
 #[test]

@@ -35,7 +35,7 @@ pub struct VerifySources<'a> {
     pub facts: &'a [Fact],
     /// 受領証の状態。調べていなければ None
     pub receipt: Option<&'a CurrentReceipt>,
-    /// すべての工程成果物の、AI レビューで残した指摘
+    /// 実装と検証の AI レビューで残した指摘
     pub left_findings: &'a [LeftFinding],
 }
 

@@ -2,6 +2,7 @@
 //! 判定を呼ぶのは、sdh の中でここだけ。工程の制御と資料も、ここを通して判定の結果を受け取る（ADR-0003-JUDGE-INPUT）。
 //! 合否や工程の規則は置かない。
 
+use std::collections::BTreeSet;
 use std::path::Path;
 
 use super::judging::Judging;
@@ -83,6 +84,11 @@ impl OneCollector {
     pub fn compared(&self, loaded: &LoadedSpec, today: Option<&str>, base: JudgedBaseline) -> Report {
         let commit = base.baseline.commit.clone();
         JudgedProject::of(self.collect(loaded, today, Some(base.baseline))).report.compared_with(&commit, &base.findings)
+    }
+
+    /// 要素を変えたときに影響を受ける仕様の要素。コードとテストは調べない。起点が決まらなければ、その理由。
+    pub fn impacted_spec(&self, loaded: &LoadedSpec, element: &str) -> Result<BTreeSet<String>, String> {
+        impact::impact_in_spec(&loaded.spec, ImpactOrigin::Element(element)).map(|impact| impact.spec.into_iter().collect())
     }
 
     /// ADR-0003-JUDGE-INPUT の表の値を集める。

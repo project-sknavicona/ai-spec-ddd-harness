@@ -78,7 +78,7 @@ fn handed_contract(project: &HookProject, session: &str, contract: &FileContract
 }
 
 /// 1 行の JSON。`<`・`>`・`&` は、そのままの文字で出す。
-/// 値にもともと `\u003c` という 6 文字があると、それも `<` に変わる（0.9.19 と同じ出力にするため）。
+/// 値にもともと `\u003c` という 6 文字があると、それも置き換わり、JSON として読めなくなる（0.9.19 と同じ出力にするため。FEAT-0024-COMPAT の詳細の表）。
 fn line(answer: &JsonValue) -> String {
     compact_escaped(answer).replace("\\u003c", "<").replace("\\u003e", ">").replace("\\u0026", "&")
 }

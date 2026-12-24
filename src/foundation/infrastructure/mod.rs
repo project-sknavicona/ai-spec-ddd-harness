@@ -8,7 +8,7 @@
 //! | ファイルを書く | [`files::write`]（親のフォルダーも作る）・[`files::write_if_missing`]・[`files::replace`]（作りかけを残さない） |
 //! | 一時フォルダーを使う | [`temp_dir::TempDir`]（使い終わると消える） |
 //! | git を実行する | [`git::run`]・[`git::run_bytes`]・[`git::runner`]（差し替えられる形で渡す） |
-//! | 案件のファイルのハッシュ値を求める | [`git::file_blob_id`]（改行の設定に従う。確認の記録はこれを使う） |
+//! | 案件のファイルのハッシュ値を求める | [`git::file_blob_id`]（改行の設定に従う） |
 //! | git の履歴と変更を調べる | [`git::head`]・[`git::commit_id`]・[`git::last_author`]・[`git::first_commit_date`]・[`git::is_dirty`]・[`git::uncommitted`]・[`git::same_as_head`] |
 //! | 過去のファイルを取り出す | [`git::blob_text`]（ブロブ ID から）・[`git::file_at`]（コミットとパスから）・[`git::export_tree`]（一時フォルダーへ全部） |
 //! | 現在の時刻を読む | [`clock::now_rfc3339`]・[`clock::now_rfc3339_nanos`]・[`clock::today`]・[`clock::now`] |

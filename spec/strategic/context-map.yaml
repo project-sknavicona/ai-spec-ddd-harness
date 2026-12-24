@@ -55,12 +55,12 @@ relations:
     upstream: foundation
     downstream: verdict
     pattern: conformist
-    rationale: "AI が決めた：基点の時点のファイルを git から取り出すことと、結果の JSON・SARIF の出力に使う"
+    rationale: "AI が決めた：結果の JSON・SARIF の出力と、パスの照合・ハッシュ値の計算に使う。git とファイルには触れない"
   - id: REL-0005-BASE-CONFIRM
     upstream: foundation
     downstream: confirmation
     pattern: conformist
-    rationale: "AI が決めた：記録の YAML の読み書き、書いた人の確認（git）、CI のイベントの読み取りに使う"
+    rationale: "AI が決めた：記録の YAML の読み書き、書いた人の確認（git）、基点の時点のファイルを git から取り出すこと、CI のイベントの読み取りに使う"
   - id: REL-0006-BASE-GATE
     upstream: foundation
     downstream: gate
@@ -136,7 +136,7 @@ relations:
     upstream: observation
     downstream: verdict
     pattern: customer-supplier
-    rationale: "AI が決めた：観測事実と未観測を受け取って法則を適用する。テストと受入基準の結び付きは、番号の部分だけの ID で受け取る"
+    rationale: "AI が決めた：観測事実・未観測・AI の目視の状態を受け取って法則を適用する。テストと受入基準の結び付きは、番号の部分だけの ID で受け取る"
     carries: [FactId, AcceptanceId]
     translations:
       - id: TR-0003-MATCH-NUMBER
@@ -149,7 +149,7 @@ relations:
     upstream: observation
     downstream: confirmation
     pattern: customer-supplier
-    rationale: "AI が決めた：検査範囲のコード全体のハッシュ値を受け取り、実装と検証の AI レビューの記録に入れる。判定に渡す観測事実と未観測も受け取る"
+    rationale: "AI が決めた：検査範囲のコード全体のハッシュ値を受け取り、実装と検証の AI レビューの記録に入れる。判定に渡す観測事実・未観測・AI の目視の状態も受け取る"
     carries: [CodeDigest]
   - id: REL-0018-OBSERVE-GATE
     upstream: observation
@@ -171,7 +171,7 @@ relations:
     upstream: attestation
     downstream: confirmation
     pattern: customer-supplier
-    rationale: "AI が決めた：受入基準ごとのテストの結果を受け取り、実装と検証・変更要求を通してよいかを決める"
+    rationale: "AI が決めた：受入基準ごとのテストの結果を受け取り、実装と検証・変更要求を通してよいかを決める。判定に渡す受領証も受け取り、受入基準との結び付きの無い古い受領証には、結び付きを補う"
     carries: [AcceptanceId]
   - id: REL-0022-ATTEST-SHOWCASE
     upstream: attestation
@@ -200,7 +200,7 @@ relations:
     upstream: confirmation
     downstream: gate
     pattern: customer-supplier
-    rationale: "AI が決めた：審査・承認が有効か、確認した回数、任せ方を受け取り、先の工程の成果物を書いてよいかを決める。作業の終わりの検査は、審査・承認を通して判定を呼ぶ"
+    rationale: "AI が決めた：審査・承認が有効か、確認した回数、任せ方、一人で通した工程成果物とその不備の訂正を受け取り、先の工程の成果物を書いてよいかを決める。作業の終わりの検査は、審査・承認を通して判定を呼ぶ"
     carries: [BundleName]
   - id: REL-0027-CONFIRM-SHOWCASE
     upstream: confirmation

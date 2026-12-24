@@ -85,12 +85,15 @@ fn ac_0014_01_count() {
 
 #[test]
 fn ac_0014_02_count() {
-    let c = Confirming::new(&full_project());
-    sign_times(&c, "field", 2);
-    sign_times(&c, "strategy", 2);
-    assert_eq!(c.all_rounds(), [2, 2, 0, 0, 0]);
-    c.signed(Approval, "verify", APPROVER, "2026-01-02T00:00:00Z");
-    assert_eq!(c.all_rounds()[..2], [0, 0]);
+    // 前の工程をまとめて確認すると、verify と同じ日時で記録される
+    for at in [AT, "2026-01-02T00:00:00Z"] {
+        let c = Confirming::new(&full_project());
+        sign_times(&c, "field", 2);
+        sign_times(&c, "strategy", 2);
+        assert_eq!(c.all_rounds(), [2, 2, 0, 0, 0]);
+        c.signed(Approval, "verify", APPROVER, at);
+        assert_eq!(c.all_rounds()[..2], [0, 0], "{at}");
+    }
 }
 
 #[test]

@@ -9,6 +9,7 @@ use super::source_digest::SourceDigest;
 use super::source_files::SourceFiles;
 use crate::foundation::domain::json::JsonValue;
 use crate::foundation::domain::json_read;
+use crate::foundation::domain::path::is_absolute;
 use crate::foundation::domain::text::quote;
 
 /// 目視の状態。
@@ -175,7 +176,7 @@ impl EntryCheck<'_> {
         let (source, source_line) = location.split();
         let source = source.to_string();
         let fault = |reason: String| Fault { source: source.clone(), reason };
-        if source.starts_with('/') || source.split(['/', '\\']).any(|part| part == "..") {
+        if is_absolute(&source) || source.split(['/', '\\']).any(|part| part == "..") {
             return Err(fault("出典のパスは、根からの相対パスでなければならない".into()));
         }
         let Some((digest, lines)) = self.source(&source) else {

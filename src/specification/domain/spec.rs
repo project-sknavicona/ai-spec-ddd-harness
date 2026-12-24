@@ -151,10 +151,11 @@ impl Spec {
     /// 要素（ID か名前）が仕様にあるか。名前は、集約・値オブジェクト・イベント・操作・コンテキスト・方針と、
     /// `コンテキスト.名前` の形（集約・値オブジェクト・イベント）で書ける。公開契約は含まない。
     pub fn has_element(&self, element: &str) -> bool {
+        let named = element.split_once('.');
         self.positions.of_element(element).is_some()
             || self.models.iter().map(|m| &m.value).any(|m| {
                 m.policies.iter().any(|p| p.name == element)
-                    || element.strip_prefix(&m.context).and_then(|rest| rest.strip_prefix('.')).is_some_and(|name| m.has_named(name))
+                    || named.is_some_and(|(context, name)| context == m.context && m.has_named(name))
             })
     }
 

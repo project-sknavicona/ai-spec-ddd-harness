@@ -139,7 +139,7 @@ impl ViewedProject {
         if let Some(found) = self.baselines.borrow().get(&name) {
             return found.clone();
         }
-        let made = baseline(&self.loaded, self.materials(), stage, None, &*self.inputs).map(|base| base.map(Rc::new));
+        let made = baseline(&self.loaded, self.materials(), stage, &*self.inputs).map(|base| base.map(Rc::new));
         self.baselines.borrow_mut().insert(name, made.clone());
         made
     }

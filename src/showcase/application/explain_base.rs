@@ -13,13 +13,12 @@ use crate::specification::domain::project_files::ProjectFiles;
 use crate::specification::domain::spec::Spec;
 use crate::verdict::domain::confirmed::SignoffStatus;
 
-/// 工程成果物の基点。reference があればそのコミット。無ければ、失効した工程は前回の記録の内容、変更要求は書く前のコミット。
-/// 比べるものが無ければ Ok(None)。指定したコミットを読めなければ、その理由。
+/// 工程成果物の基点。失効した工程は前回の記録の内容、変更要求は書く前のコミット。
+/// 比べるものが無ければ Ok(None)。コミットを読めなければ、その理由。
 pub fn baseline(
     loaded: &LoadedSpec,
     given: &Materials,
     stage: &StageMaterial,
-    reference: Option<&str>,
     confirmations: &dyn Confirmations,
 ) -> Result<Option<Baseline>, String> {
     let make = |base: LoadedSpec, label: String| Baseline {
@@ -36,12 +35,10 @@ pub fn baseline(
         stage: StageMaterial { points: vec![], resolutions: vec![], files: files_in(&base, stage), ..stage.clone() },
         label,
     };
-    if reference.is_none()
-        && let Some((folder, label)) = recorded_folder(loaded, given, stage)
-    {
+    if let Some((folder, label)) = recorded_folder(loaded, given, stage) {
         return Ok(load(folder.path()).ok().map(|base| make(base, label)));
     }
-    let Some(commit) = reference.map(str::to_string).or_else(|| commit_before_change(&loaded.root, &loaded.spec, &stage.name)) else {
+    let Some(commit) = commit_before_change(&loaded.root, &loaded.spec, &stage.name) else {
         return Ok(None);
     };
     let folder = git::export_tree(&loaded.root, &commit).map_err(|failed| match failed {

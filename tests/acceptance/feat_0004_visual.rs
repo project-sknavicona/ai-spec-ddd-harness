@@ -146,6 +146,15 @@ fn ac_0004_04_path() {
     expect(&output, 1, &want);
 }
 
+/// ドライブの文字で始まるパスは、Windows でだけ絶対パスになる。
+#[cfg(windows)]
+#[test]
+fn ac_0004_04_path_with_drive() {
+    let output = verify(&project(), &["C:/x.cs:1", r"C:\\x.cs:1"].map(sourced));
+    let relative = "出典のパスは、根からの相対パスでなければならない";
+    expect(&output, 1, &format!("目視 2 件：誤り 2 件、古い 0 件\n[誤り] {V}:1  {relative}\n[誤り] {V}:2  {relative}\n"));
+}
+
 #[test]
 fn ac_0004_05_line() {
     let output = verify(&project(), &["", ":1", ":2", ":3"].map(|line| sourced(&format!("{X}{line}"))));

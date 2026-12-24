@@ -98,13 +98,14 @@ impl Texts {
         text
     }
 
-    /// 勧める案が、詳細の文のどれかと同じか。〈…〉 には、どの文字があってもよい。
-    fn has_advice(&self, point: &DecisionPoint) -> bool {
+    /// 勧める案が、詳細の文と同じか。勧める案が 2 種類ある規則は、題名の番号と同じ番号のもの（F3 は、理由が書いてあれば 2 番目）。
+    /// 〈…〉 には、どの文字があってもよい。
+    fn has_advice(&self, point: &DecisionPoint, title: usize) -> bool {
         let hole = Regex::new("〈[^〉]*〉").unwrap();
-        self.of(point.key.rule(), "勧める案").iter().any(|written| {
-            let pattern: Vec<String> = hole.split(written).map(regex::escape).collect();
-            Regex::new(&format!("^{}$", pattern.join(".*"))).unwrap().is_match(&point.advice)
-        })
+        let written = self.of(point.key.rule(), "勧める案");
+        let nth = if point.key.rule() == "F3" { usize::from(evidence(point, "書いてある理由").is_some()) } else { title };
+        let pattern: Vec<String> = hole.split(written[nth.min(written.len() - 1)]).map(regex::escape).collect();
+        Regex::new(&format!("^{}$", pattern.join(".*"))).unwrap().is_match(&point.advice)
     }
 }
 
@@ -228,8 +229,8 @@ fn check_texts(points: &[DecisionPoint], want: &[Want]) {
         format!("決めること {}　{key}\n  {}\n", i + 1, texts.title(rule, *nth, values))
     });
     assert_eq!(listed, lines.collect::<String>());
-    for point in points {
-        assert!(texts.has_advice(point), "{} の勧める案：{}", point.key, point.advice);
+    for (point, (_, title, _)) in points.iter().zip(want) {
+        assert!(texts.has_advice(point, *title), "{} の勧める案：{}", point.key, point.advice);
     }
 }
 
@@ -267,6 +268,42 @@ fn ac_0015_78_text_of_field_and_strategy() {
         ],
     );
     check_texts(&points(&unrelated(), "strategy"), &[("S1:cm-map", 0, &["2"]), (BOUNDARIES, 0, &["2", "0"])]);
+}
+
+/// 根拠の名前と値が、詳細の文のとおりであることを確かめる。
+fn check_evidence(point: &DecisionPoint, want: &[(&str, &str)]) {
+    for (name, value) in want {
+        assert_eq!(evidence(point, name), Some(*value), "{} の根拠「{name}」", point.key);
+    }
+}
+
+#[test]
+fn ac_0015_78_evidence() {
+    let field = points(&every_field_rule(), "field");
+    check_evidence(only(&field, "F3"), &[("この対応", "src/old/** → a / domain"), ("書いてある理由", "移す前の場所")]);
+
+    let strategy = points(&every_strategy_rule(), "strategy");
+    let shared = strategy.iter().find(|p| p.key.rule() == "S4").unwrap();
+    let no_other = "補足に、共通の理由とは別の決定を書いた約束はありません（理由の文に書かれていない決定は、sdh コマンドでは見つけられない）";
+    check_evidence(shared, &[("共通の理由", "監査の求め"), ("許容差", "0（ずれを許さない）"), ("先に読むもの", no_other)]);
+    assert!(shared.advice.contains("一覧は ID の順。補足の理由は、共通の理由を前提に追加した、その約束だけの説明。"), "{}", shared.advice);
+
+    let other = |n: usize| format!("補足に、共通の理由とは別の決定を書いた要素 {n} 件は、この次の決めることで、1 件ずつ問います（この一覧には入れていません）");
+    let count = |kind: &str, n: usize| format!("{kind} 3 件（そのうち {n} 件は、共通の理由に、その要素だけの補足を追加しています）");
+    let model = points_of(&every_model_rule(), "model");
+    check_evidence(only(&model, "M4"), &[("共通の理由", "旧版と同じ"), ("内訳", &count("不変条件", 1)), ("別に問うもの", &other(1))]);
+    let feature = points(&every_feature_rule(), "feature");
+    check_evidence(only(&feature, "R6"), &[("共通の理由", "旧版と同じ"), ("内訳", &count("要求", 1)), ("別に問うもの", &other(1))]);
+    let decided = points(&reasons(&["旧版と同じ", "旧版と同じ", "旧版と同じ", "旧版と同じ・ADR-0002"]), "model");
+    check_evidence(only(&decided, "M4"), &[("内訳", &count("不変条件", 0))]);
+    assert_eq!(evidence(only(&decided, "M4"), "別に問うもの"), None);
+    check_evidence(
+        only(&feature, "R7"),
+        &[
+            ("種類ごとの件数（危うい順。1 件が複数に入ることがある）", "パスワード無しの sudo 1 件"),
+            ("語を含むだけの要求", "ほかに 1 件（sudo・パスワードなどの語を含むが、権限を広げる設定ではないもの。一覧には出さない。気になれば詳細で読む）"),
+        ],
+    );
 }
 
 #[test]

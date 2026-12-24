@@ -64,6 +64,8 @@ fn ac_0024_02_escape_in_written_files() {
     let output = enter(&["hook", "pre-tool-use"], &json::compact(&input));
     let log = w.read(".sdh/log/hook.ndjson");
     println!("実際: 標準出力={}\n実際: hook.ndjson={log}", output.stdout);
+    let answer = json_read::parse(&output.stdout).unwrap();
+    assert_eq!(output.stdout.trim_end(), json::compact(&answer));
     assert!(log.contains(r"spec/approvals/\u003c\u003e\u0026日本.yaml") && log.lines().count() == 1);
     assert!(output.stdout.contains("spec/approvals/<>&日本.yaml") && output.stdout.trim_end().lines().count() == 1);
 }

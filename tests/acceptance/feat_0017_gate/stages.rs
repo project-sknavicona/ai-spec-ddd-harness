@@ -1,5 +1,5 @@
 //! 工程の順と、回数の目安による例外。
-//! 記録の有効・失効で決まるものは、本物の記録を用意して入口から呼ぶ。ほかは、審査・承認の状態と回数を値で渡す。
+//! 規則の場合分けは、審査・承認の状態と回数を値で渡して確かめる。本物の記録からその値を求める所は、入口から呼んで確かめる。
 
 use sdh::specification::domain::bundle::Stage;
 use sdh::verdict::domain::confirmed::SignoffKind::{Approval, Examination};
@@ -166,8 +166,13 @@ fn ac_0017_26_code_fold() {
 
 #[test]
 fn ac_0017_46_fold_no_record() {
-    let confirmed = Confirmed::default().stale("field", Examination, 2);
-    assert!(write_denied(&plain(), MODEL, &confirmed).unwrap().contains("strategy の審査が要ります（今はまだ）"));
+    let c = Confirming::new(&full_project());
+    for _ in 0..2 {
+        c.signed(Examination, "field", AUTHOR, "2026-01-02T00:00:00Z");
+    }
+    change(&c, "spec/field.yaml");
+    assert_eq!(c.rounds(Stage::Field), 2);
+    assert!(denied_by_entry(&c, MODEL).unwrap().contains("strategy の審査が要ります（今はまだ）"));
 }
 
 #[test]

@@ -209,6 +209,11 @@ fn ac_0001_13_goals_without_format_are_unobserved() {
     let (code, json) = checked(p.on_disk().path());
     let text = |item: &JsonValue, key: &str| item.get(key).unwrap().as_str().unwrap().to_string();
     assert_eq!((code, listed(&json, "findings").iter().filter(|f| text(f, "severity") == "error").count()), (0, 0));
+    for broken in ["goals: [\n", ""] {
+        let unread = project().with("spec/strategic/quality.yaml", broken);
+        unread.expect(&[]);
+        assert_eq!(unread.spec().unformatted, ["spec/strategic/quality.yaml"], "{broken:?}");
+    }
     for path in ["spec/strategic/quality.yaml", "spec/operations.yaml"] {
         let reasons: Vec<String> = listed(&json, "unobserved").iter().filter(|u| text(u, "what") == path).map(|u| text(u, "reason")).collect();
         assert_eq!(reasons.len(), 1, "{path}");

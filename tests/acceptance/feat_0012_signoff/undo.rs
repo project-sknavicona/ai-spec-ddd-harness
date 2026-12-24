@@ -96,6 +96,10 @@ fn ac_0012_62_undo() {
     }
     assert_eq!(c.run("owner@example.com", &["undo", "-y"], "").code, 0);
     assert!(!c.exists(FIELD_RECORD));
+    // 委任と記録が同じ日時でも、その委任をした人が取り消せる
+    c.signed(SignoffKind::Examination, "field", "ai-panel", "2026-01-06T00:00:00Z");
+    assert_eq!(c.run("later@example.com", &["undo", "-y"], "").code, 0);
+    assert!(!c.exists(FIELD_RECORD));
 }
 
 #[test]

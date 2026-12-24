@@ -619,6 +619,10 @@ fn ac_0009_23_type_without_fields() {
     assert_eq!(of_law(&report, ACL).len(), 0);
     let found = unobserved_of(&report, ACL);
     assert_eq!(found.len(), 1);
-    assert!(["外部 pay", "ask", "型 Req"].iter().all(|part| found[0].what.contains(part)));
-    assert!(found[0].reason.starts_with("型の項目を読めない"));
+    let what = &found[0].what;
+    assert!(what.starts_with("外部 pay の ask の項目と、型 Req（") && what.ends_with("）の照合（EXTERNAL-ACL-FIELDS）"), "{what}");
+    assert_eq!(
+        found[0].reason,
+        "型の項目を読めない（項目を持つ形の型でないか、項目を読めない言語。項目を読めるのは Go・Java・TypeScript・Python・Rust）"
+    );
 }

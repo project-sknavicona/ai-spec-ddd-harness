@@ -288,6 +288,7 @@ fn examine_yes_skips_the_prompts() {
 #[test]
 fn undo_signoffs_newest_first() {
     let _l = lock();
+    let _e = EnvGuard::set(&[("GITHUB_ACTIONS", "")]);
     if !has("git") {
         eprintln!("git がありません");
         return;
@@ -2105,6 +2106,7 @@ fn ci_checks_records_in_subdirectory_and_merge() {
         return;
     }
     let _l = lock();
+    let _e = EnvGuard::set(&[("GITHUB_ACTIONS", "")]);
     for sub in ["", "proj"] {
         let tmp = TempDir::new("sdh-audit-").unwrap();
         let (top, root) = (tmp.path(), if sub.is_empty() { tmp.path().to_path_buf() } else { tmp.path().join(sub) });

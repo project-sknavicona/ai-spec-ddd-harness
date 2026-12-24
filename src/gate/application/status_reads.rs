@@ -24,13 +24,6 @@ pub struct StatusReads<'a> {
     project: ConfirmedProject<'a>,
 }
 
-impl StatusReads<'_> {
-    /// git に入っている音声のファイル。
-    pub fn tracked_audio(&self) -> Vec<String> {
-        tracked_audio(&self.loaded.root)
-    }
-}
-
 /// 工程成果物 1 つの状態。
 pub struct BundleStatus {
     pub bundle: BundleName,
@@ -103,6 +96,11 @@ impl BundleStatus {
 }
 
 impl<'a> StatusReads<'a> {
+    /// git に入っている音声のファイル。
+    pub fn tracked_audio(&self) -> Vec<String> {
+        tracked_audio(&self.loaded.root)
+    }
+
     pub fn new(loaded: &'a LoadedSpec) -> StatusReads<'a> {
         let project = ConfirmedProject::new(loaded);
         let has_policy = policy(&loaded.spec).is_some();

@@ -42,6 +42,8 @@ SPEC-SCHEMA と SPEC-ID の指摘は、どのメッセージでも次の値に�
 
 ### 読み込みと形（SPEC-SCHEMA）
 
+`spec/strategic/quality.yaml` と `spec/operations.yaml` は例外で、読めない・空・YAML の文法の誤り・キーと値の組でないときも、format が無いものとして未観測にし、SPEC-SCHEMA を出さない（0.9.19 と同じ）。
+
 | 場合 | メッセージ | 位置 |
 |---|---|---|
 | 必ず要るファイルが無い | `<パス> がありません` | ファイル |

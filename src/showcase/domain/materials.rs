@@ -94,7 +94,7 @@ pub struct PastResolution {
     pub at: String,
 }
 
-/// 見比べる基点の材料。前回の審査・承認の内容か、指定したコミットの内容から作る。
+/// 見比べる基点の材料。前回の審査・承認の内容か、変更要求を書く前のコミットの内容から作る。
 #[derive(Debug, Clone)]
 pub struct Baseline {
     pub materials: Materials,

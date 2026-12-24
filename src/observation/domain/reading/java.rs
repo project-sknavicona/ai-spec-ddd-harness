@@ -1,6 +1,7 @@
 //! Java のコード解析。モジュールはパッケージのフォルダー。
 //! 依存は、import と、extends・implements に完全な名前（`a.b.C`）で書いた型から読む。
-//! 単純な名前で書いた型は、同じパッケージか import した型なので、読まなくても依存は落ちない。
+//! 単純な名前で書いた型は、同じパッケージか import した型なので、import から読む。
+//! `import static a.B.*;` と、入れ子の型の `import a.B.C;` は、行き先を見つけられず、依存にしない（0.9.19 と同じ）。
 
 use std::collections::{BTreeMap, BTreeSet};
 

@@ -45,7 +45,7 @@ impl Viewed {
     }
 
     fn base(&self, stage: &StageMaterial) -> Option<Baseline> {
-        baseline(&self.loaded, self.given(), stage, None, &self.inputs).unwrap()
+        baseline(&self.loaded, self.given(), stage, &self.inputs).unwrap()
     }
 
     /// `/j/`：全部の工程の要判断事項の一覧。

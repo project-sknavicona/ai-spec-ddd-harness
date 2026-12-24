@@ -1,5 +1,8 @@
 //! テストのコマンドの実行と、終了コード。
 
+use std::io::Write;
+use std::process::{Command, Stdio};
+
 use super::project::{ReceiptProject, raw_attest, results, shown};
 use crate::support::Workspace;
 
@@ -36,6 +39,19 @@ fn ac_0010_03_runs_in_the_project_root_without_input() {
     println!("実際: 案件のルート={}", root.display());
     assert_eq!(output.code, 0);
     assert_eq!(output.stderr.lines().next(), root.to_str());
+
+    // sdh 自身の標準入力に中身があっても、テストのコマンドには渡さない
+    let mut sdh = Command::new(env!("CARGO_BIN_EXE_sdh"))
+        .args(["attest", "--root", root.to_str().unwrap(), "--", "sh", "-c", "echo \"[$(cat)]\" >&2"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    sdh.stdin.take().unwrap().write_all("sdh への入力\n".as_bytes()).unwrap();
+    let stderr = String::from_utf8(sdh.wait_with_output().unwrap().stderr).unwrap();
+    println!("実際: コマンドが読んだ標準入力={stderr:?}");
+    assert_eq!(stderr.lines().next(), Some("[]"));
 }
 
 #[test]

@@ -61,7 +61,7 @@ impl Coverage {
         total
     }
 
-    /// 別のカバレッジを加える。もうある形式の名前と、直前と同じ単位は、連結しない。
+    /// 別のカバレッジを加える。もうある形式の名前は連結しない。単位は、それまでに連結した文字列の全体と同じときだけ、連結しない。
     pub fn merge(&mut self, other: Coverage) {
         if self.format.is_empty() {
             (self.format, self.unit) = (other.format, other.unit);
@@ -170,4 +170,19 @@ fn jacoco(text: &str) -> BTreeMap<String, Covered> {
 
 fn pattern(p: &str) -> Regex {
     Regex::new(p).expect("カバレッジの正規表現は正しい")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn unit_is_compared_with_all_units_so_far() {
+        let of = |format: &str, unit: &str| Coverage { format: format.into(), unit: unit.into(), ..Coverage::default() };
+        let mut merged = of("a", "statements");
+        for next in [of("b", "statements"), of("c", "lines"), of("d", "lines")] {
+            merged.merge(next);
+        }
+        assert_eq!((merged.format.as_str(), merged.unit.as_str()), ("a+b+c+d", "statements+lines+lines"));
+    }
 }

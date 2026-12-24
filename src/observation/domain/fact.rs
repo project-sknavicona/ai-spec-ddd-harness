@@ -284,6 +284,12 @@ mod tests {
         Fact::new(FactKind::Component, "code", subject, "is_unit", json_map! {"name" => "x"}, evidence)
     }
 
+    /// 案件の法則に書ける種類（specification）は、観測事実の種類と同じ。
+    #[test]
+    fn kinds_match_the_vocabulary() {
+        assert_eq!(FactKind::ALL.map(FactKind::name).as_slice(), crate::specification::domain::vocabulary::FACT_KINDS);
+    }
+
     #[test]
     fn same_ids_keep_their_order() {
         let mut facts = vec![fact("b", "z:1"), fact("b", "a:1"), fact("a", "m:1")];

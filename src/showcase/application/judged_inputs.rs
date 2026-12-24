@@ -19,8 +19,6 @@ use crate::specification::application::load::LoadedSpec;
 use crate::specification::domain::bundle::{BundleName, Stage, bundle_names};
 use crate::specification::domain::content_digest::ContentDigest;
 use crate::verdict::domain::decision_point::DecisionPoint;
-use crate::verdict::domain::impact::origin::ImpactOrigin;
-use crate::verdict::domain::impact::{Impact, ImpactSources};
 
 /// 1 回の要求で使う、判定の結果。
 pub struct JudgedInputs {
@@ -75,8 +73,7 @@ impl Confirmations for JudgedInputs {
 impl ExplainInputs for JudgedInputs {
     fn impacted(&self, loaded: &LoadedSpec, change: &str) -> BTreeSet<String> {
         // デモを並べるストーリーを決めるだけなので、コードとテストは調べない
-        let sources = ImpactSources { spec: &loaded.spec, facts: &[], unobserved: &[], bundles: &[], signoff_methods: &[] };
-        Impact::trace(&sources, ImpactOrigin::Element(change)).map(|impact| impact.spec.into_iter().collect()).unwrap_or_default()
+        self.collector.impacted_spec(loaded, change).unwrap_or_default()
     }
 }
 

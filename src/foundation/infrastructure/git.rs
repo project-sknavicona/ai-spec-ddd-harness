@@ -120,7 +120,7 @@ pub fn same_as_head(root: &Path, file: &str, content: &[u8]) -> bool {
     blob_id(content) == committed || file_blob_id(root, content) == committed
 }
 
-/// 案件のファイルの中身から求めるブロブ ID。確認の記録のハッシュ値は、この関数だけで求める。
+/// 案件のファイルの中身から求めるブロブ ID。
 /// git が改行を直して入れる設定（[`converts_newlines`]）なら、CRLF を LF にしてから計算し、git の中と同じ値にする。
 pub fn file_blob_id(root: &Path, content: &[u8]) -> String {
     if converts_newlines(root) { blob_id(&lf(content)) } else { blob_id(content) }
