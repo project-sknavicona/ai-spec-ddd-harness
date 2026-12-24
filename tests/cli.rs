@@ -1998,3 +1998,23 @@ fn demo_build_and_check() {
     let (code, out) = sdh("", &["demo", "--root", r, "--no-voice", "demo/full.yaml"]);
     assert!(code != 0 && out.contains("利用規約"), "{out}");
 }
+
+// 受入基準の ID にキーワードが付いていても（AC-0001-01-ONE）、番号だけを書いたテストは同じ受入基準を指す（#67）。
+#[test]
+fn ac_test_matches_ids_with_keywords() {
+    let td = tempdir();
+    let root = td.path();
+    let r = s(root);
+    w(root, "spec/harness.yaml", "format: sdh/harness@1\n");
+    w(root, "spec/field.yaml", "format: sdh/field@1\ncontexts: [a]\nlaws: [builtin/*]\ncode:\n  include: [src/**]\n  readers:\n    - { lang: go, by: telescope }\n");
+    w(root, "spec/strategic/context-map.yaml", "format: sdh/context-map@1\ncontexts:\n  - { name: a }\n");
+    w(
+        root,
+        "spec/features/FEAT-0001-ONE.yaml",
+        "format: sdh/feature@1\nid: FEAT-0001-ONE\ntitle: t\nrequirements:\n  - { id: REQ-0001-01-ONE, ears: x, rationale: y }\nacceptance:\n  - { id: AC-0001-01-ONE, requirement: REQ-0001-01-ONE, given: a, when: b, then: c }\n",
+    );
+    w(root, "src/a_test.go", "package a\n\nimport \"testing\"\n\nfunc TestAC_0001_01_One(t *testing.T) {}\n\nfunc TestAC_0009_01_Gone(t *testing.T) {}\n");
+    let (_, out) = sdh("", &["check", "--root", r]);
+    assert!(!out.contains("仕様に無い受入基準 AC-0001-01 "), "正しいテストに警告しました: {out}");
+    assert!(out.contains("仕様に無い受入基準 AC-0009-01 "), "仕様に無い受入基準を指すテストを見逃しました: {out}");
+}

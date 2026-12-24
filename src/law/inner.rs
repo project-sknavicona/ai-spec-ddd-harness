@@ -438,7 +438,8 @@ impl Law for AcTest {
         let mut missing = 0usize;
         for ft in &input.spec.features {
             for a in &ft.value.acceptance {
-                known.insert(&a.id);
+                // テストの ID は、望遠鏡が番号だけ（AC-0001-01）にして出すので、番号どうしで比べる
+                known.insert(crate::spec::id_core(&a.id));
                 if tested.get(crate::spec::id_core(&a.id)).is_some_and(|v| !v.is_empty()) {
                     continue;
                 }

@@ -130,8 +130,11 @@ pub fn rerun_results(command: &[String], out: &[u8]) -> BTreeMap<String, String>
     if cargo_test_at(command).is_some() { cargo_test(out) } else { go_test_json(out) }
 }
 
+/// 検証の後には、AI レビュー・合議・デモなどのコミットが続くので、少ない数で打ち切らない。
+const SEARCH_COMMITS: usize = 20;
+
 /// 今のコミットの受領証を探す。受領証をコミットするとコミットの ID が変わるので、
-/// 今のコミットに無ければ、記録（受領証・審査・承認・受容）しか変えていないコミットをさかのぼって探す（最大 5 つ）。
+/// 今のコミットに無ければ、テストの結果を変えないファイル（record_path）しか変えていないコミットをさかのぼって探す（最大 SEARCH_COMMITS）。
 /// 戻り値は、受領証と、受領証のコミット。
 pub fn find_receipt(root: &Path, git: &dyn Fn(&[&str]) -> Result<String, String>) -> Result<(Receipt, String), String> {
     const NONE: &str = "今のコミットのテストの受領証が無い（sdh attest で作り、コミットする）";
@@ -140,13 +143,14 @@ pub fn find_receipt(root: &Path, git: &dyn Fn(&[&str]) -> Result<String, String>
     if commit.is_empty() {
         return Err("git のコミットが無い".into());
     }
-    for _ in 0..5 {
+    for _ in 0..SEARCH_COMMITS {
         if let Ok(r) = load_receipt(root, &commit) {
             return Ok((r, commit));
         }
         let prev_ref = format!("{commit}~1");
-        let Ok(changed) = git(&["diff", "--name-only", &prev_ref, &commit]) else { break };
-        for f in changed.trim().split('\n') {
+        // -z：日本語のパスも引用符で囲まずに受け取る。--no-renames：コードを記録の場所へ移したとき、消えた元のパスも受け取る
+        let Ok(changed) = git(&["diff", "--name-only", "--no-renames", "-z", &prev_ref, &commit]) else { break };
+        for f in changed.split('\0') {
             if !f.is_empty() && !record_path(f) {
                 return Err(NONE.into());
             }
@@ -165,7 +169,8 @@ pub fn latest_receipt(root: &Path) -> Option<Receipt> {
         .max_by(|a, b| a.at.cmp(&b.at))
 }
 
-/// テストの結果を変えないファイル（受領証・審査・承認・AI レビュー・要判断事項の対処の記録と、解説の台本）。これだけを足したコミットなら、前のコミットの受領証を使ってよい。
+/// テストの結果を変えないファイル（受領証・審査・承認・AI レビュー・要判断事項の対処・委任・合議の記録と、解説の台本・デモ）。
+/// これだけを変えたコミットなら、前のコミットの受領証を使ってよい。
 fn record_path(f: &str) -> bool {
     f.starts_with(&format!("{DIR}/"))
         || f.starts_with("spec/approvals/")
@@ -175,6 +180,24 @@ fn record_path(f: &str) -> bool {
         || f.starts_with(".sdh/explain/")
         || f == "spec/acceptances.yaml"
         || f == "spec/restarts.yaml"
+        || f == "spec/delegations.yaml"
+        || f.starts_with("spec/panels/")
+        || demo_path(f)
+}
+
+/// sdh demo の台本・HTML・画像・音声か。demo/ にはプログラム（画面の写しを作るコードなど）も置けるので、フォルダーごとではなく、
+/// デモの種類で決まる名前の台本と HTML（demo/ の直下）、demo/assets/ の画像、demo/audio/ の MP3（既定では git に入れないが、入れている案件もある）だけにする。
+fn demo_path(f: &str) -> bool {
+    let Some(rel) = f.strip_prefix("demo/") else { return false };
+    if let Some(asset) = rel.strip_prefix("assets/") {
+        let ext = asset.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase()).unwrap_or_default();
+        return ["png", "jpg", "jpeg", "gif", "webp", "svg"].contains(&ext.as_str());
+    }
+    if rel == ".gitignore" || (rel.starts_with("audio/") && rel.ends_with(".mp3")) {
+        return true;
+    }
+    let Some(name) = rel.strip_suffix(".yaml").or_else(|| rel.strip_suffix(".html")) else { return false };
+    !name.contains('/') && (name == "product" || name == "full" || name.starts_with("story-") || name.starts_with("change-"))
 }
 
 #[cfg(test)]
@@ -210,6 +233,29 @@ mod tests {
         assert_eq!(pick(&names, "abc", 10), names);
     }
 
+    // 合議・委任の記録とデモは、テストの結果を変えない。demo/ に置いたプログラムや、ほかの仕様は変えうる。
+    #[test]
+    fn record_paths() {
+        for f in [
+            ".sdh/attest/c1.json",
+            "spec/approvals/verify.yaml",
+            "spec/panels/verify.yaml",
+            "spec/delegations.yaml",
+            "demo/product.yaml",
+            "demo/product.html",
+            "demo/story-STORY-0001-initial.html",
+            "demo/change-CHG-0001.yaml",
+            "demo/.gitignore",
+            "demo/audio/product/0fc8.mp3",
+            "demo/assets/initial/STORY-0001/画面.PNG",
+        ] {
+            assert!(record_path(f), "{f} は、受領証を引き継いでよい");
+        }
+        for f in ["demo/scenes/main.go", "demo/assets/gen.go", "demo/assets/data.yaml", "demo/index.html", "demo/story-x/main.yaml", "demo/story-x.go", "spec/panels.go", "spec/features/FEAT-0001.yaml", "src/a.go"] {
+            assert!(!record_path(f), "{f} が変わったら、受領証を引き継がない");
+        }
+    }
+
     #[test]
     fn finds_receipt_through_record_commits() {
         let root = std::env::temp_dir().join(format!("sdh-find-{}", std::process::id()));
@@ -219,9 +265,9 @@ mod tests {
         let git = |args: &[&str]| -> Result<String, String> {
             match args {
                 ["rev-parse", "HEAD"] => Ok("c3\n".into()),
-                ["diff", "--name-only", "c3~1", "c3"] => Ok("spec/approvals/model.yaml\n".into()),
+                ["diff", "--name-only", "--no-renames", "-z", "c3~1", "c3"] => Ok("spec/approvals/verify.yaml\0spec/panels/verify.yaml\0".into()),
                 ["rev-parse", "c3~1"] => Ok("c2".into()),
-                ["diff", "--name-only", "c2~1", "c2"] => Ok(".sdh/attest/c1.json".into()),
+                ["diff", "--name-only", "--no-renames", "-z", "c2~1", "c2"] => Ok(".sdh/attest/c1.json".into()),
                 ["rev-parse", "c2~1"] => Ok("c1".into()),
                 _ => Err("x".into()),
             }
