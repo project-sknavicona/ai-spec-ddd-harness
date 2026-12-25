@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="sdh demo">
+<meta name="sdh-demo-digest" content="{{DIGEST}}">
+<title>{{TITLE}}</title>
+<style>
+{{STYLE}}</style>
+</head>
+<body>
+<main class="stage" id="stage">{{SLIDES}}</main>
+<section class="talk" aria-label="字幕"><p class="cap" id="cap" aria-live="polite"></p><div class="cues" id="cues"></div></section>
+<nav class="controls" aria-label="再生">
+<button id="sprev" title="前のスライド（↑・PageUp）" aria-label="前のスライド">|◀<span class="w"> 前のスライド</span></button>
+<button id="prev" title="前のセリフ（←）" aria-label="前のセリフ">◀<span class="w"> 前のセリフ</span></button>
+<button id="play" title="再生・一時停止（Space）。一時停止した所から再開します">▶ 再生</button>
+<button id="next" title="次のセリフ（→）" aria-label="次のセリフ"><span class="w">次のセリフ </span>▶</button>
+<button id="snext" title="次のスライド（↓・PageDown）" aria-label="次のスライド"><span class="w">次のスライド </span>▶|</button>
+<button id="voice" title="読み上げ（VOICEVOX）">◉ 読み上げ：オン</button>
+<button id="snd" title="スライドが替わるときなどに短い音を鳴らす" aria-pressed="true">♪ 音</button>
+<div class="progress"><div id="bar"></div></div>
+<span class="pos" id="pos">1 / {{COUNT}}</span>
+<span class="credit">音声：{{CREDIT}}</span>
+</nav>
+<audio id="au" preload="auto"></audio>
+<script>
+{{PLAYER}}</script>
+</body>
+</html>

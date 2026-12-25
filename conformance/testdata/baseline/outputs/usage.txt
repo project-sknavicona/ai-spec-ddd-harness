@@ -1,0 +1,549 @@
+$ sdh help
+exit: 0
+1|使い方: sdh <コマンド> [オプション]
+1|
+1|コマンド:
+1|  init      spec/ のひな型を作る（作った直後に check が通る）
+1|  new story|feature|flow|change|observation|adr   ひな型を、次の ID で作る（story は --as・--want・--so-that で、人の言葉をそのまま書ける）
+1|  story [list|tree [<STORY-…>]] [--depth <n>] [--format text|mermaid]   ストーリーの一覧と、ストーリーから機能・要求・受入基準・コンテキスト・流れ・変更要求への関連を木にして出す
+1|  why --law <法則> [--at <位置>]   指摘の根拠の経路を出す
+1|  contract <ファイル>...   ファイルを書くときに守る約束（コンテキスト・層・依存してよい先・法則・規則・受入基準・設計判断）を、仕様から出す
+1|  check     観測 → 判定 → 報告 を行う（--base <基点> で基点と比較する。--new-only で新たな指摘だけ。--today <日付> で受容の見直しの期限を確認する。--format text|json|sarif）
+1|  observe   観測事実を集めて出す（判定はしない）
+1|  visual verify   AI の目視の形・出典・ハッシュ値を確認し、古いものを一覧にする
+1|  visual plan     目視が無い・古い部分を、今のハッシュ値と一緒に一覧にする
+1|  impact <CHG または ID>   影響範囲と、見直し始める工程・確認し直す工程成果物を求める（--basis <根拠の参照先> で、法令・契約などの根拠から引く）
+1|  external list [--format text|json]   外部のシステムの約束のコピーと、取得元・ハッシュ値の状態（ok・changed・missing）を一覧にする（sdh は取得しない。CI が読んでコピーを取り直す）
+1|  status    工程のどこにいるか、審査・承認の状態と回数、次にすること、見直しの提案、どの変更要求の出典にもなっていない観測記録
+1|  explain   サーバーを起動し、ブラウザーで、要望・要判断事項の一覧・設計資料・デモを見る。--kana は図の読み上げの読みを出す
+1|  examine <工程成果物>   審査する（人の端末だけ。書いた本人でもできる。承認の工程は、一人で通す条件を満たすときだけ。-y で確認を飛ばす）
+1|  approve <工程成果物>   承認する（人の端末だけ。書いた人以外。-y で確認を飛ばす）
+1|  delegate --story <STORY-…> [--change] [-y]   この作業（1 サイクル）の審査・承認を、AI の合議に任せる（人の端末だけ。--revoke でやめる）
+1|  panel --from <票のファイル> <工程成果物>   AI の合議（賛成派 2・中立 1・反対派 2）の票を検査し、過半数が賛成なら審査・承認を記録する（任されている間だけ）
+1|  demo [--check] [--no-voice] [<デモの台本>...]   デモの台本（demo/*.yaml）から、HTML と CSS だけのデモ（demo/*.html）と、VOICEVOX の読み上げの音声（demo/audio/。既定の声は四国めたん）を作る。ストーリーのデモを初めて書き直したときは、前のバージョン（HEAD）を初期版（demo/story-<STORY>-initial.yaml）として残す。--check は、台本の形・HTML が台本と合っているか・音声が揃っているかだけを確認する
+1|  wording [--list] [<ファイル>...]   無理に和語にした言い方（「写す」「版」など、技術用語として一般的な表記があるもの）を、言い換えの辞書で探す（既定はストーリー・仕様・デモの台本）。--list は辞書の一覧。案件の語は .sdh/wording.yaml
+1|  review [--from <結果のファイル>] <工程成果物>   AI レビュアーの結果を、内容のハッシュ値と一緒に記録する（一人で通すときの証拠）
+1|  resolve [--note <直したこと>] <工程成果物> [<番号|鍵>]   要判断事項を直して対処したことを残す（項目を省くと、項目と前の対処の一覧）
+1|  accept --law <法則> --at <位置> --reason <理由> [--until <日付>]   警告を受け容れる（人の端末だけ。--until は見直しの期限）
+1|  restart [<工程>] --reason <理由>   工程を一から見直す（人の端末だけ。工程を省くと直しの起点から。その工程から後の確認の回数を 0 にする）
+1|  undo [-y]   いちばん新しい審査・承認を取り消し、前の記録に復元する（人の端末だけ。記録した本人だけ。新しいものから順に復元できる）
+1|  attest -- <テストのコマンド>   テストを実行して受領証を残す
+1|  recheck [--n <数>]   CI で、受領証のテストの一部を再実行して照合する
+1|  ci signoffs   CI で、追加された審査・承認の記録を確認する（承認した人と書いた人が別か。一人で通した記録は、条件・信頼する作者・AI レビューの記録）
+1|  migrate   仕様の形式を新しいバージョンに移す
+1|  hook pre-tool-use|post-tool-use|stop   Claude Code のフックから呼ばれ、許可・拒否を返す
+1|  version   sdh コマンドのバージョンを出す
+1|
+1|共通のオプション:
+1|  --root <パス>   リポジトリの根（spec/ の親）。既定はカレント
+
+$ sdh version
+exit: 0
+1|sdh <VERSION>
+
+$ sdh new
+exit: 2
+2|使い方: sdh new story|feature|flow|change|observation|adr [オプション]
+
+$ sdh why
+exit: 2
+2|使い方: sdh why --law <法則> [--at <位置>]
+
+$ sdh contract
+exit: 2
+2|使い方: sdh contract [--format text|json] <ファイル>...（ファイルは根からの相対パスか、絶対パス）
+
+$ sdh impact
+exit: 2
+2|使い方: sdh impact <CHG または ID>
+2|        sdh impact --basis <根拠の参照先>
+
+$ sdh external
+exit: 2
+2|使い方: sdh external list [--format text|json]
+
+$ sdh visual
+exit: 2
+2|使い方: sdh visual verify|plan [--root <パス>] [--format text|json]
+
+$ sdh hook
+exit: 2
+2|使い方: sdh hook pre-tool-use|post-tool-use|stop（標準入力に Claude Code のフックの JSON）
+
+$ sdh ci
+exit: 2
+2|使い方: sdh ci signoffs [--root <パス>] [--base <基点>] [--head <先端>]
+
+$ sdh attest
+exit: 2
+2|使い方: sdh attest [--root <パス>] [--junit <XML の場所>]... -- <テストのコマンド>
+2|  例：sdh attest -- go test -json ./...
+2|  例：sdh attest -- cargo test
+2|  例：sdh attest --junit 'target/surefire-reports/*.xml' -- mvn -q test
+2|  例：sdh attest --junit report.xml -- pytest --junitxml=report.xml
+2|  例：sdh attest --coverage cover.out --lint vet.json -- sh -c 'go vet -json ./... 2> vet.json; go test -json -coverprofile=cover.out ./...'
+
+$ sdh panel
+exit: 2
+2|使い方: sdh panel --from <票のファイル> <工程成果物>（field・strategy・model・feature・verify・change:<ID>）
+
+$ sdh review
+exit: 2
+2|使い方: sdh review [--from <結果のファイル>] <工程成果物>（model・feature:<ID>・verify:<ID>・change:<ID>）
+
+$ sdh resolve
+exit: 2
+2|使い方: sdh resolve [--note <何をどう直したか>] <工程成果物> [<番号|鍵>]（項目を指すときは --note が要る。番号は要判断事項の一覧の「決めること」の番号。鍵は 規則:場所）
+
+$ sdh accept
+exit: 2
+2|使い方: sdh accept --law <法則> --at <位置> --reason <理由> [--until <見直しの期限 YYYY-MM-DD>]
+
+$ sdh examine
+exit: 2
+2|使い方: sdh examine [-y] <工程成果物>（field・strategy・model・feature・verify・change:<ID>）
+
+$ sdh approve
+exit: 2
+2|使い方: sdh approve [-y] <工程成果物>（field・strategy・model・feature・verify・change:<ID>）
+
+$ sdh restart
+exit: 2
+2|使い方: sdh restart [<工程>（field・strategy・model・feature・verify）] --reason <理由>
+
+$ sdh init -h
+exit: 2
+2|Usage of init:
+2|  -root string
+2|    	リポジトリの根 (default ".")
+
+$ sdh new story -h
+exit: 2
+2|Usage of new story:
+2|  -root string
+2|    	リポジトリの根 (default ".")
+2|  -affects string
+2|    	変更要求が影響する要素（コンマ区切り。change のとき必須）
+2|  -source string
+2|    	変更要求の出典（観測記録の ID か課題の番号。change のとき必須）
+2|  -key string
+2|    	ID の後ろに付けるキーワード（英大文字。例：DOOD。何のための要素かが ID だけで分かるように付ける）
+2|  -cause string
+2|    	変更要求の原因の種類（environment・learning・correction。change のとき。省くと、ひな型にコメントで残す）
+2|  -as string
+2|    	ストーリーの「誰として」（story のとき。人の言葉のまま）
+2|  -want string
+2|    	ストーリーの「何をしたい」（story のとき。人の言葉のまま）
+2|  -so-that string
+2|    	ストーリーの「なぜなら」（story のとき。人の言葉のまま）
+2|  -story string
+2|    	変更要求のもとになったストーリーの ID（change のとき。任意）
+
+$ sdh new feature -h
+exit: 2
+2|Usage of new feature:
+2|  -root string
+2|    	リポジトリの根 (default ".")
+2|  -affects string
+2|    	変更要求が影響する要素（コンマ区切り。change のとき必須）
+2|  -source string
+2|    	変更要求の出典（観測記録の ID か課題の番号。change のとき必須）
+2|  -key string
+2|    	ID の後ろに付けるキーワード（英大文字。例：DOOD。何のための要素かが ID だけで分かるように付ける）
+2|  -cause string
+2|    	変更要求の原因の種類（environment・learning・correction。change のとき。省くと、ひな型にコメントで残す）
+2|  -as string
+2|    	ストーリーの「誰として」（story のとき。人の言葉のまま）
+2|  -want string
+2|    	ストーリーの「何をしたい」（story のとき。人の言葉のまま）
+2|  -so-that string
+2|    	ストーリーの「なぜなら」（story のとき。人の言葉のまま）
+2|  -story string
+2|    	変更要求のもとになったストーリーの ID（change のとき。任意）
+
+$ sdh new flow -h
+exit: 2
+2|Usage of new flow:
+2|  -root string
+2|    	リポジトリの根 (default ".")
+2|  -affects string
+2|    	変更要求が影響する要素（コンマ区切り。change のとき必須）
+2|  -source string
+2|    	変更要求の出典（観測記録の ID か課題の番号。change のとき必須）
+2|  -key string
+2|    	ID の後ろに付けるキーワード（英大文字。例：DOOD。何のための要素かが ID だけで分かるように付ける）
+2|  -cause string
+2|    	変更要求の原因の種類（environment・learning・correction。change のとき。省くと、ひな型にコメントで残す）
+2|  -as string
+2|    	ストーリーの「誰として」（story のとき。人の言葉のまま）
+2|  -want string
+2|    	ストーリーの「何をしたい」（story のとき。人の言葉のまま）
+2|  -so-that string
+2|    	ストーリーの「なぜなら」（story のとき。人の言葉のまま）
+2|  -story string
+2|    	変更要求のもとになったストーリーの ID（change のとき。任意）
+
+$ sdh new change -h
+exit: 2
+2|Usage of new change:
+2|  -root string
+2|    	リポジトリの根 (default ".")
+2|  -affects string
+2|    	変更要求が影響する要素（コンマ区切り。change のとき必須）
+2|  -source string
+2|    	変更要求の出典（観測記録の ID か課題の番号。change のとき必須）
+2|  -key string
+2|    	ID の後ろに付けるキーワード（英大文字。例：DOOD。何のための要素かが ID だけで分かるように付ける）
+2|  -cause string
+2|    	変更要求の原因の種類（environment・learning・correction。change のとき。省くと、ひな型にコメントで残す）
+2|  -as string
+2|    	ストーリーの「誰として」（story のとき。人の言葉のまま）
+2|  -want string
+2|    	ストーリーの「何をしたい」（story のとき。人の言葉のまま）
+2|  -so-that string
+2|    	ストーリーの「なぜなら」（story のとき。人の言葉のまま）
+2|  -story string
+2|    	変更要求のもとになったストーリーの ID（change のとき。任意）
+
+$ sdh new observation -h
+exit: 2
+2|Usage of new observation:
+2|  -root string
+2|    	リポジトリの根 (default ".")
+2|  -affects string
+2|    	変更要求が影響する要素（コンマ区切り。change のとき必須）
+2|  -source string
+2|    	変更要求の出典（観測記録の ID か課題の番号。change のとき必須）
+2|  -key string
+2|    	ID の後ろに付けるキーワード（英大文字。例：DOOD。何のための要素かが ID だけで分かるように付ける）
+2|  -cause string
+2|    	変更要求の原因の種類（environment・learning・correction。change のとき。省くと、ひな型にコメントで残す）
+2|  -as string
+2|    	ストーリーの「誰として」（story のとき。人の言葉のまま）
+2|  -want string
+2|    	ストーリーの「何をしたい」（story のとき。人の言葉のまま）
+2|  -so-that string
+2|    	ストーリーの「なぜなら」（story のとき。人の言葉のまま）
+2|  -story string
+2|    	変更要求のもとになったストーリーの ID（change のとき。任意）
+
+$ sdh new adr -h
+exit: 2
+2|Usage of new adr:
+2|  -root string
+2|    	リポジトリの根 (default ".")
+2|  -affects string
+2|    	変更要求が影響する要素（コンマ区切り。change のとき必須）
+2|  -source string
+2|    	変更要求の出典（観測記録の ID か課題の番号。change のとき必須）
+2|  -key string
+2|    	ID の後ろに付けるキーワード（英大文字。例：DOOD。何のための要素かが ID だけで分かるように付ける）
+2|  -cause string
+2|    	変更要求の原因の種類（environment・learning・correction。change のとき。省くと、ひな型にコメントで残す）
+2|  -as string
+2|    	ストーリーの「誰として」（story のとき。人の言葉のまま）
+2|  -want string
+2|    	ストーリーの「何をしたい」（story のとき。人の言葉のまま）
+2|  -so-that string
+2|    	ストーリーの「なぜなら」（story のとき。人の言葉のまま）
+2|  -story string
+2|    	変更要求のもとになったストーリーの ID（change のとき。任意）
+
+$ sdh story -h
+exit: 2
+2|Usage of story list:
+2|  -root string
+2|    	リポジトリの根 (default ".")
+2|  -format string
+2|    	出力の形（text・mermaid。mermaid は tree のときだけ） (default "text")
+2|  -depth int
+2|    	木の深さ（1：ストーリーと機能・変更要求まで、2：要求まで、3：受入基準・コンテキストまで。0 は全部）
+
+$ sdh story list -h
+exit: 2
+2|Usage of story list:
+2|  -root string
+2|    	リポジトリの根 (default ".")
+2|  -format string
+2|    	出力の形（text・mermaid。mermaid は tree のときだけ） (default "text")
+2|  -depth int
+2|    	木の深さ（1：ストーリーと機能・変更要求まで、2：要求まで、3：受入基準・コンテキストまで。0 は全部）
+
+$ sdh story tree -h
+exit: 2
+2|Usage of story tree:
+2|  -root string
+2|    	リポジトリの根 (default ".")
+2|  -format string
+2|    	出力の形（text・mermaid。mermaid は tree のときだけ） (default "text")
+2|  -depth int
+2|    	木の深さ（1：ストーリーと機能・変更要求まで、2：要求まで、3：受入基準・コンテキストまで。0 は全部）
+
+$ sdh why -h
+exit: 2
+2|Usage of why:
+2|  -root string
+2|    	リポジトリの根 (default ".")
+2|  -law string
+2|    	法則の ID
+2|  -at string
+2|    	指摘の位置（sdh check の結果の位置）
+
+$ sdh contract -h
+exit: 2
+2|Usage of contract:
+2|  -root string
+2|    	リポジトリの根 (default ".")
+2|  -format string
+2|    	出力の形（text / json） (default "text")
+
+$ sdh check -h
+exit: 2
+2|Usage of check:
+2|  -root string
+2|    	リポジトリの根 (default ".")
+2|  -format string
+2|    	出力の形（text / json / sarif）。sarif は SARIF 2.1.0（GitHub の code scanning などに載せる） (default "text")
+2|  -base string
+2|    	比較する基点（git のコミット・枝・タグ）
+2|  -new-only
+2|    	基点から新たに生じた指摘だけを出す（基点の既定は HEAD）
+2|  -today string
+2|    	今日の日付（YYYY-MM-DD）。受容の見直しの期限を過ぎたかを、この日付と比較する。渡さなければ確認せず、未観測として出す
+
+$ sdh observe -h
+exit: 2
+2|Usage of observe:
+2|  -root string
+2|    	リポジトリの根 (default ".")
+2|  -origin string
+2|    	出どころで絞る（spec / telescope / visual）
+
+$ sdh visual verify -h
+exit: 2
+2|Usage of visual verify:
+2|  -root string
+2|    	リポジトリの根 (default ".")
+2|  -format string
+2|    	出力の形（text / json） (default "text")
+
+$ sdh visual plan -h
+exit: 2
+2|Usage of visual plan:
+2|  -root string
+2|    	リポジトリの根 (default ".")
+2|  -format string
+2|    	出力の形（text / json） (default "text")
+
+$ sdh impact -h
+exit: 2
+2|Usage of impact:
+2|  -root string
+2|    	リポジトリの根 (default ".")
+2|  -format string
+2|    	出力の形（text / json） (default "text")
+2|  -basis string
+2|    	根拠（basis）の参照先。この文字列を参照先に含む根拠を持つ要素を起点にする
+
+$ sdh external list -h
+exit: 2
+2|Usage of external list:
+2|  -root string
+2|    	リポジトリの根 (default ".")
+2|  -format string
+2|    	出力の形（text / json） (default "text")
+
+$ sdh status -h
+exit: 2
+2|Usage of status:
+2|  -root string
+2|    	リポジトリの根 (default ".")
+
+$ sdh explain -h
+exit: 2
+2|Usage of explain:
+2|  -root string
+2|    	リポジトリの根 (default ".")
+2|  -port int
+2|    	待ち受けるポート（使われていれば、次の番号を順に 10 個まで試す） (default 8765)
+2|  -no-open
+2|    	ブラウザーを開かない
+2|  -url string
+2|    	VOICEVOX ENGINE の URL（環境変数 VOICEVOX_URL でも指定できる）。既定は、この PC（http://127.0.0.1:50021）と、開発コンテナの中からホストを指す名前（host.containers.internal・host.docker.internal）を探す
+2|  -runtime string
+2|    	VOICEVOX を起動するコンテナの実行環境（docker・podman・nerdctl）。既定は、動いているものを順に探す
+2|  -wait int
+2|    	VOICEVOX の起動を待つ秒数（イメージの取得の時間は含まない） (default 180)
+2|  -kana
+2|    	図の読み上げの読み（カナ）を出す。読み違いを探す（VOICEVOX を使う）
+2|  -stop
+2|    	sdh コマンドが起動した VOICEVOX（コンテナ、またはこの PC に入れたもの）を停止する
+2|  -export
+2|    	要望・要判断事項の一覧・設計資料・デモを、音声ごと 1 つの zip に出力する（持ち出して、サーバー無しで読める）
+2|  -no-voice
+2|    	--export で、図の読み上げの音声を作らず、入れない（デモの音声は入れる）
+2|  -out string
+2|    	--export で出力する zip（既定は .sdh/explain/export/sdh-explain.zip）
+
+$ sdh examine -h
+exit: 2
+2|Usage of examine:
+2|  -root string
+2|    	リポジトリの根 (default ".")
+2|  -today string
+2|    	今日の日付（YYYY-MM-DD）。受容の見直しの期限を過ぎたかを、この日付と比較する。渡さなければ確認せず、未観測として出す
+2|  -y
+2|    	最後の確認（[y/N]）を y と答えたものとして進める（新しく出た要判断事項の理由は、-y でも聞く）
+2|  -yes
+2|    	最後の確認（[y/N]）を y と答えたものとして進める（新しく出た要判断事項の理由は、-y でも聞く）
+
+$ sdh approve -h
+exit: 2
+2|Usage of approve:
+2|  -root string
+2|    	リポジトリの根 (default ".")
+2|  -today string
+2|    	今日の日付（YYYY-MM-DD）。受容の見直しの期限を過ぎたかを、この日付と比較する。渡さなければ確認せず、未観測として出す
+2|  -y
+2|    	最後の確認（[y/N]）を y と答えたものとして進める（新しく出た要判断事項の理由は、-y でも聞く）
+2|  -yes
+2|    	最後の確認（[y/N]）を y と答えたものとして進める（新しく出た要判断事項の理由は、-y でも聞く）
+
+$ sdh delegate -h
+exit: 2
+2|Usage of delegate:
+2|  -root string
+2|    	リポジトリの根 (default ".")
+2|  -story string
+2|    	任せる作業のもとになったストーリーの ID（STORY-…）
+2|  -change
+2|    	変更要求の作業として任せる（そのストーリーの変更要求を確認するまで）。付けなければ、実装と検証を確認するまで
+2|  -revoke
+2|    	任せるのをやめる（この後の審査・承認は、人が都度行う）
+
+$ sdh panel -h
+exit: 2
+2|Usage of panel:
+2|  -root string
+2|    	リポジトリの根 (default ".")
+2|  -from string
+2|    	合議の票を書いた YAML のファイル（votes: 5 票、items: 残す要判断事項の理由）
+2|  -today string
+2|    	今日の日付（YYYY-MM-DD）。受容の見直しの期限を過ぎたかを、この日付と比較する。渡さなければ確認せず、未観測として出す
+
+$ sdh demo -h
+exit: 2
+2|Usage of demo:
+2|  -root string
+2|    	リポジトリの根 (default ".")
+2|  -check
+2|    	台本の形と、HTML が台本と合っているか、音声がすべてあるかだけを確認する（何も書かない）
+2|  -no-initial
+2|    	ストーリーのデモの、最初の版を残さない（製品の動きは変わらず、台本の文だけを直したとき）
+2|  -no-voice
+2|    	音声を作らない（音声の無いスライドは字幕だけで進む。--check では音声を確認しない）
+2|  -url string
+2|    	VOICEVOX ENGINE の URL（環境変数 VOICEVOX_URL でも指定できる）。既定は sdh explain と同じに探し、無ければ起動する
+2|  -runtime string
+2|    	VOICEVOX を起動するコンテナの実行環境（docker・podman・nerdctl）
+2|  -wait int
+2|    	VOICEVOX の起動を待つ秒数 (default 180)
+
+$ sdh wording -h
+exit: 2
+2|Usage of wording:
+2|  -root string
+2|    	リポジトリの根 (default ".")
+2|  -list
+2|    	辞書の一覧を出す（探さない）
+2|  -code
+2|    	製品のコードの文字列（画面・端末・通知に出る文）だけを探す（テスト・コメントは見ない）
+2|  -docs
+2|    	人が読む資料（ストーリー・仕様・デモの台本）だけを探す
+
+$ sdh review -h
+exit: 2
+2|Usage of review:
+2|  -root string
+2|    	リポジトリの根 (default ".")
+2|  -from string
+2|    	AI レビュアーの結果を書いた YAML のファイル（reviews: レビュアーごとの、直さずに残した指摘）
+
+$ sdh resolve -h
+exit: 2
+2|Usage of resolve:
+2|  -root string
+2|    	リポジトリの根 (default ".")
+2|  -note string
+2|    	何をどう直したか（項目を指定するときは必須）
+
+$ sdh accept -h
+exit: 2
+2|Usage of accept:
+2|  -root string
+2|    	リポジトリの根 (default ".")
+2|  -law string
+2|    	法則の ID（例：SPEC-BLUR）
+2|  -at string
+2|    	指摘の位置（sdh check の結果の位置。例：spec/features/FEAT-0012.yaml:6）
+2|  -reason string
+2|    	受け容れる理由（必須）
+2|  -until string
+2|    	見直しの期限（YYYY-MM-DD。この日までは受容済み。過ぎると警告に戻る）。付けなければ期限なし
+
+$ sdh restart -h
+exit: 2
+2|Usage of restart:
+2|  -root string
+2|    	リポジトリの根 (default ".")
+2|  -reason string
+2|    	見直す理由（必須）
+
+$ sdh undo -h
+exit: 2
+2|Usage of undo:
+2|  -root string
+2|    	リポジトリの根 (default ".")
+2|  -y
+2|    	取り消しの確認（[y/N]）を y と答えたものとして進める
+2|  -yes
+2|    	取り消しの確認（[y/N]）を y と答えたものとして進める
+
+$ sdh attest -h
+exit: 2
+2|Usage of attest:
+2|  -root string
+2|    	リポジトリの根 (default ".")
+2|  -junit value
+2|    	テストのコマンドが書く JUnit の XML の場所（リポジトリの根からの相対。* を使える。何度でも書ける）
+2|  -coverage value
+2|    	カバレッジのファイル（Go の coverprofile・LCOV・Cobertura・JaCoCo の XML。テストのコマンドの後に読む。何度でも書ける）
+2|  -lint value
+2|    	静的解析の結果のファイル（SARIF・go vet -json・cargo clippy --message-format=json・ESLint の JSON。テストのコマンドの後に読む。何度でも書ける）
+
+$ sdh recheck -h
+exit: 2
+2|Usage of recheck:
+2|  -root string
+2|    	リポジトリの根 (default ".")
+2|  -n int
+2|    	再実行するテストの数 (default 10)
+
+$ sdh ci signoffs -h
+exit: 2
+2|Usage of ci signoffs:
+2|  -root string
+2|    	リポジトリの根 (default ".")
+2|  -base string
+2|    	確認する範囲の基点（省略すると、GitHub Actions ではイベントから取る。それ以外では全履歴）
+2|  -head string
+2|    	確認する範囲の先端 (default "HEAD")
+
+$ sdh migrate -h
+exit: 2
+2|Usage of migrate:
+2|  -root string
+2|    	リポジトリの根 (default ".")
+2|  -dry-run
+2|    	書き換えずに、移すファイルを示すだけ
+

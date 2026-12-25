@@ -1,0 +1,354 @@
+format: sdh/feature@1
+id: FEAT-0017-GATE
+title: "フックによる書き込みとコマンドの検査"
+purpose: "sdh を開発・保守する人が、AI に作業を任せても、確認していない仕様からコードが作られたり、確認の記録を AI が書き換えたりしないようにする。変更で別の所が壊れたことに、作業の終わりで気づけるようにする"
+stories: [STORY-0001]
+requirements:
+  - id: REQ-0017-01-RESPONSE
+    ears: "Claude Code が sdh hook pre-tool-use・post-tool-use・stop のどれかを呼び出したとき、システムは標準入力の JSON を読み、判定の結果を Claude Code のフックの JSON で標準出力に返し、終了コード 0 で終わらなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。拒否の形を誤ると、Claude Code は許可として扱う。フックが 0 以外を返すと、フックの故障で AI の作業が中断される"
+    touches:
+      context: gate
+      elements: [HookDecision, INV-0701-DENY-REASON]
+      contracts: ["Claude Code のプラグインとフック"]
+  - id: REQ-0017-02-PROTECT
+    ears: "AI が Write・Edit・MultiEdit・NotebookEdit で sdh だけが書く記録を書き込もうとしたとき、システムは拒否し、理由に「<パス> は sdh コマンドだけが書く記録です。AI は書き換えません」と書かなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。AI が確認の記録や受領証を自分で作ると、人が確認していないのに次の工程へ進む"
+    touches:
+      context: gate
+      elements: [HookDecision, INV-0702-RECORDS]
+      contracts: ["Claude Code のプラグインとフック"]
+  - id: REQ-0017-03-HUMAN-ONLY
+    ears: "AI が Bash で sdh の examine・approve・accept・restart・undo・delegate のどれかを実行しようとしたとき、システムは拒否し、人に端末での実行を頼むように理由で伝えなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。AI が審査・承認・委任を実行すると、人の確認が形だけになる。文字列の一部だけで判定すると、文書を検索するだけのコマンドまで拒否する"
+    touches:
+      context: gate
+      elements: [HookDecision, INV-0702-RECORDS]
+      contracts: ["Claude Code のプラグインとフック"]
+  - id: REQ-0017-04-BASH-WRITE
+    ears: "AI が、書き込み先を引数かリダイレクトで指定した Bash のコマンドを実行しようとしたとき、システムは書き込み先のファイルごとに、Write と同じ規則で許可か拒否かを決めなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。Write だけを検査すると、シェルで同じファイルを書けてしまい、工程の順の検査が働かない"
+    touches:
+      context: gate
+      elements: [HookDecision, INV-0702-RECORDS, INV-0703-STAGE]
+      contracts: ["Claude Code のプラグインとフック"]
+  - id: REQ-0017-05-STAGE
+    ears: "AI が仕様のファイル（spec/strategic/context-map.yaml を除く）を書き込もうとしたとき、システムは、そのファイルの工程の 1 つ前の工程成果物の審査・承認が有効でなく、REQ-0017-07-FOLD の条件も満たさなければ拒否し、必要な工程成果物の名前と今の状態を理由に書かなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。前の工程を人が確認していないのに次の工程の仕様が書かれると、確認で修正が出るたびに後の仕様も書き直すことになる。context-map.yaml を除くのは、検査範囲を決める工程でコンテキストの名前を登録するためで、関係と変換は strategy の審査で確認する"
+    touches:
+      context: gate
+      elements: [HookDecision, INV-0703-STAGE, BundleName]
+      flows: [FLOW-0007-BUNDLE-NAME]
+      contracts: ["Claude Code のプラグインとフック"]
+  - id: REQ-0017-06-CODE
+    ears: "AI が検査範囲のコード（field.yaml の code の include に一致し、exclude に一致しないファイル）を書き込もうとしたとき、システムは、機能仕様が 1 つ以上あって feature の承認（一人で通す条件を満たすなら審査）が有効でなく、REQ-0017-07-FOLD の条件も満たさなければ、拒否しなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。確認していない機能仕様からコードを書くと、仕様に無い動きが入り、変更したときに別の所が壊れる原因になる"
+    touches:
+      context: gate
+      elements: [HookDecision, INV-0703-STAGE, BundleName]
+      flows: [FLOW-0007-BUNDLE-NAME]
+      contracts: ["Claude Code のプラグインとフック"]
+  - id: REQ-0017-07-FOLD
+    ears: "前の工程の確認が失効している間に AI が次の工程の成果物を書き込もうとしたとき、システムは、有効でない前の工程のすべてに確認した記録があり、そのうち一番前の工程の確認の回数が目安に達していれば、許可しなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。前の工程を直すたびに確認し直すと、人の確認が何度も必要になり作業が進まない。目安に達した工程の修正は、今の工程の確認にまとめる。確認をまとめて記録する条件（REQ-0014-02-FOLD）は、確認の記録が無い工程があっても満たせるが、書き込みの許可では、有効でない前の工程のすべてに確認の記録を求める。この違いは 0.9.19 の動きのままで、理由はコードに書かれていない（AI の解釈：一度も確認していない工程を基に、AI が次の工程の成果物を書くのを防ぐ）"
+    touches:
+      context: gate
+      elements: [HookDecision, INV-0703-STAGE, BundleName]
+      flows: [FLOW-0007-BUNDLE-NAME]
+      contracts: ["Claude Code のプラグインとフック"]
+  - id: REQ-0017-08-AFTER-BASH
+    ears: "Bash の実行が終わったとき、システムは、実行の開始時刻より新しい更新時刻を持つファイルと、実行の間に削除された記録を調べ、規則に反するものがあれば、書き込みの取り消しを求める理由を付けて decision の block を返さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。python -c やスクリプトの書き込みは、コマンドの文字列からは分からない"
+    touches:
+      context: gate
+      elements: [HookDecision, INV-0702-RECORDS, INV-0703-STAGE]
+      contracts: ["Claude Code のプラグインとフック", "git コマンド"]
+  - id: REQ-0017-09-OWN-RECORDS
+    ears: "Bash の実行の間に sdh の attest・review・resolve・panel が記録を書いたとき、システムは、その記録を規則に反する書き込みとして扱ってはならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。AI が実行してよいコマンドの結果まで取り消させると、受領証や合議の記録を残せない。人の記録を装った書き込みは見つける必要がある"
+    touches:
+      context: gate
+      elements: [HookDecision, INV-0702-RECORDS, BundleName]
+      flows: [FLOW-0007-BUNDLE-NAME]
+      contracts: ["Claude Code のプラグインとフック"]
+  - id: REQ-0017-10-RESTORED
+    ears: "Bash の実行の間に更新されたファイルの内容が最後のコミットと同じとき、システムは、そのファイルを規則に反する書き込みとして扱ってはならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。AI が指示どおり git checkout で書き込みを取り消したのに、もう一度 block を返すと、作業が終わらない"
+    touches:
+      context: gate
+      elements: [HookDecision, INV-0702-RECORDS]
+      contracts: ["Claude Code のプラグインとフック", "git コマンド"]
+  - id: REQ-0017-11-VISUAL
+    ears: "AI が Write・Edit・MultiEdit で .sdh/visual/ のファイルを書いたとき、システムは、そのファイルにある誤りの行だけを、行番号と理由を付けて decision の block で返さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。目視の誤りをすぐに直させないと、誤った観測事実のまま判定が進む。古くなった目視まで返すと、書いたファイルと関係の無い直しを求めることになる"
+    touches:
+      context: gate
+      elements: [HookDecision, INV-0701-DENY-REASON]
+      contracts: ["Claude Code のプラグインとフック"]
+  - id: REQ-0017-12-STOP
+    ears: "AI が作業を終えようとしたとき、システムは、最後のコミットに無かったエラーが残っていれば、エラーの一覧を付けて decision の block を 1 回だけ返さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。変更で別の所が壊れたことに、作業を終える時点で気づける。2 回目も block を返すと、AI が作業を終えられない"
+    touches:
+      context: gate
+      elements: [HookDecision, INV-0704-STOP-ONCE]
+      contracts: ["Claude Code のプラグインとフック", "git コマンド"]
+  - id: REQ-0017-13-LOG
+    ears: "フックが拒否か block を返したとき、システムは、その内容を .sdh/log/hook.ndjson に 1 行の JSON で追記し、.sdh/log/ を git の管理の対象から除外しなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。AI が拒否された回数を性能の測定で数えている。記録がコミットに入ると、受領証を前のコミットから引き継げなくなる"
+    touches:
+      context: gate
+      elements: [HookDecision]
+      contracts: ["Claude Code のプラグインとフック"]
+  - id: REQ-0017-14-CONFIG
+    ears: "Claude Code がプラグインを読み込んだとき、システムは hooks/hooks.json で、対象のツールの実行と作業の終了に sdh hook を結び付けなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。対象のツールが 1 つ抜けると、そのツールで書いたときだけ工程の順の検査が働かない"
+    touches:
+      context: gate
+      elements: [HookDecision]
+      contracts: ["Claude Code のプラグインとフック"]
+acceptance:
+  - id: AC-0017-01-DENY-JSON
+    requirement: REQ-0017-01-RESPONSE
+    given: "field.yaml の include が src/**、機能仕様が無く、審査・承認の記録も無い案件がある"
+    when: "cwd が案件のルート、tool_name が Write、tool_input.file_path が spec/approvals/model.yaml の JSON を sdh hook pre-tool-use に渡す"
+    then: "標準出力は 1 行の {\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"spec/approvals/model.yaml は sdh コマンドだけが書く記録です。AI は書き換えません\"}} で、終了コードは 0 になる"
+  - id: AC-0017-02-SILENT-ALLOW
+    requirement: REQ-0017-01-RESPONSE
+    given: "field.yaml の include が src/**、機能仕様が無く、審査・承認の記録も無い案件がある"
+    when: "拒否する理由も渡す約束も無い入力（tool_name が Read、tool_name が Write で file_path が README.md、tool_name が Bash で command が sdh check --format json）を、それぞれ sdh hook pre-tool-use に渡す"
+    then: "どれも標準出力は空で、終了コードは 0 になる。permissionDecision の allow は返さない"
+  - id: AC-0017-03-BROKEN-INPUT
+    requirement: REQ-0017-01-RESPONSE
+    given: "field.yaml の include が src/**、機能仕様が無く、審査・承認の記録も無い案件がある"
+    when: "標準入力に {bad を渡して、sdh hook の pre-tool-use・post-tool-use・stop をそれぞれ実行する"
+    then: "どれも標準出力は空、標準エラー出力は「フックの入力を読めません」で始まり、終了コードは 0 になる"
+  - id: AC-0017-04-USAGE
+    requirement: REQ-0017-01-RESPONSE
+    given: "field.yaml の include が src/**、機能仕様が無く、審査・承認の記録も無い案件がある"
+    when: "sdh hook を、引数なし・bogus・pre-tool-use extra の 3 通りで実行する"
+    then: "どれも標準エラー出力に「使い方: sdh hook pre-tool-use|post-tool-use|stop」が出て、終了コードは 2 になる"
+  - id: AC-0017-05-ROOT
+    requirement: REQ-0017-01-RESPONSE
+    given: "フォルダー p に spec/harness.yaml があり、p/src/spec/ という別のフォルダーもある。別の場所に、上の階層のどこにも spec/ が無いフォルダー q がある"
+    when: "cwd を p/src にして file_path が p/spec/approvals/model.yaml の絶対パスの Write を渡し、次に cwd を q にして file_path が spec/approvals/model.yaml の Write を渡す"
+    then: "1 回目は p を案件のルートとして拒否する。2 回目は標準出力が空で、終了コードは 0 になる"
+  - id: AC-0017-06-RECORD-PATHS
+    requirement: REQ-0017-02-PROTECT
+    given: "field.yaml の include が src/**、機能仕様が無く、審査・承認の記録も無い案件がある"
+    when: "spec/examinations/field.yaml、spec/approvals/model.yaml、spec/reviews/model.yaml、spec/resolutions/model.yaml、spec/panels/field.yaml、spec/acceptances.yaml、spec/restarts.yaml、spec/delegations.yaml、.sdh/attest/abc.json を、Write・Edit・MultiEdit の file_path と NotebookEdit の notebook_path に指定する"
+    then: "9 個のパスと 4 つのツールの組み合わせのすべてで、permissionDecision が deny になる"
+  - id: AC-0017-07-NOT-RECORDS
+    requirement: REQ-0017-02-PROTECT
+    given: "field.yaml の include が src/**、機能仕様が無く、審査・承認の記録も無い案件がある"
+    when: "spec/stories/STORY-0001.yaml、spec/harness.yaml、spec/field.yaml、demo/product.yaml、.sdh/explain/readings.yaml、.sdh/visual/a.ndjson を Write の file_path に指定する"
+    then: "どれも拒否されない"
+  - id: AC-0017-08-PATH-FORMS
+    requirement: REQ-0017-02-PROTECT
+    given: "案件のルートが /r/x で、cwd が /r/x/docs の入力がある"
+    when: "file_path に /r/x/spec/approvals/a.yaml、../spec/approvals/a.yaml、/r/xy/spec/approvals/a.yaml、../../y/spec/approvals/a.yaml を順に指定する"
+    then: "1 つ目と 2 つ目は spec/approvals/a.yaml として拒否する。3 つ目と 4 つ目は案件のルートの外なので拒否しない"
+  - id: AC-0017-09-SIX-COMMANDS
+    requirement: REQ-0017-03-HUMAN-ONLY
+    given: "field.yaml の include が src/**、機能仕様が無く、審査・承認の記録も無い案件がある"
+    when: "command に sdh examine field、cd x && sdh approve model、./bin/sdh accept --law A、x=$(sdh restart model)、true; sdh undo -y、sdh delegate --story STORY-0001 -y をそれぞれ指定した Bash の入力を渡す"
+    then: "6 つとも拒否し、undo の理由は「sdh undo は人の端末でしか実行できません。AI のセッションからは実行しないでください。人に、端末で実行するよう依頼してください」になる"
+  - id: AC-0017-10-AI-COMMANDS
+    requirement: REQ-0017-03-HUMAN-ONLY
+    given: "field.yaml の include が src/**、機能仕様が無く、審査・承認の記録も無い案件がある"
+    when: "command に sdh check --format json、sdh attest -- cargo test、sdh review --from .sdh/log/review-input.yaml model、sdh resolve model、sdh panel --from .sdh/log/panel-input.yaml field をそれぞれ指定する"
+    then: "どれも拒否しない"
+  - id: AC-0017-11-QUOTED
+    requirement: REQ-0017-03-HUMAN-ONLY
+    given: "field.yaml の include が src/**、機能仕様が無く、審査・承認の記録も無い案件がある"
+    when: "command に grep -rn \"sdh approve\" docs と echo 'a; sdh undo' をそれぞれ指定する"
+    then: "引用符の中の文字列はコマンドとして扱わず、どちらも拒否しない"
+  - id: AC-0017-12-WRITE-FORMS
+    requirement: REQ-0017-04-BASH-WRITE
+    given: "field.yaml の include が src/**、機能仕様が無く、審査・承認の記録も無い案件がある"
+    when: "command に、cat > src/a.go <<EOF から始まる複数行、echo x >> spec/acceptances.yaml、tee src/a.go < /dev/null、sed -i 's/a/b/' src/a.go、sed -i.bak -e 's/a/b/' src/a.go、cp /tmp/x.go src/a.go、mv src/old.go /tmp/、rm -f src/a.go、dd if=/tmp/x of=src/a.go をそれぞれ指定する"
+    then: "9 つとも拒否する"
+  - id: AC-0017-13-READ-FORMS
+    requirement: REQ-0017-04-BASH-WRITE
+    given: "field.yaml の include が src/**、機能仕様が無く、審査・承認の記録も無い案件がある"
+    when: "command に、sed 's/a/b/' src/a.go、cp src/a.go /tmp/a.go、echo x > /tmp/out.txt、grep -rn x src > notes.txt、go test ./... 2>&1 | tail をそれぞれ指定する"
+    then: "どれも拒否しない"
+  - id: AC-0017-14-CD
+    requirement: REQ-0017-04-BASH-WRITE
+    given: "field.yaml の include が src/**、機能仕様が無く、審査・承認の記録も無い案件がある"
+    when: "cwd が案件のルートの入力で、command に cd spec && echo x > acceptances.yaml と、cd /tmp && echo x > spec/acceptances.yaml をそれぞれ指定する"
+    then: "1 つ目は spec/acceptances.yaml への書き込みとして拒否する。2 つ目は案件のルートの外なので拒否しない"
+  - id: AC-0017-15-NEEDS
+    requirement: REQ-0017-05-STAGE
+    given: "field.yaml の include が src/**、機能仕様が無く、審査・承認の記録も無い案件がある"
+    when: "spec/strategic/glossary.yaml、spec/flows/FLOW-0001-A.yaml、spec/contexts/a/model.yaml、spec/laws.yaml、spec/polestars.yaml、spec/features/FEAT-0001-A.yaml を、それぞれ Write の file_path に指定する"
+    then: "すべて拒否する。理由が求める確認は、1 つ目と 2 つ目が field の審査、3 つ目から 5 つ目が strategy の審査、6 つ目が model の承認になる。1 つ目の理由は「spec/strategic/glossary.yaml を書く前に、field の審査が要ります（今はまだ）。sdh status で確認してください」になる"
+  - id: AC-0017-16-VALID
+    requirement: REQ-0017-05-STAGE
+    given: "field の審査が有効で、strategy の審査は記録が無い案件がある"
+    when: "spec/strategic/glossary.yaml と spec/contexts/a/model.yaml を、それぞれ Write の file_path に指定する"
+    then: "glossary.yaml は拒否しない。model.yaml は strategy の審査が無いので拒否する"
+  - id: AC-0017-17-STALE
+    requirement: REQ-0017-05-STAGE
+    given: "field の審査を記録し、続けて spec/field.yaml の内容を変えた案件がある。確認の回数は 1 回で、目安は既定の 2 回である"
+    when: "spec/strategic/glossary.yaml を Write の file_path に指定する"
+    then: "拒否し、理由に「field の審査が要ります（今は失効）」が入る"
+  - id: AC-0017-18-ALWAYS-WRITABLE
+    requirement: REQ-0017-05-STAGE
+    given: "field.yaml の include が src/**、機能仕様が無く、審査・承認の記録も無い案件がある"
+    when: "spec/strategic/context-map.yaml、spec/field.yaml、spec/harness.yaml、spec/operations.yaml、spec/changes/CHG-0001-A.yaml、spec/decisions/ADR-0001-A.md、spec/detail/a.md、spec/observations/OBS-0001-A.yaml を、それぞれ Write の file_path に指定する"
+    then: "どれも拒否しない"
+  - id: AC-0017-19-NO-FEATURE
+    requirement: REQ-0017-06-CODE
+    given: "field.yaml の include が src/**、機能仕様が無く、審査・承認の記録も無い案件がある"
+    when: "src/a/x.go を Write の file_path に指定する"
+    then: "拒否し、理由は「src/a/x.go は検査範囲のコードですが、承認の有効な機能仕様がありません。先に機能仕様の承認を受けてください（sdh status）」になる"
+  - id: AC-0017-20-APPROVED
+    requirement: REQ-0017-06-CODE
+    given: "機能仕様が 1 つあり、feature の承認が有効な案件がある"
+    when: "src/a/x.go を Write の file_path に指定する"
+    then: "拒否しない"
+  - id: AC-0017-21-SOLO
+    requirement: REQ-0017-06-CODE
+    given: "harness.yaml の一人で通す条件を機能仕様が満たし、feature の承認は無く、書いた本人の審査が有効な案件がある"
+    when: "src/a/x.go を Write の file_path に指定する"
+    then: "拒否しない"
+  - id: AC-0017-22-OUTSIDE
+    requirement: REQ-0017-06-CODE
+    given: "include が src/**、exclude が src/gen/** で、機能仕様が無い案件がある"
+    when: "src/gen/x.go と docs/a.md を、それぞれ Write の file_path に指定する"
+    then: "どちらも検査範囲の外なので拒否しない"
+  - id: AC-0017-23-AT-LIMIT
+    requirement: REQ-0017-07-FOLD
+    given: "目安が既定の 2 回で、field と strategy の審査の記録があり、field を 2 回確認した案件で、spec/field.yaml をもう一度変えた"
+    when: "spec/contexts/a/model.yaml を Write の file_path に指定する"
+    then: "field の審査は失効しているが、拒否しない"
+  - id: AC-0017-24-BELOW-LIMIT
+    requirement: REQ-0017-07-FOLD
+    given: "field と strategy の審査の記録があり、field を 1 回確認した案件で、spec/field.yaml を変えた"
+    when: "spec/contexts/a/model.yaml を Write の file_path に指定する"
+    then: "拒否する"
+  - id: AC-0017-25-RESTARTED
+    requirement: REQ-0017-07-FOLD
+    given: "確認の回数の目安は 2 回で、field と strategy の審査の記録がある案件で、field を 2 回確認した後に spec/field.yaml を変えて field の審査を失効させ、人が sdh restart field を実行して、field の確認の回数が 0 になった"
+    when: "spec/contexts/a/model.yaml を Write の file_path に指定する"
+    then: "拒否する"
+  - id: AC-0017-26-CODE-FOLD
+    requirement: REQ-0017-07-FOLD
+    given: "feature の承認の記録があり、feature を 2 回確認した案件で、機能仕様を変えて feature の承認だけが失効した"
+    when: "検査範囲のコード src/a/x.go を Write の file_path に指定する"
+    then: "verify の確認にまとめられるので、拒否しない"
+  - id: AC-0017-27-SCRIPT-WRITE
+    requirement: REQ-0017-08-AFTER-BASH
+    given: "field.yaml の include が src/**、機能仕様が無く、審査・承認の記録も無い案件がある。src/before.go の更新時刻は 60 秒前である"
+    when: "python3 -c の command で sdh hook pre-tool-use を呼び、スクリプトで src/by_python.go を書き、tool_name が Bash の入力で sdh hook post-tool-use を呼ぶ"
+    then: "標準出力の JSON は decision が block、reason は「Bash で、書いてはならない時点のファイルを書き換えました。」で始まり、src/by_python.go が入り、src/before.go は入らない。終了コードは 0 になる"
+  - id: AC-0017-28-DELETED
+    requirement: REQ-0017-08-AFTER-BASH
+    given: "コミット済みの spec/examinations/field.yaml と spec/approvals/model.yaml がある案件で、人が sdh undo で spec/approvals/model.yaml を削除した"
+    when: "sdh hook pre-tool-use に Bash の入力を渡し、スクリプトで spec/examinations/field.yaml を削除し、sdh hook post-tool-use を呼ぶ"
+    then: "理由に「spec/examinations/field.yaml は sdh コマンドだけが書く記録です。AI は消しません」が入り、実行の開始時に無かった spec/approvals/model.yaml は入らない"
+  - id: AC-0017-29-FIVE-LIMIT
+    requirement: REQ-0017-08-AFTER-BASH
+    given: "field.yaml の include が src/**、機能仕様が無く、審査・承認の記録も無い案件がある"
+    when: "Bash の実行の間に、検査範囲のコードを 5 個書いた場合と 9 個書いた場合で、それぞれ sdh hook post-tool-use を呼ぶ"
+    then: "5 個のときは 5 件を「／」で区切って並べ、「ほか」は付けない。9 個のときは 5 件を並べ、最後に「ほか 4 件」を付ける"
+  - id: AC-0017-30-NO-MARK
+    requirement: REQ-0017-08-AFTER-BASH
+    given: ".sdh/log/bash-start が無い案件と、1 行目が時刻として読めない案件がある"
+    when: "それぞれで検査範囲のコードを書き、tool_name が Bash の入力で sdh hook post-tool-use を呼ぶ"
+    then: "どちらも標準出力は空で、終了コードは 0 になる"
+  - id: AC-0017-31-BY-LOCATION
+    requirement: REQ-0017-09-OWN-RECORDS
+    given: "field.yaml の include が src/**、機能仕様が無く、審査・承認の記録も無い案件がある"
+    when: "Bash の実行の間に .sdh/attest/abc.json、spec/reviews/model.yaml、spec/resolutions/model.yaml を書き、sdh hook post-tool-use を呼ぶ"
+    then: "標準出力は空になる"
+  - id: AC-0017-32-PANEL-VALID
+    requirement: REQ-0017-09-OWN-RECORDS
+    given: "ストーリー STORY-0001 の委任が 2026-12-21T10:00:00+09:00 に記録されている。その委任を根拠にした field の合議（11:00、賛成 5、結果は approved）と、by が ai-panel の審査の記録を、Bash の実行の間に書いた"
+    when: "sdh hook post-tool-use を呼ぶ"
+    then: "標準出力は空になる"
+  - id: AC-0017-33-PANEL-FORGED
+    requirement: REQ-0017-09-OWN-RECORDS
+    given: "上の PANEL-VALID と同じ合議の記録があり、審査の記録の by が h@x である場合と、合議の結果が rejected なのに by が ai-panel の審査の記録がある場合を用意する"
+    when: "それぞれで sdh hook post-tool-use を呼ぶ"
+    then: "どちらも理由に spec/examinations/field.yaml が入り、spec/panels/field.yaml は入らない"
+  - id: AC-0017-34-PANEL-NO-DELEGATION
+    requirement: REQ-0017-09-OWN-RECORDS
+    given: "11:00 の合議の記録の delegation に当たる委任が無い場合と、委任の revoked_at が 10:30 の場合、合議と同じ 11:00 の場合を用意する"
+    when: "それぞれで合議と審査の記録を Bash の実行の間に書き、sdh hook post-tool-use を呼ぶ"
+    then: "3 つとも理由に spec/panels/field.yaml と spec/examinations/field.yaml の両方が入る"
+  - id: AC-0017-35-SAME-CONTENT
+    requirement: REQ-0017-10-RESTORED
+    given: "機能仕様が無い案件で、検査範囲の src/a.go をコミットしてある"
+    when: "Bash の実行の間に src/a.go を同じ内容で書き直し、sdh hook post-tool-use を呼ぶ"
+    then: "標準出力は空になる"
+  - id: AC-0017-36-AUTOCRLF
+    requirement: REQ-0017-10-RESTORED
+    given: "core.autocrlf が true で、LF でコミットした src/a.go がある"
+    when: "Bash の実行の間に src/a.go を、改行だけを CRLF にした同じ内容で書き直し、sdh hook post-tool-use を呼ぶ"
+    then: "標準出力は空になる"
+  - id: AC-0017-37-INVALID-LINE
+    requirement: REQ-0017-11-VISUAL
+    given: ".sdh/visual/a.ndjson の 1 行目が {\"kind\":\"x\"} である"
+    when: "file_path が .sdh/visual/a.ndjson の Write の入力を sdh hook post-tool-use に渡す"
+    then: "decision が block、reason が「.sdh/visual/a.ndjson の目視に誤りがあります。直してください：1 行目：content が無いか、形が違う」になる"
+  - id: AC-0017-38-STALE-IGNORED
+    requirement: REQ-0017-11-VISUAL
+    given: ".sdh/visual/a.ndjson の行は形が正しく、出典のハッシュ値だけが今のソースと違う。.sdh/visual/b.ndjson には誤りの行がある"
+    when: "file_path が .sdh/visual/a.ndjson の Write の入力を sdh hook post-tool-use に渡す"
+    then: "標準出力は空になる"
+  - id: AC-0017-39-NEW-ERROR
+    requirement: REQ-0017-12-STOP
+    given: "指摘の無い仕様をコミットし、続けて必須の項目 carries の無い spec/flows/FLOW-0001-A.yaml を追加した"
+    when: "sdh hook stop を呼ぶ"
+    then: "decision が block になり、reason は「この作業で新たに生じたエラーが残っています（sdh check --new-only）：」で始まり、エラーごとに法則の ID・位置・メッセージが入る。6 件以上なら 5 件と「ほか N 件」になる。終了コードは 0 になる"
+  - id: AC-0017-40-SECOND-TIME
+    requirement: REQ-0017-12-STOP
+    given: "コミットに無い仕様のエラーが残っている案件で、入力の stop_hook_active が true である"
+    when: "sdh hook stop を呼ぶ"
+    then: "標準出力は空で、終了コードは 0 になる"
+  - id: AC-0017-41-OLD-OR-WARNING
+    requirement: REQ-0017-12-STOP
+    given: "エラーが最後のコミットにもある案件と、コミットしていない変更で警告だけが増えた案件がある"
+    when: "それぞれで sdh hook stop を呼ぶ"
+    then: "どちらも標準出力は空になる"
+  - id: AC-0017-42-NO-GIT
+    requirement: REQ-0017-12-STOP
+    given: "git のリポジトリではない案件と、コミットが 1 つも無い案件に、それぞれ仕様のエラーがある"
+    when: "それぞれで sdh hook stop を呼ぶ"
+    then: "どちらも標準出力は空で、終了コードは 0 になる"
+  - id: AC-0017-43-ENTRY
+    requirement: REQ-0017-13-LOG
+    given: "field.yaml の include が src/**、機能仕様が無く、審査・承認の記録も無い案件がある"
+    when: "spec/approvals/model.yaml への Write を渡して拒否させる"
+    then: ".sdh/log/hook.ndjson に、キーが at・event・reason・tool の順の 1 行が増え、event は PreToolUse、tool は Write、reason は返した理由と同じになる。.sdh/log/.gitignore には * だけの行がある"
+  - id: AC-0017-44-UNWRITABLE
+    requirement: REQ-0017-13-LOG
+    given: ".sdh/log を作れない案件（.sdh が通常のファイル）がある"
+    when: "spec/approvals/model.yaml への Write を渡す"
+    then: "記録は残らないが、permissionDecision は deny のままで、終了コードは 0 になる"
+  - id: AC-0017-45-MATCHERS
+    requirement: REQ-0017-14-CONFIG
+    given: "配布する hooks/hooks.json がある"
+    when: "JSON として読み、イベントごとの matcher と command を取り出す"
+    then: "イベントは 3 つだけで、PreToolUse の matcher は Write|Edit|MultiEdit|NotebookEdit|Bash、PostToolUse の matcher は Write|Edit|MultiEdit|Bash、Stop は matcher なしになる。command は、順に \"${CLAUDE_PLUGIN_ROOT}/bin/sdh\" hook の後ろに pre-tool-use・post-tool-use・stop を付けたもので、パスは二重引用符で囲まれている"
+  - id: AC-0017-46-FOLD-NO-RECORD
+    requirement: REQ-0017-07-FOLD
+    given: "目安が既定の 2 回で、field を 2 回確認した記録があり、strategy の確認の記録は 1 度も無い案件で、spec/field.yaml を変えて field の審査が失効した"
+    when: "spec/contexts/a/model.yaml を Write の file_path に指定する"
+    then: "拒否し、理由に「strategy の審査が要ります（今はまだ）」が入る"
+  - id: AC-0017-47-PANEL-SAME-TIME
+    requirement: REQ-0017-09-OWN-RECORDS
+    given: "委任の at が合議の at と同じ 11:00 の場合と、委任の at が 10:00 で revoked_at が合議より 1 分遅い 11:01 の場合を用意する。合議は賛成 5 で approved である"
+    when: "それぞれで合議と、by が ai-panel の審査の記録を Bash の実行の間に書き、sdh hook post-tool-use を呼ぶ"
+    then: "どちらも標準出力は空になる"
+  - id: AC-0017-48-NO-CODE
+    requirement: REQ-0017-06-CODE
+    given: "field.yaml に code が無い案件がある"
+    when: "src/a/x.go を Write の file_path に指定する"
+    then: "検査範囲のコードが決まっていないので、拒否しない"
+  - id: AC-0017-49-STOP-ENTRY
+    requirement: REQ-0017-13-LOG
+    given: "コミットに無い仕様のエラーが残っている案件がある"
+    when: "sdh hook stop を呼んで block を返させる"
+    then: ".sdh/log/hook.ndjson に 1 行が増え、event は Stop、tool は空の文字列、reason は返した理由と同じになる"

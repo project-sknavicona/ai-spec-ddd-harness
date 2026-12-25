@@ -1,10 +1,11 @@
-//! 適合テスト：conformance/testdata/cases/<例>/input を検査した結果が、<例>/expected.json と一致するかを確かめる（04 の「適合テスト」）。
-//! 判定を変えたときは、SDH_UPDATE=1 cargo test --test conformance で期待する結果を書き直し、差分を人が確かめる。
+//! 適合テスト：conformance/testdata/cases/<例>/input を、ビルドした sdh で検査した結果が、<例>/expected.json と一致するかを確かめる（04 の「適合テスト」）。
+//! sdh check の JSON には sdh のバージョンが入らないので、バージョンが上がっても、期待する結果はそのままバイト単位で比べる。
+//!
+//! 0.9.19 の時点の 25 の例は書き直さない（tests/acceptance/feat_0024_baseline.rs が、変わっていないことを確かめる）。
+//! 例を足すときは、input を置いて SDH_UPDATE=1 cargo test --test conformance を実行すると、まだ無い expected.json だけを作る。中身は人が確かめる。
 
 use std::path::{Path, PathBuf};
-
-/// 適合テストで使う sdh コマンドの版。版が上がっても期待する結果が変わらないように固定する。
-const TOOL_VERSION: &str = "0.1.0";
+use std::process::Command;
 
 fn cases() -> Vec<PathBuf> {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("conformance/testdata/cases");
@@ -14,12 +15,45 @@ fn cases() -> Vec<PathBuf> {
     out
 }
 
-/// 例に today（今日の日付を 1 行で書いたファイル）があれば、sdh check --today と同じく、入力として渡す。
+/// 終わったら消す一時フォルダー。
+struct Temp(PathBuf);
+
+impl Drop for Temp {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+fn copy(from: &Path, to: &Path) {
+    std::fs::create_dir_all(to).unwrap();
+    for e in std::fs::read_dir(from).unwrap().map(|e| e.unwrap()) {
+        let dest = to.join(e.file_name());
+        if e.path().is_dir() {
+            copy(&e.path(), &dest);
+        } else {
+            std::fs::copy(e.path(), dest).unwrap();
+        }
+    }
+}
+
+/// 例の入力を、git のリポジトリでない一時フォルダーに置く。このリポジトリの履歴が結果に入らないようにするため。
+fn input(dir: &Path, test: &str) -> Temp {
+    let t = Temp(std::env::temp_dir().join(format!("sdh-conformance-{}-{test}-{}", std::process::id(), dir.file_name().unwrap().to_str().unwrap())));
+    copy(&dir.join("input"), &t.0);
+    t
+}
+
+/// 例に today（今日の日付を 1 行で書いたファイル）があれば、--today で渡す。
 /// 受容の見直しの期限を、テストを実行する日に関係なく確かめるため。
-fn run(dir: &Path) -> String {
-    let today = std::fs::read_to_string(dir.join("today")).ok().map(|t| t.trim().to_string());
-    let r = sdh::check::run_on(&dir.join("input"), TOOL_VERSION, today.as_deref()).expect("検査できません");
-    sdh::report::to_json(&r)
+fn run(dir: &Path, root: &Temp) -> String {
+    let mut c = Command::new(env!("CARGO_BIN_EXE_sdh"));
+    c.args(["check", "--format", "json", "--root"]).arg(&root.0);
+    if let Ok(t) = std::fs::read_to_string(dir.join("today")) {
+        c.args(["--today", t.trim()]);
+    }
+    let o = c.output().expect("sdh を起動できません");
+    assert!(!o.stdout.is_empty(), "{}: 検査できません（{}）\n{}", dir.display(), o.status, String::from_utf8_lossy(&o.stderr));
+    String::from_utf8(o.stdout).expect("UTF-8 の出力")
 }
 
 #[test]
@@ -27,9 +61,9 @@ fn cases_match_expected() {
     let update = std::env::var("SDH_UPDATE").is_ok_and(|v| v == "1");
     let mut failed = vec![];
     for dir in cases() {
-        let got = run(&dir);
+        let got = run(&dir, &input(&dir, "expected"));
         let want = dir.join("expected.json");
-        if update {
+        if update && !want.exists() {
             std::fs::write(&want, &got).unwrap();
             continue;
         }
@@ -45,9 +79,10 @@ fn cases_match_expected() {
 #[test]
 fn deterministic() {
     for dir in cases() {
-        let first = run(&dir);
+        let root = input(&dir, "deterministic");
+        let first = run(&dir, &root);
         for _ in 0..4 {
-            assert_eq!(first, run(&dir), "{}: 実行ごとに結果が変わります", dir.display());
+            assert_eq!(first, run(&dir, &root), "{}: 実行ごとに結果が変わります", dir.display());
         }
     }
 }

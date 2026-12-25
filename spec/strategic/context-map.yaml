@@ -1,0 +1,378 @@
+format: sdh/context-map@1
+name: sdh
+purpose: ストーリーから仕様・コード・デモまでを AI と作るときに、仕様とコードの食い違いを機械で検査し、工程ごとの確認を通らないと先へ進めないようにする
+background: |
+  sdh を開発・保守する人が、機能を変更すると別の所が壊れることに困っている（STORY-0001）。
+  書き直す前の 0.9.19 を調べると、判定まわりの 9 モジュールと、画面まわりの 4 モジュールが、それぞれ循環して互いに依存していた。
+  1 か所の変更がどこまで影響するかを、コードの構造から判断できない。
+  もう 1 つのきっかけは、sdh が使えることを示したいこと。sdh 自身を sdh で書き直せれば、その実例になる。
+  書き直さなければ、変更のたびに別の所を直す状態が続き、sdh で作れることを示す実例も無いままになる。
+contexts:
+  - name: foundation
+    title: 共通基盤
+    layers: [domain, infrastructure]
+  - name: specification
+    title: 仕様
+    layers: [domain, application, infrastructure, presentation]
+  - name: observation
+    title: 観測
+    layers: [domain, application, infrastructure, presentation]
+  - name: attestation
+    title: 受領証
+    layers: [domain, application, infrastructure, presentation]
+  - name: verdict
+    title: 判定
+    layers: [domain, application, infrastructure, presentation]
+  - name: confirmation
+    title: 審査・承認
+    layers: [domain, application, infrastructure, presentation]
+  - name: gate
+    title: 工程の制御
+    layers: [domain, application, infrastructure, presentation]
+  - name: showcase
+    title: 資料とデモ
+    layers: [domain, application, infrastructure, presentation]
+  - name: procedure
+    title: 手順
+    layers: [domain, infrastructure]
+relations:
+  - id: REL-0001-BASE-SPEC
+    upstream: foundation
+    downstream: specification
+    pattern: conformist
+    rationale: "AI が決めた：仕様のファイルを読むために、行番号つきの YAML・ハッシュ値・ファイル操作を使う"
+  - id: REL-0002-BASE-OBSERVE
+    upstream: foundation
+    downstream: observation
+    pattern: conformist
+    rationale: "AI が決めた：ソースのファイルを読み、観測事実を 0.9.19 と同じバイト列の JSON にするために使う"
+  - id: REL-0003-BASE-ATTEST
+    upstream: foundation
+    downstream: attestation
+    pattern: conformist
+    rationale: "AI が決めた：コミットの確認と、受領証の JSON の読み書きに使う"
+  - id: REL-0004-BASE-VERDICT
+    upstream: foundation
+    downstream: verdict
+    pattern: conformist
+    rationale: "AI が決めた：結果の JSON・SARIF の出力と、パスの照合・ハッシュ値の計算に使う。git とファイルには触れない"
+  - id: REL-0005-BASE-CONFIRM
+    upstream: foundation
+    downstream: confirmation
+    pattern: conformist
+    rationale: "AI が決めた：記録の YAML の読み書き、書いた人の確認（git）、基点の時点のファイルを git から取り出すこと、CI のイベントの読み取りに使う"
+  - id: REL-0006-BASE-GATE
+    upstream: foundation
+    downstream: gate
+    pattern: conformist
+    rationale: "AI が決めた：フックの JSON の読み書きと、git の変更の確認に使う"
+  - id: REL-0007-BASE-SHOWCASE
+    upstream: foundation
+    downstream: showcase
+    pattern: conformist
+    rationale: "AI が決めた：デモの台本の YAML の読み取り、git の履歴の確認、ファイルの出力に使う"
+  - id: REL-0008-BASE-PROCEDURE
+    upstream: foundation
+    downstream: procedure
+    pattern: conformist
+    rationale: "AI が決めた：skill とエージェントの先頭の YAML と、文書のファイルを読むために使う"
+  - id: REL-0009-SPEC-OBSERVE
+    upstream: specification
+    downstream: observation
+    pattern: customer-supplier
+    rationale: "AI が決めた：検査範囲（読む場所・読み方・コンテキストの対応）と受入基準の ID の形を受け取り、仕様からも観測事実を作る"
+    carries: [AcceptanceId]
+    translations:
+      - id: TR-0001-DROP-KEYWORD
+        value: AcceptanceId
+        source: upstream
+        from: { form: "AC-<機能の番号>-<番号>[-<キーワード>]" }
+        to: { form: "AC-<機能の番号>-<番号>" }
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。観測は、テストに書かれた ID を番号の部分だけにして返す（観測事実の tested_by）。仕様から作る観測事実（accepts）だけは、仕様に書いた ID のまま出す。番号だけにすると、観測事実の ID が 0.9.19 と変わる"
+  - id: REL-0010-SPEC-ATTEST
+    upstream: specification
+    downstream: attestation
+    pattern: customer-supplier
+    rationale: "AI が決めた：受入基準の ID と、テストの結果を変えないファイル（記録とデモ）の保存先を受け取り、テストの結果を受入基準ごとにまとめる"
+    carries: [AcceptanceId]
+  - id: REL-0011-SPEC-VERDICT
+    upstream: specification
+    downstream: verdict
+    pattern: customer-supplier
+    rationale: "AI が決めた：仕様の要素・法則の選択・案件の法則・詳細（spec/detail/）と、工程成果物の一覧・入るファイル・前の工程を受け取り、判定と影響範囲の計算をする"
+    carries: [AcceptanceId, ContentDigest, BundleName, SnapshotDigest]
+  - id: REL-0012-SPEC-CONFIRM
+    upstream: specification
+    downstream: confirmation
+    pattern: customer-supplier
+    rationale: "AI が決めた：工程成果物の名前と、入るファイルのハッシュ値、受入基準の ID、一人で通す条件、ストーリーを受け取って記録する"
+    carries: [ContentDigest, BundleName, AcceptanceId]
+  - id: REL-0013-SPEC-GATE
+    upstream: specification
+    downstream: gate
+    pattern: customer-supplier
+    rationale: "AI が決めた：工程の順、直接書き換えてはいけない記録の保存先、ファイルごとの約束のもとになる仕様と、テストに書く受入基準の ID を受け取る"
+    carries: [BundleName, AcceptanceId]
+  - id: REL-0014-SPEC-SHOWCASE
+    upstream: specification
+    downstream: showcase
+    pattern: customer-supplier
+    rationale: "AI が決めた：設計資料・ストーリー・デモに見せる仕様を受け取る"
+    carries: [BundleName, AcceptanceId]
+  - id: REL-0015-OBSERVE-ATTEST
+    upstream: observation
+    downstream: attestation
+    pattern: customer-supplier
+    rationale: "AI が決めた：テストと受入基準の結び付きを受け取り、受領証に残す"
+    carries: [AcceptanceId]
+    translations:
+      - id: TR-0002-RESTORE-KEYWORD
+        value: AcceptanceId
+        source: upstream
+        from: { form: "AC-<機能の番号>-<番号>" }
+        to: { form: "AC-<機能の番号>-<番号>[-<キーワード>]" }
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。番号が同じ仕様の ID を探し、受領証にはキーワードを含む ID でテストの結果を残す。同じ番号の ID は 1 つしか無い（SPEC-ID が検査する）。番号に当たる ID が仕様に無ければ、受領証の結果に入れない"
+  - id: REL-0016-OBSERVE-VERDICT
+    upstream: observation
+    downstream: verdict
+    pattern: customer-supplier
+    rationale: "AI が決めた：観測事実・未観測・AI の目視の状態を受け取って法則を適用する。テストと受入基準の結び付きは、番号の部分だけの ID で受け取る"
+    carries: [FactId, AcceptanceId]
+    translations:
+      - id: TR-0003-MATCH-NUMBER
+        value: AcceptanceId
+        source: upstream
+        from: { form: "AC-<機能の番号>-<番号>" }
+        to: { form: "AC-<機能の番号>-<番号>[-<キーワード>]" }
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。判定は、番号が同じ仕様の ID を探して、テストの有無と影響範囲を求める。番号に当たる ID が仕様に無ければ、AC-TEST の警告にする"
+  - id: REL-0017-OBSERVE-CONFIRM
+    upstream: observation
+    downstream: confirmation
+    pattern: customer-supplier
+    rationale: "AI が決めた：検査範囲のコード全体のハッシュ値を受け取り、実装と検証の AI レビューの記録に入れる。判定に渡す観測事実・未観測・AI の目視の状態も受け取る"
+    carries: [CodeDigest]
+  - id: REL-0018-OBSERVE-GATE
+    upstream: observation
+    downstream: gate
+    pattern: customer-supplier
+    rationale: "AI が決めた：AI の目視の形・出典・ハッシュ値の検査結果を受け取り、書き込みの直後に AI へ返す。検査範囲に入るファイルかの確認にも使う"
+  - id: REL-0019-OBSERVE-SHOWCASE
+    upstream: observation
+    downstream: showcase
+    pattern: customer-supplier
+    rationale: "AI が決めた：AI の目視の記録の保存先を受け取り、記録を読んで見せる。観測事実は、受入基準との結び付きの無い古い受領証に、結び付きを補うために使う"
+  - id: REL-0020-ATTEST-VERDICT
+    upstream: attestation
+    downstream: verdict
+    pattern: customer-supplier
+    rationale: "AI が決めた：受領証の結果を受け取り、実装と検証の要判断事項を作る"
+    carries: [AcceptanceId]
+  - id: REL-0021-ATTEST-CONFIRM
+    upstream: attestation
+    downstream: confirmation
+    pattern: customer-supplier
+    rationale: "AI が決めた：受入基準ごとのテストの結果を受け取り、実装と検証・変更要求を通してよいかを決める。判定に渡す受領証も受け取り、受入基準との結び付きの無い古い受領証には、結び付きを補う"
+    carries: [AcceptanceId]
+  - id: REL-0022-ATTEST-SHOWCASE
+    upstream: attestation
+    downstream: showcase
+    pattern: customer-supplier
+    rationale: "AI が決めた：受入基準ごとのテストの結果・合格の根拠・カバレッジを受け取って見せる"
+    carries: [AcceptanceId]
+  - id: REL-0023-VERDICT-CONFIRM
+    upstream: verdict
+    downstream: confirmation
+    pattern: customer-supplier
+    rationale: "AI が決めた：検査の結果・要判断事項・影響範囲の受入基準を受け取り、受容・対処・審査・承認を記録する。判定が使う確認の状態は、判定が決めた入力の形に、審査・承認が合わせて渡す（ADR-0001-ONE-WAY）"
+    carries: [WaiverKey, ResolutionKey, AcceptanceId]
+  - id: REL-0024-VERDICT-GATE
+    upstream: verdict
+    downstream: gate
+    pattern: customer-supplier
+    rationale: "AI が決めた：新たに生じたエラーと、関わる設計判断を受け取り、作業の終わりと書き込みの前に AI へ返す。確認の状態の型と、不備の訂正の件数も受け取り、工程の状態に出す"
+  - id: REL-0025-VERDICT-SHOWCASE
+    upstream: verdict
+    downstream: showcase
+    pattern: customer-supplier
+    rationale: "AI が決めた：要判断事項を受け取って見せる。コンテキストの表示名と、文の区切り方も、判定と同じものを使う。要判断事項の場所の名前は判定が決め、画面はそれを HTML の id と URL に使う"
+    carries: [ResolutionKey, AcceptanceId, BundleName]
+  - id: REL-0026-CONFIRM-GATE
+    upstream: confirmation
+    downstream: gate
+    pattern: customer-supplier
+    rationale: "AI が決めた：審査・承認が有効か、確認した回数、任せ方、一人で通した工程成果物とその不備の訂正を受け取り、先の工程の成果物を書いてよいかを決める。作業の終わりの検査は、審査・承認を通して判定を呼ぶ"
+    carries: [BundleName]
+  - id: REL-0027-CONFIRM-SHOWCASE
+    upstream: confirmation
+    downstream: showcase
+    pattern: customer-supplier
+    rationale: "AI が決めた：審査・承認の状態と、前の対処、前回の確認から変わった所を示すための記録のハッシュ値を受け取って見せる。要判断事項と、変更要求の影響範囲（関わるストーリーを選ぶために使う）は、審査・承認を通して判定に求める"
+    carries: [ResolutionKey, BundleName, ContentDigest]
+  - id: REL-0028-SHOWCASE-GATE
+    upstream: showcase
+    downstream: gate
+    pattern: customer-supplier
+    rationale: "AI が決めた：デモが無い・古いことと、git に入っている音声を受け取り、工程の状態の表示に出す"
+public_contracts:
+  - name: "sdh コマンド（人が使うもの）"
+    kind: "コマンド"
+    contexts: [confirmation, showcase, gate]
+    document: docs/04-tool.md
+    items:
+      - name: "sdh examine・sdh approve <工程成果物>"
+        description: "人の端末で審査・承認を記録する"
+        data: "引数は工程成果物の名前（field・strategy・model・feature・verify・change:<ID>）、--root、--today（YYYY-MM-DD）、-y。標準入力で確認（y/N）と、要判断事項ごとの理由を受け取る。spec/examinations/・spec/approvals/ と、理由を残す spec/resolutions/ に記録を書き、終了コードを返す"
+        change_risk: "工程成果物の名前を変えると、手順書どおりに実行した人のコマンドが失敗する。人の端末の判定をゆるめると、AI が審査・承認を記録できてしまう"
+      - name: "sdh delegate・sdh undo・sdh restart・sdh accept"
+        description: "人の端末で、委任・取り消し・見直し・警告の受容を記録する"
+        data: "--root と、delegate は --story・--change・--revoke、restart は工程の名前と --reason、accept は --law・--at・--reason・--until、undo は -y。spec/delegations.yaml・spec/restarts.yaml・spec/acceptances.yaml を書き、undo は 1 つ前の記録に戻し、その確認で残した対処も削除する"
+        change_risk: "--at の位置の書き方を変えると、sdh check の出力をコピーした受容が指摘に当たらなくなる。委任の範囲を変えると、人が任せた覚えのない作業まで AI が確認する"
+      - name: "sdh status"
+        description: "工程の位置と、次にすることを表示する"
+        data: "日本語の文。工程成果物ごとの状態・回数・任せ方・デモの状態・次に実行するコマンド。AI の手順は「AI の合議」「〜にまとめられます」「見直しの提案」の文を読む"
+        change_risk: "AI の手順がこの文を読んで次の工程を選ぶので、「次にすること」の言い回しを変えると、AI が作業を停止するか違う工程へ進む"
+      - name: "sdh explain"
+        description: "ブラウザーで資料とデモを見る。zip にも出力する"
+        data: "--port（整数、既定 8765。使用中なら次の番号を 10 個まで試す）・--no-open・--url・--runtime・--wait（秒）・--kana・--stop・--export・--no-voice・--out。HTML のページ（/・/st/・/spec/・/demo/・/j/・/b/・/s/・/d/・/r/・/c/・/a/・/m/・/v/）と zip を出す"
+        change_risk: "ページの URL を変えると、保存したリンクと出力した zip の中のリンクが開けなくなる。待ち受ける範囲を変えると、LAN 内のほかの PC から見られなくなるか、見せたくない相手に見える"
+  - name: "sdh コマンド（AI と CI が使うもの）"
+    kind: "コマンド"
+    contexts: [specification, observation, verdict, confirmation, attestation, gate, showcase]
+    document: docs/04-tool.md
+    items:
+      - name: "終了コード"
+        description: "検査や記録の結果を、呼び出した側に返す"
+        data: "整数。0 は合格と条件付きの合格、1 は不合格、2 は使い方の誤りか検査できないこと。例外：hook は拒否するときも入力を読めないときも 0、external list と wording は見つけたものがあっても 0、recheck は受領証が無ければ 1、bin/sdh は実行ファイルを取得できなければ 1"
+        change_risk: "条件付きの合格を 0 以外にすると、今まで通っていた CI がすべて失敗する。不合格を 0 にすると、違反があっても CI が通る。hook が 0 以外を返すと、フックの故障で AI の作業が停止する"
+      - name: "sdh check"
+        description: "仕様とコードを検査する"
+        data: "--format（text・json・sarif）・--base・--new-only・--today。JSON は verdict（pass・pass_with_boundary・fail）・field・findings（law・gap・severity（error・warning）・degree・strength・message・question・facts・trace と、あるときだけ counterexample・accepted・accepted_until・acceptance_expired・decisions）・unobserved・assumptions・non_claims と、基点があるときだけ comparison"
+        change_risk: "findings の項目の名前を変えると、JSON を読む CI が指摘を 0 件と数えて通す。verdict や severity の値を増やすと、CI が条件付きの合格を不合格として扱う。message や trace を変えると、受容の記録と基点との比較が同じ指摘だと分からなくなり、受容済みの警告が新しい警告として出る"
+      - name: "sdh observe"
+        description: "観測事実を出す"
+        data: "--origin。1 行に 1 つの JSON（id・kind・axis・subject・predicate・content）。id は内容から求めたハッシュ値（F- と 16 桁の 16 進数）"
+        change_risk: "JSON のキーの順や数の書き方を変えると、内容が同じでも id が変わり、根拠の経路と適合テストの期待値がすべて合わなくなる"
+      - name: "sdh impact・sdh why・sdh contract"
+        description: "影響範囲・指摘の根拠・ファイルを書くときの約束を出す"
+        data: "ID・--basis・--law・--at・ファイルのパス。impact と contract は --format json も出す"
+        change_risk: "contract の JSON の context・layer・upstream を変えると、AI に渡る約束が抜け、依存してはいけない先を使うコードが書かれる"
+      - name: "sdh init・sdh new・sdh story・sdh migrate・sdh external list"
+        description: "仕様のひな型を作り、ストーリーの一覧と関連・外部の仕様書のコピーの状態を出す"
+        data: "new の種類は story・feature・flow・change・observation・adr で、--as・--want・--so-that・--key・--affects・--source・--cause・--story。story は list と tree で、--format text か mermaid・--depth。migrate は --dry-run。external list --format json は externals の一覧（context・provider・version・snapshot・source・digest・actual・status）"
+        change_risk: "採番の規則を変えると、同じ番号の ID が 2 つできる。external list の snapshot・source・status の名前を変えると、案件にコピー済みの CI が外部の仕様書のコピーを更新できず、相手の変更に気づけない"
+      - name: "sdh review・sdh resolve・sdh panel"
+        description: "AI レビューの結果・要判断事項への対処・合議の票を記録する"
+        data: "--from の YAML（reviews の reviewer・findings、votes の panelist・stance・vote・reason・concerns、items の key・reason）。resolve は --note と、項目の番号か鍵（規則:場所）。panel は --today も受け取る"
+        change_risk: "鍵の作り方を変えると、前の対処が別の項目とみなされ、同じことを何度も人に問う。票の数や立場のルールを変えると、AI の手順が作る票が拒否される"
+      - name: "sdh attest・sdh recheck"
+        description: "テストを実行して受領証を残し、CI で一部を再実行して照合する"
+        data: "-- の後ろにテストのコマンド、--junit・--coverage・--lint のファイル、--n（整数、既定 10）。.sdh/attest/<コミット>.json を書く"
+        change_risk: "テストの名前の持ち方を変えると、受入基準にテストが結び付かず、合格したテストが「実行していない」になる。選ぶテストを決める方法を変えると、同じコミットでも照合の結果が変わる"
+      - name: "sdh ci signoffs"
+        description: "CI で、範囲の中の審査・承認の記録を検査する"
+        data: "--base・--head（git のコミット）。--base が無ければ、GitHub Actions ではイベントのファイルから読み、それ以外では全履歴を調べる。誤りは、GitHub Actions では ::error の注記、それ以外では [エラー] の行で出し、終了コード 1 を返す"
+        change_risk: "書いた人と承認した人を比較する規則を変えると、本人が承認した記録が CI を通る"
+      - name: "sdh visual verify・sdh visual plan"
+        description: "AI の目視の誤りと、目視が必要な部分を出す"
+        data: "--format。ファイルの場所・理由・今のハッシュ値（文字列）"
+        change_risk: "ハッシュ値の求め方を変えると、今ある目視がすべて古いと判定され、AI が読み直すことになる"
+      - name: "sdh demo・sdh wording"
+        description: "デモの HTML と音声を作る。言い換えたほうがよい語を探す"
+        data: "demo は --check・--no-voice・--no-initial・--url・--runtime・--wait と台本のパス。wording は --list・--code・--docs とファイルのパス。wording はファイル:行と語と言い換えを出す"
+        change_risk: "demo --check の判定を変えると、変えていない台本でも再作成を求められる"
+      - name: "sdh version・sdh help と、共通の --root"
+        description: "バージョンと使い方を表示する。どのフォルダーの案件を扱うかを指定する"
+        data: "version（--version も同じ）は 1 行の文字列。--root はフォルダーのパス（既定は今のフォルダー）"
+        change_risk: "version の出力の形を変えると、インストールの確認に使う CI がバージョンを読み取れない。--root の既定を変えると、別の案件の記録を書き換える"
+      - name: "sdh hook pre-tool-use・post-tool-use・stop"
+        description: "Claude Code のフックに、許可・拒否と AI へ渡す文脈を返す"
+        data: "標準入力は Claude Code のフックの JSON、標準出力は hookSpecificOutput（permissionDecision・permissionDecisionReason・additionalContext）か decision・reason の JSON"
+        change_risk: "拒否の項目の名前を誤ると、Claude Code は許可として扱い、確認前の工程の成果物が書かれる"
+  - name: "案件の仕様と記録のファイル"
+    kind: "ファイルの形式"
+    contexts: [specification, confirmation, attestation, observation]
+    document: docs/02-spec-format.md
+    items:
+      - name: "spec/ の仕様の YAML"
+        description: "人と AI が書く仕様"
+        data: "先頭に format（sdh/<種類>@1）。種類は field・context-map・glossary・quality・model・flow・laws・polestars・story・feature・operations・observation・change・decision・harness・detail。ID は <種類>-<4 桁以上の番号>-<キーワード> の文字列（キーワードは省ける）。要求と受入基準は REQ・AC-<機能の番号>-<2 桁以上の番号>-<キーワード>"
+        change_risk: "必須の項目を増やすと、今の案件の仕様が SPEC-SCHEMA のエラーになり、CI が停止する。番号の部分の読み方を変えると、テストと受入基準の結び付きが切れる"
+      - name: "審査・承認・委任・合議・受容・見直し・対処・AI レビューの記録"
+        description: "確認した内容と人を残す"
+        data: "YAML。format（sdh/signoff@1 など）・by（メールアドレスか ai-panel）・at（RFC 3339 の時刻）・files（path と、git のブロブ ID 40 桁の 16 進数）"
+        change_risk: "ハッシュ値の求め方や工程成果物に入るファイルを変えると、内容が同じでも今までの審査・承認がすべて失効し、人が確認し直すことになる。by はメールアドレスなので、画面や記録に出す範囲を広げると個人情報が漏れる"
+      - name: ".sdh/attest/ の受領証"
+        description: "テストの結果を残す"
+        data: "JSON。format・commit・dirty・command・exit_code・results（受入基準の ID ごとの pass・fail・not_run）・tests・links・evidence・sources・coverage・lint・env"
+        change_risk: "dirty の意味を変えると、コミットしていない変更の上で実行した結果が、承認の証拠に使われる"
+      - name: ".sdh/visual/ の AI の目視"
+        description: "AI が読んだ観測事実を残す"
+        data: "1 行に 1 つの JSON。kind・axis・subject・predicate・content（value と、evidence の origin・source（パス:行）・digest（sha256: で始まるソースのハッシュ値））"
+        change_risk: "ハッシュ値の求め方を変えると、すべての目視が古いと判定される。出典の書き方を変えると、今ある目視が誤りになり、sdh visual verify が終了コード 1 を返す"
+      - name: ".sdh/wording.yaml・.sdh/explain/readings.yaml"
+        description: "案件の言い換えの語と、読み上げの読みを追加する"
+        data: "YAML。words・allow の一覧と、語: 読み の組"
+        change_risk: "形を変えると、案件で許可した語がまた指摘され、直した読み違いが元に戻る"
+  - name: "Claude Code のプラグイン"
+    kind: "skill・エージェント・フックの設定"
+    contexts: [procedure, gate]
+    document: docs/05-plugin.md
+    items:
+      - name: ".claude-plugin/plugin.json と marketplace.json"
+        description: "プラグインの導入と更新に使う"
+        data: "JSON。プラグインの名前 sdh、マーケットプレイスの名前 ai-spec-ddd-harness、version（X.Y.Z の文字列）"
+        change_risk: "名前を変えると、導入済みの人に更新が反映されず、/sdh: で始まる skill も呼べなくなる。version と GitHub リリースのタグが違うと、bin/sdh が実行ファイルを取得できない"
+      - name: "/sdh:sdh-run・/sdh:sdh-status・/sdh:sdh-setup・/sdh:sdh-issue"
+        description: "人が Claude Code で実行する skill"
+        data: "skill の名前と、人が書く頼みごとの文"
+        change_risk: "名前を変えると、覚えている名前で呼んだ人が使えなくなる"
+      - name: "人の一覧に出ない skill とエージェント"
+        description: "AI が工程ごとに読み込む手順と、レビュー・合議・目視などの役"
+        data: "sdh:sdh-<工程> と sdh:<役> の名前。skill から名前で呼び合う"
+        change_risk: "片方の名前だけを変えると、手順の途中で次の skill が見つからず、作業が停止する"
+      - name: "hooks/hooks.json"
+        description: "書き込みの前後と作業の終わりに sdh hook を呼ぶ"
+        data: "PreToolUse・PostToolUse・Stop と、対象のツールの名前"
+        change_risk: "対象のツールを減らすと、そのツールで書いたときだけ工程の順の検査が働かない"
+  - name: "配布と導入"
+    kind: "配布するファイルと環境変数"
+    contexts: [procedure]
+    document: README.md
+    items:
+      - name: "bin/sdh"
+        description: "OS と CPU に合う実行ファイルを選んで実行する"
+        data: "引数はそのまま sdh に渡す。実行ファイルは SDH_BIN、target/release/sdh、libexec/ の順に選び、無ければ GitHub リリースから取得する。環境変数 SDH_BIN（実行ファイルのパス）・SDH_RELEASE_URL（取得元の URL）・XDG_DATA_HOME"
+        change_risk: "SDH_BIN の優先順位を変えると、ネットワークに接続できない環境で指定した実行ファイルが使われず、取得に失敗する"
+      - name: "GitHub リリースのファイル"
+        description: "環境ごとの実行ファイルを配る"
+        data: "タグは v<バージョン>。sdh-<ターゲット>（6 種類。Windows は .exe）・SHA256SUMS・BUILD-INFO"
+        change_risk: "ファイルの名前を変えると、bin/sdh が取得できず、更新した利用者の sdh がまったく動かなくなる"
+      - name: "${XDG_DATA_HOME:-~/.local/share}/sdh/bin"
+        description: "端末から sdh を実行できるようにする"
+        data: "sdh（シェルスクリプト）と、Windows では sdh.exe"
+        change_risk: "場所を変えると、設定済みの PATH から sdh が見つからなくなる"
+      - name: "templates/github/ と templates/ssa-laws.yaml"
+        description: "案件にコピーして使う CI・CODEOWNERS・法則のひな型"
+        data: "GitHub Actions のワークフロー（sdh.yml・sdh-external.yml）、CODEOWNERS、sdh/laws@1 の YAML"
+        change_risk: "コピーした案件には変更が反映されないので、ひな型が呼ぶコマンドの引数を sdh から削除すると、その案件の CI だけが失敗する"
+      - name: "Cargo のパッケージ sdh"
+        description: "CI が cargo install --git でインストールする"
+        data: "リポジトリの URL・タグ・パッケージ名 sdh"
+        change_risk: "パッケージ名やタグの形を変えると、コピー済みの CI がインストールに失敗する"
+  - name: "デモの台本と出力"
+    kind: "ファイルの形式"
+    contexts: [showcase]
+    document: docs/04-tool.md
+    items:
+      - name: "demo/*.yaml の台本"
+        description: "デモのセリフとスライドを書く"
+        data: "YAML（sdh/demo@1）。kind（product・story・change。旧名の full も読む）・story・change・edition・date・title・summary・about・voice（speaker・credit・speed）・readings・chapters・scenes（title・story・lines・narration・say・seconds・points・before・screen・mood・from）。screen の画面は html・terminal・image"
+        change_risk: "項目や画面の種類を減らすと、今ある台本から HTML を作れなくなる"
+      - name: "demo/*.html と demo/audio/"
+        description: "ブラウザーで見るデモと、読み上げの音声"
+        data: "HTML と CSS と JavaScript だけのページ（product・story-<STORY>・story-<STORY>-initial・change-<CHG>）と MP3。声のクレジットを表示する（ページの幅が 760px 以下のときは隠れる。INV-0802-CREDIT）"
+        change_risk: "音声のファイル名を決める方法を変えると、再作成していないデモで音声が鳴らない。クレジットを削除すると、声の利用規約に反する"
+      - name: "環境変数 VOICEVOX_URL"
+        description: "使う VOICEVOX ENGINE を指定する"
+        data: "http:// で始まる URL の文字列"
+        change_risk: "名前を変えると、指定した VOICEVOX ではなく、新しいコンテナの起動を始めてしまう"

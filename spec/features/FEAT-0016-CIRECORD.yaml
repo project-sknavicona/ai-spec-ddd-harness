@@ -1,0 +1,208 @@
+format: sdh/feature@1
+id: FEAT-0016-CIRECORD
+title: "CI での確認の記録の検査"
+purpose: "プルリクエストや push に含まれる審査・承認の記録が、規則どおりに作られたかを CI で検査する。ローカルでの検査を通らない記録が共有のリポジトリに入り、確認していない変更で別の所が壊れるのを防ぐ"
+stories: [STORY-0001]
+requirements:
+  - id: REQ-0016-01-RANGE
+    ears: "sdh ci signoffs を実行したとき、システムは指定した範囲か、GitHub Actions のイベントから求めた範囲で変わった審査・承認の記録を検査の対象にしなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。範囲が狭いと、検査していない記録が入る"
+    touches:
+      context: confirmation
+      elements: [POL-0603-CI-RECORDS]
+      contracts: ["git コマンド", "GitHub Actions と GitHub の操作"]
+  - id: REQ-0016-02-TARGET
+    ears: "検査する記録を選ぶとき、システムはマージコミットで変わった記録と、リポジトリの途中のフォルダーにある案件の記録も含め、範囲の中で削除された記録と、取り消しで復元した記録を除かなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。マージで入った記録を見落とすか、正しい取り消しを誤りにする"
+    touches:
+      context: confirmation
+      elements: [POL-0603-CI-RECORDS, INV-0605-UNDO]
+      contracts: ["git コマンド"]
+  - id: REQ-0016-03-VALID
+    ears: "記録を検査するとき、システムは記録の形が保存場所と合い、今の内容に対して有効であることを確認しなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。手で書いた記録や失効した記録が、確認済みとして入る"
+    touches:
+      context: confirmation
+      elements: [POL-0603-CI-RECORDS, Signoff, INV-0601-SAME-CONTENT]
+      flows: [FLOW-0007-BUNDLE-NAME, FLOW-0001-CONTENT-DIGEST]
+  - id: REQ-0016-04-PERSON
+    ears: "人の記録を検査するとき、システムは記録の by と記録をコミットした人が同じで、承認では工程成果物のファイルの作者と違うことを確認しなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。他人の名前の記録や、自分で書いた内容の承認が入る"
+    touches:
+      context: confirmation
+      elements: [POL-0603-CI-RECORDS, POL-0604-SAME-PERSON, INV-0602-NOT-SELF]
+      flows: [FLOW-0007-BUNDLE-NAME]
+      contracts: ["git コマンド"]
+  - id: REQ-0016-05-SOLO
+    ears: "一人で通した記録を検査するとき、システムは review.solo の条件・信頼する作者・AI レビューの記録・条件の変更の有無を確認しなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。条件を自分で緩めて、自分の変更を通せる"
+    touches:
+      context: confirmation
+      elements: [POL-0603-CI-RECORDS, INV-0602-NOT-SELF, INV-0616-ALL-REVIEWERS, INV-0617-CURRENT]
+      flows: [FLOW-0007-BUNDLE-NAME]
+  - id: REQ-0016-06-PANEL
+    ears: "by が ai-panel の記録を検査するとき、システムは合議の票と、根拠の委任が、その記録の日時に有効だったことを確認しなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。任せていない作業の確認や、票の足りない確認が入る"
+    touches:
+      context: confirmation
+      elements: [POL-0603-CI-RECORDS, Panel, Delegation, INV-0609-ONE-CYCLE, INV-0610-COMMITTED-BY-OWNER, INV-0611-FIVE-VOTES, INV-0612-MAJORITY]
+      flows: [FLOW-0007-BUNDLE-NAME, FLOW-0001-CONTENT-DIGEST]
+      contracts: ["git コマンド"]
+  - id: REQ-0016-07-OUTPUT
+    ears: "検査の結果を出すとき、システムは誤りの件数にかかわらずすべての誤りを出し、GitHub Actions ではファイルに注記を付ける形式にしなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。誤りのあるファイルを、プルリクエストの画面で見つけられない"
+    touches:
+      context: confirmation
+      elements: [POL-0603-CI-RECORDS]
+      contracts: ["GitHub Actions と GitHub の操作"]
+acceptance:
+  - id: AC-0016-01-RANGE
+    requirement: REQ-0016-01-RANGE
+    given: "GITHUB_ACTIONS が無く、誤った記録を追加したコミット A と、記録を変えないコミット B がある"
+    when: "sdh ci signoffs --base A --head B と、--base の無い sdh ci signoffs を実行する"
+    then: "前者は A の記録を検査せず終了コード 0、後者は全履歴を検査して終了コード 1。--head を省くと HEAD になる"
+  - id: AC-0016-02-RANGE
+    requirement: REQ-0016-01-RANGE
+    given: "GITHUB_ACTIONS が true で、イベントが pull_request"
+    when: "--base を付けずに実行する"
+    then: "イベントの pull_request の base.sha から head.sha までを検査する。base.sha が履歴に無ければ、head.sha までの全履歴を検査する"
+  - id: AC-0016-03-RANGE
+    requirement: REQ-0016-01-RANGE
+    given: "GITHUB_ACTIONS が true で、イベントが push。before が履歴にあるコミットの場合と、0 が 40 個か履歴に無いコミットの場合"
+    when: "既定のブランチ以外への push として実行する"
+    then: "前者は before から after まで、後者は既定のブランチとの分岐点から after までを検査する。既定のブランチへの push で before を使えないとき、または分岐点が分からないときは、全履歴を検査する"
+  - id: AC-0016-04-RANGE
+    requirement: REQ-0016-01-RANGE
+    given: "GITHUB_ACTIONS が true で、GITHUB_EVENT_PATH が無い場合と、JSON として読めないファイルを指す場合"
+    when: "--base を付けずに実行する"
+    then: "前者は「GITHUB_EVENT_PATH がありません」、後者は「イベントのファイルを読めません」を含む文を出し、どちらも終了コード 2"
+  - id: AC-0016-05-RANGE
+    requirement: REQ-0016-01-RANGE
+    given: "spec/ のある案件"
+    when: "sdh ci・sdh ci foo を実行する"
+    then: "使い方を出し、終了コード 2"
+  - id: AC-0016-06-TARGET
+    requirement: REQ-0016-02-TARGET
+    given: "マージコミットの中で、競合を直すときに変えた誤った記録がある"
+    when: "sdh ci signoffs を実行する"
+    then: "その記録の誤りを出し、終了コード 1"
+  - id: AC-0016-07-TARGET
+    requirement: REQ-0016-02-TARGET
+    given: "案件がリポジトリの apps/a/ にあり、誤った記録がある"
+    when: "sdh ci signoffs --root apps/a を実行する"
+    then: "記録を検査して終了コード 1。ファイルのパスは、GITHUB_ACTIONS が true なら apps/a/spec/…、それ以外では spec/… で出す"
+  - id: AC-0016-08-TARGET
+    requirement: REQ-0016-02-TARGET
+    given: "範囲の中で追加し、範囲の中で削除した誤った記録"
+    when: "sdh ci signoffs を実行する"
+    then: "検査せず、終了コード 0"
+  - id: AC-0016-09-TARGET
+    requirement: REQ-0016-02-TARGET
+    given: "field の記録を審査し直し、sdh undo で前のバイト列を復元してコミットした。今の内容に対しては失効している"
+    when: "sdh ci signoffs を実行する"
+    then: "その記録を検査せず、終了コード 0"
+  - id: AC-0016-10-VALID
+    requirement: REQ-0016-03-VALID
+    given: "spec/examinations/field.yaml の kind が承認の記録、bundle が strategy の記録、format が違う記録の 3 つの案件"
+    when: "それぞれで sdh ci signoffs を実行する"
+    then: "どれも「記録の形（format・kind・bundle）が、保存場所と合っていません。sdh コマンド以外で書かれた疑いがあります」を含む文を出し、終了コード 1"
+  - id: AC-0016-11-VALID
+    requirement: REQ-0016-03-VALID
+    given: "承認をコミットし、同じ範囲で model.yaml を変えた案件"
+    when: "sdh ci signoffs を実行する"
+    then: "「model の承認は有効ではありません」と失効の理由を出し、終了コード 1"
+  - id: AC-0016-12-VALID
+    requirement: REQ-0016-03-VALID
+    given: "YAML として読めない記録"
+    when: "sdh ci signoffs を実行する"
+    then: "そのファイルの誤りを出し、終了コード 1"
+  - id: AC-0016-13-PERSON
+    requirement: REQ-0016-04-PERSON
+    given: "by が a@example.com の記録を、b@example.com がコミットした"
+    when: "sdh ci signoffs を実行する"
+    then: "「記録の by（a@example.com）と、記録をコミットした人（b@example.com）が違います」を出し、終了コード 1。大文字と小文字だけの違いは同じ人とみなす"
+  - id: AC-0016-14-PERSON
+    requirement: REQ-0016-04-PERSON
+    given: "model.yaml を最後に変えたコミットの作者が、承認の by と同じ"
+    when: "sdh ci signoffs を実行する"
+    then: "「承認は書いた人以外しかできません」を含む文を出し、終了コード 1"
+  - id: AC-0016-15-PERSON
+    requirement: REQ-0016-04-PERSON
+    given: "field.yaml を書いた人が field を審査し、自分でコミットした"
+    when: "sdh ci signoffs を実行する"
+    then: "終了コード 0 で、「審査・承認の記録に問題はありません」を出す"
+  - id: AC-0016-16-PERSON
+    requirement: REQ-0016-04-PERSON
+    given: "b@example.com が書いた model.yaml を a@example.com が承認し、承認のコミットより新しい 2 つのコミットで、a@example.com が model.yaml を変えて元の内容を復元した"
+    when: "sdh ci signoffs を実行する"
+    then: "作者を、承認の記録のコミットまでの履歴から求めるので、b@example.com が作者になり、終了コード 0"
+  - id: AC-0016-17-SOLO
+    requirement: REQ-0016-05-SOLO
+    given: "条件を満たし、信頼する作者が一人で通した model と、有効な AI レビューの記録がある"
+    when: "sdh ci signoffs を実行する"
+    then: "終了コード 0"
+  - id: AC-0016-18-SOLO
+    requirement: REQ-0016-05-SOLO
+    given: "確認した人が review.solo.trusted に無い・AI レビューの記録が無い、の 2 つの案件"
+    when: "それぞれで sdh ci signoffs を実行する"
+    then: "どちらも理由を出し、終了コード 1"
+  - id: AC-0016-19-SOLO
+    requirement: REQ-0016-05-SOLO
+    given: "一人で通した人が、同じ範囲のコミットで spec/harness.yaml を変えている"
+    when: "sdh ci signoffs を実行する"
+    then: "spec/harness.yaml を変えたことを理由に出し、終了コード 1"
+  - id: AC-0016-20-PANEL
+    requirement: REQ-0016-06-PANEL
+    given: "人が委任をコミットし、合議で通った field の記録がある"
+    when: "sdh ci signoffs を実行する"
+    then: "終了コード 0。記録をコミットした人と by の違いは、誤りにしない"
+  - id: AC-0016-21-PANEL
+    requirement: REQ-0016-06-PANEL
+    given: "合議の記録が無い・result が rejected・files が審査の記録と違う・賛成が 2 票、の 4 つの案件"
+    when: "それぞれで sdh ci signoffs を実行する"
+    then: "どれも合議の記録の誤りを出し、終了コード 1"
+  - id: AC-0016-22-PANEL
+    requirement: REQ-0016-06-PANEL
+    given: "次の 5 つの案件。(1) 根拠の委任が無い (2) ストーリーが違う (3) 記録の at が委任の at より古い (4) 記録の at が revoked_at と同じか、それより新しい (5) field の記録の at が、委任で確認した verify の記録の at より新しい"
+    when: "それぞれで sdh ci signoffs を実行する"
+    then: "どれも委任の誤りを出し、終了コード 1。記録の at が委任の at と同じときと、verify の記録の at と同じときは、誤りにしない"
+  - id: AC-0016-23-PANEL
+    requirement: REQ-0016-06-PANEL
+    given: "spec/delegations.yaml の委任を最初にコミットした人が、委任の by と違う"
+    when: "sdh ci signoffs を実行する"
+    then: "委任をコミットした人が違うことを出し、終了コード 1"
+  - id: AC-0016-24-PANEL
+    requirement: REQ-0016-06-PANEL
+    given: "model を ai-panel が審査の記録で残している"
+    when: "sdh ci signoffs を実行する"
+    then: "合議では工程に決まった方法（model は承認）だけを認めるので、終了コード 1"
+  - id: AC-0016-25-OUTPUT
+    requirement: REQ-0016-07-OUTPUT
+    given: "誤った記録が 2 件あり、GITHUB_ACTIONS が無い"
+    when: "sdh ci signoffs を実行する"
+    then: "「[エラー] <ファイル>  <文>」の行を 2 件とも出し、終了コード 1"
+  - id: AC-0016-26-OUTPUT
+    requirement: REQ-0016-07-OUTPUT
+    given: "GITHUB_ACTIONS が true で、誤りの文に %・CR・LF が含まれる"
+    when: "誤りを出力する"
+    then: "「::error file=<リポジトリの最上位からのパス>::<文>」の形で、% を %25、CR を %0D、LF を %0A に置き換える。ファイルが無い誤りは「::error::<文>」になる"
+  - id: AC-0016-27-OUTPUT
+    requirement: REQ-0016-07-OUTPUT
+    given: "範囲に審査・承認の記録が無い"
+    when: "sdh ci signoffs を実行する"
+    then: "「審査・承認の記録に問題はありません」を出し、終了コード 0"
+  - id: AC-0016-28-SOLO
+    requirement: REQ-0016-05-SOLO
+    given: "model を一人で通した記録があり、review.solo が無い・max_contexts を超えている、の 2 つの案件"
+    when: "それぞれで sdh ci signoffs を実行する"
+    then: "どちらも「model は、一人では通せません（書いた人以外の承認が要る）：」を含む誤りを出し、終了コード 1。続く理由は、前者が「一人で通す条件（review.solo）が書かれていない」、後者が「2 個のコンテキストにまたがる（上限 1）」を含む"
+  - id: AC-0016-29-RANGE
+    requirement: REQ-0016-01-RANGE
+    given: "GITHUB_ACTIONS が true で、GITHUB_EVENT_PATH が無い"
+    when: "sdh ci signoffs --base <履歴にあるコミット> を実行する"
+    then: "イベントを読まず、指定した範囲を検査する。GITHUB_EVENT_PATH が無いことを誤りにしない"
+  - id: AC-0016-30-RANGE
+    requirement: REQ-0016-01-RANGE
+    given: "git のリポジトリである案件"
+    when: "sdh ci signoffs --base <存在しないコミット> を実行する"
+    then: "「git の履歴を読めません」を含む誤りを出し、終了コード 1"

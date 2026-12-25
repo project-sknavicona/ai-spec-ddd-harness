@@ -1,0 +1,35 @@
+format: sdh/model@1
+context: attestation
+value_objects:
+  - name: AcceptanceId
+    convention: { form: "AC-<機能の番号>-<番号>[-<キーワード>]" }
+aggregates:
+  - name: Receipt
+    root: Receipt
+    invariants:
+      - id: INV-0401-COMMIT
+        statement: "どのコミットで実行したかと、コミットしていない変更があったかを必ず残す。記録とデモ（POL-0203-RECORD-PLACE の一覧）の変更は数えない"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。別の内容で実行した結果を、承認の証拠に使わせないため"
+      - id: INV-0402-WORST
+        statement: "同じ名前のテストの結果は、まず 1 件にまとめる。1 つの形式の中では fail・skip・pass の順に優先する。形式が違えば、go test・cargo test・JUnit の順に読み、後の形式の結果を残す。Go の別のパッケージの同じ名前のテストは分けて残す。まとめた結果で、受入基準に結び付いたテストが 1 つでも失敗すれば fail、1 つも実行していなければ（スキップだけのときも）not_run、それ以外は pass になる"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。実行していないテストや失敗したテストを、合格として扱わないため。形式をまたいで同じテストの結果があるときは、0.9.19 と同じく、go test や cargo test の失敗が結果に入らないことがある（詳細 FEAT-0024-COMPAT）"
+      - id: INV-0403-WHOLE-ID
+        statement: "テストの結果は、仕様に書いた受入基準の ID（キーワードを含む）ごとに、すべての受入基準について残す"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。テストの無い受入基準が、一覧から抜けて見落とされないようにする"
+policies:
+  - id: POL-0401-CARRY-OVER
+    name: ReceiptCarryOver
+    statement: "今のコミットに受領証が無ければ、記録とデモだけを変えたコミットをさかのぼって探す。調べるのは今のコミットを含めて 20 件までで、マージは条件に合う親をすべてたどる。ほかのファイルを変えたコミットは越えない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。受領証や審査の記録をコミットするたびに、テストを実行し直さずに済ませる"
+  - id: POL-0402-SAME-PICK
+    name: SamePick
+    statement: "再実行するテストは、pass か fail の結果があり再実行できるものから、受領証のコミットの ID とテストの名前で決める。同じ受領証と同じ数の指定なら、同じ組を選ぶ"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。CI で再実行した結果を、いつでも同じ条件で確認できるようにする"
+  - id: POL-0403-DECLARED-TOOLS
+    name: DeclaredTools
+    statement: "sdh attest は、人か AI が渡したテストのコマンドをそのまま実行し、コマンドを選ばない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。案件ごとのテストの方法に合わせるため"
+  - id: POL-0404-RERUN-FILTER
+    name: RerunFilter
+    statement: "sdh recheck は、選んだテストだけを実行するように、go test と cargo test のコマンドの引数を変える。go test では、名前の指定（-run）を、- で始まらない最初の引数の前に置く。そのため、値を別の引数に書いたオプション（-timeout 30s など）が、パッケージの指定より前にあると、その間に入り、起動に失敗するか、選んだテストに絞られない（0.9.19 と同じ動き）。go test と cargo test のほかのコマンドは再実行できず、失敗にする"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。再実行していないのに、確認したことにしないため"

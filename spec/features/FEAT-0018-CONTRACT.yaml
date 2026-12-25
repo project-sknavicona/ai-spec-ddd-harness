@@ -1,0 +1,222 @@
+format: sdh/feature@1
+id: FEAT-0018-CONTRACT
+title: "ファイルを書くときの約束"
+purpose: "コードを書く AI と、sdh を開発・保守する人が、1 つのファイルを変えるときに守ることを、書き始める時点で知れるようにする。違反を書いてから直す繰り返しと、変更で別の所が壊れることを減らす"
+stories: [STORY-0001]
+requirements:
+  - id: REQ-0018-01-PLACE
+    ears: "AI か人が sdh contract <ファイル> を実行したとき、システムは、field.yaml の code.contexts を書いた順に調べ、最初に一致した対応のコンテキストと層をそのファイルの所属として出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。所属が分からないと、どの規則が当てはまるかを決められない"
+    touches:
+      context: gate
+      elements: [FileContract, INV-0705-FROM-SPEC]
+  - id: REQ-0018-02-DEPENDENCY
+    ears: "ファイルの所属が決まったとき、システムは、context-map.yaml の関係と層から、そのファイルが依存してよい先と依存してはならない先を、判定する法則の ID を付けて出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。依存の向きを知らずに書くと、境界をまたぐ依存が増え、変更で別の所が壊れる原因になる"
+    touches:
+      context: gate
+      elements: [FileContract, INV-0705-FROM-SPEC]
+  - id: REQ-0018-03-LAWS
+    ears: "案件に laws.yaml があるとき、システムは、forbid の subject に書いた context・role・layer のすべてがファイルの所属と一致する法則だけを、禁じること・理由と一緒に出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。関係の無い法則まで出すと、守るべき法則が埋もれる"
+    touches:
+      context: gate
+      elements: [FileContract, INV-0705-FROM-SPEC]
+  - id: REQ-0018-04-MODEL
+    ears: "ファイルの所属が決まったとき、システムは、そのコンテキストの model.yaml にある集約・値オブジェクト・イベント・方針と、そのコンテキストが関わる変換と流れを、ID と文を変えずに出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。不変条件や通しの約束を知らずに書くと、値の規約や業務の規則に反するコードになる"
+    touches:
+      context: gate
+      elements: [FileContract, INV-0705-FROM-SPEC]
+  - id: REQ-0018-05-REQUIREMENTS
+    ears: "ファイルの所属が決まったとき、システムは、touches の context がそのコンテキストか、touches の elements がそのコンテキストの要素を含む要求と、その受入基準の ID・then を出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。変更するファイルがどの受入基準に関わるかを知らないと、テストに受入基準の ID を書けず、壊した機能に気づけない"
+    touches:
+      context: gate
+      elements: [FileContract, INV-0705-FROM-SPEC]
+  - id: REQ-0018-06-GUIDES
+    ears: "ファイルの所属が決まったとき、システムは、同じコンテキストと層の手本コードと、そのファイルに関わる設計判断を、選ばなかった案と理由を付けて出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。選ばなかった案を知らないと、同じ案をもう一度提案して、決めた設計を崩す"
+    touches:
+      context: gate
+      elements: [FileContract, INV-0705-FROM-SPEC]
+  - id: REQ-0018-07-JSON
+    ears: "sdh contract に --format json を付けたとき、システムは、指定した順のファイルごとの約束を、決まったキーを持つ JSON の配列で標準出力に返さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。AI とスクリプトが読むので、キーの名前と順を変えると今の案件の自動処理が読めなくなる"
+    touches:
+      context: gate
+      elements: [FileContract]
+  - id: REQ-0018-08-ARGS
+    ears: "sdh contract の引数が誤っているとき、システムは、標準出力に何も出さず、理由を標準エラー出力に書いて終了コード 2 で終わらなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。誤ったパスを黙って受け付けると、AI は約束が無いファイルだと判断する"
+    touches:
+      context: gate
+      elements: [FileContract]
+  - id: REQ-0018-09-SPEC-ONLY
+    ears: "同じ仕様に対して sdh contract を実行したとき、システムは、コードの内容に関係なく同じ結果を返さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。判定（sdh check）と違う規則を AI に渡さず、書き込みのたびに呼んでも待たせないため"
+    touches:
+      context: gate
+      elements: [FileContract, INV-0705-FROM-SPEC]
+  - id: REQ-0018-10-HANDOVER
+    ears: "AI が検査範囲のコードを Write・Edit・MultiEdit・NotebookEdit で書き込もうとし、拒否する理由が無いとき、システムは、そのファイルの約束を additionalContext で AI に渡し、許可の判断は返してはならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。AI が sdh contract を自分で実行しなくても約束を知れる。許可まで返すと、Claude Code の通常の許可の確認が省かれる"
+    touches:
+      context: gate
+      elements: [FileContract, HookDecision, POL-0701-ONCE-PER-SESSION]
+      contracts: ["Claude Code のプラグインとフック"]
+  - id: REQ-0018-11-ONCE
+    ears: "同じ session_id で同じファイルに同じ約束を渡したことがあるとき、システムは、その約束をもう一度渡してはならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。同じ文を何度も渡すと、AI が一度に扱える文の量を使い切る"
+    touches:
+      context: gate
+      elements: [FileContract, POL-0701-ONCE-PER-SESSION]
+      contracts: ["Claude Code のプラグインとフック"]
+  - id: REQ-0018-12-LIMIT
+    ears: "フックが渡す約束の本文が 6,000 文字を超えるとき、システムは、6,000 文字までの範囲にある最後の改行で切り、全体を見るコマンドを書いた行を付けなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。Claude Code が受け取れる文脈は 10,000 文字までで、超えると AI が約束を受け取れない"
+    touches:
+      context: gate
+      elements: [FileContract, POL-0701-ONCE-PER-SESSION]
+      contracts: ["Claude Code のプラグインとフック"]
+acceptance:
+  - id: AC-0018-01-EXAMPLE
+    requirement: REQ-0018-01-PLACE
+    given: "conformance/testdata/cases/21-decisions/input を案件のルートにする"
+    when: "sdh contract src/ordering/domain/order.go を実行する"
+    then: "1 行目は「src/ordering/domain/order.go：コンテキスト ordering・層 domain・役割 stellar-core」になり、終了コードは 0 になる"
+  - id: AC-0018-02-FIRST-MATCH
+    requirement: REQ-0018-01-PLACE
+    given: "code.contexts に、match が src/a/** で層が domain の対応と、match が src/a/db/** で層が infrastructure の対応を、この順で書いた案件がある"
+    when: "sdh contract src/a/db/x.go を実行する"
+    then: "層は domain になる"
+  - id: AC-0018-03-NO-MATCH
+    requirement: REQ-0018-01-PLACE
+    given: "include が src/** で、code.contexts は src/a/** だけの案件がある"
+    when: "sdh contract src/b/y.go README.md を実行する"
+    then: "src/b/y.go は「検査範囲のコードですが、field.yaml の code.contexts のどれにも当てはまりません」、README.md は「検査範囲（field.yaml の code）の外です。sdh の法則では判定されません」を含む 1 行だけを出し、終了コードは 0 になる"
+  - id: AC-0018-04-EXCLUDED
+    requirement: REQ-0018-01-PLACE
+    given: "code.contexts には一致するが、code の exclude にも一致するファイルがある"
+    when: "sdh contract でそのファイルを指定する"
+    then: "所属と約束を出し、2 行目に「検査範囲の include・exclude の外なので、sdh check はこのファイルを読みません」を含む注意を出す"
+  - id: AC-0018-05-NO-UPSTREAM
+    requirement: REQ-0018-02-DEPENDENCY
+    given: "conformance/testdata/cases/21-decisions/input を案件のルートにする。ordering は payment の上流で、ordering の上流は無い"
+    when: "sdh contract src/ordering/domain/order.go を実行する"
+    then: "「ほかのコンテキストへの依存は、関係が宣言されていないので不可 [CONTEXT-BOUNDARY]」と「payment（REL-0001、customer-supplier）。下流には依存しない」が出る"
+  - id: AC-0018-06-UPSTREAM
+    requirement: REQ-0018-02-DEPENDENCY
+    given: "a が下流、b が上流で、carries が Money の関係 REL-0001 と、status が deprecated の b2 との関係 REL-0002 がある"
+    when: "a に属するファイルを sdh contract で指定する"
+    then: "上流として b を REL-0001・型・「運ぶ値 Money」付きで出し、[CONTEXT-BOUNDARY] と [CARRIES-TYPE] の行がある。b2 は出ない"
+  - id: AC-0018-07-LAYER
+    requirement: REQ-0018-02-DEPENDENCY
+    given: "層が domain・application・infrastructure のコンテキストがある"
+    when: "domain のファイルと application のファイルを、それぞれ sdh contract で指定する"
+    then: "domain では「application・infrastructure に依存しない」、application では「application 層のコードに、ドメイン層から依存させない」が、どちらも [LAYER-DIRECTION] 付きで出る"
+  - id: AC-0018-08-SUBJECT
+    requirement: REQ-0018-03-LAWS
+    given: "subject が { context: a, layer: domain } の LAW-0001、{ role: orbital } の LAW-0002、{ context: b } の LAW-0003 があり、コンテキスト a の role は orbital である"
+    when: "a の domain のファイルと a の application のファイルを、それぞれ sdh contract で指定する"
+    then: "domain のファイルには LAW-0001 と LAW-0002、application のファイルには LAW-0002 だけが出る"
+  - id: AC-0018-09-FORBID-TEXT
+    requirement: REQ-0018-03-LAWS
+    given: "kind が relation、predicate が depends_on、object が { role: stellar-core, layer: domain } の法則がある"
+    when: "subject に一致するファイルを sdh contract で指定する"
+    then: "禁じることは「relation depends_on → layer=domain・role=stellar-core」になる"
+  - id: AC-0018-10-ELEMENTS
+    requirement: REQ-0018-04-MODEL
+    given: "コンテキスト a の model.yaml に、状態が draft と done で不変条件 INV-0001 を持つ集約 Order、規約が { unit: JPY, scale: 0 } の値オブジェクト Money、公開しているバージョン 2 のイベント Paid、方針 POL-0001 があり、コンテキスト b の model.yaml に集約 Bill がある"
+    when: "a のファイルを sdh contract で指定する"
+    then: "「集約 Order（状態：draft→done）」、INV-0001 の文、「値オブジェクト Money（規約：scale=0・unit=JPY）」、「Paid（公開・バージョン 2）」、POL-0001 の名前と文が出て、Bill は出ない"
+  - id: AC-0018-11-TRANSLATION-FLOW
+    requirement: REQ-0018-04-MODEL
+    given: "a と b の関係に変換 TR-0001 があり、a を通る流れ FLOW-0001 に通しの約束 E2E-0001 がある。a を通るが status が deprecated の FLOW-0002 と、a を通らない FLOW-0003 もある"
+    when: "a のファイルを sdh contract で指定する"
+    then: "TR-0001 の値と変換の両側の規約、FLOW-0001 の題と運ぶ値、E2E-0001 の文が出て、FLOW-0002 と FLOW-0003 は出ない"
+  - id: AC-0018-12-TOUCHES
+    requirement: REQ-0018-05-REQUIREMENTS
+    given: "touches の context が a の REQ-0001-01、context が b で elements に a の集約 Order を含む REQ-0001-02、context も elements も b だけの REQ-0001-03、touches の無い REQ-0001-04 がある"
+    when: "a のファイルを sdh contract で指定する"
+    then: "REQ-0001-01 と REQ-0001-02 が、それぞれの受入基準の ID と then と一緒に出る。REQ-0001-03 と REQ-0001-04 は出ない"
+  - id: AC-0018-13-DEPRECATED
+    requirement: REQ-0018-05-REQUIREMENTS
+    given: "status が deprecated の機能仕様に、touches の context が a の要求がある"
+    when: "a のファイルを sdh contract で指定する"
+    then: "その要求は出ない"
+  - id: AC-0018-14-DECISIONS
+    requirement: REQ-0018-06-GUIDES
+    given: "conformance/testdata/cases/21-decisions/input を案件のルートにする"
+    when: "sdh contract src/ordering/domain/order.go を実行する"
+    then: "ADR-0001 と ADR-0002 が、位置（spec/decisions/ADR-0001.md:3 など）と選ばなかった案・理由と一緒に出る。ADR-0003、参照先に誤りがある ADR-0004、先頭の YAML が無い ADR-0005 は出ない"
+  - id: AC-0018-15-POLESTARS
+    requirement: REQ-0018-06-GUIDES
+    given: "a の domain の手本コードと、a の infrastructure の手本コードがある"
+    when: "a の domain のファイルを sdh contract で指定する"
+    then: "domain の手本コードの種類とパスだけが出る"
+  - id: AC-0018-16-KEYS
+    requirement: REQ-0018-07-JSON
+    given: "conformance/testdata/cases/21-decisions/input を案件のルートにする"
+    when: "sdh contract --format json src/ordering/domain/order.go nowhere.txt を実行する"
+    then: "要素が 2 つの配列になり、どちらもキーは file・in_field・context・layer・context_title・role・layers・upstream・downstream・laws・aggregates・value_objects・events・policies・translations・flows・requirements・polestars・decisions の順に並ぶ。2 つ目は in_field が false、context が空の文字列、一覧はすべて空の配列になる。字下げは空白 2 つで、出力の最後は ] に続く改行 2 つ（末尾に空の行が 1 つ）になる"
+  - id: AC-0018-17-MISUSE
+    requirement: REQ-0018-08-ARGS
+    given: "conformance/testdata/cases/21-decisions/input を案件のルートにする"
+    when: "sdh contract（ファイルなし）、sdh contract --format xml src/a.go、sdh contract src/ordering/domain/order.go ../x、sdh contract --root <spec/ の無いフォルダー> a.go をそれぞれ実行する"
+    then: "どれも終了コードは 2 で、標準出力は空になる。標準エラー出力には、順に「使い方: sdh contract」「--format は text か json です: xml」「リポジトリの根の外のファイルです: ../x」「spec/ がありません」が入る"
+  - id: AC-0018-18-ABSOLUTE
+    requirement: REQ-0018-08-ARGS
+    given: "conformance/testdata/cases/21-decisions/input を案件のルートにする"
+    when: "src/ordering/domain/order.go を絶対パスで指定した結果と、相対パスで指定した結果を比較する"
+    then: "標準出力は同じになる"
+  - id: AC-0018-19-CODE-IGNORED
+    requirement: REQ-0018-09-SPEC-ONLY
+    given: "conformance/testdata/cases/21-decisions/input を案件のルートにする。src/ordering/domain/order.go を、構文の誤った内容に変えた場合と削除した場合を用意する"
+    when: "それぞれで sdh contract src/ordering/domain/order.go を実行する"
+    then: "どちらの標準出力も、変える前とバイト単位で同じになる"
+  - id: AC-0018-20-CONTEXT
+    requirement: REQ-0018-10-HANDOVER
+    given: "feature の承認が有効で、src/a/** がコンテキスト a の domain に対応する案件がある"
+    when: "file_path が src/a/x.go の Write の入力を sdh hook pre-tool-use に渡す"
+    then: "標準出力の hookSpecificOutput は additionalContext と hookEventName（PreToolUse）だけを持ち、additionalContext は「sdh contract：このファイルを書くときに守る約束です（仕様から集めたもの。判定は sdh check）。」の行で始まり、続きは sdh contract src/a/x.go の出力と同じになる"
+  - id: AC-0018-21-NOT-GIVEN
+    requirement: REQ-0018-10-HANDOVER
+    given: "feature の承認が有効で、src/a/** はコンテキスト a に対応し、src/b/** にはコンテキストの対応が無い案件がある"
+    when: "src/b/y.go と README.md への Write、src/a/x.go に書き込む Bash の入力をそれぞれ渡す"
+    then: "どれも標準出力は空になる"
+  - id: AC-0018-22-DENIED
+    requirement: REQ-0018-10-HANDOVER
+    given: "feature の承認が無い案件がある"
+    when: "file_path が検査範囲の src/a/x.go の Write の入力を渡す"
+    then: "permissionDecision は deny になり、additionalContext は無い"
+  - id: AC-0018-23-REPEAT
+    requirement: REQ-0018-11-ONCE
+    given: "feature の承認が有効な案件がある"
+    when: "session_id が S1 で src/a/x.go への Write を 2 回渡し、続けて S2 で 1 回渡す"
+    then: "S1 の 1 回目と S2 では約束を渡し、S1 の 2 回目は標準出力が空になる。.sdh/log/contract/S1 に、ファイルのパスと約束のハッシュ値の行が 1 行ある"
+  - id: AC-0018-24-CHANGED
+    requirement: REQ-0018-11-ONCE
+    given: "S1 で src/a/x.go の約束を渡した案件で、約束に出る設計判断を 1 つ追加した"
+    when: "S1 でもう一度 src/a/x.go への Write を渡す"
+    then: "新しい約束を渡す"
+  - id: AC-0018-25-NO-RECORD
+    requirement: REQ-0018-11-ONCE
+    given: "session_id が無い入力と、.sdh/log/contract を作れない案件（.sdh が通常のファイル）での入力がある"
+    when: "それぞれを 2 回ずつ渡す"
+    then: "どの回でも約束を渡す"
+  - id: AC-0018-26-BOUNDARY
+    requirement: REQ-0018-12-LIMIT
+    given: "本文がちょうど 6,000 文字の約束と、6,001 文字の約束を用意する"
+    when: "それぞれをフックから渡す長さに切る"
+    then: "6,000 文字の約束はそのまま渡す。6,001 文字の約束は、行の途中で切れずに 6,000 文字以内で終わり、最後に「…（長いので途中まで。全体は sdh contract <ファイル>）」の行が付く"
+  - id: AC-0018-27-COMMAND-FULL
+    requirement: REQ-0018-12-LIMIT
+    given: "約束が 6,000 文字を超えるファイルがある"
+    when: "sdh contract でそのファイルを指定する"
+    then: "切らずに全体を出す"
+  - id: AC-0018-28-NESTED-KEYS
+    requirement: REQ-0018-07-JSON
+    given: "上流と下流の関係、当てはまる案件の法則、不変条件のある集約、規約のある値オブジェクト、公開しているバージョン 2 のイベント Paid、方針、変換、通しの約束のある流れ、受入基準のある要求、手本コード、選ばなかった案のある設計判断が、すべて関わるファイルがある"
+    when: "sdh contract --format json でそのファイルを指定し、一覧の要素のキーを順に取り出す"
+    then: "キーの順は、upstream と downstream が context・relation・pattern・carries、laws が id・title・forbid・rationale、aggregates が name・states・invariants、value_objects が name・convention、translations が id・relation・value・from・to、flows が id・title・carries・end_to_end、requirements が feature・feature_title・id・ears・acceptance、decisions が id・title・at・rejected、rejected が option・reason になる。invariants・policies・end_to_end・acceptance・polestars の要素は id・text で、polestars の id は手本コードの種類、text はパスになる。events の要素は文字列で、「Paid（公開・バージョン 2）」になる"

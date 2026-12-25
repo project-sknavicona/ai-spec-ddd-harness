@@ -1,0 +1,233 @@
+format: sdh/feature@1
+id: FEAT-0007-FLOW
+title: "流れの検査"
+purpose: "sdh を開発・保守する人と、sdh を使う案件の人が、1 つの変換を変えたときに、離れたコンテキストで値が合わなくなることに気づけるようにする。値の規約の照合と、端数処理の計算で、約束が破れる具体的な入力（反例）を示す"
+stories: [STORY-0001]
+requirements:
+  - id: REQ-0007-01-PAIR
+    ears: "変換の from か to が、上流か下流のモデルの同じ値の規約と違うとき、システムは FLOW-PAIR のエラーを出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。モデルの規約だけを変えたときに、古い変換が残っていることに気づけない"
+    touches:
+      context: verdict
+      elements: [Report, POL-0501-PURE]
+  - id: REQ-0007-02-UNTRANSLATED
+    ears: "流れが運ぶ値の規約が隣り合うステップで違い、違うキーが、その関係の変換の from にも to にも無いとき、システムは FLOW-UNTRANSLATED のエラーを出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。値の扱いが途中で変わることを誰も決めないまま、コードが値をやり取りする"
+    touches:
+      context: verdict
+      elements: [Report, POL-0501-PURE]
+  - id: REQ-0007-03-ROUTE-DECL
+    ears: "1 つの関係に、同じ値の変換が 2 つ以上あり、source・from・to のどれかが 1 つ目と違うとき、システムは ROUTE-DECL のエラーを出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。どちらの変換に従うかを、コードを書く人が推測で決める"
+    touches:
+      context: verdict
+      elements: [Report, POL-0501-PURE]
+  - id: REQ-0007-04-ROUND
+    ears: "金額に規約を当てるとき、システムは小数第 4 位までの固定小数点で、規約の端数処理・桁・丸める時点のとおりに計算しなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。浮動小数点の誤差で境目の判定が変わり、反例を見落とすか、無い反例を出す"
+    touches:
+      context: verdict
+      elements: [Report, POL-0501-PURE]
+  - id: REQ-0007-05-CHAIN
+    ears: "流れの終点の値を求めるとき、システムは変換の source が raw なら端数処理前の明細から、upstream か変換が無ければ上流で丸めた合計から、下流の規約で計算しなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。どの値を受け取るかを取り違えると、実際には合わない値を合うと判定する"
+    touches:
+      context: verdict
+      elements: [Report, POL-0501-PURE]
+  - id: REQ-0007-06-THROUGH
+    ears: "流れに通しの約束があり、終点と起点の値の差が tolerance を超える入力が見つかったとき、システムは FLOW-THROUGH のエラーを、初めに見つかった反例を付けて出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。2 つずつの関係では合っていても、通すと合わない値に気づけない"
+    touches:
+      context: verdict
+      elements: [Report, POL-0501-PURE]
+  - id: REQ-0007-07-NOT-COMPUTABLE
+    ears: "流れか経路の規約に、計算のしかたを知らないものがあるとき、システムは計算の検査だけを未観測にし、照合の検査は続けなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。計算できない流れを合格と示し、検査していないことに気づけない"
+    touches:
+      context: verdict
+      elements: [Report, POL-0501-PURE]
+  - id: REQ-0007-08-BOUNDARY-INPUT
+    ears: "反例を探すとき、システムは境目の入力、乱数の入力の順に試し、境目の入力は、計算に出てくる桁ごとの端数の境目の値から作った明細 1〜3 件の組を、件数の少ない順にすべて試さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。境目でだけ起きるずれを見落とすか、大きくて読みにくい反例を示す"
+    touches:
+      context: verdict
+      elements: [Report, POL-0501-PURE]
+  - id: REQ-0007-09-RANDOM-INPUT
+    ears: "境目の入力を試し終えたとき、システムは決まった種と範囲から、いつも同じ列になる乱数で入力を作って試さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。ビルドや環境で入力が変わり、同じ仕様の合否が変わる"
+    touches:
+      context: verdict
+      elements: [Report, POL-0501-PURE]
+  - id: REQ-0007-10-ROUTES
+    ears: "同じ値が、同じ 2 つのコンテキストの間を 2 つ以上の経路で運ばれるとき、システムは経路ごとの終点の値を同じ入力で比較し、1 つでも違えば ROUTE-CONSISTENT のエラーを出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。どの経路で受け取ったかで金額が変わることに気づけない"
+    touches:
+      context: verdict
+      elements: [Report, POL-0501-PURE]
+  - id: REQ-0007-11-TEXT
+    ears: "この機能の法則が指摘を出すとき、システムは詳細に書いた gap・severity・strength・degree・メッセージ・問い・位置・観測事実の ID のとおりに出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。指摘の文が変わると、0.9.19 との比較で違いになる。facts が変わると、sdh why と干渉の候補の結果が変わる"
+    touches:
+      context: verdict
+      elements: [Report]
+acceptance:
+  - id: AC-0007-01-DIFFERENT
+    requirement: REQ-0007-01-PAIR
+    given: "ordering の Money の規約が { rounding: half_up, applied_at: per_line } で、変換 TR-0001 の from が { applied_at: per_total } である"
+    when: "sdh check を実行する"
+    then: "「TR-0001 の from（applied_at: per_total）が、ordering の Money の規約（applied_at: per_line）と違います」のエラーが 1 件で、degree は違うキーの数の 1、位置は TR-0001 の行と Money の行である"
+  - id: AC-0007-02-SAME
+    requirement: REQ-0007-01-PAIR
+    given: "from と to に、モデルの規約と同じ値のキー、前後に空白を付けた同じ値のキー、モデルに無いキー tz がある"
+    when: "sdh check を実行する"
+    then: "FLOW-PAIR は 0 件である"
+  - id: AC-0007-03-NO-CONVENTION
+    requirement: REQ-0007-01-PAIR
+    given: "変換 TR-0001 の下流 payment のモデルで、Money に convention が無い"
+    when: "sdh check --format json を実行する"
+    then: "指摘は 0 件で、unobserved に what が「TR-0001 の to の照合（FLOW-PAIR）」、reason が「payment の Money に規約（convention）が無い」の 1 件がある"
+  - id: AC-0007-04-NO-TRANSLATION
+    requirement: REQ-0007-02-UNTRANSLATED
+    given: "payment の Money が rounding: half_up、settlement の Money が rounding: floor で、2 つを結ぶ REL-0002 に変換が無い"
+    when: "sdh check を実行する"
+    then: "「FLOW-0001 の payment → settlement で、Money の規約（rounding: half_up → rounding: floor）が変わるのに、関係 REL-0002 に変換がありません」のエラーが 1 件出る"
+  - id: AC-0007-05-PARTLY
+    requirement: REQ-0007-02-UNTRANSLATED
+    given: "隣り合う規約の rounding と applied_at が違い、変換 TR-0002 の to に rounding だけがある"
+    when: "そのままの仕様と、to に applied_at も書いた仕様で sdh check を実行する"
+    then: "1 つ目は、applied_at だけを挙げて「変換 TR-0002 に書かれていません」で終わるエラーが 1 件、2 つ目は 0 件である"
+  - id: AC-0007-06-UNOBSERVED
+    requirement: REQ-0007-02-UNTRANSLATED
+    given: "流れのステップの payment のモデルで、運ぶ値 Money に convention が無い"
+    when: "sdh check --format json を実行する"
+    then: "指摘は 0 件で、unobserved に、payment の前後のステップごとに「（FLOW-UNTRANSLATED）」で終わる what の 1 件ずつがある"
+  - id: AC-0007-07-CONFLICT
+    requirement: REQ-0007-03-ROUTE-DECL
+    given: "REL-0001 に Money の変換 TR-0001（source: raw）と TR-0009（source: upstream）がある"
+    when: "sdh check を実行する"
+    then: "「関係 REL-0001 に、Money の変換 TR-0001 と TR-0009 が、互いに違う内容で宣言されています」のエラーが 1 件で、gap は route-gap である"
+  - id: AC-0007-08-NO-CONFLICT
+    requirement: REQ-0007-03-ROUTE-DECL
+    given: "REL-0001 に、source・from・to が同じで rationale だけが違う Money の変換が 2 つと、Tax の変換が 1 つある仕様、上の Money の 2 つ目の from にキー tz を 1 つ追加した仕様、2 つ目の from の値の最後に空白を付けた仕様がある"
+    when: "sdh check を実行する"
+    then: "1 つ目の仕様では ROUTE-DECL が 0 件、2 つ目と 3 つ目では 1 件ずつである（値の前後の空白も違いとみなす）"
+  - id: AC-0007-09-MODES
+    requirement: REQ-0007-04-ROUND
+    given: "端数処理の種類は half_up・half_even・floor・ceil・truncate の 5 つである"
+    when: "桁 0 で丸める"
+    then: "half_up は 100.5 を 101、100.4999 を 100、-100.5 を -101 にする。half_even は 100.5 を 100、101.5 を 102、100.5001 を 101 にする。floor は 100.9 を 100、-100.1 を -101 にする。ceil は 100.1 を 101、-100.9 を -100 にする。truncate は -100.9 を -100 にする"
+  - id: AC-0007-10-SCALE
+    requirement: REQ-0007-04-ROUND
+    given: "規約の scale が 2 と 4 である"
+    when: "1.005 と 1.0049 を scale 2 の half_up で、1.2345 を scale 4 の floor で丸める"
+    then: "順に 1.01、1、1.2345 になる"
+  - id: AC-0007-11-APPLIED-AT
+    requirement: REQ-0007-04-ROUND
+    given: "明細が 100.5 と 100.5 の 2 件で、規約は half_up・桁 0 である"
+    when: "applied_at を per_line、per_total、書かない、の 3 通りにして合計を求める"
+    then: "順に 202、201、201 になる"
+  - id: AC-0007-12-RAW-UPSTREAM
+    requirement: REQ-0007-05-CHAIN
+    given: "明細が 100.5 の 1 件で、起点は half_up・per_line、終点は floor・per_total、どちらも桁 0 である"
+    when: "変換の source を raw、upstream にした場合と、変換を無くした場合で終点の値を求める"
+    then: "順に 100、101、101 になる"
+  - id: AC-0007-13-MERGE
+    requirement: REQ-0007-05-CHAIN
+    given: "下流のモデルの規約が { rounding: floor, scale: 0, applied_at: per_total } で、変換の to が { rounding: ceil } である"
+    when: "source が raw の変換で、明細 100.1 と 100.1 から下流の値を求める"
+    then: "rounding だけを to の値に置き換えて計算し、201 になる"
+  - id: AC-0007-14-COUNTER
+    requirement: REQ-0007-06-THROUGH
+    given: "ordering（half_up・per_line）、payment（half_up・per_total）、settlement（floor・per_total）を source: raw の変換で順に結ぶ FLOW-0001 があり、E2E-0001 の tolerance は 0 である"
+    when: "sdh check --format json を実行する"
+    then: "エラーが 1 件で、メッセージは「FLOW-0001 の通しの約束 E2E-0001（ずれ 0 以内）が成り立ちません。ordering が 101、settlement が 100 です」、counterexample は lines が [100.5]、ordering が 101、payment が 101、settlement が 100、degree は試した入力の差の最大の 5、strength は verified である"
+  - id: AC-0007-15-TOLERANCE
+    requirement: REQ-0007-06-THROUGH
+    given: "上の流れで、試した入力の差の最大が 5 である"
+    when: "tolerance を 5 と 4 にして sdh check を実行する"
+    then: "5 では FLOW-THROUGH のエラーが 0 件、4 では 1 件である"
+  - id: AC-0007-16-HOLDS
+    requirement: REQ-0007-06-THROUGH
+    given: "上の流れと同じ規約で、2 つの変換をどちらも source: upstream にし、search を { trials: 2000 }、tolerance を 0 にしてある"
+    when: "sdh check --format json を実行する"
+    then: "FLOW-THROUGH のエラーは 0 件で、verdict は pass_with_boundary である。assumptions に「流れの宣言に漏れが無い」と「FLOW-0001 の E2E-0001（FLOW-THROUGH）は、境目の値 55 組と、種 42・明細 1〜20 件・0.01〜1,000,000・2000 通り で試し、反例なし」がある"
+  - id: AC-0007-17-REASONS
+    requirement: REQ-0007-07-NOT-COMPUTABLE
+    given: "通しの約束のある FLOW-0001 で、途中の payment の規約を 6 通りにする。rounding が無い／rounding が bankers／applied_at が per_day／scale が 5／scale が x／unit が JPY から USD に変わる"
+    when: "それぞれで sdh check --format json を実行する"
+    then: "どれも FLOW-THROUGH の指摘は無く、what が「FLOW-0001 の計算（FLOW-THROUGH）」の未観測が 1 件ある。reason は初めの 5 通りが「payment：」で始まり、順に「端数処理（rounding）が書かれていない」「端数処理 \"bankers\" は計算できない」「丸める時点 \"per_day\" は計算できない」「桁 \"5\" は計算できない（0〜4）」「桁 \"x\" は計算できない（0〜4）」と続く。6 通り目は「単位が JPY から USD に変わる（単位の換算は、このバージョンでは計算できない）」である"
+  - id: AC-0007-18-MATCHING-CONTINUES
+    requirement: REQ-0007-07-NOT-COMPUTABLE
+    given: "rounding が bankers のモデルと、それと違う rounding を from に書いた変換がある"
+    when: "sdh check を実行する"
+    then: "FLOW-PAIR のエラーが出る"
+  - id: AC-0007-19-HASH-FLOW
+    requirement: REQ-0007-07-NOT-COMPUTABLE
+    given: "ハッシュ値を運ぶ流れで、規約のキーが algorithm と newline だけである"
+    when: "sdh check --format json を実行する"
+    then: "FLOW-THROUGH の指摘は 0 件で、「端数処理（rounding）が書かれていない」を含む未観測が 1 件ある"
+  - id: AC-0007-20-VALUES
+    requirement: REQ-0007-08-BOUNDARY-INPUT
+    given: "計算に出てくる桁が 0 だけの場合、0 と 2 の場合、4 だけの場合がある"
+    when: "境目の入力を作る"
+    then: "桁 0 の値は 100.0001・100.4999・100.5・100.5001・100.9999 の 5 つで、組の数は 1 件が 5、2 件が 15、3 件が 35 の合計 55 である。0 と 2 では 219 組で、最後は 100.9999 が 3 件の組である。4 だけでは 0 組である"
+  - id: AC-0007-21-FIRST
+    requirement: REQ-0007-08-BOUNDARY-INPUT
+    given: "明細 1 件では差が 0 で、2 件で初めて差が出る流れとして、起点が half_up・per_line、終点が half_up・per_total で、桁はどちらも 0、変換は source: raw、通しの約束の tolerance は 0 である"
+    when: "sdh check --format json を実行する"
+    then: "counterexample の lines は、2 件の組のうち小さい値から並べた順で初めに差の出る [100.0001, 100.4999] である"
+  - id: AC-0007-22-FIXED
+    requirement: REQ-0007-09-RANDOM-INPUT
+    given: "種 42、明細 1〜20 件、値 0.01〜1,000,000 の既定の範囲で、組の数を 3 にする"
+    when: "乱数の入力を作る"
+    then: "3 組の件数は 14・11・12 で、各組の 1 件目は 268922.92・55839.9・965122.64 である。値はすべて 0.01 単位で、2 回作っても同じである"
+  - id: AC-0007-23-OVERRIDE
+    requirement: REQ-0007-09-RANDOM-INPUT
+    given: "field.yaml の search が { seed: 7, trials: 100 }、流れの search が { trials: 50, max_lines: 5 } である"
+    when: "反例の無い流れで sdh check --format json を実行する"
+    then: "仮定の範囲は「種 7・明細 1〜5 件・0.01〜1,000,000・50 通り」である。search がどちらにも無ければ「種 42・明細 1〜20 件・0.01〜1,000,000・10000 通り」である"
+  - id: AC-0007-24-MIN-OVER-MAX
+    requirement: REQ-0007-09-RANDOM-INPUT
+    given: "反例の無い流れがある。field.yaml の search と流れの search を、{ min_lines: 30 } と無し、{ min_lines: 30 } と { min_lines: 5 }、{ min_value: 500 } と { max_value: 100 } の 3 通りにする"
+    when: "それぞれで sdh check --format json を実行する"
+    then: "仮定の範囲は、順に「明細 30〜30 件」「明細 5〜30 件」「500〜100」を含む。3 つ目の乱数の値はすべて 500 である"
+  - id: AC-0007-25-INCONSISTENT
+    requirement: REQ-0007-10-ROUTES
+    given: "ordering → payment → settlement（どちらも source: raw）と、ordering → settlement（source: upstream）の 2 つの経路が Money を運び、settlement の規約は floor・per_total、ordering は half_up・per_line である"
+    when: "sdh check --format json を実行する"
+    then: "「ordering から settlement への Money は、経由する経路によって結果が変わります（ordering→payment→settlement で 100、ordering→settlement で 101）」のエラーが 1 件で、counterexample は lines が [100.5]、paths が経路ごとの route と value の 2 件である"
+  - id: AC-0007-26-CONSISTENT
+    requirement: REQ-0007-10-ROUTES
+    given: "経路が 2 つあり、すべてのコンテキストの Money の規約が同じ { rounding: floor, scale: 0 } である"
+    when: "sdh check --format json を実行する"
+    then: "指摘は 0 件で、assumptions に「2 本の経路（ROUTE-CONSISTENT）は、境目の値 55 組と、」を含む 1 件がある"
+  - id: AC-0007-27-LIMIT
+    requirement: REQ-0007-10-ROUTES
+    given: "同じ 2 つのコンテキスト s と t の間の経路が 64 個の仕様と 65 個の仕様がある"
+    when: "sdh check --format json を実行する"
+    then: "64 個では計算して仮定を出す。65 個では指摘も仮定も無く、unobserved に what が「s から t への Money の経路（ROUTE-CONSISTENT）」、reason が「経路が 64 本を超える」の 1 件がある"
+  - id: AC-0007-28-SINGLE
+    requirement: REQ-0007-10-ROUTES
+    given: "2 つのコンテキストの間の経路が 1 つだけの仕様と、別の値をそれぞれ 1 つの経路で運ぶ仕様がある"
+    when: "sdh check --format json を実行する"
+    then: "ROUTE-CONSISTENT の指摘・未観測・仮定はどれも 0 件である"
+  - id: AC-0007-29-ASSUMPTION
+    requirement: REQ-0007-02-UNTRANSLATED
+    given: "通しの約束の無い 2 ステップの流れがあり、両側の規約が同じで、ほかに指摘・未観測・仮定は無い"
+    when: "検査範囲の laws を [FLOW-*] と [FLOW-THROUGH] にして sdh check --format json を実行する"
+    then: "[FLOW-*] では assumptions が「流れの宣言に漏れが無い」の 1 件だけで、verdict は pass_with_boundary である。[FLOW-THROUGH] では assumptions が 0 件で、verdict は pass である"
+  - id: AC-0007-30-ASSUMPTION-WITH-COUNTER
+    requirement: REQ-0007-06-THROUGH
+    given: "FLOW-THROUGH の反例がある流れだけの仕様と、ROUTE-CONSISTENT の反例がある経路だけの仕様がある"
+    when: "検査範囲の laws を、1 つ目は [FLOW-THROUGH]、2 つ目は [ROUTE-*] にして sdh check --format json を実行する"
+    then: "どちらも assumptions は「流れの宣言に漏れが無い」の 1 件だけである"
+  - id: AC-0007-31-ROUTE
+    requirement: REQ-0007-07-NOT-COMPUTABLE
+    given: "s から t への Money の経路が、直接のものと m を通るものの 2 つある"
+    when: "m の Money の規約を、rounding が bankers のものと、convention の無いものにして sdh check --format json を実行する"
+    then: "どちらも ROUTE-CONSISTENT の指摘は無く、what が「s から t への Money の経路（ROUTE-CONSISTENT）」の未観測が 1 件ある。reason は順に「m：端数処理 \"bankers\" は計算できない」「m の Money に規約（convention）が無い」である"
+  - id: AC-0007-32-TEXT
+    requirement: REQ-0007-11-TEXT
+    given: "spec/detail/FEAT-0007-FLOW.md の「指摘の値」に書いたメッセージごとに、その指摘が出る案件がある。FLOW-THROUGH の案件は、上流 a、下流 b の関係 REL-0001 に変換 TR-0001 があり、REL-0001 を via に書いた FLOW-0001（手順は a と b の 2 つ、通しの約束は 1 つだけ）で、通しの約束が成り立たない。ROUTE-CONSISTENT の案件は、s から t への直接の経路と、m を通る経路の 2 本があり、結果が違う"
+    when: "sdh check --format json を実行する"
+    then: "どれも、gap・severity・strength・degree・message・question・trace・facts は、<…> に実際の値を入れた詳細の内容と 1 文字も違わない。対応する案件が 1 つでも欠けていれば、テストは失敗する。FLOW-THROUGH の facts は、FLOW-0001 の carries_through と promises、a と b の has_convention の観測事実の ID の 4 つで、ID の文字の順に並ぶ。REL-0001 の depends_on と TR-0001 の translates の ID は入らない。ROUTE-CONSISTENT の facts は、s・m・t の has_convention の観測事実の ID の 3 つである"

@@ -1,0 +1,801 @@
+$ sdh check --format text --root <ROOT>
+exit: 1
+1|結果: 不合格（fail）
+1|
+1|[エラー] AC-TEST spec/features/FEAT-0001.yaml:13  受入基準 AC-0001-03 を確認するテストがありません（FEAT-0001 は本番で動いている）
+1|  問い: AC-0001-03 を自動のテストで確認できますか。確認できないなら、確認できる形に受入基準を書き直せますか
+1|
+1|[エラー] CONTEXT-BOUNDARY src/ordering/domain.rs:3  src/ordering/domain.rs（ordering）が src/billing/mod.rs（billing）に依存していますが、ordering から billing への関係が宣言されていません
+1|  問い: ordering が billing を必要とする理由は何ですか。関係として宣言しますか、それとも既にある関係を通して受け取れますか
+1|
+1|[エラー] LAYER-DIRECTION src/ordering/domain.rs:2  ドメイン層の src/ordering/domain.rs が、infrastructure 層の src/ordering/infrastructure.rs に依存しています
+1|  問い: ドメイン層がこのモジュールに依存する理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか
+1|
+1|未観測 4 件、仮定 0 件（内容は --format json で見られます）
+
+$ sdh check --format json --root <ROOT>
+exit: 1
+1|{
+1|  "verdict": "fail",
+1|  "field": {
+1|    "examined": false,
+1|    "approved": false,
+1|    "digest": "sha256:72e6b3c78cb1b3c99931e3b0861adf452ee1ecade5a217efbaec955b8856ff19",
+1|    "contexts": [
+1|      "billing",
+1|      "ordering"
+1|    ]
+1|  },
+1|  "findings": [
+1|    {
+1|      "law": "AC-TEST",
+1|      "gap": "inner-gap",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "受入基準 AC-0001-03 を確認するテストがありません（FEAT-0001 は本番で動いている）",
+1|      "question": "AC-0001-03 を自動のテストで確認できますか。確認できないなら、確認できる形に受入基準を書き直せますか",
+1|      "facts": [],
+1|      "trace": [
+1|        "spec/features/FEAT-0001.yaml:13"
+1|      ]
+1|    },
+1|    {
+1|      "law": "CONTEXT-BOUNDARY",
+1|      "gap": "inner-gap",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "src/ordering/domain.rs（ordering）が src/billing/mod.rs（billing）に依存していますが、ordering から billing への関係が宣言されていません",
+1|      "question": "ordering が billing を必要とする理由は何ですか。関係として宣言しますか、それとも既にある関係を通して受け取れますか",
+1|      "facts": [
+1|        "F-3bf7ed7f6d7c21c4"
+1|      ],
+1|      "trace": [
+1|        "src/ordering/domain.rs:3"
+1|      ]
+1|    },
+1|    {
+1|      "law": "LAYER-DIRECTION",
+1|      "gap": "inner-gap",
+1|      "severity": "error",
+1|      "degree": 1,
+1|      "strength": "verified",
+1|      "message": "ドメイン層の src/ordering/domain.rs が、infrastructure 層の src/ordering/infrastructure.rs に依存しています",
+1|      "question": "ドメイン層がこのモジュールに依存する理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか",
+1|      "facts": [
+1|        "F-1b7f10450dac4a11"
+1|      ],
+1|      "trace": [
+1|        "src/ordering/domain.rs:2"
+1|      ]
+1|    }
+1|  ],
+1|  "unobserved": [
+1|    {
+1|      "what": "src/billing/mod.rs:5 の mod missing",
+1|      "reason": "読み込む先のファイルが検査範囲に無い"
+1|    },
+1|    {
+1|      "what": "src の rust のコード（1 ファイル）",
+1|      "reason": "コンテキストの対応が無い（field.yaml の code.contexts）"
+1|    },
+1|    {
+1|      "what": "稼働中の仕様の変更（SPEC-LIVE-CHANGE）",
+1|      "reason": "比較する基点が無い（sdh check --base <基点> で確認する）"
+1|    },
+1|    {
+1|      "what": "公開の契約の版（CONTRACT-VERSION）",
+1|      "reason": "比較する基点が無い（sdh check --base <基点> で確認する）"
+1|    }
+1|  ],
+1|  "assumptions": [],
+1|  "non_claims": [
+1|    "振る舞いが正しいこと",
+1|    "テストの内容が受入基準と合っていること",
+1|    "目視に漏れが無いこと",
+1|    "AI の領域が人の領域と意味の上で食い違っていないこと"
+1|  ]
+1|}
+
+$ sdh check --format sarif --root <ROOT>
+exit: 1
+1|{
+1|  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+1|  "version": "2.1.0",
+1|  "runs": [
+1|    {
+1|      "tool": {
+1|        "driver": {
+1|          "name": "sdh",
+1|          "version": "<VERSION>",
+1|          "rules": [
+1|            {
+1|              "id": "AC-TEST",
+1|              "shortDescription": {
+1|                "text": "受入基準ごとに、それを名前に持つテストがあるか"
+1|              }
+1|            },
+1|            {
+1|              "id": "CONTEXT-BOUNDARY",
+1|              "shortDescription": {
+1|                "text": "関係を宣言していないコンテキストへの依存が無いか"
+1|              }
+1|            },
+1|            {
+1|              "id": "LAYER-DIRECTION",
+1|              "shortDescription": {
+1|                "text": "層の依存の向き（ドメイン層は他の層に依存しない）"
+1|              }
+1|            }
+1|          ]
+1|        }
+1|      },
+1|      "invocations": [
+1|        {
+1|          "executionSuccessful": true,
+1|          "toolExecutionNotifications": [
+1|            {
+1|              "level": "note",
+1|              "message": {
+1|                "text": "未観測：src/billing/mod.rs:5 の mod missing（読み込む先のファイルが検査範囲に無い）"
+1|              }
+1|            },
+1|            {
+1|              "level": "note",
+1|              "message": {
+1|                "text": "未観測：src の rust のコード（1 ファイル）（コンテキストの対応が無い（field.yaml の code.contexts））"
+1|              }
+1|            },
+1|            {
+1|              "level": "note",
+1|              "message": {
+1|                "text": "未観測：稼働中の仕様の変更（SPEC-LIVE-CHANGE）（比較する基点が無い（sdh check --base <基点> で確認する））"
+1|              }
+1|            },
+1|            {
+1|              "level": "note",
+1|              "message": {
+1|                "text": "未観測：公開の契約の版（CONTRACT-VERSION）（比較する基点が無い（sdh check --base <基点> で確認する））"
+1|              }
+1|            }
+1|          ]
+1|        }
+1|      ],
+1|      "results": [
+1|        {
+1|          "ruleId": "AC-TEST",
+1|          "ruleIndex": 0,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "受入基準 AC-0001-03 を確認するテストがありません（FEAT-0001 は本番で動いている）\n問い：AC-0001-03 を自動のテストで確認できますか。確認できないなら、確認できる形に受入基準を書き直せますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "spec/features/FEAT-0001.yaml"
+1|                },
+1|                "region": {
+1|                  "startLine": 13
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "inner-gap",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "CONTEXT-BOUNDARY",
+1|          "ruleIndex": 1,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "src/ordering/domain.rs（ordering）が src/billing/mod.rs（billing）に依存していますが、ordering から billing への関係が宣言されていません\n問い：ordering が billing を必要とする理由は何ですか。関係として宣言しますか、それとも既にある関係を通して受け取れますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "src/ordering/domain.rs"
+1|                },
+1|                "region": {
+1|                  "startLine": 3
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "inner-gap",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        },
+1|        {
+1|          "ruleId": "LAYER-DIRECTION",
+1|          "ruleIndex": 2,
+1|          "level": "error",
+1|          "message": {
+1|            "text": "ドメイン層の src/ordering/domain.rs が、infrastructure 層の src/ordering/infrastructure.rs に依存しています\n問い：ドメイン層がこのモジュールに依存する理由は何ですか。必要な操作をドメイン層のインターフェースとして置き、実装を外の層に移せますか"
+1|          },
+1|          "locations": [
+1|            {
+1|              "physicalLocation": {
+1|                "artifactLocation": {
+1|                  "uri": "src/ordering/domain.rs"
+1|                },
+1|                "region": {
+1|                  "startLine": 2
+1|                }
+1|              }
+1|            }
+1|          ],
+1|          "properties": {
+1|            "gap": "inner-gap",
+1|            "degree": 1,
+1|            "strength": "verified"
+1|          }
+1|        }
+1|      ],
+1|      "properties": {
+1|        "verdict": "fail",
+1|        "assumptions": [],
+1|        "non_claims": [
+1|          "振る舞いが正しいこと",
+1|          "テストの内容が受入基準と合っていること",
+1|          "目視に漏れが無いこと",
+1|          "AI の領域が人の領域と意味の上で食い違っていないこと"
+1|        ]
+1|      }
+1|    }
+1|  ]
+1|}
+
+$ sdh observe --root <ROOT>
+exit: 0
+1|{"id":"F-4e71f3b340396c8e","kind":"component","axis":"context","subject":"billing","predicate":"is_context","content":{"value":{"context":"billing","layers":["domain"],"status":"live"},"evidence":{"origin":"spec","source":"spec/strategic/context-map.yaml:4","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-72e9fab5a42b56ea","kind":"component","axis":"model","subject":"billing.Invoice","predicate":"is_aggregate","content":{"value":{"context":"billing","root":""},"evidence":{"origin":"spec","source":"spec/contexts/billing/model.yaml:4","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-94c04c249e2876d4","kind":"component","axis":"context","subject":"ordering","predicate":"is_context","content":{"value":{"context":"ordering","layers":["domain","infrastructure"],"status":"live"},"evidence":{"origin":"spec","source":"spec/strategic/context-map.yaml:3","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-7ff97f6737ee1fe4","kind":"component","axis":"model","subject":"ordering.Order","predicate":"is_aggregate","content":{"value":{"context":"ordering","root":""},"evidence":{"origin":"spec","source":"spec/contexts/ordering/model.yaml:4","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-1aae75e79e2b4fe4","kind":"component","axis":"code","subject":"src/billing/mod.rs","predicate":"is_unit","content":{"value":{"context":"billing","lang":"rust","layer":"domain","name":"shop::billing"},"evidence":{"origin":"telescope","source":"src/billing/mod.rs:1","digest":"sha256:c37282c2be62e338a22dd7c09b26c145ff83a3ee7089961b7fe8d36565d9016a","observer":"rust-telescope@<VERSION>"}}}
+1|{"id":"F-ae4c1a75ed70f395","kind":"component","axis":"code","subject":"src/billing/mod.rs.Invoice","predicate":"declares_field","content":{"value":{"name":"amount","type":"Invoice","wire":""},"evidence":{"origin":"telescope","source":"src/billing/mod.rs:2","digest":"sha256:c37282c2be62e338a22dd7c09b26c145ff83a3ee7089961b7fe8d36565d9016a","observer":"rust-telescope@<VERSION>"}}}
+1|{"id":"F-35582b33dc610bc6","kind":"component","axis":"code","subject":"src/billing/mod.rs.Invoice","predicate":"declares_record","content":{"value":{"count":1,"lang":"rust","name":"Invoice"},"evidence":{"origin":"telescope","source":"src/billing/mod.rs:1","digest":"sha256:c37282c2be62e338a22dd7c09b26c145ff83a3ee7089961b7fe8d36565d9016a","observer":"rust-telescope@<VERSION>"}}}
+1|{"id":"F-84d3b29cd75f2c5e","kind":"component","axis":"code","subject":"src/billing/mod.rs.Invoice","predicate":"declares_type","content":{"value":{"context":"billing","lang":"rust","layer":"domain","name":"Invoice"},"evidence":{"origin":"telescope","source":"src/billing/mod.rs:1","digest":"sha256:c37282c2be62e338a22dd7c09b26c145ff83a3ee7089961b7fe8d36565d9016a","observer":"rust-telescope@<VERSION>"}}}
+1|{"id":"F-dd0fad30eeef23a8","kind":"component","axis":"code","subject":"src/ordering/domain.rs","predicate":"is_unit","content":{"value":{"context":"ordering","lang":"rust","layer":"domain","name":"shop::ordering::domain"},"evidence":{"origin":"telescope","source":"src/ordering/domain.rs:1","digest":"sha256:3cee54f198c48ddb0e017514401e7af7ebc9e7beba8abc7c2dfd84e70807e5a8","observer":"rust-telescope@<VERSION>"}}}
+1|{"id":"F-e1a4640c7365c3c9","kind":"component","axis":"code","subject":"src/ordering/domain.rs.Order","predicate":"declares_field","content":{"value":{"name":"confirmed","type":"Order","wire":""},"evidence":{"origin":"telescope","source":"src/ordering/domain.rs:7","digest":"sha256:3cee54f198c48ddb0e017514401e7af7ebc9e7beba8abc7c2dfd84e70807e5a8","observer":"rust-telescope@<VERSION>"}}}
+1|{"id":"F-4494d5c580269c51","kind":"component","axis":"code","subject":"src/ordering/domain.rs.Order","predicate":"declares_record","content":{"value":{"count":1,"lang":"rust","name":"Order"},"evidence":{"origin":"telescope","source":"src/ordering/domain.rs:6","digest":"sha256:3cee54f198c48ddb0e017514401e7af7ebc9e7beba8abc7c2dfd84e70807e5a8","observer":"rust-telescope@<VERSION>"}}}
+1|{"id":"F-c7c0ee82b2cd7651","kind":"component","axis":"code","subject":"src/ordering/domain.rs.Order","predicate":"declares_type","content":{"value":{"context":"ordering","lang":"rust","layer":"domain","name":"Order"},"evidence":{"origin":"telescope","source":"src/ordering/domain.rs:6","digest":"sha256:3cee54f198c48ddb0e017514401e7af7ebc9e7beba8abc7c2dfd84e70807e5a8","observer":"rust-telescope@<VERSION>"}}}
+1|{"id":"F-d6d5385e89387709","kind":"component","axis":"code","subject":"src/ordering/infrastructure.rs","predicate":"is_unit","content":{"value":{"context":"ordering","lang":"rust","layer":"infrastructure","name":"shop::ordering::infrastructure"},"evidence":{"origin":"telescope","source":"src/ordering/infrastructure.rs:1","digest":"sha256:4908bb5a19a9769dd1c1ed281381ed79ce460819c89be13a19718c2033c7fe24","observer":"rust-telescope@<VERSION>"}}}
+1|{"id":"F-6d3131a83ddc327f","kind":"component","axis":"code","subject":"src/ordering/infrastructure.rs.OrderDao","predicate":"declares_type","content":{"value":{"context":"ordering","lang":"rust","layer":"infrastructure","name":"OrderDao"},"evidence":{"origin":"telescope","source":"src/ordering/infrastructure.rs:1","digest":"sha256:4908bb5a19a9769dd1c1ed281381ed79ce460819c89be13a19718c2033c7fe24","observer":"rust-telescope@<VERSION>"}}}
+1|{"id":"F-acf24b9fc8f97da1","kind":"component","axis":"code","subject":"src/ordering/mod.rs","predicate":"is_unit","content":{"value":{"context":"ordering","lang":"rust","layer":"domain","name":"shop::ordering"},"evidence":{"origin":"telescope","source":"src/ordering/mod.rs:1","digest":"sha256:190253f5490ed71892813ad97c0d5f54405a9df9c0d198b919ba061b7f6ae53e","observer":"rust-telescope@<VERSION>"}}}
+1|{"id":"F-1b7f10450dac4a11","kind":"relation","axis":"dependency","subject":"src/ordering/domain.rs","predicate":"depends_on","content":{"value":{"from_context":"ordering","from_layer":"domain","target":"src/ordering/infrastructure.rs","to_context":"ordering","to_layer":"infrastructure","via":"use"},"evidence":{"origin":"telescope","source":"src/ordering/domain.rs:2","digest":"sha256:3cee54f198c48ddb0e017514401e7af7ebc9e7beba8abc7c2dfd84e70807e5a8","observer":"rust-telescope@<VERSION>"}}}
+1|{"id":"F-3bf7ed7f6d7c21c4","kind":"relation","axis":"dependency","subject":"src/ordering/domain.rs","predicate":"depends_on","content":{"value":{"from_context":"ordering","from_layer":"domain","target":"src/billing/mod.rs","to_context":"billing","to_layer":"domain","via":"use"},"evidence":{"origin":"telescope","source":"src/ordering/domain.rs:3","digest":"sha256:3cee54f198c48ddb0e017514401e7af7ebc9e7beba8abc7c2dfd84e70807e5a8","observer":"rust-telescope@<VERSION>"}}}
+1|{"id":"F-8e8491cdbc9682fa","kind":"trace","axis":"spec","subject":"AC-0001-01","predicate":"accepts","content":{"value":{"feature":"FEAT-0001","requirement":"REQ-0001-01"},"evidence":{"origin":"spec","source":"spec/features/FEAT-0001.yaml:11","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-de3e411f3b6bd714","kind":"trace","axis":"test","subject":"AC-0001-01","predicate":"tested_by","content":{"value":{"file":"src/ordering/domain.rs","lang":"rust","test":"ordering::domain::tests::ac_0001_01_confirms"},"evidence":{"origin":"telescope","source":"src/ordering/domain.rs:25","digest":"sha256:3cee54f198c48ddb0e017514401e7af7ebc9e7beba8abc7c2dfd84e70807e5a8","observer":"rust-telescope@<VERSION>"}}}
+1|{"id":"F-cdbc545fd112358a","kind":"trace","axis":"spec","subject":"AC-0001-02","predicate":"accepts","content":{"value":{"feature":"FEAT-0001","requirement":"REQ-0001-01"},"evidence":{"origin":"spec","source":"spec/features/FEAT-0001.yaml:12","observer":"sdh-spec@<VERSION>"}}}
+1|{"id":"F-033ba5475599edfd","kind":"trace","axis":"test","subject":"AC-0001-02","predicate":"tested_by","content":{"value":{"file":"tests/billing.rs","lang":"rust","test":"invoice_is_created"},"evidence":{"origin":"telescope","source":"tests/billing.rs:5","digest":"sha256:d397bc2ef116040cd2bbbbc63f56bc6287480cba0ad082c7223a34b9662ca6fb","observer":"rust-telescope@<VERSION>"}}}
+1|{"id":"F-277d6bfed49652c0","kind":"trace","axis":"spec","subject":"AC-0001-03","predicate":"accepts","content":{"value":{"feature":"FEAT-0001","requirement":"REQ-0001-01"},"evidence":{"origin":"spec","source":"spec/features/FEAT-0001.yaml:13","observer":"sdh-spec@<VERSION>"}}}
+
+$ sdh why --law AC-TEST --root <ROOT>
+exit: 0
+1|[AC-TEST] 受入基準 AC-0001-03 を確認するテストがありません（FEAT-0001 は本番で動いている）（inner-gap、主張の強さ：verified）
+1|  位置：spec/features/FEAT-0001.yaml:13
+
+$ sdh why --law CONTEXT-BOUNDARY --root <ROOT>
+exit: 0
+1|[CONTEXT-BOUNDARY] src/ordering/domain.rs（ordering）が src/billing/mod.rs（billing）に依存していますが、ordering から billing への関係が宣言されていません（inner-gap、主張の強さ：verified）
+1|  観測事実 F-3bf7ed7f6d7c21c4：relation src/ordering/domain.rs depends_on map[from_context:ordering from_layer:domain target:src/billing/mod.rs to_context:billing to_layer:domain via:use]
+1|    出どころ：src/ordering/domain.rs:3（telescope、rust-telescope@<VERSION>）
+1|  位置：src/ordering/domain.rs:3
+
+$ sdh why --law LAYER-DIRECTION --root <ROOT>
+exit: 0
+1|[LAYER-DIRECTION] ドメイン層の src/ordering/domain.rs が、infrastructure 層の src/ordering/infrastructure.rs に依存しています（inner-gap、主張の強さ：verified）
+1|  観測事実 F-1b7f10450dac4a11：relation src/ordering/domain.rs depends_on map[from_context:ordering from_layer:domain target:src/ordering/infrastructure.rs to_context:ordering to_layer:infrastructure via:use]
+1|    出どころ：src/ordering/domain.rs:2（telescope、rust-telescope@<VERSION>）
+1|  位置：src/ordering/domain.rs:2
+
+$ sdh impact --format text --root <ROOT> FEAT-0001
+exit: 0
+1|起点：FEAT-0001
+1|影響あり（仕様）：
+1|  AC-0001-01
+1|  AC-0001-02
+1|  AC-0001-03
+1|  FEAT-0001
+1|  REQ-0001-01
+1|影響あり（コード）：
+1|  （なし）
+1|影響あり（テスト）：
+1|  src/ordering/domain.rs
+1|  tests/billing.rs
+1|再実行するテスト（影響ありの受入基準に結び付いたテスト）：
+1|  AC-0001-01  ordering::domain::tests::ac_0001_01_confirms（src/ordering/domain.rs）
+1|  AC-0001-02  invoice_is_created（tests/billing.rs）
+1|  AC-0001-03  （結び付いたテストがありません）
+1|影響あり（監視）：
+1|  （なし）
+1|たどれない部分：
+1|  （なし）
+1|見直し始める工程：4 機能仕様（feature の成果物から見直す）。要素ごとの工程：
+1|  FEAT-0001：4 機能仕様
+1|確認し直す工程成果物：
+1|  feature（承認。起点の要素があるファイルを含む）
+1|  verify（承認。起点の要素があるファイルを含む）
+1|※ 影響範囲は予測ではなく、今の仕様と観測事実の関連からたどった結果です
+1|※ たどれない部分に、影響が無いとは判定していません
+1|※ 見直し始める工程と確認し直す工程成果物は、起点の要素がある場所だけから決めています（変更の内容は見ていません）
+
+$ sdh impact --format text --root <ROOT> --basis 個人情報保護法
+exit: 2
+2|根拠 個人情報保護法 を参照先に含む要素が、仕様にありません（仕様に根拠（basis）が 1 つも書かれていません）
+
+$ sdh contract --format text --root <ROOT> src/billing/mod.rs
+exit: 0
+1|src/billing/mod.rs：コンテキスト billing・層 domain
+1|
+1|依存してよい先：
+1|  - 同じコンテキスト billing の中
+1|  - ほかのコンテキストへの依存は、関係が宣言されていないので不可 [CONTEXT-BOUNDARY]
+1|  - ドメイン層なので、同じコンテキストでも ほかの層 に依存しない。外の機能が要るなら、ドメイン層にインターフェースを置く [LAYER-DIRECTION]
+1|
+1|集約・値オブジェクト（同じ名前の型を、このコンテキストのコードに置く [MODEL-CODE-NAME]）：
+1|  - 集約 Invoice
+
+$ sdh contract --format text --root <ROOT> src/lib.rs
+exit: 0
+1|src/lib.rs：検査範囲のコードですが、field.yaml の code.contexts のどれにも当てはまりません（コンテキストと層が決まらないので、法則で判定されません）
+
+$ sdh contract --format text --root <ROOT> src/ordering/domain.rs
+exit: 0
+1|src/ordering/domain.rs：コンテキスト ordering・層 domain
+1|
+1|依存してよい先：
+1|  - 同じコンテキスト ordering の中
+1|  - ほかのコンテキストへの依存は、関係が宣言されていないので不可 [CONTEXT-BOUNDARY]
+1|  - ドメイン層なので、同じコンテキストでも infrastructure に依存しない。外の機能が要るなら、ドメイン層にインターフェースを置く [LAYER-DIRECTION]
+1|
+1|集約・値オブジェクト（同じ名前の型を、このコンテキストのコードに置く [MODEL-CODE-NAME]）：
+1|  - 集約 Order
+1|
+1|触れる要求と受入基準（テストの名前か直前のコメントに受入基準の ID を書く [AC-TEST]）：
+1|  - FEAT-0001 注文の確定と請求：REQ-0001-01 注文が確定したとき、システムは請求書を作らなければならない
+1|    - AC-0001-01：確定済みになる
+1|    - AC-0001-02：請求書が作られる
+1|    - AC-0001-03：送付済みになる
+
+$ sdh contract --format text --root <ROOT> src/ordering/infrastructure.rs
+exit: 0
+1|src/ordering/infrastructure.rs：コンテキスト ordering・層 infrastructure
+1|
+1|依存してよい先：
+1|  - 同じコンテキスト ordering の中
+1|  - ほかのコンテキストへの依存は、関係が宣言されていないので不可 [CONTEXT-BOUNDARY]
+1|  - infrastructure 層のコードに、ドメイン層から依存させない [LAYER-DIRECTION]
+1|
+1|集約・値オブジェクト（同じ名前の型を、このコンテキストのコードに置く [MODEL-CODE-NAME]）：
+1|  - 集約 Order
+1|
+1|触れる要求と受入基準（テストの名前か直前のコメントに受入基準の ID を書く [AC-TEST]）：
+1|  - FEAT-0001 注文の確定と請求：REQ-0001-01 注文が確定したとき、システムは請求書を作らなければならない
+1|    - AC-0001-01：確定済みになる
+1|    - AC-0001-02：請求書が作られる
+1|    - AC-0001-03：送付済みになる
+
+$ sdh contract --format text --root <ROOT> src/ordering/mod.rs
+exit: 0
+1|src/ordering/mod.rs：コンテキスト ordering・層 domain
+1|
+1|依存してよい先：
+1|  - 同じコンテキスト ordering の中
+1|  - ほかのコンテキストへの依存は、関係が宣言されていないので不可 [CONTEXT-BOUNDARY]
+1|  - ドメイン層なので、同じコンテキストでも infrastructure に依存しない。外の機能が要るなら、ドメイン層にインターフェースを置く [LAYER-DIRECTION]
+1|
+1|集約・値オブジェクト（同じ名前の型を、このコンテキストのコードに置く [MODEL-CODE-NAME]）：
+1|  - 集約 Order
+1|
+1|触れる要求と受入基準（テストの名前か直前のコメントに受入基準の ID を書く [AC-TEST]）：
+1|  - FEAT-0001 注文の確定と請求：REQ-0001-01 注文が確定したとき、システムは請求書を作らなければならない
+1|    - AC-0001-01：確定済みになる
+1|    - AC-0001-02：請求書が作られる
+1|    - AC-0001-03：送付済みになる
+
+$ sdh external list --format text --root <ROOT>
+exit: 0
+1|外部のシステムはありません（context-map.yaml に external を書いたコンテキストが無い）
+
+$ sdh visual verify --format text --root <ROOT>
+exit: 0
+1|目視 0 件：誤り 0 件、古い 0 件
+
+$ sdh visual plan --format text --root <ROOT>
+exit: 0
+1|目視が要る部分はありません
+
+$ sdh impact --format json --root <ROOT> FEAT-0001
+exit: 0
+1|{
+1|  "origin": [
+1|    "FEAT-0001"
+1|  ],
+1|  "basis": [],
+1|  "spec": [
+1|    "AC-0001-01",
+1|    "AC-0001-02",
+1|    "AC-0001-03",
+1|    "FEAT-0001",
+1|    "REQ-0001-01"
+1|  ],
+1|  "code": [],
+1|  "tests": [
+1|    "src/ordering/domain.rs",
+1|    "tests/billing.rs"
+1|  ],
+1|  "acceptance": [
+1|    "AC-0001-01",
+1|    "AC-0001-02",
+1|    "AC-0001-03"
+1|  ],
+1|  "retests": [
+1|    {
+1|      "acceptance": "AC-0001-01",
+1|      "test": "ordering::domain::tests::ac_0001_01_confirms",
+1|      "file": "src/ordering/domain.rs"
+1|    },
+1|    {
+1|      "acceptance": "AC-0001-02",
+1|      "test": "invoice_is_created",
+1|      "file": "tests/billing.rs"
+1|    }
+1|  ],
+1|  "monitoring": [],
+1|  "untraceable": [],
+1|  "rework": {
+1|    "step": {
+1|      "number": 4,
+1|      "title": "機能仕様",
+1|      "bundle": "feature"
+1|    },
+1|    "elements": [
+1|      {
+1|        "element": "FEAT-0001",
+1|        "step": {
+1|          "number": 4,
+1|          "title": "機能仕様",
+1|          "bundle": "feature"
+1|        }
+1|      }
+1|    ],
+1|    "bundles": [
+1|      {
+1|        "bundle": "feature",
+1|        "kind": "承認",
+1|        "reason": "起点の要素があるファイルを含む"
+1|      },
+1|      {
+1|        "bundle": "verify",
+1|        "kind": "承認",
+1|        "reason": "起点の要素があるファイルを含む"
+1|      }
+1|    ]
+1|  },
+1|  "non_claims": [
+1|    "影響範囲は予測ではなく、今の仕様と観測事実の関連からたどった結果です",
+1|    "たどれない部分に、影響が無いとは判定していません",
+1|    "見直し始める工程と確認し直す工程成果物は、起点の要素がある場所だけから決めています（変更の内容は見ていません）"
+1|  ]
+1|}
+
+$ sdh impact --format json --root <ROOT> --basis 個人情報保護法
+exit: 2
+2|根拠 個人情報保護法 を参照先に含む要素が、仕様にありません（仕様に根拠（basis）が 1 つも書かれていません）
+
+$ sdh contract --format json --root <ROOT> src/billing/mod.rs
+exit: 0
+1|[
+1|  {
+1|    "file": "src/billing/mod.rs",
+1|    "in_field": true,
+1|    "context": "billing",
+1|    "layer": "domain",
+1|    "context_title": "",
+1|    "role": "",
+1|    "layers": [
+1|      "domain"
+1|    ],
+1|    "upstream": [],
+1|    "downstream": [],
+1|    "laws": [],
+1|    "aggregates": [
+1|      {
+1|        "name": "Invoice",
+1|        "states": [],
+1|        "invariants": []
+1|      }
+1|    ],
+1|    "value_objects": [],
+1|    "events": [],
+1|    "policies": [],
+1|    "translations": [],
+1|    "flows": [],
+1|    "requirements": [],
+1|    "polestars": [],
+1|    "decisions": []
+1|  }
+1|]
+1|
+
+$ sdh contract --format json --root <ROOT> src/lib.rs
+exit: 0
+1|[
+1|  {
+1|    "file": "src/lib.rs",
+1|    "in_field": true,
+1|    "context": "",
+1|    "layer": "",
+1|    "context_title": "",
+1|    "role": "",
+1|    "layers": [],
+1|    "upstream": [],
+1|    "downstream": [],
+1|    "laws": [],
+1|    "aggregates": [],
+1|    "value_objects": [],
+1|    "events": [],
+1|    "policies": [],
+1|    "translations": [],
+1|    "flows": [],
+1|    "requirements": [],
+1|    "polestars": [],
+1|    "decisions": []
+1|  }
+1|]
+1|
+
+$ sdh contract --format json --root <ROOT> src/ordering/domain.rs
+exit: 0
+1|[
+1|  {
+1|    "file": "src/ordering/domain.rs",
+1|    "in_field": true,
+1|    "context": "ordering",
+1|    "layer": "domain",
+1|    "context_title": "",
+1|    "role": "",
+1|    "layers": [
+1|      "domain",
+1|      "infrastructure"
+1|    ],
+1|    "upstream": [],
+1|    "downstream": [],
+1|    "laws": [],
+1|    "aggregates": [
+1|      {
+1|        "name": "Order",
+1|        "states": [],
+1|        "invariants": []
+1|      }
+1|    ],
+1|    "value_objects": [],
+1|    "events": [],
+1|    "policies": [],
+1|    "translations": [],
+1|    "flows": [],
+1|    "requirements": [
+1|      {
+1|        "feature": "FEAT-0001",
+1|        "feature_title": "注文の確定と請求",
+1|        "id": "REQ-0001-01",
+1|        "ears": "注文が確定したとき、システムは請求書を作らなければならない",
+1|        "acceptance": [
+1|          {
+1|            "id": "AC-0001-01",
+1|            "text": "確定済みになる"
+1|          },
+1|          {
+1|            "id": "AC-0001-02",
+1|            "text": "請求書が作られる"
+1|          },
+1|          {
+1|            "id": "AC-0001-03",
+1|            "text": "送付済みになる"
+1|          }
+1|        ]
+1|      }
+1|    ],
+1|    "polestars": [],
+1|    "decisions": []
+1|  }
+1|]
+1|
+
+$ sdh contract --format json --root <ROOT> src/ordering/infrastructure.rs
+exit: 0
+1|[
+1|  {
+1|    "file": "src/ordering/infrastructure.rs",
+1|    "in_field": true,
+1|    "context": "ordering",
+1|    "layer": "infrastructure",
+1|    "context_title": "",
+1|    "role": "",
+1|    "layers": [
+1|      "domain",
+1|      "infrastructure"
+1|    ],
+1|    "upstream": [],
+1|    "downstream": [],
+1|    "laws": [],
+1|    "aggregates": [
+1|      {
+1|        "name": "Order",
+1|        "states": [],
+1|        "invariants": []
+1|      }
+1|    ],
+1|    "value_objects": [],
+1|    "events": [],
+1|    "policies": [],
+1|    "translations": [],
+1|    "flows": [],
+1|    "requirements": [
+1|      {
+1|        "feature": "FEAT-0001",
+1|        "feature_title": "注文の確定と請求",
+1|        "id": "REQ-0001-01",
+1|        "ears": "注文が確定したとき、システムは請求書を作らなければならない",
+1|        "acceptance": [
+1|          {
+1|            "id": "AC-0001-01",
+1|            "text": "確定済みになる"
+1|          },
+1|          {
+1|            "id": "AC-0001-02",
+1|            "text": "請求書が作られる"
+1|          },
+1|          {
+1|            "id": "AC-0001-03",
+1|            "text": "送付済みになる"
+1|          }
+1|        ]
+1|      }
+1|    ],
+1|    "polestars": [],
+1|    "decisions": []
+1|  }
+1|]
+1|
+
+$ sdh contract --format json --root <ROOT> src/ordering/mod.rs
+exit: 0
+1|[
+1|  {
+1|    "file": "src/ordering/mod.rs",
+1|    "in_field": true,
+1|    "context": "ordering",
+1|    "layer": "domain",
+1|    "context_title": "",
+1|    "role": "",
+1|    "layers": [
+1|      "domain",
+1|      "infrastructure"
+1|    ],
+1|    "upstream": [],
+1|    "downstream": [],
+1|    "laws": [],
+1|    "aggregates": [
+1|      {
+1|        "name": "Order",
+1|        "states": [],
+1|        "invariants": []
+1|      }
+1|    ],
+1|    "value_objects": [],
+1|    "events": [],
+1|    "policies": [],
+1|    "translations": [],
+1|    "flows": [],
+1|    "requirements": [
+1|      {
+1|        "feature": "FEAT-0001",
+1|        "feature_title": "注文の確定と請求",
+1|        "id": "REQ-0001-01",
+1|        "ears": "注文が確定したとき、システムは請求書を作らなければならない",
+1|        "acceptance": [
+1|          {
+1|            "id": "AC-0001-01",
+1|            "text": "確定済みになる"
+1|          },
+1|          {
+1|            "id": "AC-0001-02",
+1|            "text": "請求書が作られる"
+1|          },
+1|          {
+1|            "id": "AC-0001-03",
+1|            "text": "送付済みになる"
+1|          }
+1|        ]
+1|      }
+1|    ],
+1|    "polestars": [],
+1|    "decisions": []
+1|  }
+1|]
+1|
+
+$ sdh external list --format json --root <ROOT>
+exit: 0
+1|{
+1|  "externals": []
+1|}
+
+$ sdh visual verify --format json --root <ROOT>
+exit: 0
+1|[]
+
+$ sdh visual plan --format json --root <ROOT>
+exit: 0
+1|[]
+
+$ sdh story --root <ROOT>
+exit: 0
+1|ストーリーはまだありません（sdh new story で作る）
+
+$ sdh story tree --root <ROOT>
+exit: 0
+1|ストーリーに関連していないもの
+1|└─ 機能 FEAT-0001  注文の確定と請求
+1|   └─ 要求 REQ-0001-01  注文が確定したとき、システムは請求書を作らなければならない
+1|      ├─ 受入基準 AC-0001-01
+1|      ├─ 受入基準 AC-0001-02
+1|      ├─ 受入基準 AC-0001-03
+1|      └─ コンテキスト ordering
+1|         └─ 要素 Order
+
+$ sdh story tree --format mermaid --root <ROOT>
+exit: 0
+1|flowchart LR
+1|    n0["ストーリーに関連していないもの"]
+1|    n1["機能 FEAT-0001  注文の確定と請求"]
+1|    n2["要求 REQ-0001-01  注文が確定したとき、システムは請求書を作らなければならない"]
+1|    n3["受入基準 AC-0001-01"]
+1|    n4["受入基準 AC-0001-02"]
+1|    n5["受入基準 AC-0001-03"]
+1|    n6["コンテキスト ordering"]
+1|    n7["要素 Order"]
+1|    n0 --> n1
+1|    n1 --> n2
+1|    n2 --> n3
+1|    n2 --> n4
+1|    n2 --> n5
+1|    n2 --> n6
+1|    n6 --> n7
+
+$ sdh migrate --dry-run --root <ROOT>
+exit: 0
+1|移すファイルはありません（すべて今の形式のバージョンです）
+
+$ sdh status --root <ROOT>
+exit: 0
+1|field                  審査：まだ　確認した回数：見直しの後 0 回
+1|strategy               審査：まだ　確認した回数：見直しの後 0 回
+1|model                  承認：まだ　確認した回数：見直しの後 0 回
+1|feature                承認：まだ　確認した回数：見直しの後 0 回
+1|verify                 承認：まだ　確認した回数：見直しの後 0 回
+1|
+1|次にすること：field の審査（sdh examine field）
+1|審査・承認の任せ方：人が都度行う
+
+$ sdh wording --root <ROOT>
+exit: 0
+1|無理に和語にした言い方は見つかりませんでした
+
+$ sdh wording --list --root <ROOT>
+same: 01-example-valid
+
+$ sdh demo --check --no-voice --root <ROOT>
+exit: 0
+1|デモの台本はまだありません（demo/product.yaml・demo/story-<STORY>.yaml・demo/change-<CHG>.yaml）
+

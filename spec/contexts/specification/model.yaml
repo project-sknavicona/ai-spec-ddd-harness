@@ -1,0 +1,66 @@
+format: sdh/model@1
+context: specification
+value_objects:
+  - name: AcceptanceId
+    convention: { form: "AC-<機能の番号>-<番号>[-<キーワード>]" }
+  - name: ContentDigest
+    convention: { algorithm: "git-blob-sha1", newline: "git-autocrlf" }
+  - name: BundleName
+    convention: { form: "<工程>[:<変更要求の ID>]" }
+  - name: SnapshotDigest
+    convention: { form: "sha256:<16 進 64 桁>", newline: "そのまま", source: "コピーのファイル全体。内容が sdh/model なら、公開するイベントを決まった順と形の JSON にしたもの" }
+aggregates:
+  - name: Spec
+    root: Spec
+    invariants:
+      - id: INV-0201-KEEP-READING
+        statement: "形の誤りがあるファイルがあっても読み込みを続け、誤りは位置と一緒にすべて返す"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。1 つの誤りで読み込みが停止すると、残りの誤りを 1 回で直せない"
+      - id: INV-0202-UNKNOWN-KEY
+        statement: "形式に無い項目、2 回書いた項目、決まった場所以外に置いた YAML は、読み飛ばさずに SPEC-SCHEMA の誤りにする。spec/external/ のコピーは対象にせず、format の無い quality.yaml と operations.yaml は未観測、先頭に YAML の無い ADR は対象外にする"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。読み飛ばすと、書いた規則が検査されないことに気づけない"
+      - id: INV-0203-UNIQUE-NUMBER
+        statement: "ID の番号の部分は重複しない。キーワードだけが違う ID も、同じ番号なら SPEC-ID の誤りにする"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。テストは番号の部分で受入基準を指すので、重複するとテストを取り違える"
+      - id: INV-0204-NEXT-NUMBER
+        statement: "新しい ID の番号は、同じ種類の番号の最大（読めないファイルのファイル名の番号も数える）の次にし、間の空いた番号を使わない"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。廃止した ID の番号を再利用すると、古い記録が別のものを指す"
+  - name: Story
+    root: Story
+    invariants:
+      - id: INV-0205-THREE-PARTS
+        statement: "誰として・何をしたい・なぜなら の 3 つを必ず持つ"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。3 つが揃っていないと、工程成果物がストーリーに合うかを確認できない"
+  - name: Bundle
+    root: Bundle
+    invariants:
+      - id: INV-0206-FILES
+        statement: "入るファイルは、工程の名前（変更要求は ID も）と仕様の内容だけで決まる。環境や実行した人で変わらない"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。変わると、別の環境で審査・承認が失効する"
+      - id: INV-0207-ORDER
+        statement: "工程の順は field・strategy・model・feature・verify で、change は前の工程を持たない"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。順が変わると、確認していない工程の先へ進める"
+      - id: INV-0208-NAME
+        statement: "change にだけ ID を付け、ほかの工程には ID を付けない"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。機能仕様と検証は、機能の全部をまとめて 1 回で確認するため"
+policies:
+  - id: POL-0201-MIN-VERSION
+    name: MinToolVersion
+    statement: "仕様が求めるバージョンより古い sdh では、SPEC-SCHEMA の誤りにする"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。古い sdh が、新しい規則を検査しないまま合格を出すのを防ぐ"
+  - id: POL-0202-NO-OVERWRITE
+    name: NoOverwrite
+    statement: "ひな型を作るコマンドは、すでにあるファイルを上書きしない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。人と AI が書いた仕様を失わないため"
+  - id: POL-0203-RECORD-PLACE
+    name: RecordPlace
+    statement: "記録・受領証・資料・デモの保存先と、テストの結果を変えないファイルの判定は、ここに 1 か所だけ置く"
+    rationale: "AI が決めた：ADR-0001-ONE-WAY のとおり。受領証・審査と承認・工程の制御が同じ一覧を使わないと、書き換えてはいけない記録の判定が食い違う"
+  - id: POL-0204-SNAPSHOT-FORM
+    name: SnapshotForm
+    statement: "外部の sdh の案件のコピーのハッシュ値は、published が true のイベントを、コンテキスト・名前・バージョン・項目の順に並べ、context・name・version・fields（name と type。書いた順）をインデント付きの JSON にして求める。ほかのコピーは、改行を直さずにファイル全体から求める"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。求め方が変わると、今の案件の digest がすべて一致しなくなる"
+  - id: POL-0205-LAW-IDS
+    name: LawIds
+    statement: "組み込みの法則の ID の一覧を持ち、検査範囲が選んだ書き方に当たる法則が 1 つも無ければ SPEC-ID の誤りにする。project/* だけは、案件の法則が無くても誤りにしない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。書き間違えた法則が、検査されないまま残るのを防ぐ"

@@ -1,0 +1,23 @@
+# 配布するターゲットごとの、CI での確認の方法。受入テストが、scripts/build-dist.sh と .github/workflows/ の内容と比較する。
+# check：test（その OS と CPU の実行環境でテストを実行する）か、build-only（ビルドできることだけを確認する）。
+# 実行環境の名前は、GitHub の公式の一覧で確認した（2026-12-24）：
+# https://docs.github.com/en/actions/reference/runners/github-hosted-runners
+environments:
+  - target: x86_64-unknown-linux-musl
+    check: test
+    reason: "ubuntu-24.04 で、配布するものと同じターゲットのテストを実行する"
+  - target: aarch64-unknown-linux-musl
+    check: test
+    reason: "ubuntu-24.04-arm で、配布するものと同じターゲットのテストを実行する"
+  - target: x86_64-pc-windows-gnu
+    check: test
+    reason: "windows-2025 で実行する。テストは x86_64-pc-windows-msvc でビルドするので、配布する gnu のものは、ビルドできることだけを確認する"
+  - target: aarch64-pc-windows-gnullvm
+    check: test
+    reason: "windows-11-arm で実行する。テストは aarch64-pc-windows-msvc でビルドするので、配布する gnullvm のものは、ビルドできることだけを確認する"
+  - target: x86_64-apple-darwin
+    check: test
+    reason: "macos-15-intel で、配布するものと同じターゲットのテストを実行する"
+  - target: aarch64-apple-darwin
+    check: test
+    reason: "macos-15 で、配布するものと同じターゲットのテストを実行する"

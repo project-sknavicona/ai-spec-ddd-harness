@@ -1,0 +1,4 @@
+$ sdh demo --check --no-voice --root <ROOT>
+exit: 0
+1|demo/product.yaml：問題ありません（demo/product.html）
+

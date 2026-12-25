@@ -1,26 +1,62 @@
-pub mod attest;
-pub mod check;
-pub mod decision;
-pub mod cli;
-pub mod contract;
-pub mod fact;
-pub mod flow;
-pub mod forge;
-pub mod gitx;
-pub mod gojson;
-pub mod hook;
-pub mod impact;
-pub mod law;
-pub mod published;
-pub mod report;
-pub mod sarif;
-pub mod show;
-pub mod signoff;
-pub mod spec;
-pub mod telescope;
-pub mod util;
-pub mod serve;
-pub mod visual;
-pub mod voice;
-pub mod wording;
-pub mod yaml;
+//! sdh：仕様とコードの食い違いを検査し、工程ごとの確認を記録するコマンド。
+//! ここにはモジュールの宣言だけを書く。別名での再公開はしない（ADR-0001-ONE-WAY）。
+
+pub mod foundation {
+    pub mod domain;
+    pub mod infrastructure;
+}
+
+pub mod procedure {
+    pub mod domain;
+    pub mod infrastructure;
+}
+
+pub mod specification {
+    pub mod application;
+    pub mod domain;
+    pub mod infrastructure;
+    pub mod presentation;
+}
+
+pub mod observation {
+    pub mod application;
+    pub mod domain;
+    pub mod infrastructure;
+    pub mod presentation;
+}
+
+pub mod attestation {
+    pub mod application;
+    pub mod domain;
+    pub mod infrastructure;
+    pub mod presentation;
+}
+
+pub mod verdict {
+    pub mod application;
+    pub mod domain;
+    pub mod presentation;
+}
+
+pub mod showcase {
+    pub mod application;
+    pub mod domain;
+    pub mod infrastructure;
+    pub mod presentation;
+}
+
+pub mod confirmation {
+    pub mod application;
+    pub mod domain;
+    pub mod infrastructure;
+    pub mod presentation;
+}
+
+pub mod gate {
+    pub mod application;
+    pub mod domain;
+    pub mod infrastructure;
+    pub mod presentation;
+}
+
+pub mod entry;

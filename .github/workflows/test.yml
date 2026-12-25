@@ -1,0 +1,69 @@
+# テストを、配布する 6 つの環境（OS と CPU の組）で実行する。
+# 環境ごとの確認の方法は tests/environments.yaml に書く。下の matrix と違えば、受入テストが失敗する。
+#
+# test_target は、テストをビルドするターゲット。Windows では、配布するもの（gnu・gnullvm）のリンクに要るツールが
+# 実行環境にあることを確認できていないので、標準の msvc でビルドする。配布するものは build-dist.yml が作る。
+name: test
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  RUST_VERSION: 1.100.1
+
+jobs:
+  test:
+    name: test (${{ matrix.target }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      # 1 つの環境で失敗しても、ほかの環境の結果を見られるようにする
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-musl
+            runner: ubuntu-24.04
+            test_target: x86_64-unknown-linux-musl
+          - target: aarch64-unknown-linux-musl
+            runner: ubuntu-24.04-arm
+            test_target: aarch64-unknown-linux-musl
+          - target: x86_64-pc-windows-gnu
+            runner: windows-2025
+            test_target: x86_64-pc-windows-msvc
+          - target: aarch64-pc-windows-gnullvm
+            runner: windows-11-arm
+            test_target: aarch64-pc-windows-msvc
+          - target: x86_64-apple-darwin
+            runner: macos-15-intel
+            test_target: x86_64-apple-darwin
+          - target: aarch64-apple-darwin
+            runner: macos-15
+            test_target: aarch64-apple-darwin
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # 審査・承認の記録を履歴で確認するテストがあるので、すべての履歴を取得する
+      - name: Rust をインストールする
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal
+          rustup default "$RUST_VERSION"
+          rustup target add "${{ matrix.test_target }}"
+      - uses: actions/setup-go@v5     # sdh recheck のテストが go test を実行する。macOS の実行環境には Go が無い
+        with:
+          go-version: stable
+          cache: false
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+      - name: テストを実行する
+        run: cargo test --locked --target "${{ matrix.test_target }}"

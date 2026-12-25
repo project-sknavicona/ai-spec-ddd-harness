@@ -1,0 +1,268 @@
+format: sdh/feature@1
+id: FEAT-0023-DISTRIBUTE
+title: "配布と導入"
+purpose: "sdh を開発・保守する人が、作り直した sdh を今と同じ手順で配れるようにし、導入済みの人が /plugin update だけで更新できるようにする。バージョンの上げ忘れや、違うソースから作った実行ファイルが配られるのを防ぐ"
+stories: [STORY-0001]
+requirements:
+  - id: REQ-0023-01-SELECT
+    ears: "人か Claude Code が bin/sdh を実行したとき、システムは、環境変数 SDH_BIN、target/release/sdh、libexec/sdh-<ターゲット> の順で最初に見つかった実行ファイルを、引数・標準入出力・終了コードを変えずに実行しなければならない"
+    rationale: "ストーリー STORY-0001 から：人は、配り方と更新のしかたを「今と同じ」と答えた。順番が変わると、ネットワークに接続できない環境で指定した実行ファイルが使われない。終了コードが変わると、CI とフックの判定が変わる"
+    touches:
+      context: procedure
+      elements: [ProcedureDocument]
+      contracts: ["OS のコマンドと機能"]
+  - id: REQ-0023-02-TARGET
+    ears: "bin/sdh が実行ファイルを選ぶとき、システムは、uname の結果から 6 種類のターゲットのどれかを決め、当てはまらない環境では対応している環境を示して終了コード 1 で終わらなければならない"
+    rationale: "ストーリー STORY-0001 から：人は、配り方と更新のしかたを「今と同じ」と答えた。ストーリーで決めた 6 種類の環境で、利用者が環境を指定しなくても動くようにする"
+    touches:
+      context: procedure
+      elements: [ProcedureDocument]
+      contracts: ["OS のコマンドと機能"]
+  - id: REQ-0023-03-FETCH
+    ears: "使える実行ファイルが 1 つも無いとき、システムは、plugin.json の version と同じ GitHub リリースから実行ファイルと SHA256SUMS を取得し、ハッシュ値が一致したものだけを libexec/ に置いて実行しなければならない"
+    rationale: "ストーリー STORY-0001 から：人は、配り方と更新のしかたを「今と同じ」と答えた。人は「実行ファイルは初めて動くときに GitHub リリースから取得する」と答えた。ハッシュ値を調べないと、途中で切れたファイルや違うファイルを実行してしまう"
+    touches:
+      context: procedure
+      elements: [ProcedureDocument]
+      contracts: ["GitHub リリース", "curl・wget コマンド", "OS のコマンドと機能"]
+  - id: REQ-0023-04-CONCURRENT
+    ears: "bin/sdh が同時に 2 つ以上実行され、どれも実行ファイルを取得するとき、システムは、書きかけの実行ファイルを libexec/sdh-<ターゲット> の名前で見せてはならない"
+    rationale: "ストーリー STORY-0001 から：人は、配り方と更新のしかたを「今と同じ」と答えた。フックは続けて呼ばれるので、取得の途中のファイルを別のフックが実行すると、フックの判定が失敗する"
+    touches:
+      context: procedure
+      elements: [ProcedureDocument]
+      contracts: ["GitHub リリース", "curl・wget コマンド"]
+  - id: REQ-0023-05-SHIM
+    ears: "bin/sdh が実行ファイルを決めたとき、システムは、${XDG_DATA_HOME:-$HOME/.local/share}/sdh/bin/sdh に、今のプラグインの bin/sdh を呼び出すスクリプトを置き、置けなくても sdh の実行を続けなければならない"
+    rationale: "ストーリー STORY-0001 から：人は、配り方と更新のしかたを「今と同じ」と答えた。プラグインを更新するとフォルダーの場所が変わるので、書き直さないと、人の端末の sdh が古いバージョンのままになるか、見つからなくなる"
+    touches:
+      context: procedure
+      elements: [ProcedureDocument]
+      contracts: ["OS のコマンドと機能"]
+  - id: REQ-0023-06-WINDOWS-SHIM
+    ears: "Windows で bin/sdh が実行ファイルを決めたとき、システムは、同じフォルダーに sdh.exe として実行ファイルのコピーを置き、コピー元の場所か更新時刻が変わったときだけコピーし直さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は、配り方と更新のしかたを「今と同じ」と答えた。PowerShell とコマンドプロンプトはシェルスクリプトを実行できない。毎回コピーすると、フックのたびに待ち時間が増える"
+    touches:
+      context: procedure
+      elements: [ProcedureDocument]
+      contracts: ["OS のコマンドと機能"]
+  - id: REQ-0023-07-SETUP
+    ears: "sdh-setup の手順で PATH を設定するとき、システムは、bin/sdh が sdh を置くフォルダーと同じ場所と、0.9.19 と同じ目印の行を手順に書かなければならない"
+    rationale: "ストーリー STORY-0001 から：人は、配り方と更新のしかたを「今と同じ」と答えた。場所が違うと端末で sdh が見つからない。目印の行が変わると、設定済みの人の設定ファイルに同じ設定がもう一度追加される"
+    touches:
+      context: procedure
+      elements: [ProcedureDocument, INV-0902-REAL-FILE]
+      contracts: ["Claude Code のプラグインとフック", "OS のコマンドと機能"]
+  - id: REQ-0023-08-BUILD
+    ears: "保守する人か CI が scripts/build-dist.sh を実行したとき、システムは、コミット済みのソースだけから指定されたターゲットの実行ファイルを libexec/ に作り、どのソースから作ったかを確認できるようにしなければならない"
+    rationale: "ストーリー STORY-0001 から：人は、配り方と更新のしかたを「今と同じ」と答えた。コミットしていない変更が入った実行ファイルを配ると、同じバージョンでも動きが違い、不具合を再現できない"
+    touches:
+      context: procedure
+      elements: [ProcedureDocument]
+      contracts: ["git コマンド"]
+  - id: REQ-0023-09-VERSION
+    ears: "配布するものを変えるとき、システムは、.claude-plugin/plugin.json・Cargo.toml・Cargo.lock のバージョンと、templates/github/ の sdh.yml・sdh-external.yml がインストールする sdh のタグ（v<バージョン>）を同じバージョンにし、プラグインとマーケットプレイスの名前を 0.9.19 と同じにしなければならない"
+    rationale: "ストーリー STORY-0001 から：人は、配り方と更新のしかたを「今と同じ」と答えた。3 つのバージョンが一致しないと、bin/sdh が実行ファイルを取得できない。ひな型のタグを配布するバージョンに合わせることは AI が決めた：存在しないタグを指すひな型をコピーした案件の CI は、sdh をインストールできない。名前が変わると、導入済みの人に更新が反映されない"
+    touches:
+      context: procedure
+      elements: [ProcedureDocument]
+      contracts: ["Claude Code のプラグインとフック"]
+  - id: REQ-0023-10-PLAN
+    ears: "GitHub Actions の build-dist が動いたとき、システムは、同じバージョンのリリースが違うソースから作られていれば失敗にし、main でまだリリースが無いときだけリリースを作ると決めなければならない"
+    rationale: "ストーリー STORY-0001 から：人は、配り方と更新のしかたを「今と同じ」と答えた。バージョンを上げ忘れると、利用者に変更が反映されないか、同じバージョンで内容の違う実行ファイルができる"
+    touches:
+      context: procedure
+      elements: [ProcedureDocument]
+      contracts: ["GitHub Actions と GitHub の操作", "git コマンド"]
+  - id: REQ-0023-11-RELEASE
+    ears: "main でリリースを作ると決めたとき、システムは、6 つのターゲットをすべて作れた場合だけ、タグ v<バージョン> のリリースに 6 つの実行ファイル・SHA256SUMS・BUILD-INFO を置かなければならない"
+    rationale: "ストーリー STORY-0001 から：人は、配り方と更新のしかたを「今と同じ」と答えた。ファイルの名前が変わるか 1 つでも欠けると、その環境の利用者は、更新した時点で sdh を使えなくなる"
+    touches:
+      context: procedure
+      elements: [ProcedureDocument]
+      contracts: ["GitHub Actions と GitHub の操作", "GitHub リリース"]
+  - id: REQ-0023-12-REPOSITORY
+    ears: "プラグインをリポジトリから配るとき、システムは、実行ファイルをコミットの対象から除外し、Linux・Windows・macOS のどれでも bin/sdh を実行できる状態でコミットしなければならない"
+    rationale: "ストーリー STORY-0001 から：人は、配り方と更新のしかたを「今と同じ」と答えた。実行ファイルをコミットすると、バージョンを上げるたびに履歴が数十 MiB ずつ増える。改行が CRLF になると、Windows で bin/sdh が動かない"
+    touches:
+      context: procedure
+      elements: [ProcedureDocument]
+      contracts: ["git コマンド"]
+  - id: REQ-0023-13-TEMPLATES
+    ears: "案件に sdh の CI と法則のひな型を配るとき、システムは、templates/ に 4 つのひな型を置き、ひな型が呼ぶ sdh のコマンドとオプションを実際にあるものだけにしなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。人は「CI の設定を、そのまま使えるようにする」と答えた。ひな型が呼ぶコマンドが無いと、コピーした案件の CI だけが失敗する"
+    touches:
+      context: procedure
+      elements: [ProcedureDocument, INV-0901-REAL-COMMAND]
+      contracts: ["GitHub Actions と GitHub の操作"]
+acceptance:
+  - id: AC-0023-01-PRIORITY
+    requirement: REQ-0023-01-SELECT
+    given: "SDH_BIN・target/release/sdh・libexec/ に、自分の場所を出力する別々の実行ファイルを置いた"
+    when: "bin/sdh を、3 つともある状態、SDH_BIN を空の文字列にした状態、さらに target/release/sdh を削除した状態で実行する"
+    then: "順に、SDH_BIN のもの、target/release/sdh のもの、libexec/ のものが実行される"
+  - id: AC-0023-02-PASS-THROUGH
+    requirement: REQ-0023-01-SELECT
+    given: "引数と標準入力を出力して終了コード 3 で終わる実行ファイルを SDH_BIN に指定した"
+    when: "bin/sdh check \"a b\" を、標準入力に x を渡して実行する"
+    then: "引数は check と a b の 2 つ、標準入力は x のまま渡り、終了コードは 3 になる。bin/sdh 自身は標準出力に何も書かない"
+  - id: AC-0023-03-SIX
+    requirement: REQ-0023-02-TARGET
+    given: "uname をまねるコマンドと、6 種類の libexec/ の実行ファイルがある"
+    when: "uname -s と uname -m を、Linux と x86_64、Linux と aarch64、MINGW64_NT-10.0 と x86_64、MSYS_NT-10.0 と arm64、Darwin と x86_64、Darwin と arm64 にして、それぞれ bin/sdh を実行する"
+    then: "順に x86_64-unknown-linux-musl、aarch64-unknown-linux-musl、x86_64-pc-windows-gnu、aarch64-pc-windows-gnullvm、x86_64-apple-darwin、aarch64-apple-darwin の実行ファイルが選ばれる。Windows の 2 つはファイル名の最後に .exe が付く"
+  - id: AC-0023-04-UNSUPPORTED
+    requirement: REQ-0023-02-TARGET
+    given: "uname -s が FreeBSD の場合と、uname -m が riscv64 の場合がある"
+    when: "それぞれで、SDH_BIN なしと SDH_BIN ありで bin/sdh を実行する"
+    then: "SDH_BIN が無ければ、標準エラー出力に「向けの実行ファイルはありません」と「対応しているのは Linux・Windows・macOS の、x86_64 と ARM64 です」が出て、終了コードは 1 になる。SDH_BIN があれば、それを実行する"
+  - id: AC-0023-05-FIRST-RUN
+    requirement: REQ-0023-03-FETCH
+    given: "プラグインのバージョンが 1.2.3 で、SDH_BIN・target/release/sdh・libexec/ のどれも無く、SDH_RELEASE_URL がローカルの取得元を指している。取得元の v1.2.3/ に sdh-<ターゲット> と、正しい SHA256SUMS がある"
+    when: "bin/sdh version を 2 回実行する"
+    then: "1 回目は標準エラー出力に取得の案内を出し、libexec/sdh-<ターゲット> を実行できる状態で置いて実行する。2 回目は取得しない。どちらも標準出力には sdh の出力だけが出る"
+  - id: AC-0023-06-DEFAULT-URL
+    requirement: REQ-0023-03-FETCH
+    given: "プラグインのバージョンが 1.2.3 で、使える実行ファイルも SDH_RELEASE_URL も無く、curl の代わりに引数を記録するコマンドがある"
+    when: "bin/sdh version を実行する"
+    then: "取得する URL は https://github.com/project-sknavicona/ai-spec-ddd-harness/releases/download/v1.2.3/ の下の SHA256SUMS と sdh-<ターゲット> の 2 つになる"
+  - id: AC-0023-07-MISMATCH
+    requirement: REQ-0023-03-FETCH
+    given: "プラグインのバージョンが 1.2.3 で、SDH_BIN・target/release/sdh・libexec/ のどれも無く、SDH_RELEASE_URL がローカルの取得元を指している。SHA256SUMS の値が実行ファイルと違う場合と、SHA256SUMS に実行ファイルの名前の行が無い場合を用意する"
+    when: "それぞれで bin/sdh version を実行する"
+    then: "どちらも標準エラー出力に「SHA256SUMS と合いません」と期待した値・実際の値が出て、終了コードは 1 になり、libexec/ に実行ファイルも一時ファイルも残らない"
+  - id: AC-0023-08-TOOLS
+    requirement: REQ-0023-03-FETCH
+    given: "プラグインのバージョンが 1.2.3 で、SDH_BIN・target/release/sdh・libexec/ のどれも無く、SDH_RELEASE_URL がローカルの取得元を指している。取得元に正しいファイルがある"
+    when: "PATH に wget だけがある状態、sha256sum が無く shasum がある状態、curl も wget も無い状態で、それぞれ bin/sdh version を実行する"
+    then: "1 つ目と 2 つ目は取得して実行する。3 つ目は「実行ファイルを取ってくるのに curl か wget が要ります」が標準エラー出力に出て、終了コードは 1 になる"
+  - id: AC-0023-09-NOT-FOUND
+    requirement: REQ-0023-03-FETCH
+    given: "プラグインのバージョンが 1.2.3 で、SDH_BIN・target/release/sdh・libexec/ のどれも無く、SDH_RELEASE_URL がローカルの取得元を指している。取得元に v1.2.3/ が無い"
+    when: "bin/sdh version を実行する"
+    then: "標準エラー出力に「取ってこられませんでした（<取得元>/v1.2.3/sdh-<ターゲット>）」と、手動で置く場所（libexec/ のパス）と SDH_BIN の案内が出て、終了コードは 1 になり、libexec/ に一時ファイルは残らない"
+  - id: AC-0023-10-PARALLEL
+    requirement: REQ-0023-04-CONCURRENT
+    given: "プラグインのバージョンが 1.2.3 で、SDH_BIN・target/release/sdh・libexec/ のどれも無く、SDH_RELEASE_URL がローカルの取得元を指している。取得元に正しいファイルがある"
+    when: "bin/sdh version を 8 個同時に実行する"
+    then: "8 個とも終了コードは 0 で同じ出力になり、libexec/ には sdh-<ターゲット> だけが残る"
+  - id: AC-0023-11-CREATED
+    requirement: REQ-0023-05-SHIM
+    given: "XDG_DATA_HOME が空のフォルダー d を指している"
+    when: "プラグインの場所 p1 の bin/sdh version を実行し、続けて d/sdh/bin/sdh version を実行する"
+    then: "d/sdh/bin/sdh が実行できる状態で置かれ、2 回目も同じ出力と終了コードになる"
+  - id: AC-0023-12-MOVED
+    requirement: REQ-0023-05-SHIM
+    given: "d/sdh/bin/sdh が p1 の bin/sdh を指している"
+    when: "別の場所 p2 の bin/sdh version を 2 回実行する"
+    then: "1 回目で d/sdh/bin/sdh の内容が p2 の bin/sdh を指すものに変わり、2 回目ではファイルの更新時刻が変わらない"
+  - id: AC-0023-13-UNWRITABLE
+    requirement: REQ-0023-05-SHIM
+    given: "XDG_DATA_HOME が通常のファイルを指している"
+    when: "bin/sdh version を実行する"
+    then: "標準エラー出力は空で、sdh の出力と終了コード 0 が返る"
+  - id: AC-0023-14-EXE-COPY
+    requirement: REQ-0023-06-WINDOWS-SHIM
+    given: "uname -s が MINGW64_NT-10.0 を返し、libexec/ に実行ファイルがある"
+    when: "bin/sdh version を 2 回実行し、libexec/ の実行ファイルの更新時刻を変えてもう 1 回実行する"
+    then: "1 回目で sdh.exe が置かれ、libexec/ の実行ファイルと同じ内容になる。2 回目はコピーせず、3 回目はコピーし直す"
+  - id: AC-0023-15-LINUX-NONE
+    requirement: REQ-0023-06-WINDOWS-SHIM
+    given: "uname -s が Linux を返す"
+    when: "bin/sdh version を実行する"
+    then: "sdh.exe は置かれない"
+  - id: AC-0023-16-PATH-MARK
+    requirement: REQ-0023-07-SETUP
+    given: "書き直した skills/sdh-setup/SKILL.md と bin/sdh がある"
+    when: "両方の本文を読む"
+    then: "skills/sdh-setup/SKILL.md に ${XDG_DATA_HOME:-$HOME/.local/share}/sdh/bin と、# sdh（ai-spec-ddd-harness）：端末で sdh を打つため の行があり、bin/sdh が置くフォルダーも ${XDG_DATA_HOME:-$HOME/.local/share}/sdh/bin である"
+  - id: AC-0023-17-ALL-TARGETS
+    requirement: REQ-0023-08-BUILD
+    given: "rustup と cargo をまねるコマンドがあり、src/・Cargo.toml・Cargo.lock に未コミットの変更は無い"
+    when: "scripts/build-dist.sh を引数なしで実行する"
+    then: "libexec/ に x86_64-unknown-linux-musl・aarch64-unknown-linux-musl・x86_64-pc-windows-gnu・aarch64-pc-windows-gnullvm・x86_64-apple-darwin・aarch64-apple-darwin の 6 つの sdh-<ターゲット>（Windows は .exe 付き）と SHA256SUMS・BUILD-INFO ができる。BUILD-INFO は version・commit・source の 3 行で、SHA256SUMS は 6 つの実行ファイルのハッシュ値になる"
+  - id: AC-0023-18-ONE-TARGET
+    requirement: REQ-0023-08-BUILD
+    given: "rustup と cargo をまねるコマンドがあり、未コミットの変更は無く、libexec/ は空である"
+    when: "scripts/build-dist.sh --target x86_64-apple-darwin と、scripts/build-dist.sh --target foo を実行する"
+    then: "1 つ目は sdh-x86_64-apple-darwin だけを作り、BUILD-INFO は作らない。2 つ目は「ターゲットは次のどれかです」と 6 つの名前を標準エラー出力に出し、終了コードは 1 になる"
+  - id: AC-0023-19-DIRTY
+    requirement: REQ-0023-08-BUILD
+    given: "src/ のファイルに未コミットの変更がある"
+    when: "scripts/build-dist.sh を、引数なし・--target x86_64-apple-darwin・--info で実行する"
+    then: "どれも「コミットしていない変更があります」を標準エラー出力に出し、終了コードは 1 になる"
+  - id: AC-0023-20-CHECK
+    requirement: REQ-0023-08-BUILD
+    given: "libexec/BUILD-INFO がある"
+    when: "scripts/build-dist.sh --check を、今のソースから作った状態、docs/ だけを変えてコミットした状態、src/ を変えてコミットした状態、BUILD-INFO を削除した状態で実行する"
+    then: "終了コードは順に 0、0、1、1 になる"
+  - id: AC-0023-21-SAME-VERSION
+    requirement: REQ-0023-09-VERSION
+    given: "配布するリポジトリがある"
+    when: "plugin.json の version、Cargo.toml の [package] の version、Cargo.lock の name = \"sdh\" の version を読み、sdh version を実行する"
+    then: "3 つの値は X.Y.Z の形で一致し、sdh version の出力は「sdh <その値>」になる"
+  - id: AC-0023-22-PLUGIN-NAMES
+    requirement: REQ-0023-09-VERSION
+    given: ".claude-plugin/plugin.json と .claude-plugin/marketplace.json がある"
+    when: "JSON として読む"
+    then: "plugin.json の name は sdh、marketplace.json の name は ai-spec-ddd-harness で、plugins は name が sdh、source が ./ の 1 件だけになる。Cargo.toml のパッケージ名は sdh である"
+  - id: AC-0023-23-DECIDE
+    requirement: REQ-0023-10-PLAN
+    given: "build-dist.yml の plan の判定のスクリプトと、gh をまねるコマンドがある"
+    when: "リリースなしで main、リリースなしで main 以外、同じソースのリリースありで main の 3 通りで、判定のスクリプトを実行する"
+    then: "GITHUB_OUTPUT の release は順に true、false、false になり、終了コードはどれも 0 になる"
+  - id: AC-0023-24-FAIL
+    requirement: REQ-0023-10-PLAN
+    given: "build-dist.yml の plan の判定のスクリプトと、gh をまねるコマンドがある"
+    when: "同じバージョンのリリースの BUILD-INFO の source が今のソースと違う状態での main、同じ状態での main 以外、Cargo.toml と plugin.json のバージョンが違う状態の 3 通りで、判定のスクリプトを実行する"
+    then: "どれも終了コードは 1 になり、標準エラー出力に、1 つ目と 2 つ目は「版を上げてください」、3 つ目は「そろっていません」が出る"
+  - id: AC-0023-25-ASSETS
+    requirement: REQ-0023-11-RELEASE
+    given: "build-dist.yml のリリースを作るスクリプト、引数を記録する gh をまねるコマンド、6 つの実行ファイルを置いた libexec/ がある"
+    when: "バージョン 1.2.3 でスクリプトを実行する"
+    then: "gh release create は v1.2.3 に対して 1 回だけ呼ばれ、添付は 6 つの sdh-<ターゲット>（Windows は .exe 付き）・SHA256SUMS・BUILD-INFO の 8 つで、--target は GITHUB_SHA の値になる"
+  - id: AC-0023-26-SAME-TARGETS
+    requirement: REQ-0023-11-RELEASE
+    given: "build-dist.yml・scripts/build-dist.sh・bin/sdh がある"
+    when: "build の matrix の一覧、build-dist.sh のターゲットの一覧、bin/sdh が選べるターゲットの一覧を取り出す"
+    then: "3 つの一覧は x86_64-unknown-linux-musl・aarch64-unknown-linux-musl・x86_64-pc-windows-gnu・aarch64-pc-windows-gnullvm・x86_64-apple-darwin・aarch64-apple-darwin の 6 つで一致する。release のジョブは plan と build の両方の成功を needs で求める"
+  - id: AC-0023-27-TRACKED
+    requirement: REQ-0023-12-REPOSITORY
+    given: "配布するリポジトリがある"
+    when: "libexec/sdh-x86_64-unknown-linux-musl を置いて git check-ignore と git ls-files を実行し、bin/sdh と scripts/build-dist.sh のモードと eol の属性を調べる"
+    then: "libexec/ の下は無視され、git で管理しているファイルは 1 つも無い。bin/sdh と scripts/build-dist.sh のモードは 100755、eol の属性は lf になる"
+  - id: AC-0023-28-CI-TEMPLATE
+    requirement: REQ-0023-13-TEMPLATES
+    given: "templates/github/sdh.yml と、sdh の実際のコマンドの一覧がある"
+    when: "YAML として読み、sdh の呼び出しを集める"
+    then: "push と pull_request で動き、checkout の fetch-depth は 0 で、sdh check --today、sdh check --today … --format sarif、sdh ci signoffs、sdh recheck --n 10 を呼ぶ。SARIF を出す呼び出しだけは失敗しても続け、残りの 3 つは失敗すれば CI が失敗する。SARIF を出すステップとアップロードするステップには if: always() があり、sdh check --today が失敗しても実行される。どの呼び出しもコマンドの一覧にある"
+  - id: AC-0023-29-EXTERNAL-TEMPLATE
+    requirement: REQ-0023-13-TEMPLATES
+    given: "templates/github/sdh-external.yml と、source が https の外部の仕様書・source が https でない外部の仕様書・status が invalid の外部の仕様書がある案件、curl・gh をまねるコマンドがある"
+    when: "コピーを更新するスクリプトを実行する"
+    then: "sdh external list --format json の結果から、source が http か https で始まり status が invalid でないものだけを取得し、snapshot の場所に置く。spec/external に差分が無ければ、プルリクエストは作らない"
+  - id: AC-0023-30-CODEOWNERS
+    requirement: REQ-0023-13-TEMPLATES
+    given: "templates/github/CODEOWNERS がある"
+    when: "行ごとのパスを読む"
+    then: "/spec/approvals/、/spec/examinations/、/spec/acceptances.yaml、/spec/harness.yaml、/spec/delegations.yaml、/spec/panels/、/spec/reviews/、/.sdh/attest/、/.github/workflows/、/.github/CODEOWNERS のすべてに所有者 @owner が付いている"
+  - id: AC-0023-31-SSA-LAWS
+    requirement: REQ-0023-13-TEMPLATES
+    given: "role が stellar-core と orbital のコンテキストがあり、orbital のコードが stellar-core のドメイン層に依存している案件がある"
+    when: "templates/ssa-laws.yaml を spec/laws.yaml にコピーし、検査範囲の laws に project/* を入れて sdh check を実行する"
+    then: "laws.yaml の形のエラーは無く、LAW-0901 の指摘が 1 件以上出る"
+  - id: AC-0023-32-TEMPLATE-TAG
+    requirement: REQ-0023-09-VERSION
+    given: "templates/github/ のワークフローと .claude-plugin/plugin.json がある"
+    when: "ワークフローの cargo install の --tag の値を集めて、plugin.json の version と比較する"
+    then: "すべて v<version> と同じである。違うタグが 1 つでもあれば、ファイル名と値を示してテストが失敗する（0.9.19 のひな型は、存在しないタグ v0.1.0 を指していた）"
+  - id: AC-0023-33-EXTERNAL-PR
+    requirement: REQ-0023-13-TEMPLATES
+    given: "templates/github/sdh-external.yml、取得したコピーで spec/external の管理中のファイルに差分があり sdh check が不合格になる案件、push 先のローカルのリポジトリ、引数と本文のファイルを記録する gh をまねるコマンドがある"
+    when: "差分があればプルリクエストを作るスクリプトを実行する"
+    then: "push 先にブランチ sdh-external/<UTC の日付の YYYYMMDD> ができ、そのコミットの変更は spec/external の下だけになる。gh pr create は 1 回だけ呼ばれ、本文に sdh external list の出力と sdh check の出力が入る。スクリプトの終了コードは 0 になる"
+  - id: AC-0023-34-EXTERNAL-TRIGGER
+    requirement: REQ-0023-13-TEMPLATES
+    given: "templates/github/sdh-external.yml がある"
+    when: "YAML として読み、起動の条件と権限を取り出す"
+    then: "起動の条件は、cron が 0 0 * * 1 の schedule と workflow_dispatch の 2 つで、権限は contents と pull-requests が write になる"

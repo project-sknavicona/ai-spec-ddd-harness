@@ -1,0 +1,517 @@
+format: sdh/feature@1
+id: FEAT-0012-SIGNOFF
+title: "審査と承認"
+purpose: "人が確認した仕様とコードが、確認した時点の内容のままかを、工程成果物ごとの記録で分かるようにする。sdh を使う人が、確認していない変更に気づかず次の工程へ進み、「変更すると別の所が壊れる」ことを防ぐ"
+stories: [STORY-0001]
+requirements:
+  - id: REQ-0012-01-BUNDLE
+    ears: "工程成果物の名前を受け取ったとき、システムは field・strategy・model・feature・verify・change:<ID> だけを受け付け、名前ごとに決まったファイルを確認の対象にしなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。対象のファイルが変わると、今の案件の記録がすべて失効するか、変更を見落とす"
+    touches:
+      context: specification
+      elements: [Bundle, INV-0206-FILES, INV-0207-ORDER, INV-0208-NAME]
+      flows: [FLOW-0007-BUNDLE-NAME]
+  - id: REQ-0012-02-RECORD
+    ears: "審査か承認を記録するとき、システムは工程成果物の各ファイルのパスとブロブ ID を、確認した人・日時・sdh のバージョンと一緒に、工程成果物ごとの 1 つの YAML に保存しなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。記録の形が変わると、今の案件の記録を読めなくなる"
+    touches:
+      context: confirmation
+      elements: [Signoff, ContentDigest, INV-0601-SAME-CONTENT]
+      flows: [FLOW-0001-CONTENT-DIGEST, FLOW-0007-BUNDLE-NAME]
+      contracts: ["git コマンド"]
+  - id: REQ-0012-03-STALE
+    ears: "工程の状態を求めるとき、システムは記録と今の内容・前の工程の状態・最低のバージョンを比較し、違えば失効として理由を返さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。失効に気づけないと、確認していない内容で次の工程へ進む"
+    touches:
+      context: confirmation
+      elements: [Signoff, ContentDigest, INV-0601-SAME-CONTENT]
+      flows: [FLOW-0001-CONTENT-DIGEST, FLOW-0007-BUNDLE-NAME]
+  - id: REQ-0012-04-TERMINAL
+    ears: "examine・approve・accept・undo・restart・delegate を実行したとき、システムは人の端末からでなければ、何も記録せずに拒否しなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。AI が自分で確認の記録を作れると、人が確認したことにならない"
+    touches:
+      context: confirmation
+      elements: [INV-0603-HUMAN-TERMINAL]
+      contracts: ["Claude Code のプラグインとフック", "OS のコマンドと機能"]
+  - id: REQ-0012-05-METHOD
+    ears: "examine か approve を実行したとき、システムは工程に決まった確認の方法と、前の記録が有効かを調べ、合わなければ拒否しなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。何も変わっていないのに記録し直すと確認の回数だけが増え、見直しの目安が不正確になる"
+    touches:
+      context: confirmation
+      elements: [Signoff, INV-0607-NO-REPEAT]
+      flows: [FLOW-0007-BUNDLE-NAME]
+  - id: REQ-0012-06-AUTHOR
+    ears: "承認するとき、システムは工程成果物のファイルの最終更新のコミットの作者が承認する人と同じか、コミットしていない変更があれば、拒否しなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。書いた本人だけの確認では、思い込みによる誤りを見つけられない"
+    touches:
+      context: confirmation
+      elements: [INV-0602-NOT-SELF, POL-0604-SAME-PERSON]
+      contracts: ["git コマンド"]
+  - id: REQ-0012-07-RECEIPT
+    ears: "verify か change を確認するとき、システムは対象のすべての受入基準が受領証で pass になっていなければ、拒否しなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。テストが通っていない変更を確認済みにすると、別の所が壊れたことに気づけない"
+    touches:
+      context: confirmation
+      elements: [INV-0604-RECEIPT, AcceptanceId]
+      flows: [FLOW-0002-ACCEPTANCE-RESULT, FLOW-0008-CHANGE-ACCEPTANCE]
+  - id: REQ-0012-08-ERROR
+    ears: "審査か承認をするとき、システムは工程成果物のファイルに関わるエラーの指摘が残っていれば、拒否しなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。誤りのある仕様を確認済みにすると、次の工程が誤りを引き継ぐ"
+    touches:
+      context: confirmation
+      elements: [INV-0606-NO-ERROR]
+      flows: [FLOW-0007-BUNDLE-NAME]
+  - id: REQ-0012-09-SOLO
+    ears: "承認の工程を一人の審査で通そうとしたとき、システムは review.solo の条件をすべて満たすときだけ許可し、満たさない理由をすべて示さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。条件が緩むと、ほかの人が見るべき変更が一人の確認で通る"
+    touches:
+      context: confirmation
+      elements: [Signoff, INV-0602-NOT-SELF, POL-0604-SAME-PERSON]
+      flows: [FLOW-0007-BUNDLE-NAME]
+  - id: REQ-0012-10-SOLOSTATE
+    ears: "承認の工程の状態を求めるとき、システムは承認の記録を優先し、審査の記録は一人で通す条件を今も満たすときだけ有効にしなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。条件を満たさなくなった審査が有効のままだと、承認が要る内容が承認されずに進む"
+    touches:
+      context: confirmation
+      elements: [Signoff, INV-0601-SAME-CONTENT]
+      flows: [FLOW-0001-CONTENT-DIGEST, FLOW-0007-BUNDLE-NAME]
+  - id: REQ-0012-11-REVIEW
+    ears: "sdh review に AI レビューの結果を渡したとき、システムは決まったレビュアー全員の結果があることを検査し、今の内容のハッシュ値と回数を付けて記録しなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。レビューしていない内容や、対処していない指摘が残ったまま一人で通せると、誤りを見落とす"
+    touches:
+      context: confirmation
+      elements: [Review, INV-0616-ALL-REVIEWERS, INV-0617-CURRENT, CodeDigest]
+      flows: [FLOW-0001-CONTENT-DIGEST, FLOW-0006-CODE-DIGEST, FLOW-0007-BUNDLE-NAME]
+  - id: REQ-0012-12-CONFIRM
+    ears: "記録の条件を満たしたとき、システムは確認する内容と前回からの差分を示し、y か yes の答えか -y の指定があるときだけ記録しなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。何を確認するのかを見ないまま記録すると、確認した意味が無い"
+    touches:
+      context: confirmation
+      elements: [Signoff, INV-0601-SAME-CONTENT]
+      flows: [FLOW-0001-CONTENT-DIGEST, FLOW-0003-RESOLUTION-KEY]
+  - id: REQ-0012-13-REASON
+    ears: "審査か承認で要判断事項が残っているとき、システムはそのままでよいとしたことの無い項目ごとに理由を聞き、すべての理由が入力されたときだけ記録しなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。理由が残らないと、なぜそのまま認めたのかを後から調べられない"
+    touches:
+      context: confirmation
+      elements: [INV-0608-REASON-EACH, Resolution, ResolutionKey]
+      flows: [FLOW-0003-RESOLUTION-KEY]
+  - id: REQ-0012-14-UNDO
+    ears: "sdh undo を実行したとき、システムはいちばん新しい 1 回の確認だけを、記録した本人に限って取り消し、git の履歴にある前の記録を復元しなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。途中の確認だけを取り消せると、次の工程の確認の前提が成り立たなくなる"
+    touches:
+      context: confirmation
+      elements: [INV-0605-UNDO, POL-0604-SAME-PERSON]
+      flows: [FLOW-0007-BUNDLE-NAME, FLOW-0003-RESOLUTION-KEY]
+      contracts: ["git コマンド"]
+acceptance:
+  - id: AC-0012-01-BUNDLE
+    requirement: REQ-0012-01-BUNDLE
+    given: "spec/ のある案件"
+    when: "名前に x・change・feature:FEAT-0001・field:x を 1 つずつ渡す"
+    then: "順に「工程成果物 \"x\" はありません（field・strategy・model・feature・verify・change:<ID>）」「工程成果物 change には ID が要ります（例：change:CHG-0003）」「工程成果物 feature は、機能全部をまとめて確認します。ID は付けません（feature）」「工程成果物 field に ID は付けません」を標準エラーに出し、終了コード 2"
+  - id: AC-0012-02-BUNDLE
+    requirement: REQ-0012-01-BUNDLE
+    given: "field.yaml、strategic/ と flows/ の YAML、2 つのコンテキストの model.yaml、laws.yaml、polestars.yaml がある"
+    when: "field・strategy・model のファイルの一覧を求める"
+    then: "field は spec/field.yaml だけ、strategy は spec/strategic/*.yaml と spec/flows/*.yaml、model は全コンテキストの model.yaml・laws.yaml・polestars.yaml に field と strategy のファイルを加えたものになる"
+  - id: AC-0012-03-BUNDLE
+    requirement: REQ-0012-01-BUNDLE
+    given: "機能仕様が 2 つあり、touches にコンテキスト・流れ・要素がある"
+    when: "feature と verify のファイルの一覧を求める"
+    then: "どちらも、全機能仕様と、touches の context・flows・elements が書かれているファイルになる。touches に無い流れのファイルは入らない"
+  - id: AC-0012-04-BUNDLE
+    requirement: REQ-0012-01-BUNDLE
+    given: "変更要求 CHG-0001 の affects に、要素と公開契約の名前がある"
+    when: "change:CHG-0001 のファイルの一覧を求める"
+    then: "変更要求のファイルと、affects の要素・公開契約が書かれているファイルになる。前の工程は無い"
+  - id: AC-0012-05-RECORD
+    requirement: REQ-0012-02-RECORD
+    given: "change:CHG-0001 の承認と field の審査を記録できる状態"
+    when: "2 つを記録する"
+    then: "spec/approvals/change-CHG-0001.yaml と spec/examinations/field.yaml ができる。項目は format（sdh/signoff@1）・kind・bundle・by・at・tool_version・files（path と blob）の順で、at は秒までの RFC 3339"
+  - id: AC-0012-06-RECORD
+    requirement: REQ-0012-02-RECORD
+    given: "見直しの回数（round）が 1 の field の記録と、change の記録、別の工程がまとめた記録"
+    when: "記録の YAML を読む"
+    then: "round と epoch は field の記録にだけ両方あり、change の記録には無い。via は、まとめた記録にだけある"
+  - id: AC-0012-07-RECORD
+    requirement: REQ-0012-02-RECORD
+    given: "round・epoch・via の無い、前のバージョンの記録"
+    when: "読み込んで、そのまま保存する"
+    then: "元と同じバイト列になる"
+  - id: AC-0012-08-RECORD
+    requirement: REQ-0012-02-RECORD
+    given: "内容が b\"a\\r\\n\" のファイルと、NUL を含むファイル"
+    when: "core.autocrlf が true・input・未設定のときのブロブ ID を求める"
+    then: "git hash-object と同じ値になる。true と input では CRLF を LF にして求め、NUL を含むファイルは改行を変えない。未設定では改行を変えない"
+  - id: AC-0012-09-RECORD
+    requirement: REQ-0012-02-RECORD
+    given: "field に属する受容が 1 件と、feature:FEAT-0012 に属する前のバージョンの受容が 1 件ある"
+    when: "field と feature のファイルの一覧を求める"
+    then: "それぞれに spec/acceptances.yaml#field・spec/acceptances.yaml#feature が加わり、その工程成果物の受容だけから求めたブロブ ID を持つ。受容の無い strategy には加わらない"
+  - id: AC-0012-10-STALE
+    requirement: REQ-0012-03-STALE
+    given: "field を審査した案件"
+    when: "spec/field.yaml を変える・元の内容を復元する、を順に行い、そのつど状態を求める"
+    then: "変えると失効になり、理由は「記録の後に変わったファイルがある：spec/field.yaml」。元の内容を復元すると有効になる"
+  - id: AC-0012-11-STALE
+    requirement: REQ-0012-03-STALE
+    given: "strategy を審査した案件"
+    when: "spec/flows/ に YAML を 1 つ追加する・既にある 1 つを削除する"
+    then: "どちらも失効になり、理由に追加・削除したファイルのパスが出る"
+  - id: AC-0012-12-STALE
+    requirement: REQ-0012-03-STALE
+    given: "field と strategy が有効な案件"
+    when: "field.yaml だけを変える"
+    then: "strategy も失効になり、理由は「前の工程（field）の審査が有効でない」"
+  - id: AC-0012-13-STALE
+    requirement: REQ-0012-03-STALE
+    given: "記録の tool_version が 0.9.0 の案件"
+    when: "min_tool_version を 0.9.0・0.10.0 にする"
+    then: "0.9.0 では有効。0.10.0 では失効で、理由は「min_tool_version 0.10.0 より古い sdh コマンド（0.9.0）での記録」。バージョンは数値で比較し、先頭の v は無視し、1.0.0 と 1.0 は同じとみなす"
+  - id: AC-0012-14-STALE
+    requirement: REQ-0012-03-STALE
+    given: "記録が無い工程と、YAML として読めない記録の工程"
+    when: "状態を求める"
+    then: "記録が無い工程は「まだ」、読めない記録の工程は失効になる"
+  - id: AC-0012-15-TERMINAL
+    requirement: REQ-0012-04-TERMINAL
+    given: "環境変数 CLAUDECODE か CLAUDE_CODE_ENTRYPOINT のどちらかが空でない"
+    when: "sdh examine field を実行する"
+    then: "「審査・承認・受容は、人の端末からしかできません（標準入力が端末でない、または Claude Code の中で動いている）」を出し、終了コード 2。記録のファイルはできない"
+  - id: AC-0012-16-TERMINAL
+    requirement: REQ-0012-04-TERMINAL
+    given: "2 つの環境変数が無く、標準入力がパイプかファイルである"
+    when: "sdh approve model -y を実行する"
+    then: "同じ文を出し、終了コード 2。-y を付けても拒否する"
+  - id: AC-0012-17-TERMINAL
+    requirement: REQ-0012-04-TERMINAL
+    given: "Claude Code の中"
+    when: "sdh review・sdh resolve・sdh panel・sdh status を実行する"
+    then: "人の端末でないことを理由に拒否しない"
+  - id: AC-0012-18-METHOD
+    requirement: REQ-0012-05-METHOD
+    given: "review.solo の無い案件"
+    when: "sdh approve field と sdh examine model を実行する"
+    then: "前者は「工程成果物 field は審査で確認します（sdh examine field）」、後者は承認で確認することを示し、どちらも終了コード 2"
+  - id: AC-0012-19-METHOD
+    requirement: REQ-0012-05-METHOD
+    given: "field の審査が有効"
+    when: "sdh examine field -y を実行する"
+    then: "「記録の後に内容が変わっていないので、確認し直すことはありません（sdh status）」を含む文を出し、終了コード 1。記録のバイト列は変わらない"
+  - id: AC-0012-20-METHOD
+    requirement: REQ-0012-05-METHOD
+    given: "model を一人で通した審査が有効で、別の人が承認できる"
+    when: "別の人が sdh approve model を実行する"
+    then: "承認を記録し、終了コード 0"
+  - id: AC-0012-21-METHOD
+    requirement: REQ-0012-05-METHOD
+    given: "工程成果物の名前が 0 個か 2 個"
+    when: "sdh examine を実行する"
+    then: "使い方を出し、終了コード 2"
+  - id: AC-0012-22-METHOD
+    requirement: REQ-0012-05-METHOD
+    given: "field と strategy をまだ審査していない"
+    when: "sdh approve model を実行する"
+    then: "「前の工程 field の審査が有効ではありません。先に確認してください（sdh status）」を出し、終了コード 1。記録はできない"
+  - id: AC-0012-23-AUTHOR
+    requirement: REQ-0012-06-AUTHOR
+    given: "model のファイルを最後にコミットした人が Dev@example.com で、user.email が dev@example.com"
+    when: "sdh approve model を実行する"
+    then: "「を最後に書いたのはあなた（dev@example.com）です。承認は書いた人以外しかできません」を含む文を出し、終了コード 1。大文字と小文字の違いは同じ人とみなす"
+  - id: AC-0012-24-AUTHOR
+    requirement: REQ-0012-06-AUTHOR
+    given: "model のファイルの 1 つに、コミットしていない変更がある"
+    when: "書いた人以外が sdh approve model を実行する"
+    then: "「<ファイル> にコミットしていない変更があります。書いた人以外が、コミットした内容を承認します」を出し、終了コード 1"
+  - id: AC-0012-25-AUTHOR
+    requirement: REQ-0012-06-AUTHOR
+    given: "コミットしていない変更が、model にもまとめる工程にも入らないファイル（README.md）だけにある"
+    when: "書いた人以外が sdh approve model を実行する"
+    then: "その変更を理由に拒否しない"
+  - id: AC-0012-26-AUTHOR
+    requirement: REQ-0012-06-AUTHOR
+    given: "git の user.email が空"
+    when: "sdh examine field を実行する"
+    then: "「確認した人が分かりません。git config user.email を設定してください」を出し、終了コード 2"
+  - id: AC-0012-27-AUTHOR
+    requirement: REQ-0012-06-AUTHOR
+    given: "field.yaml を書いた本人"
+    when: "sdh examine field を実行する"
+    then: "審査は書いた本人でも記録でき、終了コード 0"
+  - id: AC-0012-28-RECEIPT
+    requirement: REQ-0012-07-RECEIPT
+    given: "コミットのある git のリポジトリで受領証が見つからない案件と、git のリポジトリでない案件。前の工程はすべて有効（記録はテストで用意する）"
+    when: "sdh approve verify を実行する"
+    then: "前者は「今のコミットのテストの受領証が無い（sdh attest で作り、コミットする）」、後者は「git のコミットが無い」を標準出力に出し、どちらも終了コード 1。記録はできない"
+  - id: AC-0012-29-RECEIPT
+    requirement: REQ-0012-07-RECEIPT
+    given: "見つかった受領証の dirty が true"
+    when: "sdh approve verify を実行する"
+    then: "「受領証は、コミットしていない変更がある状態で作られています。コミットしてから sdh attest をやり直してください」を含む文を出し、終了コード 1"
+  - id: AC-0012-30-RECEIPT
+    requirement: REQ-0012-07-RECEIPT
+    given: "別々の機能仕様の AC-0001-01 が fail、AC-0002-01 が結果なし、残りが pass の受領証"
+    when: "sdh approve verify を実行する"
+    then: "「受領証で、通っていない受入基準があります」に続けて 2 つの ID と「fail」「結果なし」を出し、終了コード 1。対象は全機能仕様の受入基準"
+  - id: AC-0012-31-RECEIPT
+    requirement: REQ-0012-07-RECEIPT
+    given: "変更要求 CHG-0001 の影響範囲の受入基準が 1 つ fail で、影響範囲の外にも fail がある"
+    when: "sdh approve change:CHG-0001 を実行する"
+    then: "影響範囲の受入基準だけを「受領証で通っていないもの」に出し、終了コード 1。影響範囲の受入基準がすべて pass なら、外の fail があっても記録する"
+  - id: AC-0012-32-RECEIPT
+    requirement: REQ-0012-07-RECEIPT
+    given: "影響範囲に受入基準が無い変更要求と、affects から影響範囲をたどれない変更要求。受領証は無い"
+    when: "それぞれを、残っている要判断事項の理由をすべて入力して承認する"
+    then: "「■ 受領証で検査していないこと」に、前者は「影響範囲に受入基準が無いので、テストの受領証は検査していません」、後者は「affects の要素から影響範囲をたどれないので、テストの受領証は検査していません」を含む文を出し、記録して終了コード 0"
+  - id: AC-0012-33-ERROR
+    requirement: REQ-0012-08-ERROR
+    given: "strategy のファイルを指すエラーが 1 件ある"
+    when: "sdh examine strategy を実行する"
+    then: "「strategy に関わるエラーが 1 件あります。直してから確認してください」を出し、終了コード 1"
+  - id: AC-0012-34-ERROR
+    requirement: REQ-0012-08-ERROR
+    given: "エラーが strategy のファイルだけを指す"
+    when: "sdh examine field を実行する"
+    then: "そのエラーを理由に拒否しない"
+  - id: AC-0012-35-ERROR
+    requirement: REQ-0012-08-ERROR
+    given: "すべての受入基準が pass の受領証があり、コードだけを指すエラーが 1 件ある"
+    when: "sdh approve verify を実行する"
+    then: "verify はすべてのエラーを対象にするので拒否し、終了コード 1"
+  - id: AC-0012-36-ERROR
+    requirement: REQ-0012-08-ERROR
+    given: "警告だけが残っている"
+    when: "sdh examine field を実行する"
+    then: "警告を理由に拒否しない"
+  - id: AC-0012-37-SOLO
+    requirement: REQ-0012-09-SOLO
+    given: "review.solo の stages が [feature]、always_approve が model のファイルに当たる、max_contexts が 1 で、model が 2 つのコンテキスト a・b にまたがる"
+    when: "sdh examine model を実行する"
+    then: "「工程 model が、一人で通してよい工程（review.solo.stages）に入っていない」「必ず承認が要るファイル（review.solo.always_approve）を含む」「2 個のコンテキストにまたがる（上限 1）：a・b」の 3 つを含む文を出し、終了コード 1"
+  - id: AC-0012-38-SOLO
+    requirement: REQ-0012-09-SOLO
+    given: "max_corrections が 0。原因が correction の変更要求 CHG-0002 の affects の要素は、feature のファイルにある。原因が correction の CHG-0003 の affects の要素は、feature のファイルにも CHG-0002 のファイルにも無い"
+    when: "feature と change:CHG-0002 の条件を調べる"
+    then: "feature は「不備の訂正（cause: correction）の変更要求が 1 件ある（上限 0）：CHG-0002」で不可になり、範囲の外の CHG-0003 は数えない。change:CHG-0002 では自分自身を数えない。max_corrections が無ければ件数を調べない"
+  - id: AC-0012-39-SOLO
+    requirement: REQ-0012-09-SOLO
+    given: "stages に change があり、変更要求の rollback が空"
+    when: "一人で通せるかを調べる"
+    then: "「変更要求に、ロールバックの手順（rollback）が書かれていない」で不可。rollback を書けば、この理由は消える"
+  - id: AC-0012-40-SOLO
+    requirement: REQ-0012-09-SOLO
+    given: "max_rounds が 1 で AI レビューの round が 2 の model"
+    when: "一人で通せるかを調べる"
+    then: "「AI レビューが 2 回目で、まだ収束していない（上限 1 回）」で不可。max_rounds を省くと上限は 4 で、4 回目は可、5 回目は不可"
+  - id: AC-0012-41-SOLO
+    requirement: REQ-0012-09-SOLO
+    given: "ほかの条件を満たす model。review.solo.trusted は「 Dev@Example.com 」だけ"
+    when: "dev@example.com と other@example.com が、それぞれ sdh examine model を実行する"
+    then: "前者は一覧にあるとみなし、後者は「信頼する作者の一覧（spec/harness.yaml の review.solo.trusted）に入っていません」を含む文を出して終了コード 1"
+  - id: AC-0012-42-SOLOSTATE
+    requirement: REQ-0012-10-SOLOSTATE
+    given: "一人で通した model の審査が有効"
+    when: "review.solo を削除する・max_contexts を超える内容にする、のそれぞれで状態を求める"
+    then: "review.solo が無ければ承認の記録だけで決めるので「まだ」になる。条件を満たさないときは「審査の記録はあるが、承認が要る：<理由>」で失効になる"
+  - id: AC-0012-43-SOLOSTATE
+    requirement: REQ-0012-10-SOLOSTATE
+    given: "model の承認も審査もあり、承認が有効"
+    when: "一人で通す条件を満たさない状態で、状態を求める"
+    then: "承認で有効になる"
+  - id: AC-0012-44-REVIEW
+    requirement: REQ-0012-11-REVIEW
+    given: "model・feature・verify・change の結果のファイル"
+    when: "必要なレビュアーを 1 つ欠いて sdh review --from を実行する"
+    then: "必要なのは model が spec-reviewer・domain-reviewer・flow-reviewer、feature が spec-reviewer・domain-reviewer、verify が code-reviewer・domain-reviewer、change が spec-reviewer。欠けると「の結果がありません（指摘が無いときも、findings: [] として書きます）」を含む文を出し、終了コード 2。記録は変わらない"
+  - id: AC-0012-45-REVIEW
+    requirement: REQ-0012-11-REVIEW
+    given: "resolution が open・declined・false_positive 以外、summary が空、declined か false_positive なのに reason が空、reviewer が空、のどれか 1 つがある結果"
+    when: "sdh review --from を実行する"
+    then: "終了コード 2 で、記録しない。reason が空のときは「直さない指摘には、reason（理由）が要ります」を含む"
+  - id: AC-0012-46-REVIEW
+    requirement: REQ-0012-11-REVIEW
+    given: "open の指摘が 1 件ある model の結果"
+    when: "sdh review --from <ファイル> model を実行する"
+    then: "spec/reviews/model.yaml に format（sdh/review@1）・bundle・round・at・tool_version・files・reviews（reviewer と findings）を記録し、指摘は summary・at・resolution・reason の順で、at と reason は空なら書かない。そのうえで、「対処していない AI レビューの指摘が 1 件あります」を含む [未了] の行を出し、終了コード 1。open が無ければ「model の AI レビューの記録に問題はありません」を出し、終了コード 0"
+  - id: AC-0012-47-REVIEW
+    requirement: REQ-0012-11-REVIEW
+    given: "model のレビューの round が 1"
+    when: "同じ内容で記録し直す・ファイルを変えて記録し直す・その内容で審査か承認を記録し、さらにファイルを変えて記録し直す、を順に行う"
+    then: "round は 1、2、1 になる"
+  - id: AC-0012-48-REVIEW
+    requirement: REQ-0012-11-REVIEW
+    given: "model のレビューを記録した案件"
+    when: "model.yaml を変えて sdh review model を実行する。別に、レビューの記録が無い feature でも実行する"
+    then: "前者は「AI レビューの後に、内容が変わっています。レビューし直して、記録し直してください」、後者は「AI レビューの記録がありません」を含む文を出し、どちらも終了コード 1。--from が無いときは記録を作らない"
+  - id: AC-0012-49-REVIEW
+    requirement: REQ-0012-11-REVIEW
+    given: "検査範囲のコード a.rs（ブロブ ID A）と b.rs（ブロブ ID B）、.gitignore の対象の c.rs"
+    when: "sdh review --from <ファイル> verify で記録し、そのあと a.rs か c.rs を変える"
+    then: "files に code#field があり、その値は \"a.rs\\0A\\nb.rs\\0B\\n\" の SHA-1。a.rs を変えると記録は古くなり、c.rs を変えても古くならない"
+  - id: AC-0012-50-REVIEW
+    requirement: REQ-0012-11-REVIEW
+    given: "spec/ のある案件"
+    when: "sdh review field と sdh review strategy を実行する"
+    then: "「AI レビューの記録は要りません」を含む文を出し、終了コード 2"
+  - id: AC-0012-51-CONFIRM
+    requirement: REQ-0012-12-CONFIRM
+    given: "field を審査できる状態"
+    when: "質問「審査 しますか？ [y/N]」に、y・YES・n・空行・入力の終わりをそれぞれ渡す"
+    then: "y と YES は次へ進む。ほかは「やめました」を出して終了コード 1 で、記録はできない"
+  - id: AC-0012-52-CONFIRM
+    requirement: REQ-0012-12-CONFIRM
+    given: "要判断事項の無い工程成果物"
+    when: "sdh examine <工程成果物> -y、-y の代わりに --yes、-y を名前の前に書く、をそれぞれ実行する"
+    then: "どれも質問せずに「審査します（-y）」を出し、記録して終了コード 0"
+  - id: AC-0012-53-CONFIRM
+    requirement: REQ-0012-12-CONFIRM
+    given: "前回の審査の field.yaml が a・b・c・d・e・f・g の 7 行で、今は 4 行目の d だけを X に変えてある。別に、前回から変わっていないファイルと、前回の記録に無い 3 行のファイルがある"
+    when: "それぞれを含む工程成果物の「■ 内容」を求める"
+    then: "変えたファイルは「  spec/field.yaml（+1 行 / -1 行）」に続けて、変わった行と前後 2 行を、4 字下げた「@@ 2 行目あたり @@」「  b」「  c」「+ X」「- d」「  e」「  f」の順に出す。行の番号は、今のファイルで最初に出す行のもの。変わっていないファイルは「（前回から変わっていない）」、前回に無いファイルは「（3 行。前回の確認に無いファイル）」を付けて出す"
+  - id: AC-0012-54-CONFIRM
+    requirement: REQ-0012-12-CONFIRM
+    given: "前回の記録のブロブを git から取り出せない"
+    when: "sdh examine field を実行する"
+    then: "「（変わった。前回の内容を git から取り出せないので、差分は示せない）」を付けて出し、確認は続けられる"
+  - id: AC-0012-55-CONFIRM
+    requirement: REQ-0012-12-CONFIRM
+    given: "model を一人で通す審査で、AI レビューに、at が spec/contexts/a/model.yaml の declined の指摘と、at の無い false_positive の指摘が 1 件ずつある。別に、直さずに残した指摘が無い AI レビューがある"
+    when: "sdh examine model を実行する"
+    then: "「  AI レビュー：<回数> 回目。<レビュアーの名前を・で連結したもの>」に続けて、declined は「  [直さないとした] <レビュアー> spec/contexts/a/model.yaml <要旨>」、false_positive は「  [指摘の誤りとした] <レビュアー> <要旨>」を出し、それぞれの次の行に「    理由: <理由>」を出す。残した指摘が無ければ「  直さずに残した指摘はありません」を出す"
+  - id: AC-0012-56-REASON
+    requirement: REQ-0012-13-REASON
+    given: "要判断事項が 2 件ある field"
+    when: "sdh examine field -y に、2 件の理由を渡す"
+    then: "審査の記録と、spec/resolutions/field.yaml の 2 件（how は accepted、via は examine、by と at は審査の記録と同じ）ができ、終了コード 0。-y でも理由は聞く"
+  - id: AC-0012-57-REASON
+    requirement: REQ-0012-13-REASON
+    given: "要判断事項が 2 件ある field"
+    when: "1 件目に空行と理由を渡し、2 件目で入力を終える"
+    then: "空行には「理由は省略できません。そのままでよいとした理由を書いてください」を出して聞き直す。入力が終わると「理由が無いので、やめました（何も記録していません）」を出して終了コード 1。審査の記録も対処の記録もできない"
+  - id: AC-0012-58-REASON
+    requirement: REQ-0012-13-REASON
+    given: "同じ鍵の最後の対処が accepted の項目が 1 件と、最後の対処が fixed の項目が 1 件ある"
+    when: "sdh examine field -y を実行する"
+    then: "accepted の項目は「前にそのままでよいと決めたので、聞き直しません」と前の理由を出し、記録を追加しない。fixed の項目は理由を聞く"
+  - id: AC-0012-59-UNDO
+    requirement: REQ-0012-14-UNDO
+    given: "field をコミット済みの記録から審査し直し、strategy の審査と一緒に同じ at で記録した"
+    when: "sdh undo -y を 2 回実行する"
+    then: "1 回目は同じ at の 2 つの記録をまとめて取り消し、field は前の記録のバイト列になり、前の記録が無い strategy は削除される。2 回目はその前の確認を取り消す。どちらも終了コード 0"
+  - id: AC-0012-60-UNDO
+    requirement: REQ-0012-14-UNDO
+    given: "取り消す確認で残した accepted の対処（via は examine）と、同じファイルの via が panel・resolve の対処がある"
+    when: "sdh undo -y を実行する"
+    then: "via が examine か approve で、at が同じ accepted の対処だけを削除する。残りが 0 件になれば対処のファイルも削除する"
+  - id: AC-0012-61-UNDO
+    requirement: REQ-0012-14-UNDO
+    given: "いちばん新しい記録の by が別の人"
+    when: "sdh undo -y を実行する"
+    then: "「の記録ではないので取り消せません。取り消せるのは、記録した本人だけです」を含む文を出し、終了コード 1。by の大文字と小文字だけが違うときは本人とみなす"
+  - id: AC-0012-62-UNDO
+    requirement: REQ-0012-14-UNDO
+    given: "by が ai-panel の記録と、その日時以前の委任がある"
+    when: "委任した人と、別の人が sdh undo -y を実行する"
+    then: "その日時以前でいちばん新しい委任の by と同じ人だけが取り消せる。別の人は終了コード 1"
+  - id: AC-0012-63-UNDO
+    requirement: REQ-0012-14-UNDO
+    given: "記録が 1 つも無い案件、記録はあるが git のリポジトリでない案件、記録があり前のバージョンを確認できない浅い clone"
+    when: "sdh undo を実行する"
+    then: "順に「取り消す審査・承認の記録がありません」で終了コード 1、「git のリポジトリではないので、前の記録を取り出せません」で終了コード 2、git fetch --unshallow の案内を出して終了コード 2"
+  - id: AC-0012-64-UNDO
+    requirement: REQ-0012-14-UNDO
+    given: "取り消せる記録がある"
+    when: "sdh undo に n と答える"
+    then: "「やめました」を出し、終了コード 1。記録は変わらない"
+  - id: AC-0012-65-RECEIPT
+    requirement: REQ-0012-07-RECEIPT
+    given: "コミットが 1 つも無い git のリポジトリで、spec/ のファイルをまだ git に入れていない。前の工程はすべて有効（記録はテストで用意する）"
+    when: "sdh approve verify を実行する"
+    then: "受領証を調べずに「にコミットしていない変更があります。書いた人以外が、コミットした内容を承認します」を含む文を出し、終了コード 1"
+  - id: AC-0012-66-RECEIPT
+    requirement: REQ-0012-07-RECEIPT
+    given: "verify を一人で通す条件と AI レビューの記録の条件を満たし、受領証が無い・dirty が true・fail の受入基準がある、の 3 つの案件"
+    when: "それぞれで sdh examine verify を実行する"
+    then: "承認のときと同じ文を出し、どれも終了コード 1。審査の記録はできない"
+  - id: AC-0012-67-SOLO
+    requirement: REQ-0012-09-SOLO
+    given: "ほかの条件を満たし、信頼する作者が確認する model で、AI レビューの記録が無い・記録より新しい変更が model.yaml にある・open の指摘が 1 件残る、の 3 つの案件"
+    when: "それぞれで sdh examine model を実行する"
+    then: "「model を一人で通すには、AI レビューの記録が要ります」に続けて、順に「AI レビューの記録がありません」「AI レビューの後に、内容が変わっています」「対処していない AI レビューの指摘が 1 件あります」を含む文を標準出力に出し、終了コード 1。審査の記録はできない"
+  - id: AC-0012-68-SOLO
+    requirement: REQ-0012-09-SOLO
+    given: "review.solo に max_contexts が無く、コンテキスト a と b の model.yaml がある"
+    when: "model を一人で通せるかを調べる"
+    then: "上限を 1 とみなし、「2 個のコンテキストにまたがる（上限 1）：a・b」で不可。max_contexts を 2 にすると、この理由は消える"
+  - id: AC-0012-69-SOLOSTATE
+    requirement: REQ-0012-10-SOLOSTATE
+    given: "一人で通した model の審査が有効で、失効した承認の記録もある"
+    when: "review.solo を削除する・元の review.solo を復元する・復元したうえで model.yaml を変える、を順に行い、そのつど状態を求める"
+    then: "削除すると、承認の記録で決めて承認の失効になる。復元すると審査で有効になる。model.yaml を変えると審査の失効になる"
+  - id: AC-0012-70-SOLOSTATE
+    requirement: REQ-0012-10-SOLOSTATE
+    given: "一人で通す条件を満たす model に、審査の記録が無く、失効した承認の記録だけがある"
+    when: "状態を求める"
+    then: "失効になり、理由は承認の記録が失効した理由。確認の種類は審査として示す"
+  - id: AC-0012-71-SOLOSTATE
+    requirement: REQ-0012-10-SOLOSTATE
+    given: "一人で通す条件を満たさない model に、審査の記録と、失効した承認の記録がある"
+    when: "状態を求める"
+    then: "承認の失効になり、理由は承認の記録が失効した理由。「審査の記録はあるが、承認が要る」は出さない"
+  - id: AC-0012-72-CONFIRM
+    requirement: REQ-0012-12-CONFIRM
+    given: "差分のもとにする前回の記録として、次の 4 つの案件がある。(1) model の承認と審査の記録がある (2) model の審査の記録だけがある (3) model の記録が無く、field と strategy の審査の記録がある (4) field を model にまとめる"
+    when: "sdh approve model の差分のもとを求める"
+    then: "(1) は承認の記録、(2) は審査の記録、(3) は field と strategy の審査の記録を合わせたもの。(4) は、まとめる工程と model のそれぞれの、いちばん新しい記録を工程の順に合わせ、同じファイルは前の工程の記録を使う"
+  - id: AC-0012-73-CONFIRM
+    requirement: REQ-0012-12-CONFIRM
+    given: "要判断事項・受容していない警告・期限の無い受容済みの警告・仮定・未観測が 1 件ずつある field"
+    when: "sdh examine field を実行する"
+    then: "「■ 要チェック項目」に要判断事項、「■ 決めること」に「[警告]」と「問い: 」の行、「[受容済み]」の行、「■ 仮定」と「■ 未観測」に 1 件ずつを、この順の見出しで、質問の行より上に出す"
+  - id: AC-0012-74-CONFIRM
+    requirement: REQ-0012-12-CONFIRM
+    given: "期限（until）が 2999-12-31 の受容がある field の警告"
+    when: "sdh examine field に --today 2999-12-31・--today 3000-01-01・--today 3000-1-1 を付けて実行する"
+    then: "順に、「[受容済み（見直しの期限 2999-12-31）]」の行、「[警告・受容の期限切れ（見直しの期限 2999-12-31）]」と「問い: 」の行、「--today は YYYY-MM-DD の日付です: 3000-1-1」を出す。最後の 1 つは終了コード 2 で、sdh approve と sdh panel でも同じ"
+  - id: AC-0012-75-REASON
+    requirement: REQ-0012-13-REASON
+    given: "field を model の承認にまとめられ、field と model に、理由を聞く要判断事項が 1 件ずつある"
+    when: "sdh approve model -y に、2 件の理由を渡す・1 件目の理由だけを渡して入力を終える、をそれぞれ行う"
+    then: "2 件とも渡すと、spec/resolutions/field.yaml と spec/resolutions/model.yaml に 1 件ずつ加わる。1 件で終えると終了コード 1 で、spec/examinations/・spec/approvals/・spec/resolutions/ のどのファイルも変わらない"
+  - id: AC-0012-76-UNDO
+    requirement: REQ-0012-14-UNDO
+    given: "field を A・B・C の順に 3 回審査し、そのつど記録をコミットした"
+    when: "sdh undo -y で復元した記録をコミットする、を 3 回繰り返す"
+    then: "field の記録は B、A の順に復元され、3 回目は記録のファイルが削除される。取り消した C や B は復元しない。履歴の中の同じ記録は、CRLF と LF の違いだけなら同じとみなす"
+  - id: AC-0012-77-UNDO
+    requirement: REQ-0012-14-UNDO
+    given: "取り消せる記録がある"
+    when: "sdh undo に引数 field を付ける・user.email が空の状態で sdh undo を実行する"
+    then: "どちらも終了コード 2 で、記録は変わらない"
+  - id: AC-0012-78-AUTHOR
+    requirement: REQ-0012-06-AUTHOR
+    given: "feature に属する受容があり、spec/acceptances.yaml を最後にコミットしたのは承認する人。ほかのファイルを書いたのは別の人"
+    when: "sdh approve feature を実行する。spec/acceptances.yaml にコミットしていない変更がある状態でも実行する"
+    then: "どちらも spec/acceptances.yaml の作者と変更を理由に拒否しない"
+  - id: AC-0012-79-REVIEW
+    requirement: REQ-0012-11-REVIEW
+    given: "review.solo の条件を満たさない model に、問題の無い AI レビューの記録がある"
+    when: "sdh review model を実行する"
+    then: "「model は、一人では通せません（書いた人以外の承認が要る）」と理由を出し、終了コード 0"
+  - id: AC-0012-80-RECORD
+    requirement: REQ-0012-02-RECORD
+    given: "前の工程がすべて有効で、見直しの後に 1 回確認して失効した model に、理由を聞く要判断事項が 1 件ある。別に、要判断事項の無い change:CHG-0001 がある"
+    when: "model を理由を入力して承認し、change:CHG-0001 も承認する"
+    then: "最後の行は、model が「記録しました：spec/approvals/model.yaml・spec/resolutions/model.yaml（この記録をコミットしてください。model は見直しの後 2 回目）」、change が「記録しました：spec/approvals/change-CHG-0001.yaml（この記録をコミットしてください）」"
+  - id: AC-0012-81-UNDO
+    requirement: REQ-0012-14-UNDO
+    given: "a@example.com が 2026-01-02T03:04:05Z に model を承認し、field の審査をまとめ、model の要判断事項 1 件をそのまま認めた。field には a@example.com の 2026-01-01 の前の記録があり、model には無い"
+    when: "a@example.com が sdh undo -y を実行する"
+    then: "標準出力に次の行を順に出す。「いちばん新しい確認（2026-01-02T03:04:05Z・a@example.com）を取り消します」「  - spec/examinations/field.yaml：field の審査（model の確認にまとめたもの）を取り消し、前の記録（2026-01-01・a@example.com）に復元する」「  - spec/approvals/model.yaml：model の承認を取り消す（前の記録が無いので、記録を削除する）」「  - spec/resolutions/model.yaml：この確認で残した「そのまま認めた」1 件を削除する（次の確認で、また理由を聞く）」、空行、「取り消します（-y）」「取り消しました：spec/examinations/field.yaml・spec/approvals/model.yaml・spec/resolutions/model.yaml（この変更をコミットしてください。続けて sdh undo を打てば、その前の確認も取り消せます）」"
+  - id: AC-0012-82-UNDO
+    requirement: REQ-0012-14-UNDO
+    given: "取り消せる記録がある"
+    when: "sdh undo を -y を付けずに実行する"
+    then: "取り消す記録の一覧に続けて、空行と、改行しない「取り消しますか？ [y/N] 」を出して答えを待つ"

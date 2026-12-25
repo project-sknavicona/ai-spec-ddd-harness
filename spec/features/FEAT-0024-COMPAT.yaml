@@ -1,0 +1,291 @@
+format: sdh/feature@1
+id: FEAT-0024-COMPAT
+title: "0.9.19 との互換と、コードの構成の検査"
+purpose: "sdh を開発・保守する人と、今の sdh で作った案件を持つ人のため。書き直した sdh の出力や終了コードが少しでも変わると、今の案件の記録が失効し、CI が動かなくなる。出力を 0.9.19 と比較し、依存の循環が戻っていないことを毎回のテストで確認する。"
+stories: [STORY-0001]
+requirements:
+  - id: REQ-0024-01-JSON
+    ears: "JSON を出力するとき、システムは項目の順・数の書き方・文字の書き方・インデント・改行を、0.9.19 と同じバイト列にしなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。観測事実の ID とハッシュ値は、出力したバイト列から求める"
+    touches:
+      context: foundation
+      elements: [POL-0102-SAME-BYTES]
+  - id: REQ-0024-02-YAML-WRITE
+    ears: "記録の YAML を出力するとき、システムは読み直した値が元の値と一致し、引用符の付け方とインデントが 0.9.19 と同じバイト列になるように書かなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。同じ記録を書き直したときに差分が出ず、文字列が数や日時に変わらないようにする。例外は、0.9.19 でも元の値に戻らない、改行などを含む一部の文字列（詳細 FEAT-0024-COMPAT の「同じ動きにしたもの」の表）"
+    touches:
+      context: foundation
+      elements: [POL-0102-SAME-BYTES]
+      contracts: ["案件の仕様と記録のファイル"]
+  - id: REQ-0024-03-YAML-READ
+    ears: "YAML を読むとき、システムは要素ごとの行番号を残し、別名を値に展開せず、BOM と改行の違いで結果を変えてはならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。指摘の位置を行で示し、Windows のエディターで書いた仕様も同じに読むため"
+    touches:
+      context: foundation
+      elements: [POL-0103-LINE-NUMBER]
+      contracts: ["案件の仕様と記録のファイル"]
+  - id: REQ-0024-04-FLAGS
+    ears: "コマンドの引数を読むとき、システムはオプションの書き方と誤りの扱いを 0.9.19 と同じにし、誤りがあれば何も実行せずに終了コード 2 で終わらなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。手順書と CI に書いたコマンドを、書き直さずに使えるようにする"
+    touches:
+      context: foundation
+      elements: [POL-0102-SAME-BYTES, ADR-0001-ONE-WAY]
+      contracts: ["sdh コマンド（AI と CI が使うもの）"]
+  - id: REQ-0024-05-ENTRY
+    ears: "sdh をコマンドの名前とオプションで起動したとき、システムはコマンドの振り分け・案件の場所・バージョンと使い方の表示・終了コードを 0.9.19 と同じにしなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。終了コードが変わると、CI が違反を見逃すか、合格した変更を不合格にする"
+    touches:
+      context: foundation
+      elements: [POL-0102-SAME-BYTES, ADR-0001-ONE-WAY]
+      contracts: ["sdh コマンド（AI と CI が使うもの）"]
+  - id: REQ-0024-06-CONFORM
+    ears: "適合テストの入力を検査したとき、システムは 0.9.19 の時点の期待値とバイト単位で一致する JSON を、何回実行しても出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。判定が変わったことを、案件で使う人より先にテストで見つける"
+    touches:
+      context: verdict
+      elements: [Report, POL-0501-PURE]
+      contracts: ["sdh コマンド（AI と CI が使うもの）"]
+  - id: REQ-0024-07-BASELINE
+    ears: "0.9.19 の実行ファイルの出力の記録があるとき、システムは同じ入力と引数に対して、標準出力・標準エラー・終了コード・作られるファイルを、決めた置き換えを除いて同じにしなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。適合テストは sdh check の JSON しか比較しないので、ほかのコマンドの違いを見つけられない"
+    touches:
+      context: foundation
+      elements: [POL-0102-SAME-BYTES]
+      contracts: ["sdh コマンド（AI と CI が使うもの）"]
+  - id: REQ-0024-08-OLD-RECORDS
+    ears: "0.9.19 で審査・承認まで記録した案件を読むとき、システムは spec/・記録・受領証をそのまま使い、記録の有効・失効を 0.9.19 と同じに判定しなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の案件の spec/・記録・コマンド名・CI の設定を、そのまま使えるようにする」と答えた。更新しただけで失効すると、人がすべて確認し直すことになる"
+    touches:
+      context: confirmation
+      elements: [Signoff, INV-0601-SAME-CONTENT, ContentDigest, BundleName]
+      flows: [FLOW-0001-CONTENT-DIGEST, FLOW-0007-BUNDLE-NAME]
+      contracts: ["案件の仕様と記録のファイル"]
+  - id: REQ-0024-09-OFFLINE
+    ears: "資料・デモの音声・テストの実行以外のコマンドを動かすとき、システムはネットワークに接続せず、git が無くても異常終了せずに結果を出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。接続先の状態や git の有無で、検査の結果が変わらないようにする"
+    touches:
+      context: foundation
+      elements: [POL-0104-GIT-OPTIONAL, POL-0105-NO-NETWORK]
+      contracts: ["git コマンド"]
+  - id: REQ-0024-10-PLATFORM
+    ears: "sdh をビルドしてテストするとき、システムは Linux・Windows・macOS の x86_64 と ARM64 の 6 種類を対象にし、テストを実行していない環境を一覧に理由と一緒に書かなければならない"
+    rationale: "ストーリー STORY-0001 から：人は動く環境を「今と同じ 6 種類」と答えた。実行していない環境を合格と取り違えないため"
+    touches:
+      context: procedure
+      elements: [ProcedureDocument, INV-0902-REAL-FILE]
+      contracts: ["GitHub Actions と GitHub の操作", "OS のコマンドと機能"]
+  - id: REQ-0024-11-ONEWAY
+    ears: "コンテキストの間でコードを使うとき、システムのコードは foundation・specification・observation・attestation・verdict・confirmation・showcase・gate の並びで左にあるものだけに依存し、procedure は foundation だけに依存しなければならない"
+    rationale: "ストーリー STORY-0001 から：困りごとは「変更すると別の所が壊れる」。書き直す前は 13 のモジュールが循環して依存していたので、循環が戻ったことをテストで見つける"
+    touches:
+      context: foundation
+      elements: [POL-0101-NO-RULE, ADR-0001-ONE-WAY]
+  - id: REQ-0024-12-CRATES
+    ears: "外部のクレートを使うとき、システムは 0.9.19 が使っているものだけを使わなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「外部の部品は、今使っているものの範囲にとどめる」と答えた。依存が増えると、6 種類の環境でのビルドが失敗する原因が増える"
+    touches:
+      context: foundation
+      elements: [POL-0101-NO-RULE]
+  - id: REQ-0024-13-COLLECTOR
+    ears: "判定に渡す値を集めるとき、システムは confirmation の application 層にある 1 つの処理だけを使い、工程の制御と資料もその処理を通して判定の結果を受け取らなければならない"
+    rationale: "AI が決めた：集める処理が 2 か所にあると、sdh check・フック・資料で判定が食い違う（ADR-0003-JUDGE-INPUT）"
+    touches:
+      context: confirmation
+      elements: [POL-0601-ONE-COLLECTOR, ADR-0003-JUDGE-INPUT]
+  - id: REQ-0024-14-PURE
+    ears: "判定をするとき、システムの src/verdict/ の domain 層と application 層のコードは、ファイル・環境変数・時刻・ネットワークを読まず、ほかのプログラムも実行せずに、受け取った値だけを使わなければならない"
+    rationale: "AI が決めた：実行した場所や時刻で判定が変わる原因を、出力の比較だけでは見つけられない（POL-0501-PURE、ADR-0001-ONE-WAY）。コードを調べて、使っていないことを毎回のテストで確認する"
+    touches:
+      context: verdict
+      elements: [POL-0501-PURE, ADR-0001-ONE-WAY]
+acceptance:
+  - id: AC-0024-01-NUMBER
+    requirement: REQ-0024-01-JSON
+    given: "数 1.0・0.5・123456789.0・0.000001・0.00000012・1e21・1e20・-0.0・整数 10 がある"
+    when: "JSON にする"
+    then: "順に 1・0.5・123456789・0.000001・1.2e-7・1e+21・100000000000000000000・-0・10 になる"
+  - id: AC-0024-02-ESCAPE
+    requirement: REQ-0024-01-JSON
+    given: "二重引用符、\\、改行、タブ、U+0001、U+2028、<、>、&、日本語を 1 つずつ含む文字列がある"
+    when: "次の 4 つの書き方で JSON にする。(a) 観測事実の ID の計算と .sdh/log/hook.ndjson、(b) sdh observe とフックの標準出力、(c) --format json と --format sarif の標準出力と、公開するイベントのハッシュ値の計算、(d) 受領証のファイル"
+    then: "4 つのどれでも \\\"・\\\\・\\n・\\t・\\u0001・\\u2028 になり、日本語はそのまま出る。<・>・& は、(a) と (d) では \\u003c・\\u003e・\\u0026、(b) と (c) ではそのままの文字になる。(a) と (b) はインデントも途中の改行も無い 1 行、(c) と (d) は空白 2 つずつのインデントになる"
+  - id: AC-0024-03-LAYOUT
+    requirement: REQ-0024-01-JSON
+    given: "空の配列、空のオブジェクト、要素 2 つの配列、項目を z・a の順に持つ値、キーを z・a の順に入れた表がある"
+    when: "AC-0024-02-ESCAPE の (c) の書き方で JSON にする"
+    then: "空のものは [] と {}、要素は 1 行に 1 つで空白 2 つずつのインデント、コロンの右は空白 1 つ、最後に改行 1 つになる（sdh contract --format json の標準出力だけは、最後の改行が 2 つになる）。項目を持つ値は z・a の順のまま、表はキーを並べ替えて a・z の順で出る"
+  - id: AC-0024-04-PARSE
+    requirement: REQ-0024-01-JSON
+    given: "文字列 {\"a\": [1, 2.5, \"x\\u00e9\"], \"b\": null, \"c\": true} と、閉じていない { と、後ろに余りのある {} x がある"
+    when: "JSON として読む"
+    then: "1 つ目を 1 行の書き方で出すと {\"a\":[1,2.5,\"xé\"],\"b\":null,\"c\":true} になる。2 つ目と 3 つ目は誤りを返し、異常終了しない"
+  - id: AC-0024-05-QUOTE
+    requirement: REQ-0024-02-YAML-WRITE
+    given: "文字列として、空・1・0x1F・1e3・true・yes・No・2026-11-22T15:51:48Z・~・null・y・on・off・2026-12-31・「2026-12-31 に確認」・タブを含む ab<タブ>c、「m: x」・「a #b」・「- a」・「a:」・先頭に空白のある a・#a・@a・[a]・「,a」、a・-a・a:b・?a・0.1.0・a'b・注文：x・spec/x.yaml:12 がある"
+    when: "YAML の値として書く"
+    then: "初めの 16 個は二重引用符で囲む（タブは \\t）。次の 9 つは単引用符で囲む。残りの 8 つは引用符を付けない。どれも読み直すと元の文字列と一致する"
+  - id: AC-0024-06-LAYOUT
+    requirement: REQ-0024-02-YAML-WRITE
+    given: "format・at・tool_version と、path と blob を持つ files の一覧がある記録がある"
+    when: "YAML として書く"
+    then: "「format: sdh/signoff@1」「at: \"2026-11-22T15:51:48Z\"」「tool_version: 0.1.0」「files:」「    - path: a」「      blob: b」の 6 行になり、最後に改行が 1 つ付く。空の一覧は [] と書く"
+  - id: AC-0024-07-MULTILINE
+    requirement: REQ-0024-02-YAML-WRITE
+    given: "値が「あ<改行>い」の項目と「あ<改行>い<改行>」の項目がある"
+    when: "YAML として書く"
+    then: "順に「 |-」と「 |」で始まる複数行の形になり、本文の各行に空白 4 つのインデントが付く。読み直すと元の文字列と一致する"
+  - id: AC-0024-08-LINES
+    requirement: REQ-0024-03-YAML-READ
+    given: "「format: a」「n: x」「files:」「    - path: p」「      blob: b」の 5 行の YAML がある"
+    when: "読み込んで、要素の行番号を調べる"
+    then: "全体は 1 行目、files の 1 つ目の要素は 4 行目、その blob の値は 5 行目である"
+  - id: AC-0024-09-BOM
+    requirement: REQ-0024-03-YAML-READ
+    given: "適合テストの 01-example-valid の spec/ のすべての YAML に、先頭の BOM と CRLF の改行を付けた案件がある"
+    when: "sdh check --format json を実行し、元の案件の結果と比較する"
+    then: "verdict・findings・unobserved が同じである（ファイルのハッシュ値である field.digest だけは違ってよい）"
+  - id: AC-0024-10-VALUES
+    requirement: REQ-0024-03-YAML-READ
+    given: "引用符の無い 0x10・0o17・0b11・1_000・.inf・~・null・True・yes と、引用符のある \"3\" がある"
+    when: "数か真偽値の項目として読む"
+    then: "順に 16・15・3・1000・無限大・既定値・既定値・真になり、yes と \"3\" は型の誤りになる"
+  - id: AC-0024-11-FORMS
+    requirement: REQ-0024-04-FLAGS
+    given: "案件のフォルダー p がある"
+    when: "sdh check の引数を、--root p・-root p・--root=p・-root=p --new-only=false と書き、sdh story では位置引数を挟んで tree STORY-0001 --root p と tree --root p STORY-0001 と書いて実行する"
+    then: "sdh check の 4 つの出力はすべて同じ、sdh story の 2 つの出力も同じになる。-- の右にある引数は、- で始まっていても位置引数になる"
+  - id: AC-0024-12-ERRORS
+    requirement: REQ-0024-04-FLAGS
+    given: "案件のフォルダーがある"
+    when: "sdh check に --nope・--root（値なし）・---x・--new-only=maybe を、sdh story に --depth x を渡して実行する"
+    then: "標準エラーの 1 行目は順に「flag provided but not defined: -nope」「flag needs an argument: -root」「bad flag syntax: ---x」「invalid boolean value \"maybe\" for -new-only: parse error」「invalid value \"x\" for flag -depth: parse error」で、2 行目は「Usage of check:」か「Usage of story list:」。終了コードはどれも 2 で、標準出力は空である"
+  - id: AC-0024-13-HELP
+    requirement: REQ-0024-04-FLAGS
+    given: "案件のフォルダーがある"
+    when: "sdh check -h と sdh check --help を実行する"
+    then: "標準エラーの 1 行目は「Usage of check:」で、終了コード 2 である。オプションごとに 2 行が、0.9.19 と同じ順に出る。1 行目は「  -root string」の形で、真偽のオプションには型の名前を付けない（「  -new-only」）。2 行目は、空白 4 つとタブ 1 つに続けて説明を書き、空でない既定の値があれば「 (default \".\")」を付ける"
+  - id: AC-0024-14-VERSION
+    requirement: REQ-0024-05-ENTRY
+    given: "Cargo.toml の version が X.Y.Z である"
+    when: "sdh version・sdh --version・sdh version x を実行する"
+    then: "どれも標準出力に「sdh X.Y.Z」の 1 行だけを出し、終了コード 0 である"
+  - id: AC-0024-15-HELP
+    requirement: REQ-0024-05-ENTRY
+    given: "どのフォルダーでもよい"
+    when: "sdh help・sdh -h・sdh --help・引数なしの sdh・sdh nope を実行する"
+    then: "初めの 3 つは標準出力に「使い方: sdh <コマンド> [オプション]」で始まる使い方を出し、終了コード 0。引数なしは同じ使い方を標準エラーに出し、終了コード 2。nope は標準エラーに「不明なコマンドです: nope」と使い方を出し、終了コード 2 である。使い方には 0.9.19 と同じコマンドの名前がすべて出る"
+  - id: AC-0024-16-NO-SPEC
+    requirement: REQ-0024-05-ENTRY
+    given: "spec/ の無いフォルダーがある"
+    when: "sdh check・observe・story・external list・new feature・impact X・contract a.rs・status を、--root でそのフォルダーを指定して実行する"
+    then: "どれも標準エラーに「spec/ がありません。--root でリポジトリの根を指定してください」を出し、終了コード 2 である"
+  - id: AC-0024-17-CODES
+    requirement: REQ-0024-05-ENTRY
+    given: "sdh init を実行して検査範囲の laws を [SPEC-ID] に変えた案件（pass）、sdh init を実行した直後の案件（pass_with_boundary）、適合テストの 02-schema の入力（fail）がある"
+    when: "sdh check を、--root を付けた場合と、案件のフォルダーに移動して付けない場合で実行する"
+    then: "終了コードは順に 0・0・1 で、--root の有無で標準出力は変わらない"
+  - id: AC-0024-18-CASES
+    requirement: REQ-0024-06-CONFORM
+    given: "conformance/testdata/cases/ の 25 の例（01-example-valid から 25-external-published まで）と、0.9.19 の時点の expected.json がある"
+    when: "例ごとに、実行ファイルで sdh check --format json を実行する。today のファイルがある例では、その日付を --today で渡す"
+    then: "25 の例すべてで、標準出力が expected.json とバイト単位で一致する（expected.json の CRLF は LF に直して比較する）"
+  - id: AC-0024-19-UNCHANGED
+    requirement: REQ-0024-06-CONFORM
+    given: "conformance/testdata/baseline.txt に、0.9.19 の時点（git のコミット 614ab92）の conformance/testdata/cases/ のファイルごとのパスと git のブロブ ID がある"
+    when: "今のファイルからブロブ ID を求めて、一覧と比較する"
+    then: "一覧にあるファイルは、すべて残っていて、ブロブ ID が一致する。新しい例の追加は許す"
+  - id: AC-0024-20-REPEAT
+    requirement: REQ-0024-06-CONFORM
+    given: "25 の例がある"
+    when: "例ごとに 5 回続けて実行する"
+    then: "5 回の標準出力がすべて同じである"
+  - id: AC-0024-21-OUTPUT
+    requirement: REQ-0024-07-BASELINE
+    given: "spec/detail/FEAT-0024-COMPAT.md の「比較するコマンド」の表にあるコマンドを、0.9.19 の実行ファイルで、表の「対象」の欄の入力に対して実行した記録がある"
+    when: "同じコマンドを新しい実行ファイルで実行し、記録と比較する"
+    then: "標準出力・標準エラー・終了コードの違いが 0 件である。比較するときの置き換えは、詳細の「置き換え」の表にあるもの（sdh のバージョン、一時フォルダーのパス、時刻と日付）だけで、それ以外の違いは 1 文字でもテストが失敗する"
+  - id: AC-0024-22-FILES
+    requirement: REQ-0024-07-BASELINE
+    given: "init・new（6 種類）を 0.9.19 の実行ファイルで順に実行したフォルダーの記録がある"
+    when: "同じ順に、新しい実行ファイルで空のフォルダーに実行する"
+    then: "できたファイルの一覧と内容が、ADR の日付を除いて一致する"
+  - id: AC-0024-23-SOURCE
+    requirement: REQ-0024-07-BASELINE
+    given: "記録のフォルダーに、記録を作った実行ファイルのバージョンと SHA-256 が書いてある"
+    when: "テストを実行する"
+    then: "バージョンが 0.9.19 で、SHA-256 が詳細に書いた 0.9.19 のリリースの SHA256SUMS の値と一致する。記録が無いか、コマンドが 1 つでも欠けていれば、テストは飛ばさずに失敗する"
+  - id: AC-0024-24-VALID
+    requirement: REQ-0024-08-OLD-RECORDS
+    given: "0.9.19 の実行ファイルで、検査範囲から検証までの審査・承認・警告の受容・対処・受領証・委任と合議を記録した git のリポジトリがある"
+    when: "新しい実行ファイルで sdh status と sdh check --format json を実行する"
+    then: "どの工程成果物も有効で、出力が 0.9.19 の実行ファイルの出力と、バージョンを除いて一致する。リポジトリのファイルは変わらない"
+  - id: AC-0024-25-CHANGED
+    requirement: REQ-0024-08-OLD-RECORDS
+    given: "同じリポジトリの spec/contexts/main/model.yaml の 1 行目の行末に、コメント「 # x」を加える（YAML として読めて、値は変わらない）"
+    when: "新しい実行ファイルと 0.9.19 の実行ファイルの記録で、sdh status の出力を比較する"
+    then: "model とその先の工程が失効し、field と strategy は有効のままで、出力が一致する"
+  - id: AC-0024-26-NO-GIT
+    requirement: REQ-0024-09-OFFLINE
+    given: "環境変数 PATH に git が無い"
+    when: "25 の適合テストの入力に sdh check --format json を実行する"
+    then: "標準出力と終了コードが、git があるときと同じである"
+  - id: AC-0024-27-NO-SOCKET
+    requirement: REQ-0024-09-OFFLINE
+    given: "src/ の Rust のコードがある"
+    when: "std::net・TcpStream・TcpListener・UdpSocket を使うファイルを調べる"
+    then: "使っているのは src/showcase/infrastructure/ のファイルだけである"
+  - id: AC-0024-28-LIST
+    requirement: REQ-0024-10-PLATFORM
+    given: "tests/environments.yaml に、6 つのターゲットごとの確認の方法（test か build-only）と理由がある"
+    when: "テストが、一覧・scripts/build-dist.sh のターゲット・.github/workflows/ のテストの実行環境を比較する"
+    then: "一覧のターゲットは x86_64-unknown-linux-musl・aarch64-unknown-linux-musl・x86_64-pc-windows-gnu・aarch64-pc-windows-gnullvm・x86_64-apple-darwin・aarch64-apple-darwin の 6 つで、build-dist.sh と一致する。test と書いたものは、ワークフローにその OS と CPU でテストを実行するジョブがあり、build-only のものは理由が空でない。どれか 1 つでも欠ければ失敗する"
+  - id: AC-0024-29-PATHS
+    requirement: REQ-0024-10-PLATFORM
+    given: "Windows と Linux の実行環境がある"
+    when: "どちらでも、適合テストの 25 の入力に sdh check --format json を実行する"
+    then: "指摘の位置と未観測のパスの区切りはどちらも / で、標準出力は同じバイト列である"
+  - id: AC-0024-30-ORDER
+    requirement: REQ-0024-11-ONEWAY
+    given: "src/<コンテキスト>/ の Rust のコードがある"
+    when: "コードにある crate::<コンテキスト> の参照（use の {} の中と、式の中の完全なパスを含む）を集めて、並びと比較する"
+    then: "並びで右にあるコンテキストへの参照は 0 件で、foundation からほかのコンテキストへの参照と、procedure から foundation 以外への参照も 0 件である。検査用に置いた逆向きの use を 1 行含む文字列では、違反が 1 件見つかる"
+  - id: AC-0024-31-BOUNDARY
+    requirement: REQ-0024-11-ONEWAY
+    given: "このリポジトリの spec/field.yaml と src/ がある"
+    when: "sdh check --format json を実行する"
+    then: "CONTEXT-BOUNDARY と LAYER-DIRECTION の指摘は 0 件である"
+  - id: AC-0024-32-REEXPORT
+    requirement: REQ-0024-11-ONEWAY
+    given: "src/lib.rs と src/ の Rust のコードがある"
+    when: "再公開と、src/entry/ の使用を調べる"
+    then: "src/lib.rs にあるのはコメント・属性・モジュールの宣言だけである。pub use は src/ の全体で 0 件、#[macro_export] は src/foundation/ だけにある。crate::entry の参照は src/entry/ と src/main.rs だけにある"
+  - id: AC-0024-33-COVERED
+    requirement: REQ-0024-11-ONEWAY
+    given: "spec/field.yaml の code.contexts と src/ のファイルの一覧がある"
+    when: "対応するコンテキストの無い .rs のファイルを調べる"
+    then: "対応が無いのは src/lib.rs・src/main.rs・src/entry/ の下だけである。src/<コンテキスト>/ の直下に .rs のファイルは無い"
+  - id: AC-0024-34-LIST
+    requirement: REQ-0024-12-CRATES
+    given: "Cargo.toml がある"
+    when: "dependencies・target ごとの dependencies・build-dependencies のクレートの名前を集める"
+    then: "yaml-rust2・regex・encoding_rs・sha2・quick-xml・sha1_smol・sevenz-rust2・chrono・rusty_mp3・libc の 10 個以外のクレートは 0 件である。パッケージの名前と実行ファイルの名前は、どちらも sdh である"
+  - id: AC-0024-35-CALLER
+    requirement: REQ-0024-13-COLLECTOR
+    given: "src/ の Rust のコードがある"
+    when: "判定を実行する関数（verdict の application 層が公開する 1 つの関数）を呼ぶファイルを、テストのコードを除いて集める"
+    then: "呼んでいるのは src/confirmation/application/ の 1 つのファイルだけである"
+  - id: AC-0024-36-SAME-RESULT
+    requirement: REQ-0024-13-COLLECTOR
+    given: "指摘の無い仕様をコミットした後に、spec/field.yaml を先頭の位置に持つエラー 1 件が生じる変更をして、コミットしていない案件がある。field の審査の記録は無い"
+    when: "sdh check --format json、sdh hook stop、書いた本人の sdh examine field を、それぞれ実行する"
+    then: "3 つが示すエラーの法則・先頭の位置・メッセージは同じである（資料は sdh check の指摘を並べない。資料と端末の一致は、要判断事項で確かめる）"
+  - id: AC-0024-37-NO-READ
+    requirement: REQ-0024-14-PURE
+    given: "src/verdict/domain/ と src/verdict/application/ の Rust のコードがある"
+    when: "テストのコードを除いて、std::fs・std::process・std::env・std::net の使用（use の {} の中と、式の中の完全なパスを含む）と、現在時刻の取得（SystemTime::now・Instant::now・Utc::now・Local::now）と、パスからファイルを調べる呼び出し（.exists()・.is_file()・.is_dir()・.read_dir()・.metadata()・.canonicalize()）を集める"
+    then: "どれも 0 件である。検査用に置いた、std::fs::read・use std::{env, fs}・SystemTime::now を 1 行ずつ含む文字列では、違反が 3 行とも見つかる"
+  - id: AC-0024-38-INT-DEFAULT
+    requirement: REQ-0024-04-FLAGS
+    given: "整数のオプション --depth（既定の値は 0）と --n（既定の値は 10）、既定の値が空の文字列の --base、何回でも書ける --junit がある"
+    when: "sdh story -h、sdh recheck -h、sdh check -h、sdh attest -h を実行する"
+    then: "「  -depth int」と「  -base string」の説明には (default …) が付かず、「  -n int」の説明の最後には「 (default 10)」が付く。何回でも書けるオプションの型の名前は value で、「  -junit value」と出る"

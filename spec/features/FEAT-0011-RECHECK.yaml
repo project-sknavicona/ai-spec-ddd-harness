@@ -1,0 +1,129 @@
+format: sdh/feature@1
+id: FEAT-0011-RECHECK
+title: "受領証のテストを再実行して照合する"
+purpose: "sdh を開発・保守する人の「変更すると別の所が壊れる」という困りごとに、受領証の照合の動きを受入基準として残して応える。照合を変えたときに、書き換えた受領証を通すようになったことをテストで見つけられるようにする"
+stories: [STORY-0001]
+requirements:
+  - id: REQ-0011-01-FIND
+    ears: "sdh recheck が実行されたとき、システムは、今のコミットの受領証が無いか、コミットしていない変更がある状態で作られたものなら、再実行せずに失敗を返さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。今のコードのものではない受領証が、照合を通ったものとして扱われる"
+    touches:
+      context: attestation
+      elements: [Receipt, INV-0401-COMMIT]
+      contracts: [sdh コマンド（AI と CI が使うもの）, git コマンド]
+  - id: REQ-0011-02-RUNNABLE
+    ears: "受領証のコマンドか結果が再実行できないものであるとき、システムは、何も実行せずに、理由を示して失敗を返さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。照合できない受領証が、照合を通ったものとして扱われる"
+    touches:
+      context: attestation
+      elements: [Receipt, POL-0404-RERUN-FILTER]
+      contracts: [sdh コマンド（AI と CI が使うもの）, テスト・カバレッジ・静的解析の結果の形式]
+  - id: REQ-0011-03-PICK
+    ears: "再実行するテストを選ぶとき、システムは、受領証のコミットとテストの名前だけから、いつ誰が実行しても同じテストを選ばなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。選ばれるテストが実行のたびに変わると、照合の結果を別の人が確認できない"
+    touches:
+      context: attestation
+      elements: [POL-0402-SAME-PICK]
+      contracts: [sdh コマンド（AI と CI が使うもの）]
+  - id: REQ-0011-04-GO-FILTER
+    ears: "go test の受領証を再実行するとき、システムは、元の -run を除き、ほかの対象と引数を残し、選んだテストの名前を渡す -run を、- で始まらない最初の引数の左に加えなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。選んだテストが実行されないか、選んでいないテストまで実行される。ただし、値を別の引数に書いたオプションがあるときは、0.9.19 と同じく防げない（詳細 FEAT-0024-COMPAT）"
+    touches:
+      context: attestation
+      elements: [POL-0404-RERUN-FILTER]
+      contracts: [sdh コマンド（AI と CI が使うもの）, テスト・カバレッジ・静的解析の結果の形式]
+  - id: REQ-0011-05-CARGO-FILTER
+    ears: "cargo test の受領証を再実行するとき、システムは、元のコマンドの対象を残し、選んだテストを名前の完全一致で指定しなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。名前の一部が同じ別のテストが実行されるか、選んだテストが実行されない"
+    touches:
+      context: attestation
+      elements: [POL-0404-RERUN-FILTER]
+      contracts: [sdh コマンド（AI と CI が使うもの）, テスト・カバレッジ・静的解析の結果の形式]
+  - id: REQ-0011-06-COMPARE
+    ears: "選んだテストを再実行したとき、システムは、テストごとに受領証の結果と比較し、1 件でも違えば、違うテストと両方の結果を示して失敗を返さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。手で書き換えた受領証を見つけられない"
+    touches:
+      context: attestation
+      elements: [Receipt, INV-0402-WORST]
+      contracts: [sdh コマンド（AI と CI が使うもの）, テスト・カバレッジ・静的解析の結果の形式]
+acceptance:
+  - id: AC-0011-01-NO-RECEIPT
+    requirement: REQ-0011-01-FIND
+    given: "受領証の無いコミット、JSON として読めない受領証だけがあるコミット、コミットの無い git のリポジトリがある"
+    when: "それぞれで sdh recheck を実行する"
+    then: "どれも終了コード 1 で、標準エラーは順に「今のコミットのテストの受領証が無い（sdh attest で作り、コミットする）」「今のコミットのテストの受領証が無い（sdh attest で作り、コミットする）」「git のコミットが無い」である"
+  - id: AC-0011-02-DIRTY
+    requirement: REQ-0011-01-FIND
+    given: "今のコミットの受領証の dirty が true で、command が go test ./... である"
+    when: "sdh recheck を実行する"
+    then: "終了コード 1 で、標準出力は「受領証は、コミットしていない変更がある状態で作られています。照合に使えません」である。go は起動されない"
+  - id: AC-0011-03-COMMAND
+    requirement: REQ-0011-02-RUNNABLE
+    given: "コミット H の受領証（dirty は false）がある。tests は a が pass で、command は、mvn test・sh -c \"go test ./...\"・go vet・cargo build の 4 通りである"
+    when: "それぞれで sdh recheck を実行する"
+    then: "どれも終了コード 1 で、mvn test のときの標準出力は「受領証のコマンド（mvn test）は go test・cargo test ではないので、再実行できません（再実行できるのは go test と cargo test だけ）」である。ほかの 3 つの括弧の中は、sh -c go test ./...・go vet・cargo build である（引数を空白で連結し、引用符は付けない）"
+  - id: AC-0011-04-NO-TESTS
+    requirement: REQ-0011-02-RUNNABLE
+    given: "コミット H の受領証（dirty は false）がある。command は go test ./... で、tests は、TestA が skip だけのものと、JUnit から読んだ C#a と「P x#TestA」が pass だけのものの 2 通りである"
+    when: "それぞれで sdh recheck を実行する"
+    then: "どちらも終了コード 1 で、標準出力は「受領証に、再実行できるテストの結果がありません」である"
+  - id: AC-0011-05-NAMES
+    requirement: REQ-0011-02-RUNNABLE
+    given: "go test の受領証に TestA・p/a#TestX・p/a#ExampleY・p/a#FuzzZ・C#a が、cargo test の受領証に t::a・P#TestX が、すべて pass で入っている"
+    when: "再実行できるテストを選ぶ"
+    then: "go では TestA・p/a#TestX・p/a#ExampleY・p/a#FuzzZ の 4 件、cargo では t::a の 1 件になる"
+  - id: AC-0011-06-FIXED
+    requirement: REQ-0011-03-PICK
+    given: "コミットが 0123456789abcdef0123456789abcdef01234567 で、テストが TestA・TestB・TestC・TestD・TestE である"
+    when: "2 件を選ぶ・5 件を選ぶ・6 件を選ぶ、をそれぞれ行う"
+    then: "2 件では TestA と TestE、5 件と 6 件では 5 つすべてを、名前の順に返す（コミット・NUL・テスト名を連結したものの sha256 の、先頭 8 バイトを大きい桁が先の整数として読み、小さいものから選ぶ）"
+  - id: AC-0011-07-COUNT
+    requirement: REQ-0011-03-PICK
+    given: "コミット H の受領証（dirty は false）がある。command は go test ./... で、再実行できるテストが 12 件ある。再実行の結果は、すべて受領証と同じになる"
+    when: "sdh recheck を、--n を付けない・--n 3・--n 0・--n -3・--n x の 5 通りで実行する"
+    then: "標準出力の「再実行し」の対象は順に 10 件・3 件・0 件・0 件で、終了コードは 0 である。--n x は何も再実行せず、終了コード 2 である"
+  - id: AC-0011-08-GO-ARGS
+    requirement: REQ-0011-04-GO-FILTER
+    given: "元のコマンドが go test -count=1 -run X ./... -v で、選んだテストが TestA と TestB.x である"
+    when: "再実行のコマンドを作る"
+    then: "go・test・-json・-count=1・-run・^(TestA|TestB\\.x)$・./...・-v の順の引数になる（-run と名前の指定は、- で始まらない最初の引数の前に置く）。-run=X の形も取り除き、元に -json があれば追加しない"
+  - id: AC-0011-09-GO-PACKAGE
+    requirement: REQ-0011-04-GO-FILTER
+    given: "コミット H の受領証（dirty は false）がある。command は go test ./... で、tests は p/a#TestX と p/b#TestX がどちらも pass である"
+    when: "sdh recheck を実行する"
+    then: "go に渡る引数は test・-json・-run・^(TestX)$・./... である。結果はパッケージごとに照合し、両方が pass なら「テスト 2 件のうち 2 件を再実行し、結果が一致しました」を出す"
+  - id: AC-0011-10-CARGO-ARGS
+    requirement: REQ-0011-05-CARGO-FILTER
+    given: "元のコマンドが cargo test --workspace -- --skip slow --test-threads=2 で選んだテストが tests::a と b のものと、cargo +nightly test -- --skip a --exact --nocapture で選んだテストが t::a のものがある"
+    when: "再実行のコマンドを作る"
+    then: "順に、cargo test --workspace -- --test-threads=2 --exact tests::a b と、cargo +nightly test -- --nocapture --exact t::a になる。-- の無い元のコマンドには -- を追加する"
+  - id: AC-0011-11-MATCH
+    requirement: REQ-0011-06-COMPARE
+    given: "コミット H の受領証（dirty は false）がある。command は go test ./...、tests は TestA が pass、TestB が fail、TestC が skip である。再実行では TestA が pass、TestB が fail で、go の終了コードは 1 である"
+    when: "sdh recheck を実行する"
+    then: "終了コード 0 で、標準出力は「受領証（H）のテスト 2 件のうち 2 件を再実行し、結果が一致しました」である（H は受領証のコミットの 40 桁）"
+  - id: AC-0011-12-MISMATCH
+    requirement: REQ-0011-06-COMPARE
+    given: "コミット H の受領証（dirty は false）がある。command は go test ./...、tests は TestA が pass、TestB が fail である。再実行の出力には TestB の pass だけがある"
+    when: "sdh recheck を実行する"
+    then: "終了コード 1 で、標準出力は「受領証と再実行の結果が合いません：TestA（受領証：pass、再実行：結果なし）、TestB（受領証：fail、再実行：pass）」である"
+  - id: AC-0011-13-FORGED
+    requirement: REQ-0011-06-COMPARE
+    given: "fail になるテスト TestOne があるコミットで sdh attest -- go test -json ./... を実行し、受領証の TestOne を pass に書き換えてコミットした"
+    when: "sdh recheck を実行する"
+    then: "終了コード 1 で、標準出力に「TestOne（受領証：pass、再実行：fail）」が入る"
+  - id: AC-0011-14-GO-VALUE
+    requirement: REQ-0011-04-GO-FILTER
+    given: "コミット H の受領証（dirty は false）がある。tests は TestA と TestB が pass で、command は、go test -json -timeout 30s ./...・go test -json -count 1 ./...・go test -json -tags x ./... の 3 通りである"
+    when: "それぞれで sdh recheck を実行する"
+    then: "-run と名前の指定は、オプションとその値の間に入る（1 つ目は -timeout・-run・名前の指定・30s・./... の順になる）。-timeout と -count では go が起動時のエラーになり、TestA と TestB の両方を「（受領証：pass、再実行：結果なし）」と出して終了コード 1 になる。-tags では、go に渡る引数が test・-json・-tags・-run・名前の指定・x・./... の順になり、-run がタグの値として読まれるので、選んだテストに絞られない。「テスト 2 件のうち 2 件を再実行し、結果が一致しました」を出して終了コード 0 になる（0.9.19 と同じ動き）"
+  - id: AC-0011-15-JAVA-RECEIPT
+    requirement: REQ-0011-02-RUNNABLE
+    given: "コミット H の受領証（dirty は false）がある。command は mvn test で、tests は JUnit から読んだ com.shop.OrderTest#placesOrder の pass だけである"
+    when: "sdh recheck を実行する"
+    then: "終了コード 1 で、標準出力は「受領証に、再実行できるテストの結果がありません」である（再実行できるテストの有無を、コマンドの種類より先に調べる）"
+  - id: AC-0011-16-NO-GO
+    requirement: REQ-0011-06-COMPARE
+    given: "コミット H の受領証（dirty は false）がある。command は go test ./... で、tests は TestA が pass である。PATH に go が無い"
+    when: "sdh recheck を実行する"
+    then: "終了コード 1 で、標準出力は「受領証と再実行の結果が合いません：TestA（受領証：pass、再実行：結果なし）」である"

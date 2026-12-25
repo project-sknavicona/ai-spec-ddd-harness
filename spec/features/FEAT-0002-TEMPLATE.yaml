@@ -1,0 +1,222 @@
+format: sdh/feature@1
+id: FEAT-0002-TEMPLATE
+title: "ひな型の作成・採番・ストーリーの木・形式の移行"
+purpose: "sdh を開発・保守する人と、案件の仕様を書く AI のため。ファイルの名前・ID・形式を手で書くと、番号が重なったり、形の誤りで検査が不合格になったりする。すぐに検査を通る形のファイルを次の番号で作り、ストーリーから仕様への関連を一覧で示す。"
+stories: [STORY-0001]
+requirements:
+  - id: REQ-0002-01-INIT
+    ears: "sdh init を実行したとき、システムは spec/ が無ければ検査を通るひな型を作り、spec/ があれば何も書かずに終了コード 2 で終わらなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。始めたばかりの案件で、必要なファイルと書式を一から調べることになるのを防ぐ"
+    touches:
+      context: specification
+      elements: [Spec, POL-0202-NO-OVERWRITE]
+      contracts: ["sdh コマンド（AI と CI が使うもの）"]
+  - id: REQ-0002-02-KINDS
+    ears: "sdh new に種類を渡したとき、システムは種類ごとの決まった場所に、sdh check でエラーが 0 件になるひな型を作り、「作りました：<パス>」を出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。作った直後にエラーが出ると、AI が何を直せばよいか分からずに手順が停止する"
+    touches:
+      context: specification
+      elements: [Spec]
+      contracts: ["sdh コマンド（AI と CI が使うもの）"]
+  - id: REQ-0002-03-NUMBER
+    ears: "新しい ID を決めるとき、システムは同じ種類の ID とファイル名にある番号の最大に 1 を加えた番号を、4 桁以上の数字で付けなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。廃止した番号や書きかけのファイルの番号を再利用すると、古い記録が別のものを指す"
+    touches:
+      context: specification
+      elements: [Spec, INV-0204-NEXT-NUMBER]
+  - id: REQ-0002-04-KEY
+    ears: "sdh new に --key を渡したとき、システムは英大文字で始まり英大文字と数字だけでできた語（2 語以上は間に - を入れる）だけを受け付け、ID とファイル名の末尾に付けなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。番号だけの ID では、図や一覧で何の要素か分からない"
+    touches:
+      context: specification
+      elements: [Spec, INV-0204-NEXT-NUMBER]
+  - id: REQ-0002-05-WORDS
+    ears: "sdh new story に --as・--want・--so-that を渡したとき、システムは人の言葉を変えずに二重引用符で囲んで書かなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。記号を含む言葉が YAML として読めなくなったり、別の値に変わったりするのを防ぐ"
+    touches:
+      context: specification
+      elements: [Story, INV-0205-THREE-PARTS]
+  - id: REQ-0002-06-CHANGE
+    ears: "sdh new change を実行したとき、システムは影響する要素と出典を必須とし、原因の種類とストーリーが正しい値であることを検査し、誤りがあればファイルを作らずに終了コード 2 で終わらなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。出典も影響する要素も無い変更要求は、確認し直す範囲を計算できない"
+    touches:
+      context: specification
+      elements: [Spec]
+      contracts: ["sdh コマンド（AI と CI が使うもの）"]
+  - id: REQ-0002-07-LIST
+    ears: "sdh story か sdh story list を実行したとき、システムはストーリーを 1 件 1 行で出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。何のために作っているかを、ファイルを開かずに確認できるようにする"
+    touches:
+      context: specification
+      elements: [Story]
+      contracts: ["sdh コマンド（AI と CI が使うもの）"]
+  - id: REQ-0002-08-TREE
+    ears: "sdh story tree を実行したとき、システムはストーリーから、機能仕様・要求・受入基準・触れるコンテキストと要素・流れ・公開契約・変更要求への関連を木で出し、ストーリーを指していない機能仕様と変更要求も出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。関連付けを忘れた機能仕様があることに気づけるようにする"
+    touches:
+      context: specification
+      elements: [Story, Spec]
+      contracts: ["sdh コマンド（AI と CI が使うもの）"]
+  - id: REQ-0002-09-MIGRATE
+    ears: "sdh migrate を実行したとき、システムは spec/ の .yaml の形式のバージョンを調べ、移す手順のあるファイルだけを書き換え、移せないファイルがあれば終了コード 1 で終わらなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。形式のバージョンが違うファイルを、内容を確認せずに書き換えるのを防ぐ"
+    touches:
+      context: specification
+      elements: [Spec]
+      contracts: ["sdh コマンド（AI と CI が使うもの）"]
+acceptance:
+  - id: AC-0002-01-NEW
+    requirement: REQ-0002-01-INIT
+    given: "空のフォルダーがある"
+    when: "sdh init --root <フォルダー> を実行し、続けて sdh check --root <フォルダー> --format json を実行する"
+    then: "init は「作りました：spec/field.yaml」「作りました：spec/harness.yaml」「作りました：spec/strategic/context-map.yaml」の 3 行を出し、終了コード 0。check は終了コード 0 で、findings は 0 件である"
+  - id: AC-0002-02-EXISTS
+    requirement: REQ-0002-01-INIT
+    given: "空の spec/ だけがあるフォルダーと、field.yaml を書き換えた spec/ があるフォルダーがある"
+    when: "それぞれで sdh init を実行する"
+    then: "どちらも標準エラーに「spec/ はもうあります。上書きしません」を出し、終了コード 2。ファイルの数と内容は変わらない"
+  - id: AC-0002-03-ALL
+    requirement: REQ-0002-02-KINDS
+    given: "sdh init を実行した直後の案件がある"
+    when: "sdh new を story、feature、flow、observation、adr、change --affects main --source OBS-0001、feature の順に実行し、sdh check を実行する"
+    then: "spec/stories/STORY-0001.yaml・spec/features/FEAT-0001.yaml・spec/flows/FLOW-0001.yaml・spec/observations/OBS-0001.yaml・spec/decisions/ADR-0001.md・spec/changes/CHG-0001.yaml・spec/features/FEAT-0002.yaml ができる。new も check も終了コード 0 である"
+  - id: AC-0002-04-CONTENT
+    requirement: REQ-0002-02-KINDS
+    given: "sdh init を実行した直後の案件がある"
+    when: "6 種類のひな型を 1 つずつ作る"
+    then: "ファイルの内容が、spec/detail/FEAT-0002-TEMPLATE.md にある同じ種類のひな型と、ID・日付・引数で渡した値を除いてバイト単位で一致する。ADR の日付は、実行した環境の時間帯の今日（YYYY-MM-DD）である"
+  - id: AC-0002-05-FLOW
+    requirement: REQ-0002-02-KINDS
+    given: "context-map.yaml の先頭のコンテキストが ordering で、モデルの最初の値オブジェクトが Price の案件と、モデルが 1 つも無い案件がある"
+    when: "sdh new flow を実行する"
+    then: "初めの案件では carries が Price、最初のステップの context が ordering になる。モデルの無い案件では carries が Money になる"
+  - id: AC-0002-06-UNKNOWN
+    requirement: REQ-0002-02-KINDS
+    given: "sdh init を実行した直後の案件がある"
+    when: "sdh new zzz と、種類を書かない sdh new を実行する"
+    then: "順に「不明な種類です: zzz（story・feature・flow・change・observation・adr）」と「使い方: sdh new story|feature|flow|change|observation|adr [オプション]」を標準エラーに出し、どちらも終了コード 2 で、ファイルは増えない"
+  - id: AC-0002-07-GAP
+    requirement: REQ-0002-03-NUMBER
+    given: "機能仕様が FEAT-0001-COUPON と FEAT-0007 の 2 つだけある"
+    when: "sdh new feature を実行する"
+    then: "spec/features/FEAT-0008.yaml ができ、中の要求と受入基準の ID は REQ-0008-01 と AC-0008-01 である"
+  - id: AC-0002-08-UNREADABLE
+    requirement: REQ-0002-03-NUMBER
+    given: "YAML として読めない spec/features/FEAT-0020-X.yaml と、先頭に YAML の無い spec/decisions/ADR-0012-foo.md がある"
+    when: "sdh new feature と sdh new adr を実行する"
+    then: "FEAT-0021.yaml と ADR-0013.md ができる"
+  - id: AC-0002-09-WIDTH
+    requirement: REQ-0002-03-NUMBER
+    given: "機能仕様 FEAT-9999 がある"
+    when: "sdh new feature を実行する"
+    then: "spec/features/FEAT-10000.yaml ができる"
+  - id: AC-0002-10-VALID
+    requirement: REQ-0002-04-KEY
+    given: "機能仕様が 1 つも無い"
+    when: "sdh new feature --key SELF-UPDATE を実行する"
+    then: "spec/features/FEAT-0001-SELF-UPDATE.yaml ができ、中の要求の ID は REQ-0001-01 で、機能のキーワードを含まない"
+  - id: AC-0002-11-INVALID
+    requirement: REQ-0002-04-KEY
+    given: "sdh init を実行した直後の案件がある"
+    when: "--key に abc・A-1・A_B・A- を 1 つずつ渡して sdh new feature を実行する"
+    then: "どれも「--key <値> は使えません（英大文字で始まる語を - でつなぐ。例：DOOD、SELF-UPDATE）」を標準エラーに出し、終了コード 2 で、ファイルは増えない"
+  - id: AC-0002-12-QUOTE
+    requirement: REQ-0002-05-WORDS
+    given: "--as に「司書: \"A\"」、--want に「#1 を」と「見る」の間に改行を入れた文、--so-that に前後の空白と最後の \\ を含む「  なぜ\\  」を渡す"
+    when: "sdh new story を実行し、できたファイルを YAML として読む"
+    then: "as は「司書: \"A\"」、want は改行を空白 1 つに変えた「#1 を 見る」、so_that は前後の空白を除いた「なぜ\\」である"
+  - id: AC-0002-13-OMIT
+    requirement: REQ-0002-05-WORDS
+    given: "3 つのどれも渡さない"
+    when: "sdh new story を実行する"
+    then: "as は「（誰として。人の言葉のまま）」、want は「（何をしたい。人の言葉のまま）」、so_that は「（なぜなら。人の言葉のまま）」になり、sdh check の終了コードは 0 である"
+  - id: AC-0002-14-REQUIRED
+    requirement: REQ-0002-06-CHANGE
+    given: "sdh init を実行した直後の案件がある"
+    when: "--affects と --source の片方だけを渡して、またはどちらも渡さずに sdh new change を実行する"
+    then: "「sdh new change には --affects（影響する要素）と --source（出典）が要ります」を標準エラーに出し、終了コード 2 で、spec/changes/ にファイルはできない"
+  - id: AC-0002-15-CAUSE
+    requirement: REQ-0002-06-CHANGE
+    given: "sdh init を実行した直後の案件がある"
+    when: "--cause に typo、correction を渡した場合と、省いた場合で sdh new change を実行する"
+    then: "typo は「--cause typo は使えません（使えるのは environment・learning・correction）」で終了コード 2。correction は「cause: correction」の行が入る。省くと「# cause:」で始まるコメントの行だけが入り、sdh check の終了コードは 0 である"
+  - id: AC-0002-16-STORY
+    requirement: REQ-0002-06-CHANGE
+    given: "ストーリー STORY-0001 だけがある"
+    when: "--story STORY-0001 と --story STORY-0009 を 1 つずつ渡して sdh new change を実行する"
+    then: "STORY-0001 では「story: STORY-0001」の行が入る。STORY-0009 では「--story STORY-0009 はありません（sdh new story で先に作る）」を出し、終了コード 2 である"
+  - id: AC-0002-17-SOURCES
+    requirement: REQ-0002-06-CHANGE
+    given: "--source に「#123,OBS-0001,12,GH: 1」、--affects に「main, FEAT-0001」を渡す"
+    when: "sdh new change を実行する"
+    then: "sources の行は「sources: [\"#123\", OBS-0001, \"12\", \"GH: 1\"]」、affects の行は「affects: [main, FEAT-0001]」である"
+  - id: AC-0002-18-LINES
+    requirement: REQ-0002-07-LIST
+    given: "title の無い STORY-0001（司書・期限切れを毎朝見たい・督促を漏れなくするため）と、title が「返却」の STORY-0002 がある"
+    when: "sdh story と sdh story list を実行する"
+    then: "どちらも同じ出力で、終了コード 0。1 行目は「STORY-0001  司書として、期限切れを毎朝見たい。なぜなら、督促を漏れなくするため」、2 行目は「STORY-0002  【返却】」で始まる"
+  - id: AC-0002-19-EMPTY
+    requirement: REQ-0002-07-LIST
+    given: "ストーリーが 1 つも無い"
+    when: "sdh story と sdh story tree を実行する"
+    then: "どちらも「ストーリーはまだありません（sdh new story で作る）」を出し、終了コード 0。ただし機能仕様か変更要求があれば、tree は「ストーリーに関連していないもの」の木を出す"
+  - id: AC-0002-20-USAGE
+    requirement: REQ-0002-07-LIST
+    given: "ストーリーが 1 つある"
+    when: "sdh story list STORY-0001、sdh story --format json、sdh story --depth -1 を実行する"
+    then: "順に「使い方: sdh story [list]」で始まる文、「--format は text か mermaid です」、「--depth は 0 以上です」を標準エラーに出し、どれも終了コード 2 である"
+  - id: AC-0002-21-SHAPE
+    requirement: REQ-0002-08-TREE
+    given: "STORY-0001 に FEAT-0001（要求 1 件・受入基準 1 件・touches が lending の Loan と FLOW-0001 と公開契約「貸出の API」）と CHG-0001（affects が Loan）が関連し、questions が 1 件ある"
+    when: "sdh story tree STORY-0001 を実行する"
+    then: "先頭の行は「ストーリー STORY-0001  」で始まる。その下に「機能 FEAT-0001  <題>」「変更要求 CHG-0001  <題>」「まとめ」「人に聞いたこと：1 件」がこの順に並ぶ。要求の下に「受入基準 AC-0001-01」「コンテキスト lending」「流れ FLOW-0001  <題>」「依存する公開契約 貸出の API」がこの順に並び、コンテキストの下に「要素 Loan」、変更要求の下に「変える要素 Loan」、まとめの下に「コンテキスト：lending」と「流れ：FLOW-0001」が出る。枝は「├─ 」「└─ 」「│  」と空白 3 つで書く"
+  - id: AC-0002-22-LOOSE
+    requirement: REQ-0002-08-TREE
+    given: "stories の無い FEAT-0002 がある"
+    when: "sdh story tree と sdh story tree STORY-0001 を実行する"
+    then: "引数の無いほうだけに「ストーリーに関連していないもの」の木があり、その下に「機能 FEAT-0002」が出る"
+  - id: AC-0002-23-NONE
+    requirement: REQ-0002-08-TREE
+    given: "どの機能仕様・変更要求からも指されていない STORY-0001 があり、questions も無い"
+    when: "sdh story tree STORY-0001 と sdh story tree STORY-0009 を実行する"
+    then: "STORY-0001 の下には「（まだ機能仕様・変更要求と関連していない）」が出て、終了コード 0。STORY-0009 は「ストーリー STORY-0009 はありません」を標準エラーに出し、終了コード 1 である"
+  - id: AC-0002-24-LONG
+    requirement: REQ-0002-08-TREE
+    given: "要求の ears が 40 文字ちょうどのものと、41 文字のものと、YAML の複数行（|）で書いて間に改行と 2 つ続く空白があるものがある"
+    when: "sdh story tree を実行する"
+    then: "40 文字の文はそのまま出る。41 文字の文は、先頭の 40 文字と「…」になる。複数行の文は、連続する空白・全角の空白・改行を半角の空白 1 つにまとめ、文の両端の空白を除いた文字数で数え、木では 1 行で出る"
+  - id: AC-0002-25-DEPTH
+    requirement: REQ-0002-08-TREE
+    given: "機能 A の下に、子孫が合わせて 2 件ある"
+    when: "sdh story tree --depth 1 と --depth 0 を実行する"
+    then: "--depth 1 では A の行の最後に「（下に 2 件。--depth を増やすと出る）」が付き、子孫は出ない。--depth 0 と省いたときは、すべての段が出る"
+  - id: AC-0002-26-MERMAID
+    requirement: REQ-0002-08-TREE
+    given: "2 つのストーリーの機能仕様が、どちらもコンテキスト lending に触れ、title の 1 つに二重引用符がある"
+    when: "sdh story tree --format mermaid を実行する"
+    then: "1 行目は「flowchart LR」。「コンテキスト lending」を書いた節は 1 つだけで、2 つの要求の節から「n<番号> --> n<番号>」の線が出る。ラベルの中の二重引用符は ' になる"
+  - id: AC-0002-27-CURRENT
+    requirement: REQ-0002-09-MIGRATE
+    given: "spec/ のすべてのファイルの形式のバージョンが 1 である案件と、spec/ の無いフォルダーがある"
+    when: "sdh migrate と sdh migrate --dry-run を実行する"
+    then: "どれも「移すファイルはありません（すべて今の形式のバージョンです）」を出し、終了コード 0 で、ファイルは変わらない"
+  - id: AC-0002-28-OTHER
+    requirement: REQ-0002-09-MIGRATE
+    given: "FEAT-0030.yaml の format が sdh/feature@0、FEAT-0031.yaml の format が sdh/feature@2 で、FEAT-0030.yaml の format の行は、行末に空白があり、改行が CRLF である"
+    when: "sdh migrate と sdh migrate --dry-run を実行する"
+    then: "どちらも「spec/features/FEAT-0030.yaml：形式 sdh/feature@0 を移す手順がありません」と「spec/features/FEAT-0031.yaml：形式 sdh/feature@2 は、このバージョンの sdh コマンド（<バージョン>）より新しいバージョンです。sdh コマンドを新しくしてください」を出し、終了コード 1 で、2 つのファイルは変わらない"
+  - id: AC-0002-29-NO-CONTEXT
+    requirement: REQ-0002-08-TREE
+    given: "要求の touches に elements: [Money] だけがあり、context が無い"
+    when: "sdh story tree を実行する"
+    then: "要求の下に「要素 Money」が直接出て、その要求の下に「コンテキスト 」で始まる節は無い"
+  - id: AC-0002-30-SKIPPED
+    requirement: REQ-0002-09-MIGRATE
+    given: "spec/misc/ に、format: \"sdh/feature@0\"（引用符あり）の a.yaml、format: sdh/feature@0 # c（行末にコメントあり）の b.yaml、format: sdh/feature@0 の c.yml と、先頭の YAML の format が sdh/decision@0 の spec/decisions/ADR-0001.md がある"
+    when: "sdh migrate を実行する"
+    then: "4 つのどれについても何も出さず、「移すファイルはありません（すべて今の形式のバージョンです）」を出して、終了コード 0 で、ファイルは変わらない。対象にするのは、行の全体が format: sdh/<種類>@<数> である .yaml だけである"
+  - id: AC-0002-31-SEVERAL
+    requirement: REQ-0002-08-TREE
+    given: "STORY-0001・STORY-0002・STORY-0003 がある"
+    when: "sdh story tree STORY-0003 STORY-0001 と、sdh story tree STORY-0001 STORY-0009 STORY-0008 を実行する"
+    then: "1 つ目は、引数の順ではなくファイル名の順に、STORY-0001 と STORY-0003 の木を出し、終了コード 0 である。2 つ目は木を出さず、標準エラーに「ストーリー STORY-0009 はありません」の 1 行だけを出し、終了コード 1 である"

@@ -1,0 +1,255 @@
+format: sdh/feature@1
+id: FEAT-0009-EXTERNAL
+title: "外部のシステムの約束と、公開するイベントの検査"
+purpose: "sdh を開発・保守する人と、外部のシステムと接続する案件を作る人のため。相手の仕様は自分の知らないうちに変わり、変わったことに気づかないと、前の仕様で作ったコードが動かなくなる。相手の仕様書のコピーと、仕様に書いた前提の違いを検査して示す。"
+stories: [STORY-0001]
+requirements:
+  - id: REQ-0009-01-FORM
+    ears: "コンテキストに external が書かれたとき、システムはコピーの保存場所・ハッシュ値の形・使う操作の項目を検査し、書き漏れを SPEC-SCHEMA、操作の名前の重なりを SPEC-ID のエラーにしなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。書き漏れがあると、相手の変更との照合が何も出さずに省略される"
+    touches:
+      context: specification
+      elements: [Spec, INV-0202-UNKNOWN-KEY]
+  - id: REQ-0009-02-EVENT
+    ears: "モデルのイベントが published: true のとき、システムは 1 以上の version と 1 つ以上の fields があることを検査し、無ければ SPEC-SCHEMA のエラーにしなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。公開するイベントの内容が書かれていないと、受け取る案件が変更を検査できない"
+    touches:
+      context: specification
+      elements: [Spec, INV-0202-UNKNOWN-KEY]
+  - id: REQ-0009-03-DIGEST
+    ears: "コピーのハッシュ値を求めるとき、システムはコピーが sdh の案件の model.yaml なら公開するイベントの部分だけから、それ以外ならファイル全体のバイト列から、sha256: で始まる値を求めなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。求め方が変わると、今の案件の digest がすべて一致しなくなる"
+    touches:
+      context: specification
+      elements: [SnapshotDigest, POL-0204-SNAPSHOT-FORM]
+      flows: [FLOW-0009-SNAPSHOT-DIGEST]
+  - id: REQ-0009-04-LIST
+    ears: "sdh external list を実行したとき、システムは外部のシステムを context-map.yaml に書いた順に、コピーの状態と取得元と一緒に出し、状態に関係なく終了コード 0 で終わらなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。案件にコピー済みの CI が、この一覧を読んでコピーを取得し直す"
+    touches:
+      context: specification
+      elements: [SnapshotDigest]
+      flows: [FLOW-0009-SNAPSHOT-DIGEST]
+      contracts: ["sdh コマンド（AI と CI が使うもの）"]
+  - id: REQ-0009-05-SNAPSHOT
+    ears: "仕様に書いた digest と、読めたコピーから求めた値が違うか、コピーのファイルが無いとき、システムは EXTERNAL-SNAPSHOT のエラーを出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。相手の仕様が変わったのに、前の仕様で作ったコードが残るのを防ぐ"
+    touches:
+      context: verdict
+      elements: [SnapshotDigest, Report]
+      flows: [FLOW-0009-SNAPSHOT-DIGEST]
+  - id: REQ-0009-06-ACL
+    ears: "外部の操作に type と fields が書かれたとき、システムはコードの中のその名前の型の項目と照合し、足りない項目をエラー、約束に無い項目を警告として EXTERNAL-ACL-FIELDS に出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。相手とやり取りする値が欠けたまま動くのを防ぐ"
+    touches:
+      context: verdict
+      elements: [Report, INV-0502-SHOW-UNOBSERVED]
+  - id: REQ-0009-07-PUBLISHED
+    ears: "コピーが sdh の案件の model.yaml のとき、システムは uses を相手の公開するイベントと照合し、イベント・バージョン・項目・項目の型の違いを EXTERNAL-PUBLISHED のエラーにしなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。別の案件のイベントが変わったことを、使う側が動かして初めて知るのを防ぐ"
+    touches:
+      context: verdict
+      elements: [Report]
+  - id: REQ-0009-08-REFRESH
+    ears: "外部のコピーの取得元が無いか、取得元はあるのに sdh external list を呼ぶワークフローが無いとき、システムは EXTERNAL-REFRESH の警告を出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。コピーが更新されず、相手の変更に気づけないまま進むのを防ぐ"
+    touches:
+      context: verdict
+      elements: [Report]
+      contracts: ["GitHub Actions と GitHub の操作"]
+  - id: REQ-0009-09-ALWAYS
+    ears: "検査範囲の laws が EXTERNAL-* を選んでいないとき、システムは EXTERNAL-SNAPSHOT・EXTERNAL-ACL-FIELDS・EXTERNAL-PUBLISHED・EXTERNAL-REFRESH を実行しなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。選び忘れて、外部の変更が検査されないのを防ぐ"
+    touches:
+      context: verdict
+      elements: [POL-0503-ALWAYS-ON]
+  - id: REQ-0009-10-VERSION
+    ears: "基点を指定して検査するとき、システムは公開するイベントの項目が変わったのに version が同じものと、version が下がったものを CONTRACT-VERSION のエラーにしなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。受け取る側が、同じバージョンで内容の違うイベントを受け取るのを防ぐ"
+    touches:
+      context: verdict
+      elements: [Report, POL-0501-PURE]
+      contracts: ["git コマンド"]
+  - id: REQ-0009-11-TEXT
+    ears: "外部のシステムの約束と公開するイベントについて指摘を出すとき、システムは、詳細 FEAT-0009-EXTERNAL に書いた gap・severity・degree・メッセージ・問い・位置を、1 文字も変えずに使わなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の案件の spec/・記録・コマンド名・CI の設定を、そのまま使えるようにする」と答えた。警告のメッセージは受容の鍵なので、変わると、今の案件で受容した警告がもう一度警告として出る"
+    touches:
+      context: verdict
+      elements: [Report, WaiverKey]
+      flows: [FLOW-0005-WAIVER-KEY]
+acceptance:
+  - id: AC-0009-01-PATH
+    requirement: REQ-0009-01-FORM
+    given: "snapshot が ../outside/api.yaml・/abs/api.yaml・spec/external/・spec/external/../x.yaml・spec/other/x.yaml・spec/external/a\\b.yaml・spec/external//a.yaml・spec/external/./a.yaml・spec/external/a/ のどれかである"
+    when: "sdh check --format json を実行する"
+    then: "どれも「外部 \"<名前>\" の写し \"<パス>\" は、spec/external/ の下に置きます（.. や絶対パスは使えません）」のエラーになる。そのファイルが実在しても読まない"
+  - id: AC-0009-02-DIGEST
+    requirement: REQ-0009-01-FORM
+    given: "digest が SHA256:abc・sha256: の後ろが 63 桁・大文字の 16 進数 64 桁のどれかである"
+    when: "sdh check --format json を実行する"
+    then: "どれも「外部 \"<名前>\" の digest \"<値>\" は、sha256:<16 進 64 桁> の形で書きます」のエラーになる"
+  - id: AC-0009-03-USES
+    requirement: REQ-0009-01-FORM
+    given: "uses が無い外部、type と fields の無い操作 Mail が 2 つある外部、provider・version・snapshot・digest の 1 つが無い外部がある"
+    when: "sdh check --format json を実行する"
+    then: "順に「使う操作・イベント（uses）がありません」、「使う項目（fields）がありません」と「翻訳する層の型の名前（type）がありません」が 2 件ずつと「uses に、\"Mail\" が重複しています」（SPEC-ID）が 1 件、「必須の項目 \"<項目>\" がありません」が出る"
+  - id: AC-0009-04-USE-VERSION
+    requirement: REQ-0009-01-FORM
+    given: "コピーが sdh の案件の model.yaml である外部と、OpenAPI である外部があり、どちらの操作にも version が無い"
+    when: "sdh check --format json を実行する"
+    then: "model.yaml のほうだけに「前提にするイベントの版（version）がありません」を含む SPEC-SCHEMA が出る"
+  - id: AC-0009-05-PUBLISHED
+    requirement: REQ-0009-02-EVENT
+    given: "published: true で version も fields も無いイベント P、published: true で version: 0 と項目 1 つのイベント R、published の無いイベント Q がある"
+    when: "sdh check --format json を実行する"
+    then: "P に「公開するイベント P には、1 以上の版（version）が必要です」と「公開するイベント P には、中身（fields）が必要です。」で始まるエラー、R に version のエラーだけが出る。Q には何も出ない"
+  - id: AC-0009-06-SAME-FIELD
+    requirement: REQ-0009-02-EVENT
+    given: "1 つのイベント Q の fields に、x という名前の項目が 2 つある"
+    when: "sdh check --format json を実行する"
+    then: "「イベント Q の項目 \"x\" が重複しています」が SPEC-ID で出る。published が無くても出る"
+  - id: AC-0009-07-FIXED
+    requirement: REQ-0009-03-DIGEST
+    given: "適合テストの 25-external-published の spec/external/shop/model.yaml と、23-external の spec/external/payment-gateway/openapi.yaml がある"
+    when: "sdh external list --format json を実行する"
+    then: "actual は順に sha256:498f0f627ed657db0b1fe2d9c67d922dc0c6ae0daa0fa11fc918aa7c4404b526 と sha256:eb387b9303ac687af5f3a67f42a2c4c2a8ca9574f15fb7e39c2b08b06b97b493 である（0.9.19 と同じ）"
+  - id: AC-0009-08-PART
+    requirement: REQ-0009-03-DIGEST
+    given: "公開するイベント OrderConfirmed と、公開しないイベント・集約がある model.yaml のコピーがある"
+    when: "公開しないイベントの名前と集約の状態を変えた場合、イベントを書く順を変えた場合、公開するイベントの項目の型・項目の順・version のどれかを変えた場合で、ハッシュ値を求める"
+    then: "初めの 2 つの場合は、変える前と同じ値になる。後の 3 つの場合は、変える前と違う値になる"
+  - id: AC-0009-09-EMPTY
+    requirement: REQ-0009-03-DIGEST
+    given: "format が sdh/model@1 で、公開するイベントが 1 つも無いコピーがある"
+    when: "ハッシュ値を求める"
+    then: "sha256:37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570（[] と改行 1 つの SHA-256）である"
+  - id: AC-0009-10-RAW
+    requirement: REQ-0009-03-DIGEST
+    given: "内容が同じで、改行だけが CRLF と LF で違う OpenAPI のコピーがあり、git の core.autocrlf が true である"
+    when: "ハッシュ値を求める"
+    then: "2 つの値は違い、どちらも sha256sum の値に sha256: を付けたものと一致する。YAML として読めない model.yaml のコピーも、ファイル全体から求める"
+  - id: AC-0009-11-JSON
+    requirement: REQ-0009-04-LIST
+    given: "適合テストの 23-external の入力がある"
+    when: "sdh external list --format json を実行する"
+    then: "externals に payment-gateway・mailer・points・legacy の順で 4 件が出て、status は changed・ok・missing・invalid である。各件の項目は context・provider・version・snapshot・source・digest・actual・status の順で、source の無いものと、コピーを読めないものの actual は空の文字列である。終了コードは 0 である"
+  - id: AC-0009-12-NO-DIGEST
+    requirement: REQ-0009-04-LIST
+    given: "snapshot のファイルはあり、digest の項目が無い外部がある"
+    when: "sdh external list --format json と sdh check --format json を実行する"
+    then: "external list の status は changed で、digest は空の文字列、actual は今のコピーの値になり、終了コード 0。check は「必須の項目 \"digest\" がありません」のエラーを出し、EXTERNAL-SNAPSHOT は出さない"
+  - id: AC-0009-13-TEXT
+    requirement: REQ-0009-04-LIST
+    given: "適合テストの 23-external の入力がある"
+    when: "sdh external list を実行する"
+    then: "payment-gateway は「payment-gateway（決済代行 A 社、バージョン 2.3）：コピーが仕様の前提と違う」で始まり、「  コピー：」「  取得元：」「  仕様のハッシュ値：」「  コピーのハッシュ値：」の行が続く。mailer には仕様のハッシュ値の行が無く、取得元は「（書いていない。コピーは人が取り直す）」である。points と legacy にはハッシュ値の行が無い"
+  - id: AC-0009-14-NONE
+    requirement: REQ-0009-04-LIST
+    given: "external を書いたコンテキストが無い"
+    when: "sdh external list を、--format json ありとなしで実行する"
+    then: "json は「externals」が空の配列、なしは「外部のシステムはありません（context-map.yaml に external を書いたコンテキストが無い）」を出し、どちらも終了コード 0 である"
+  - id: AC-0009-15-USAGE
+    requirement: REQ-0009-04-LIST
+    given: "spec/ のある案件がある"
+    when: "sdh external、sdh external list x、sdh external list --format xml を実行する"
+    then: "初めの 2 つは「使い方: sdh external list [--format text|json]」を標準エラーに出し、終了コード 2 である。--format xml はエラーにならず、--format を付けないときと同じ標準出力を出して、終了コード 0 である"
+  - id: AC-0009-16-CHANGED
+    requirement: REQ-0009-05-SNAPSHOT
+    given: "digest が今のコピーの値と違い、その外部を上流にする関係 REL-0001 がある"
+    when: "sdh check --format json を実行する"
+    then: "終了コード 1。メッセージに外部の名前・相手・コピーのパス・仕様のバージョンと digest・コピーの値が入り、問いに「sdh impact REL-0001」が入る。trace は、コンテキストの行とコピーのパスの 2 つである。上流にする関係が無ければ、問いに「この外部を上流にする関係がありません」が入る"
+  - id: AC-0009-17-MISSING
+    requirement: REQ-0009-05-SNAPSHOT
+    given: "snapshot のファイルが無い"
+    when: "sdh check --format json を実行する"
+    then: "「外部 <名前>（<相手>）のコピー <パス> がありません」のエラーが出て、trace はコンテキストの行だけである"
+  - id: AC-0009-18-SAME
+    requirement: REQ-0009-05-SNAPSHOT
+    given: "digest が今のコピーの値と一致する"
+    when: "sdh check --format json と sdh external list を実行する"
+    then: "EXTERNAL-SNAPSHOT は出ず、external list の状態は ok にあたる「コピーは仕様の前提どおり」である"
+  - id: AC-0009-19-INVALID
+    requirement: REQ-0009-05-SNAPSHOT
+    given: "snapshot が spec/external/ の下でない外部がある"
+    when: "sdh check --format json を実行する"
+    then: "その外部に EXTERNAL-SNAPSHOT は出ず、SPEC-SCHEMA の保存場所のエラーが 1 件出る。source も無ければ、EXTERNAL-REFRESH の警告は別に出る"
+  - id: AC-0009-20-COMPARE
+    requirement: REQ-0009-06-ACL
+    given: "適合テストの 24-external-acl の入力がある（約束の currency を型 AuthorizeRequest が持たず、型だけが Memo を持つ）"
+    when: "sdh check --format json を実行する"
+    then: "「外部 payment-gateway の authorize の項目 currency を、翻訳する層の型 AuthorizeRequest が持っていません」がエラーで degree は 1、「翻訳する層の型 AuthorizeRequest の項目 Memo は、外部 payment-gateway の authorize の約束（uses の fields）にありません」が警告で出る。expected.json と一致する"
+  - id: AC-0009-21-NAME
+    requirement: REQ-0009-06-ACL
+    given: "約束の項目が order_id で、Go の型の項目が OrderID・Order_Id・送受信の名前（json のタグ）が order_id の Foo・送受信の名前が order-id の Foo、のどれかである"
+    when: "sdh check --format json を実行する"
+    then: "どの場合も EXTERNAL-ACL-FIELDS は出ない。項目の名前が OrderID でも、送受信の名前が oid なら、order_id が足りないエラーになる。項目の型の名前（integer と int など）の違いは指摘しない"
+  - id: AC-0009-22-NOTYPE
+    requirement: REQ-0009-06-ACL
+    given: "type に書いた型が、検査範囲のコードに 1 つも無い"
+    when: "sdh check --format json を実行する"
+    then: "「型 <名前> が、検査範囲のコードに見つかりません。項目を照合していません」を含む警告が出る。エラーと未観測にはしない"
+  - id: AC-0009-23-UNREAD
+    requirement: REQ-0009-06-ACL
+    given: "type に書いた名前の型はあるが、項目を持つ形の型でない"
+    when: "sdh check --format json を実行する"
+    then: "unobserved に、外部・操作・型の名前と「型の項目を読めない」で始まる理由が出て、EXTERNAL-ACL-FIELDS の指摘は出ない"
+  - id: AC-0009-24-DIFF
+    requirement: REQ-0009-07-PUBLISHED
+    given: "適合テストの 25-external-published の入力がある"
+    when: "sdh check --format json を実行する"
+    then: "OrderCancelled が無いこと（「公開しているのは ordering.OrderConfirmed」を含む）、バージョンが前提の 2 から 1 に変わっていること、項目 amount の型が integer ではなく Money であること、項目 discount が無いことの 4 件がエラーで出る。同じ内容の ordering.OrderConfirmed には何も出ない"
+  - id: AC-0009-25-AMBIGUOUS
+    requirement: REQ-0009-07-PUBLISHED
+    given: "相手のコピーに、名前が Done のイベントが 2 つあり、uses の name が Done である"
+    when: "sdh check --format json を実行する"
+    then: "「に当たるイベントが、相手の公開するイベントに複数あります」を含むエラーが出て、項目の照合はしない"
+  - id: AC-0009-26-EXTRA
+    requirement: REQ-0009-07-PUBLISHED
+    given: "相手の公開するイベントに、uses に書いていない項目がある"
+    when: "sdh check --format json を実行する"
+    then: "EXTERNAL-PUBLISHED は出ない"
+  - id: AC-0009-27-SOURCE
+    requirement: REQ-0009-08-REFRESH
+    given: "source の無い外部が 3 つ、source のある外部が 2 つあり、.github/workflows/ が無い"
+    when: "sdh check --format json を実行する"
+    then: "source の無い外部ごとに「コピーの取得元（source）がありません」を含む警告が 1 件ずつ出る。ワークフローについての警告は 1 件だけで、degree は 2、trace は source のある最初の外部の行である"
+  - id: AC-0009-28-WORKFLOW
+    requirement: REQ-0009-08-REFRESH
+    given: "source のある外部があり、.github/workflows/ のファイルが、sdh external list を呼ぶ x.yml、x.yaml、その行が # で始まるコメントの x.yml、x.txt のどれか 1 つである"
+    when: "sdh check --format json を実行する"
+    then: "呼ぶ x.yml と x.yaml では警告が出ない。コメントだけの x.yml と x.txt では、ワークフローの警告が出る"
+  - id: AC-0009-29-UNSELECTED
+    requirement: REQ-0009-09-ALWAYS
+    given: "適合テストの 23-external・24-external-acl・25-external-published の field.yaml の laws を [SPEC-BLUR] に変える"
+    when: "sdh check --format json を実行する"
+    then: "EXTERNAL-* の指摘の件数と内容が、laws を変えないときと同じである"
+  - id: AC-0009-30-SAME-VERSION
+    requirement: REQ-0009-10-VERSION
+    given: "コミットした version: 1 の公開するイベント a.Done に、項目 at を加えた"
+    when: "version を 1 のままにした場合と 2 にした場合で、sdh check --base HEAD を実行する"
+    then: "1 のままなら「公開するイベント a.Done の中身（fields）が変わったのに、版が 1 のままです」のエラーで終了コード 1。2 なら CONTRACT-VERSION は出ず、終了コード 0 である"
+  - id: AC-0009-31-DOWN
+    requirement: REQ-0009-10-VERSION
+    given: "コミットした version: 2 の公開するイベント a.Done がある"
+    when: "version を 1 にして sdh check --base HEAD を実行する"
+    then: "項目が同じでも違っても「公開するイベント a.Done の版が 2 から 1 に下がっています」の 1 件だけが出る"
+  - id: AC-0009-32-IGNORED
+    requirement: REQ-0009-10-VERSION
+    given: "公開するイベントの項目の順だけを変えた場合、公開しないイベントの項目を変えた場合、イベントを削除した場合、published の行を削除した場合がある"
+    when: "sdh check --base HEAD を実行する"
+    then: "どの場合も CONTRACT-VERSION は出ない"
+  - id: AC-0009-33-NO-BASE
+    requirement: REQ-0009-10-VERSION
+    given: "検査範囲が CONTRACT-VERSION を選んでいる"
+    when: "--base を付けずに sdh check --format json を実行する"
+    then: "unobserved に「公開の契約の版（CONTRACT-VERSION）」が、理由「比較する基点が無い（sdh check --base <基点> で確認する）」と一緒に出る"
+  - id: AC-0009-34-TEXT
+    requirement: REQ-0009-11-TEXT
+    given: "spec/detail/FEAT-0009-EXTERNAL.md の「指摘の値」の下の表の行ごとに、その指摘が出る案件がある。CONTRACT-VERSION の案件は git のリポジトリである"
+    when: "sdh check --format json を実行する。CONTRACT-VERSION の案件では --base HEAD を付ける"
+    then: "どの行でも、gap・severity・strength・degree・message・question・trace・facts は、<…> に実際の値を入れた表の内容と 1 文字も違わない。表の行に対応する案件が 1 つでも欠けていれば、テストは失敗する"
+  - id: AC-0009-35-SORTED
+    requirement: REQ-0009-03-DIGEST
+    given: "context が ordering の model.yaml のコピーに、公開するイベントが OrderShipped（version 10、項目 order_id: string）、OrderShipped（version 2、項目 order_id: string）、OrderConfirmed（version 1、項目 order_id: string と amount: Money）の順に書いてある"
+    when: "この順のままと、逆の順に書き直した場合で、sdh external list --format json を実行する"
+    then: "actual はどちらも sha256:89bd65d1dc222f117fd3e97e48b9c96191ab7753935bec16bbd069601d09e7a4 である（0.9.19 と同じ）。OrderConfirmed、OrderShipped の version 2、version 10 の順に並べた JSON から求めた値で、version は数として比較する"

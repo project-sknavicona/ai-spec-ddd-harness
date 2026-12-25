@@ -1,0 +1,6 @@
+format: sdh/story@1
+id: STORY-0001
+title: 延滞の一覧
+as: 図書館の司書
+want: 期限切れの貸出を毎朝一覧で見たい
+so_that: 督促の電話を漏れなくかけられるから

@@ -1,0 +1,119 @@
+format: sdh/review@1
+bundle: feature
+round: 1
+at: "2026-12-24T22:54:36Z"
+tool_version: 0.9.19
+files:
+    - path: spec/contexts/attestation/model.yaml
+      blob: 45660a234d338f2029a72976cc36249e61f3d6fc
+    - path: spec/contexts/confirmation/model.yaml
+      blob: 898ea02ab01908b81667b02a2a8f43018e587c1c
+    - path: spec/contexts/foundation/model.yaml
+      blob: 96ce44f1f59bd4068c80509d4f3bd0c3473fab8f
+    - path: spec/contexts/gate/model.yaml
+      blob: d585400f7530b63591da8ce31df05559b1ab718d
+    - path: spec/contexts/observation/model.yaml
+      blob: 88c3e0c2c6575691b86c047c4a593189a511a506
+    - path: spec/contexts/procedure/model.yaml
+      blob: 935e3132e2555a1c23cbe936e1cfadbc8d806374
+    - path: spec/contexts/showcase/model.yaml
+      blob: 1681db9661861fdd67484db0b0c39bd455677099
+    - path: spec/contexts/specification/model.yaml
+      blob: 4ad504c42157fb8e9934814ace7fc89ab6b08ae5
+    - path: spec/contexts/verdict/model.yaml
+      blob: 13cee312feeab966909c1d4b408f4da9bd049eca
+    - path: spec/decisions/ADR-0001-ONE-WAY.md
+      blob: 4f3d775837995d2fff5e72d9e198b483f4af6f77
+    - path: spec/decisions/ADR-0003-JUDGE-INPUT.md
+      blob: 804e1e1c13073f2aef202516f72714effba271ad
+    - path: spec/features/FEAT-0001-SPECFORM.yaml
+      blob: f7bbf5c774e27e225aeb004a4f28d8fb25579aa0
+    - path: spec/features/FEAT-0002-TEMPLATE.yaml
+      blob: 33879d6ec4c09a24584ef3daf9f779fb3cb1dc17
+    - path: spec/features/FEAT-0003-OBSERVE.yaml
+      blob: 74617f58ae798f4f6cada845c732d7a1e3f57b8d
+    - path: spec/features/FEAT-0004-VISUAL.yaml
+      blob: 1408020d1fb17ffb27c05a23ea5ccf4f628d45a3
+    - path: spec/features/FEAT-0005-JUDGE.yaml
+      blob: b64dbd27d6974f9925782a46a3abcac3e66cf749
+    - path: spec/features/FEAT-0006-LAW.yaml
+      blob: 4cc385ea5d35f9cabd94bc0de68bed83ed65fc8a
+    - path: spec/features/FEAT-0007-FLOW.yaml
+      blob: 46688bd2a0e2ea99a8abe179dbcb495f483d2ff6
+    - path: spec/features/FEAT-0008-IMPACT.yaml
+      blob: e0087e3e8a7e8ae22afbe1af8dc5f03b4b720831
+    - path: spec/features/FEAT-0009-EXTERNAL.yaml
+      blob: 1ae33ee6a5628e976a25cadcb981176851c72691
+    - path: spec/features/FEAT-0010-RECEIPT.yaml
+      blob: a9844c6d8571a62bd9ba3d33eff11a94602d3ab7
+    - path: spec/features/FEAT-0011-RECHECK.yaml
+      blob: ae9c2304b5c6314ab0a3528777069fb3a1877fe7
+    - path: spec/features/FEAT-0012-SIGNOFF.yaml
+      blob: 6b0642e3ee6af39f03887c025c15784412d1b4ae
+    - path: spec/features/FEAT-0013-PANEL.yaml
+      blob: 865420e522ef288f82987100f3c90f70404e099e
+    - path: spec/features/FEAT-0014-REWORK.yaml
+      blob: 811a36e71c996e36b68cfcbf3894e70ddb7acdec
+    - path: spec/features/FEAT-0015-DECISION.yaml
+      blob: d09bc90c10911943d9ef15c6e7a4a733ed935ba2
+    - path: spec/features/FEAT-0016-CIRECORD.yaml
+      blob: db62fd5cb389a1aa00d0bdfbee74e8b1efa2a1da
+    - path: spec/features/FEAT-0017-GATE.yaml
+      blob: 9ba12ee03ed9874fdc2cc6fb4f9b1b524bdf8405
+    - path: spec/features/FEAT-0018-CONTRACT.yaml
+      blob: d0c9cdfbefff66abbea7c44e81275bffad34e5fd
+    - path: spec/features/FEAT-0019-EXPLAIN.yaml
+      blob: ab1471b4b26b49fe9675768d1467f1fd79d372c0
+    - path: spec/features/FEAT-0020-DEMO.yaml
+      blob: 3b6e2f4f2d7b70090b7a68b58acecbd0f37e39a7
+    - path: spec/features/FEAT-0021-WORDING.yaml
+      blob: c91d402f2c07dd8e313c8d773fcf7984505f153a
+    - path: spec/features/FEAT-0022-PROCEDURE.yaml
+      blob: af215fd658dcba1feff4d4257029a7aeca164d95
+    - path: spec/features/FEAT-0023-DISTRIBUTE.yaml
+      blob: cede4ca4ec7f74f5be527c8e598da0ce108a2132
+    - path: spec/features/FEAT-0024-COMPAT.yaml
+      blob: 7f2826765aefe7a3203f7b0c1047e0ff1072e1ac
+    - path: spec/flows/FLOW-0001-CONTENT-DIGEST.yaml
+      blob: 9d303643cccfe352ac2c009d92671a626067692f
+    - path: spec/flows/FLOW-0002-ACCEPTANCE-RESULT.yaml
+      blob: 6420486bd2c9a7d52f2097feaea650df4c34a798
+    - path: spec/flows/FLOW-0003-RESOLUTION-KEY.yaml
+      blob: 14d1c1bfb0aa277e9c6af85a7acf5be7959d663a
+    - path: spec/flows/FLOW-0004-FACT-ID.yaml
+      blob: 20b593c0ca94b0cadffed240eb433628eb09c7a0
+    - path: spec/flows/FLOW-0005-WAIVER-KEY.yaml
+      blob: 4c18a82e753e4c5374e00b3ff8dc2ab47f2f5d05
+    - path: spec/flows/FLOW-0006-CODE-DIGEST.yaml
+      blob: 100c2298c7265b4a75ecdaa85488aacc51dabc3e
+    - path: spec/flows/FLOW-0007-BUNDLE-NAME.yaml
+      blob: 65f29dd1e18cc1bf64287eb86461a39b8183b3b2
+    - path: spec/flows/FLOW-0008-CHANGE-ACCEPTANCE.yaml
+      blob: 83efb94fc31f0077347b88de74b62d947e91882b
+    - path: spec/flows/FLOW-0009-SNAPSHOT-DIGEST.yaml
+      blob: 23f143a627d349752eab12e221fcf5ee80406155
+    - path: spec/flows/FLOW-0010-TEST-LINK.yaml
+      blob: 8fe1fbaf0b3ffe83a900d593fd92caafebda5e42
+    - path: spec/flows/FLOW-0011-DETAIL-DIGEST.yaml
+      blob: 0124130c6d754cad66623964a9a205e149f0b1e4
+reviews:
+    - reviewer: spec-reviewer
+      findings:
+          - summary: sdh examine を人の端末から実行することと、git の user.email があることを given に書く（任意）
+            at: AC-0024-36-SAME-RESULT
+            resolution: declined
+            reason: sdh examine を使う受入基準のすべてに共通する前提で、テストも書けて通っている
+          - summary: 例外の範囲「改行などを含む一部の文字列」が、参照先の表（一覧の要素に改行を含む文字列）より広く読める（任意）
+            at: REQ-0024-02-YAML-WRITE
+            resolution: declined
+            reason: 参照先の詳細に正しい範囲が書いてあり、動きは 0.9.19 と同じ。次に機能仕様を直すときに狭める
+          - summary: 例外の「同じ名前のテスト」が、詳細の 2 つの場合の片方しか指さない（任意）
+            at: REQ-0010-07-LINK
+            resolution: declined
+            reason: 参照先の詳細に 2 つとも書いてあり、受入基準も両方にある。次に機能仕様を直すときに合わせる
+          - summary: FEAT-0024-COMPAT の詳細の AC-0020-45 の行が、context-map.yaml のもう無い文を引用している（任意）
+            at: spec/detail/FEAT-0024-COMPAT.md
+            resolution: declined
+            reason: 今も動きと違うのは NOTICE.md だけ。クレジットの動きについての人の返事に合わせて一緒に直す
+    - reviewer: domain-reviewer
+      findings: []

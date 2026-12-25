@@ -1,10 +1,10 @@
-# SSA（constitution の StellarSystemArchitecture）を採る案件のための、laws.yaml の雛形（06 の Q7）。
-# 使い方：spec/laws.yaml の laws に、この中の法則を写す。ID が案件の法則と重なるときは番号を振り直す。
-# context-map.yaml のコンテキストに role（stellar-core / orbital）を書いておくこと。
+# StellarSystemArchitecture（SSA）を採る案件のための、案件の法則のひな型。
+# 使い方：この中の法則を spec/laws.yaml にコピーする。ID が案件の法則と重なるときは番号を変える。
+# spec/strategic/context-map.yaml の各コンテキストに role（stellar-core か orbital）を書いておく。
 #
-# 閉じた書き方で表せたのは ORBIT-NO-REVERSE だけ。残りの 3 つは表せないので、AI レビュアー（domain-reviewer）が見る（06 の Q10）。
-#   ORBIT-NO-FINALITY         「状態を確定させるコマンド」を観測事実として区別できない
-#   ORBIT-NO-MULTI-AGGREGATE  「1 つのコマンドが触れる集約の数」を数える書き方が無い
+# 次の 3 つの原則は、法則の書式で表せない。AI レビュアー（domain-reviewer）が確認する。
+#   ORBIT-NO-FINALITY         「状態を確定させるコマンド」を、観測事実として区別できない
+#   ORBIT-NO-MULTI-AGGREGATE  1 つのコマンドが触れる集約の数を数える書き方が無い
 #   CORE-SINGLE               関係が同期か非同期かを、仕様に書く項目が無い
 format: sdh/laws@1
 laws:

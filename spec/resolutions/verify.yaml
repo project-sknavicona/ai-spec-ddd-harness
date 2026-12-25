@@ -1,0 +1,19 @@
+format: sdh/resolutions@1
+bundle: verify
+entries:
+    - key: V9:verify-receipt
+      rule: V9
+      title: 静的解析の指摘が 8 件あります（error 0・warning 8）。直さないままでよいですか。
+      how: accepted
+      note: そのままでよい。8 件はすべてテストのコードの警告（複雑な型、ループの中での正規表現の作成、同じファイルの二重の読み込み）で、エラーは 0 件であり、利用者が使う動きに影響しない。
+      by: ai-panel
+      at: "2026-12-24T22:55:54Z"
+      via: panel
+    - key: V4:verify-review
+      rule: V4
+      title: AI レビューの指摘のうち、直さずに残したものが 18 件あります。直さないままでよいですか。
+      how: accepted
+      note: そのままでよい。18 件は、0.9.19 と同じ動きとして残し表に書いたもの、別のテストで確かめているもの、動きに影響しない文書や宣言の細部のいずれかで、理由が書いてある。合議に回された 2 件（基点の定義の細部、REL-0025 の余分な宣言）も動きと検査の結果に影響せず、次に戦略設計を直すときに合わせれば足りる。
+      by: ai-panel
+      at: "2026-12-24T22:55:54Z"
+      via: panel

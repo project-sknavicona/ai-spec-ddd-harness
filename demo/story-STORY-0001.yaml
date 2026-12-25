@@ -1,0 +1,355 @@
+format: sdh/demo@1
+kind: story
+story: STORY-0001
+title: sdh を sdh で作り直す
+summary: "sdh は、AI と作るソフトウェアの仕様とコードの食い違いを調べるツールです。前の sdh は、モジュールどうしが互いを使っていたため、1 か所を変えると別の所が壊れていました。モジュールを使う向きを一方向にして、sdh 自身を使って作り直しました。"
+readings:
+  - { word: sdh, say: エスディーエイチ }
+  - { word: Claude Code, say: クロードコード }
+  - { word: GitHub, say: ギットハブ }
+  - { word: Windows, say: ウィンドウズ }
+  - { word: macOS, say: マックオーエス }
+  - { word: Linux, say: リナックス }
+  - { word: Money, say: マネー }
+  - { word: --export, say: エクスポート }
+  - { word: zip, say: ジップ }
+  - { word: init, say: イニット }
+  - { word: check, say: チェック }
+  - { word: why, say: ホワイ }
+  - { word: attest, say: アテスト }
+  - { word: ci signoffs, say: シーアイ サインオフス }
+  - { word: recheck, say: リチェック }
+  - { word: explain, say: エクスプレイン }
+  - { word: demo, say: デモ }
+  - { word: wording, say: ワーディング }
+  - { word: status, say: ステータス }
+  - { word: observe, say: オブザーブ }
+  - { word: visual, say: ビジュアル }
+  - { word: external, say: エクスターナル }
+  - { word: review, say: レビュー }
+  - { word: migrate, say: マイグレート }
+  - { word: version, say: バージョン }
+scenes:
+  - title: "sdh とは"
+    lines:
+      - { text: "sdh は、AI と一緒にソフトウェアを作る開発者のためのツールです。" }
+      - { text: "はじめに、誰が何に困っているかを、要望として書きます。", focus: "a" }
+      - { text: "次に、何を作るかを、仕様として書きます。", focus: "b" }
+      - { text: "AI がコードを書くと、sdh が、仕様とコードの食い違いを調べます。", focus: "c" }
+      - { text: "最後に人が確認して、次へ進みます。", focus: "d" }
+    points: ["開発者が、AI と一緒に使います", "sdh が、仕様とコードの食い違いを調べます"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.t{width:100%;border-collapse:collapse}.t th,.t td{border:1px solid #b8c4dc;padding:8px 10px;text-align:left;color:#1d2a44;background:#fff}.t th{background:#e6ecf8}code{font-family:monospace}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}.g{grid-template-columns:1fr}}</style><div class=\"w\"><div class=\"b \" data-k=\"a\"><b>要望</b>誰が、何に困っているか</div><div class=\"a\">→</div><div class=\"b \" data-k=\"b\"><b>仕様</b>何を作るか</div><div class=\"a\">→</div><div class=\"b \" data-k=\"c\"><b>コード</b>AI が書き、sdh が調べる</div><div class=\"a\">→</div><div class=\"b \" data-k=\"d\"><b>確認</b>人が見て、先へ進める</div></div>"
+      caption: "要望から確認までの流れ"
+  - title: "前の sdh で困っていたこと"
+    lines:
+      - { text: "困っていたのは、この sdh を開発している人です。" }
+      - { text: "前の sdh では、モジュール、つまりプログラムの部品どうしが、互いに相手を使っていました。", focus: "a b" }
+      - { text: "たとえば、仕様を読むモジュールと、規則を調べるモジュールです。", focus: "a" }
+      - { text: "画面を作るモジュールと、コマンドを受け付けるモジュールも、同じでした。", focus: "b" }
+      - { text: "この形だと、片方を変えると、もう片方も動きが変わります。", focus: "c" }
+      - { text: "そのため、1 か所を直すと、離れた別の機能が壊れていました。", focus: "c" }
+    points: ["モジュールどうしが、互いに相手を使っていました", "1 か所の変更で、別の機能が壊れていました"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.t{width:100%;border-collapse:collapse}.t th,.t td{border:1px solid #b8c4dc;padding:8px 10px;text-align:left;color:#1d2a44;background:#fff}.t th{background:#e6ecf8}code{font-family:monospace}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}.g{grid-template-columns:1fr}}</style><div class=\"g\" style=\"grid-template-columns:repeat(auto-fit,minmax(200px,1fr))\"><div class=\"b bad\" data-k=\"a\"><b>仕様を読むモジュール ⇄ 規則を調べるモジュール</b><code>spec</code> と <code>law</code> が、互いを使う</div><div class=\"b bad\" data-k=\"b\"><b>画面のモジュール ⇄ コマンドのモジュール</b><code>show</code> と <code>cli</code> が、互いを使う</div><div class=\"b bad\" data-k=\"c\"><b>起きていたこと</b>1 か所を変えると、別の所が壊れる</div></div>"
+      caption: "前のバージョン（0.9.19）のソースコードで、互いを使っていたモジュールの例"
+  - title: "モジュールの使い方を一方向にする"
+    lines:
+      - { text: "そこで、sdh を、sdh 自身を使ってゼロから作り直しました。" }
+      - { text: "プログラムを 9 つのモジュールに分け、使ってよい向きを決めました。", focus: "n0 n1 n2 n3 n4 n5 n6 n7 n8" }
+      - { text: "番号の大きいモジュールは、番号の小さいモジュールだけを使います。", focus: "n0 n1 n2 n3 n4 n5 n6 n7" }
+      - { text: "たとえば、5 番の判定を変えたとき、影響するのは 6 番から 8 番だけです。", focus: "n4 n5 n6 n7" }
+      - { text: "9 番の文書の検査は、1 番だけを使います。", focus: "n0 n8" }
+      - { text: "逆向きに使うコードを書くと、テストが失敗して分かります。" }
+    points: ["モジュールを使う向きを、一方向に決めました", "変更の影響が、どこまで及ぶか分かります"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.t{width:100%;border-collapse:collapse}.t th,.t td{border:1px solid #b8c4dc;padding:8px 10px;text-align:left;color:#1d2a44;background:#fff}.t th{background:#e6ecf8}code{font-family:monospace}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}.g{grid-template-columns:1fr}}</style><div class=\"g\"><div class=\"b good\" data-k=\"n0\"><b>1. 共通の処理</b><code>foundation</code></div><div class=\"b good\" data-k=\"n1\"><b>2. 仕様を読む</b><code>specification</code></div><div class=\"b good\" data-k=\"n2\"><b>3. コードを読む</b><code>observation</code></div><div class=\"b good\" data-k=\"n3\"><b>4. テストを記録する</b><code>attestation</code></div><div class=\"b good\" data-k=\"n4\"><b>5. 食い違いを判定する</b><code>verdict</code></div><div class=\"b good\" data-k=\"n5\"><b>6. 人の確認を記録する</b><code>confirmation</code></div><div class=\"b good\" data-k=\"n6\"><b>7. 資料とデモを作る</b><code>showcase</code></div><div class=\"b good\" data-k=\"n7\"><b>8. AI の操作を止める</b><code>gate</code></div><div class=\"b good\" data-k=\"n8\"><b>9. 文書を検査する</b><code>procedure</code></div></div>"
+      caption: "作り直した sdh の 9 つのモジュール。番号の小さいものだけを使う"
+  - title: "要望を記録する"
+    lines:
+      - { text: "ここからは、作り直した sdh を、順に動かします。" }
+      - { text: "新しいソフトウェアを作り始めるところです。" }
+      - { text: "sdh init と打つと、仕様のひな型ができます。", focus: "2-5" }
+      - { text: "次に、誰が、何をしたくて、なぜ困っているかを記録します。", focus: "7" }
+      - { text: "要望が、人の言葉のまま、1 つのファイルに残ります。", focus: "8" }
+    points: ["要望を、人の言葉のまま残します"]
+    screen:
+      kind: terminal
+      body: |-
+        【1. 仕様のひな型を作る】
+        $ sdh init
+        作りました：spec/field.yaml
+        作りました：spec/harness.yaml
+        作りました：spec/strategic/context-map.yaml
+        【2. 要望を記録する】
+        $ sdh new story --key OVERDUE --as 図書館の司書 --want 期限切れの貸出を一覧で見たい --so-that 帳票をめくると見落とすから
+        作りました：spec/stories/STORY-0001-OVERDUE.yaml
+      caption: "仕様のひな型と、図書館の司書の要望のファイルができたところ"
+  - title: "要望と仕様の関連を見る"
+    lines:
+      - { text: "要望に応える仕様は、AI が書きます。" }
+      - { text: "書いた仕様が、どの要望のためのものかは、木の形で見られます。" }
+      - { text: "これは、sdh の作り直しそのものの記録です。いちばん上が、もとの要望です。", focus: "3" }
+      - { text: "その下に、機能と、機能が守る要求が並びます。", focus: "4-5" }
+      - { text: "さらに下が、テストで確認する条件です。", focus: "6-10" }
+      - { text: "どの条件も、もとの要望までたどれます。" }
+    points: ["すべての条件を、もとの要望までたどれます"]
+    screen:
+      kind: terminal
+      body: |-
+        【要望から仕様への関連を見る】
+        $ sdh story tree STORY-0001
+        ストーリー STORY-0001  【sdh を sdh で作り直す】sdh を開発・保守する人として、sdh を sdh を使ってゼロから作り直したい。なぜなら、変更すると別の所が壊れるから。sdh が使えることを示したいから
+        ├─ 機能 FEAT-0001-SPECFORM  仕様の読み込みと形の検査
+        │  ├─ 要求 REQ-0001-01-KEEP  spec/ のファイルに形の誤りがあるとき、システムは残りのファイルの読み込みを…
+        │  │  ├─ 受入基準 AC-0001-01-SEVERAL
+        │  │  ├─ 受入基準 AC-0001-02-REQUIRED-FILE
+        │  │  ├─ 受入基準 AC-0001-03-ORDER
+        │  │  ├─ 受入基準 AC-0001-51-UNREADABLE
+        │  │  ├─ 受入基準 AC-0001-52-TEXT
+        │  │  └─ コンテキスト specification
+        （略）
+      caption: "sdh の作り直しの要望から、テストで確認する条件までの木"
+  - title: "書く前に約束を確認する"
+    lines:
+      - { text: "仕様ができたら、AI がコードを書きます。" }
+      - { text: "書く前に、そのファイルで守る約束を、sdh が示します。", focus: "2" }
+      - { text: "これは、食い違いを判定するファイルの約束です。", focus: "3" }
+      - { text: "使ってよいモジュールが、名前で並びます。", focus: "7" }
+      - { text: "使ってはいけないモジュールも、分かります。", focus: "9" }
+      - { text: "AI がファイルを書くときは、同じ内容が自動で AI に渡ります。" }
+    points: ["使ってよいモジュールを、書く前に確認できます"]
+    screen:
+      kind: terminal
+      body: |-
+        【ファイルを書くときの約束を見る】
+        $ sdh contract src/verdict/domain/judge.rs
+        src/verdict/domain/judge.rs：コンテキスト verdict（判定）・層 domain
+        （略）
+        依存してよい先：
+          - 同じコンテキスト verdict の中
+          - 上流のコンテキスト：foundation（REL-0004-BASE-VERDICT、conformist）、specification（REL-0011-SPEC-VERDICT、customer-supplier。運ぶ値 AcceptanceId・ContentDigest・BundleName・SnapshotDigest）、observation（REL-0016-OBSERVE-VERDICT、customer-supplier。運ぶ値 FactId・AcceptanceId）、attestation（REL-0020-ATTEST-VERDICT、customer-supplier。運ぶ値 AcceptanceId）。これ以外のコンテキストには依存しない [CONTEXT-BOUNDARY]
+          - 上流のコンテキストのドメイン層の型は、その関係の運ぶ値にあるものだけを使う [CARRIES-TYPE]
+          - 下流（このコンテキストに依存してよい側）：confirmation（REL-0023-VERDICT-CONFIRM、customer-supplier。運ぶ値 WaiverKey・ResolutionKey・AcceptanceId）、gate（REL-0024-VERDICT-GATE、customer-supplier）、showcase（REL-0025-VERDICT-SHOWCASE、customer-supplier。運ぶ値 ResolutionKey・AcceptanceId・BundleName）。下流には依存しない
+        （略）
+      caption: "判定のファイル（judge.rs）を書くときに守る約束"
+  - title: "食い違いを見つける"
+    lines:
+      - { text: "書き終えたら、sdh check で調べます。" }
+      - { text: "例として、注文から精算までを扱う仕様を調べました。" }
+      - { text: "結果は不合格で、食い違いが 2 つ見つかりました。", focus: "3" }
+      - { text: "1 つ目は金額です。注文では 101 円なのに、精算では 100 円になります。", focus: "5-6" }
+      - { text: "2 つ目は名前です。仕様にある Money が、コードにありません。", focus: "8-9" }
+      - { text: "どちらにも、開発者が決めることが、問いの形で付きます。", focus: "5-9" }
+    points: ["動かす前に、金額の食い違いが分かります"]
+    screen:
+      kind: terminal
+      body: |-
+        【仕様とコードを調べる】
+        $ sdh check
+        結果: 不合格（fail）
+        
+        [エラー] FLOW-THROUGH spec/flows/FLOW-0001.yaml:2  FLOW-0001 の通しの約束 E2E-0001（ずれ 0 以内）が成り立ちません。ordering が 101、settlement が 100 です
+          問い: settlement の端数処理を ordering と一致させない理由はありますか。一致させないなら、通しの約束の許容差を見直しますか
+        
+        [エラー] MODEL-CODE-NAME spec/contexts/ordering/model.yaml:4  値オブジェクト Money に当たる型（またはプログラム）が、ordering のコードにありません
+          問い: Money はコードで別の名前になっていますか。仕様とコードのどちらの名前に一致させますか
+        
+        未観測 4 件、仮定 1 件（内容は --format json で見られます）
+      caption: "注文から精算までの例で見つかった、金額と名前の食い違い"
+  - title: "食い違いの根拠を確認する"
+    lines:
+      - { text: "では、なぜ 1 円ずれるのでしょうか。" }
+      - { text: "sdh why と打つと、根拠が出ます。", focus: "2" }
+      - { text: "明細の額が 100.5 円のとき、注文は 101、精算は 100 になります。", focus: "4" }
+      - { text: "精算は、端数を切り捨てています。", focus: "8" }
+      - { text: "注文は、端数を四捨五入しています。", focus: "10" }
+      - { text: "どのファイルの何行目に書いたルールかも、続けて表示されます。" }
+    points: ["ずれる金額の例と、原因のルールが分かります"]
+    screen:
+      kind: terminal
+      body: |-
+        【食い違いの根拠を見る】
+        $ sdh why --law FLOW-THROUGH
+        [FLOW-THROUGH] FLOW-0001 の通しの約束 E2E-0001（ずれ 0 以内）が成り立ちません。ordering が 101、settlement が 100 です（path-gap、主張の強さ：verified）
+          反例：map[lines:[100.5] ordering:101 payment:101 settlement:100]
+        （略）
+          観測事実 F-a12c427e2e7c9246：convention payment.Money has_convention map[applied_at:per_total rounding:half_up scale:0 unit:JPY]
+        （略）
+          観測事実 F-b9eeb4b5a9704fca：convention settlement.Money has_convention map[applied_at:per_total rounding:floor scale:0 unit:JPY]
+        （略）
+          観測事実 F-dfd87e3a93ec35d9：convention ordering.Money has_convention map[applied_at:per_line rounding:half_up scale:0 unit:JPY]
+        （略）
+      caption: "100.5 円の明細で 1 円ずれる理由。端数の扱いが、注文と精算で違う"
+  - title: "変更の影響を先に調べる"
+    lines:
+      - { text: "仕様を変えるときは、先に影響を調べます。" }
+      - { text: "ここでは、テストの合否をまとめるルールを変えるとします。", focus: "2-3" }
+      - { text: "影響を受ける仕様が、並びます。", focus: "4-5" }
+      - { text: "関係するコードも分かります。", focus: "7-8" }
+      - { text: "もう一度動かすテストも、一覧で出ます。", focus: "10-11" }
+      - { text: "壊れるかもしれない所を、変える前に確認できます。" }
+    points: ["壊れるかもしれない所が、変える前に分かります"]
+    screen:
+      kind: terminal
+      body: |-
+        【変更の影響を調べる】
+        $ sdh impact INV-0402-WORST
+        起点：INV-0402-WORST
+        影響あり（仕様）：
+          AC-0010-01-EXIT
+        （略）
+        影響あり（コード）：
+          src/attestation/application/attest.rs（コード解析）
+        （略）
+        再実行するテスト（影響ありの受入基準に結び付いたテスト）：
+          AC-0010-01-EXIT  feat_0010_receipt::running::ac_0010_01_exit_code_follows_the_command_and_the_results（tests/acceptance/feat_0010_receipt/running.rs）
+        （略）
+      caption: "テストの合否をまとめるルール（INV-0402-WORST）を変えたときの影響"
+  - title: "AI の先走りを止める"
+    lines:
+      - { text: "AI が、確認の済んでいないコードを書こうとすることがあります。" }
+      - { text: "sdh は、Claude Code という AI のツールの中で、AI の操作を調べます。" }
+      - { text: "仕様の承認が無いうちにコードを書こうとすると、sdh が止めます。", focus: "a" }
+      - { text: "AI が、人の代わりに承認しようとしても、止めます。", focus: "b" }
+      - { text: "止めた理由と、次にすることが、AI に伝わります。", focus: "a b" }
+    points: ["確認の前にコードを書く操作を、止めます", "AI は、人の代わりに承認できません"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.t{width:100%;border-collapse:collapse}.t th,.t td{border:1px solid #b8c4dc;padding:8px 10px;text-align:left;color:#1d2a44;background:#fff}.t th{background:#e6ecf8}code{font-family:monospace}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}.g{grid-template-columns:1fr}}</style><table class=\"t\"><tr><th>AI がしようとしたこと</th><th>sdh が AI に返した文</th></tr><tr data-k=\"a\"><td>注文のコードを書く</td><td>src/ordering/domain/order.go は検査範囲のコードですが、承認の有効な機能仕様がありません。先に機能仕様の承認を受けてください（sdh status）</td></tr><tr data-k=\"b\"><td><code>sdh approve model</code> を実行する</td><td>sdh approve は人の端末でしか実行できません。AI のセッションからは実行しないでください。人に、端末で実行するよう依頼してください</td></tr></table>"
+      caption: "AI の 2 つの操作に、sdh が返した実際の文"
+  - title: "人が確認して先へ進める"
+    lines:
+      - { text: "人の確認は、開発者が自分の端末で行います。" }
+      - { text: "書いた本人が確認するのが審査で、別の人が確認するのが承認です。", focus: "a" }
+      - { text: "決めることの一覧を見て、対処を残せます。", focus: "b" }
+      - { text: "警告を理由付きで受け入れることも、期限を決めてできます。", focus: "c" }
+      - { text: "確認を取り消したり、工程を一からやり直したりもできます。", focus: "d" }
+      - { text: "確認を AI に任せることもできます。", focus: "e" }
+    points: ["審査と承認は、人の端末だけで行えます", "任せるかどうかも、人が決めます"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.t{width:100%;border-collapse:collapse}.t th,.t td{border:1px solid #b8c4dc;padding:8px 10px;text-align:left;color:#1d2a44;background:#fff}.t th{background:#e6ecf8}code{font-family:monospace}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}.g{grid-template-columns:1fr}}</style><table class=\"t\"><tr><th>すること</th><th>人が端末で打つコマンド</th></tr><tr data-k=\"a\"><td>審査・承認</td><td><code>sdh examine</code>・<code>sdh approve</code></td></tr><tr data-k=\"b\"><td>決めることの一覧と対処</td><td><code>sdh resolve</code></td></tr><tr data-k=\"c\"><td>警告の受け入れ</td><td><code>sdh accept</code></td></tr><tr data-k=\"d\"><td>取り消し・やり直し</td><td><code>sdh undo</code>・<code>sdh restart</code></td></tr><tr data-k=\"e\"><td>AI に任せる</td><td><code>sdh delegate</code></td></tr></table>"
+      caption: "人の確認で使うコマンドの一覧"
+  - title: "AI の多数決で確認する"
+    lines:
+      - { text: "今回の作り直しでは、確認を AI に任せてもらいました。" }
+      - { text: "賛成する役が 2 つ、中立が 1 つ、反対する役が 2 つの、5 つの AI が見ます。" }
+      - { text: "最後の確認は、賛成 5 票、反対 0 票で通りました。", focus: "3" }
+      - { text: "工程の一覧でも、5 つの工程がすべて有効になっています。", focus: "6-10" }
+      - { text: "sdh status は、次にすることも教えてくれます。", focus: "12" }
+      - { text: "票と理由は、ファイルに残るので、後から読めます。" }
+    points: ["5 つの AI が、別々に判断します", "票と理由が、ファイルに残ります"]
+    screen:
+      kind: terminal
+      body: |-
+        【5 つの AI の票を記録する】
+        $ sdh panel --from .sdh/log/panel-input.yaml verify
+        verify は、AI の合議で通りました（賛成 5 票・反対 0 票）。承認として記録しました：spec/panels/verify.yaml・spec/approvals/verify.yaml・spec/resolutions/verify.yaml（この記録をコミットしてください）
+        【いまの工程を見る】
+        $ sdh status
+        field                  審査：有効　確認した回数：見直しの後 0 回　AI の合議で確認した
+        strategy               審査：有効　確認した回数：見直しの後 0 回　AI の合議で確認した
+        model                  承認：有効　確認した回数：見直しの後 0 回　AI の合議で確認した
+        feature                承認：有効　確認した回数：見直しの後 0 回　AI の合議で確認した
+        verify                 承認：有効　確認した回数：見直しの後 0 回　AI の合議で確認した
+        
+        次にすること：すべての工程が確認済みです
+      caption: "sdh の作り直しで、最後の確認が通ったときの出力と、工程の一覧"
+  - title: "テストの結果を記録する"
+    lines:
+      - { text: "確認の材料になるのが、テストの結果です。" }
+      - { text: "sdh attest は、テストを動かして、結果をファイルに残します。", focus: "2" }
+      - { text: "テストで確認する条件は 1049 件あり、すべて合格しました。", focus: "3" }
+      - { text: "確認した実際の値も、1049 件すべてに残っています。", focus: "4" }
+      - { text: "テストが動かしたコードの割合と、書き方の指摘の数も残ります。", focus: "5-6" }
+      - { text: "GitHub では、sdh ci signoffs が、確認の記録に不正が無いかを調べます。", focus: "8-9" }
+      - { text: "記録したテストの一部を GitHub で動かし直す、sdh recheck もあります。" }
+    points: ["1049 件の条件が、すべて合格しました", "確認した値も、一緒に残ります"]
+    screen:
+      kind: terminal
+      body: |-
+        【テストを実行して記録する】
+        $ sdh attest --coverage .sdh/log/lcov.info --lint .sdh/log/clippy.json -- sh -c 'cargo clippy --offline --all-targets --message-format=json > .sdh/log/clippy.json 2>/dev/null; cargo llvm-cov --offline --lcov --output-path .sdh/log/lcov.info -- --show-output'
+        受領証：.sdh/attest/d60d9d8c6a8187070c448be891d246c3b9c376ec.json（受入基準 1049 件：pass 1049、fail 0、not_run 0）
+          合格の根拠（テストが出力した、確認した値）：受入基準 1049 件のうち 1049 件
+          カバレッジ：91.3%（24871 / 27233 lines。lcov）
+          静的解析：clippy。指摘 8 件
+        【確認の記録を CI で調べる】
+        $ sdh ci signoffs
+        審査・承認の記録に問題はありません
+      caption: "sdh 自身のテストの結果。1049 件すべてが合格"
+  - title: "ブラウザーで資料を読む"
+    lines:
+      - { text: "ここまでの記録は、ブラウザーでも読めます。" }
+      - { text: "端末で sdh explain と打つと、この画面が開きます。" }
+      - { text: "1 つ目がデモで、音声付きのスライドです。", focus: "a" }
+      - { text: "2 つ目が要望で、誰が何に困っていたかを読めます。", focus: "b" }
+      - { text: "3 つ目が設計資料で、開発者が読みます。", focus: "c" }
+      - { text: "sdh explain に --export を付けると、全体を 1 つの zip にして渡せます。" }
+    points: ["デモ・要望・設計資料を、1 か所で読めます", "zip にして、ほかの人に渡せます"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.t{width:100%;border-collapse:collapse}.t th,.t td{border:1px solid #b8c4dc;padding:8px 10px;text-align:left;color:#1d2a44;background:#fff}.t th{background:#e6ecf8}code{font-family:monospace}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}.g{grid-template-columns:1fr}}</style><p data-k=\"t\">初めての方は、① デモ → ② 要望 → ③ 設計資料 の順に読んでください。</p><div class=\"w\"><div class=\"b \" data-k=\"a\"><b>① デモ（まずここから）</b>sdh を実際に動かして見せる、音声付きのスライドです。</div><div class=\"b \" data-k=\"b\"><b>② 要望</b>なぜ作ったのか。使う人が何に困っていて、何ができるようになったかを、まとめています。</div><div class=\"b \" data-k=\"c\"><b>③ 設計資料</b>作り方を書いた設計の資料です。開発者や、設計をレビューする人向けです。</div></div>"
+      caption: "sdh explain の最初のページから、読み始めの 3 つを抜き出したもの"
+  - title: "デモと文章を整える"
+    lines:
+      - { text: "今ご覧のデモも、sdh で作っています。" }
+      - { text: "台本を書いて sdh demo と打つと、スライドと読み上げの音声ができます。" }
+      - { text: "読みにくい言い回しを探す、sdh wording もあります。" }
+      - { text: "左の書き方が見つかると、右の書き方を勧めます。", focus: "4-5" }
+      - { text: "台本だけでなく、仕様や画面の文も調べられます。" }
+    points: ["台本から、音声付きのデモを作れます", "読みにくい言い回しを見つけます"]
+    screen:
+      kind: terminal
+      body: |-
+        【言い回しの辞書を見る】
+        $ sdh wording --list
+        （略）
+        写す・写し・写さ・写せ・写そ・写っ・写り・写ら・写る → コピーする（「同じ PC の中で写す」は「コピーする」。仕組みの名前（replication）なら「レプリケーション」）
+        届く・届け・届い・届か・届き → 送信する・送信される（受け取る側から言うなら「反映される」「受信する」）
+        （略）
+      caption: "言い回しの辞書の一部。左が見つける書き方、右が勧める書き方"
+  - title: "そのほかの機能"
+    lines:
+      - { text: "ほかにも、開発の場面ごとのコマンドがあります。" }
+      - { text: "sdh observe は、仕様とコードから読み取った事実を並べます。", focus: "a" }
+      - { text: "sdh visual は、機械で読めないコードを AI が読んだ記録を、調べます。", focus: "b" }
+      - { text: "sdh external は、外部のシステムの仕様書が変わっていないかを一覧にします。", focus: "c" }
+      - { text: "sdh review は、AI が見つけた問題と、直さなかった理由を残します。", focus: "d" }
+      - { text: "sdh migrate は、古い形式の仕様を新しい形式に変換します。", focus: "e" }
+      - { text: "sdh version は、使っているバージョンを表示します。", focus: "f" }
+    points: ["開発の場面ごとに、コマンドがあります"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.t{width:100%;border-collapse:collapse}.t th,.t td{border:1px solid #b8c4dc;padding:8px 10px;text-align:left;color:#1d2a44;background:#fff}.t th{background:#e6ecf8}code{font-family:monospace}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}.g{grid-template-columns:1fr}}</style><table class=\"t\"><tr><th>コマンド</th><th>できること</th></tr><tr data-k=\"a\"><td><code>sdh observe</code></td><td>仕様とコードから読み取った事実を並べる</td></tr><tr data-k=\"b\"><td><code>sdh visual</code></td><td>AI がコードを読んだ記録が、今のコードと合うかを調べる</td></tr><tr data-k=\"c\"><td><code>sdh external</code></td><td>外部のシステムの仕様書の、コピーの状態を一覧にする</td></tr><tr data-k=\"d\"><td><code>sdh review</code></td><td>AI のレビューの結果を残す</td></tr><tr data-k=\"e\"><td><code>sdh migrate</code></td><td>古い形式の仕様を変換する</td></tr><tr data-k=\"f\"><td><code>sdh version</code></td><td>バージョンを表示する</td></tr></table>"
+      caption: "ここまでに出てこなかったコマンドと、その働き"
+  - title: "前の sdh と同じように使う"
+    lines:
+      - { text: "作り直しても、前の sdh の使い方は、そのままです。" }
+      - { text: "前のバージョンで作った仕様と記録を、そのまま読めます。", focus: "a" }
+      - { text: "コマンドの名前も、GitHub の設定も、変えずに使えます。", focus: "b" }
+      - { text: "前の sdh が出した 803 件の出力を保存し、同じになるかを毎回テストします。", focus: "c" }
+      - { text: "わざと変えた動きは 6 件で、理由と一緒に一覧にしました。", focus: "d" }
+    points: ["今までの仕様と記録を、そのまま使えます", "803 件の出力が、前と同じになります"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.t{width:100%;border-collapse:collapse}.t th,.t td{border:1px solid #b8c4dc;padding:8px 10px;text-align:left;color:#1d2a44;background:#fff}.t th{background:#e6ecf8}code{font-family:monospace}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}.g{grid-template-columns:1fr}}</style><table class=\"t\"><tr><th>くらべたもの</th><th>結果</th></tr><tr data-k=\"a\"><td>仕様・記録のファイル</td><td>そのまま使える</td></tr><tr data-k=\"b\"><td>コマンドの名前・GitHub の設定</td><td>変わらない</td></tr><tr data-k=\"c\"><td>前の sdh の出力 803 件</td><td>同じ出力になる</td></tr><tr data-k=\"d\"><td>わざと変えた動き</td><td>6 件（一覧あり）</td></tr></table>"
+      caption: "前のバージョン（0.9.19）とくらべた結果"
+  - title: "まとめ"
+    lines:
+      - { text: "まとめます。" }
+      - { text: "前は、モジュールどうしが互いを使い、1 か所の変更で別の所が壊れていました。", focus: "a" }
+      - { text: "今は、使う向きが一方向なので、影響がどこまで及ぶか分かります。", focus: "b" }
+      - { text: "sdh を sdh で作り直し、1049 件の条件がすべて合格しました。", focus: "b" }
+      - { text: "まだ確認していないこともあります。", focus: "c" }
+      - { text: "動かしたのは Linux だけで、Windows と macOS では、これから確認します。", focus: "c" }
+      - { text: "前の sdh から引き継いだ問題もあり、直すかどうかを決めるところです。", focus: "c" }
+    points: ["変更の影響が、先に分かるようになりました", "Windows と macOS では、まだ確認していません"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.t{width:100%;border-collapse:collapse}.t th,.t td{border:1px solid #b8c4dc;padding:8px 10px;text-align:left;color:#1d2a44;background:#fff}.t th{background:#e6ecf8}code{font-family:monospace}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}.g{grid-template-columns:1fr}}</style><div class=\"w\"><div class=\"b bad\" data-k=\"a\"><b>前</b>1 か所を変えると、別の所が壊れる</div><div class=\"a\">→</div><div class=\"b good\" data-k=\"b\"><b>今</b>影響する範囲が、変える前に分かる<br>1049 件の条件がすべて合格</div><div class=\"b \" data-k=\"c\"><b>これから</b>Windows・macOS での確認<br>引き継いだ問題を直すかの判断</div></div>"
+      caption: "作り直しの前と今と、これから確認すること"

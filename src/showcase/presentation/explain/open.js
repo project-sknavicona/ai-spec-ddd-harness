@@ -1,0 +1,1 @@
+(function(){function op(h){const el=h&&document.getElementById(decodeURIComponent(h.slice(1)));if(!el)return;let p=el.parentElement;while(p){if(p.tagName==='DETAILS')p.open=true;p=p.parentElement;}}document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="#"]');if(a)op(a.hash);});op(location.hash);})();

@@ -1,0 +1,122 @@
+//! 案件の、確認の状態：記録と今の内容を読み、工程成果物ごとの有効・失効・まだと、確認の方法を求める。
+
+use crate::confirmation::domain::review::Review;
+use crate::confirmation::domain::signoff::{Evaluated, RecordedFile, Signoff, Stale, Standing, choose_record, kind_of_stage};
+use crate::confirmation::domain::solo::Method;
+use crate::confirmation::infrastructure::record_files::RecordFiles;
+use crate::specification::application::bundles;
+use crate::specification::application::load::LoadedSpec;
+use crate::specification::domain::bundle::{BundleName, Stage, bundle_names};
+use crate::verdict::domain::confirmed::{LeftFinding, SignoffKind, SignoffMethod, SignoffState, WaiverEntries};
+
+/// 読み込んだ仕様と、その案件の確認の記録。
+/// 回数は `rounds`、委任は `delegation`、AI レビューは `review`、確認の手続きは `signing` のモジュールが、この型に足している。
+pub struct ConfirmedProject<'a> {
+    pub loaded: &'a LoadedSpec,
+    pub records: RecordFiles,
+}
+
+impl<'a> ConfirmedProject<'a> {
+    pub fn new(loaded: &'a LoadedSpec) -> ConfirmedProject<'a> {
+        ConfirmedProject { loaded, records: RecordFiles::new(&loaded.root) }
+    }
+
+    /// 工程成果物に入るファイル。求められなければ空。
+    pub fn files_of(&self, bundle: &BundleName) -> Vec<String> {
+        bundles::collect(self.loaded, bundle).map(|b| b.files).unwrap_or_default()
+    }
+
+    /// 工程成果物の、今の内容のハッシュ値。属する受容があれば、最後に加える。
+    pub fn snapshot(&self, bundle: &BundleName) -> Result<Vec<RecordedFile>, String> {
+        let mut files: Vec<RecordedFile> = bundles::digests(self.loaded, bundle)?.into_iter().map(RecordedFile::from).collect();
+        files.extend(self.records.waivers().ok().and_then(|waivers| waivers.digest_for(bundle)));
+        Ok(files)
+    }
+
+    /// 工程成果物を確認する方法。
+    pub fn method(&self, bundle: &BundleName) -> Method {
+        let round = self.records.review(bundle).ok().flatten().map(|review: Review| review.round);
+        Method::decide(&self.loaded.spec, bundle, &self.files_of(bundle), round)
+    }
+
+    /// 確認の状態。前の工程が有効でなければ、この工程も失効とする（INV-0601-SAME-CONTENT）。
+    pub fn evaluate(&self, bundle: &BundleName) -> Evaluated {
+        if kind_of_stage(bundle.stage()) == SignoffKind::Examination {
+            return self.evaluate_record(SignoffKind::Examination, bundle);
+        }
+        // ID の空の変更要求（形の誤りとして出る）には、記録を作れない
+        if bundle.stage() == Stage::Change && bundle.change().is_empty() {
+            return Evaluated { kind: SignoffKind::Approval, standing: Standing::Missing, record: None };
+        }
+        let approval = self.evaluate_record(SignoffKind::Approval, bundle);
+        if approval.is_valid() {
+            return approval;
+        }
+        match self.method(bundle) {
+            Method::Examination | Method::Approval => approval,
+            Method::Solo => choose_record(approval, self.evaluate_record(SignoffKind::Examination, bundle), None),
+            Method::ApprovalNeeded(reasons) => choose_record(approval, self.evaluate_record(SignoffKind::Examination, bundle), Some(&reasons)),
+        }
+    }
+
+    pub fn is_valid(&self, bundle: &BundleName) -> bool {
+        self.evaluate(bundle).is_valid()
+    }
+
+    /// 審査か承認の一方の記録だけで、状態を求める。
+    fn evaluate_record(&self, kind: SignoffKind, bundle: &BundleName) -> Evaluated {
+        match self.records.signoff(kind, bundle) {
+            Ok(Some(record)) => {
+                let standing = self.stale_reason(bundle, &record).map_or(Standing::Valid, Standing::Stale);
+                Evaluated { kind, standing, record: Some(record) }
+            }
+            Ok(None) => Evaluated { kind, standing: Standing::Missing, record: None },
+            Err(reason) => Evaluated { kind, standing: Standing::Stale(Stale::because(reason)), record: None },
+        }
+    }
+
+    /// 案件が求める最低のバージョンより古い sdh で記録したので、失効しているか。
+    pub(super) fn outdated(&self, record: &Signoff) -> Option<Stale> {
+        let min = &self.loaded.spec.harness.as_ref()?.value.min_tool_version;
+        let is_older = record.is_older_than(min);
+        is_older.then(|| Stale::because(format!("min_tool_version {min} より古い sdh コマンド（{}）での記録", record.tool_version)))
+    }
+
+    /// 記録が失効した理由。有効なら None。
+    pub(super) fn stale_reason(&self, bundle: &BundleName, record: &Signoff) -> Option<Stale> {
+        if let Some(outdated) = self.outdated(record) {
+            return Some(outdated);
+        }
+        let changed = match self.snapshot(bundle) {
+            Ok(current) => record.changed_files(&current),
+            Err(reason) => return Some(Stale::because(reason)),
+        };
+        if !changed.is_empty() {
+            return Some(Stale::by_changes(changed));
+        }
+        let previous = bundle.previous()?;
+        let state = self.evaluate(&previous);
+        (!state.is_valid()).then(|| Stale::by_previous(&previous, state.kind))
+    }
+
+    /// 判定に渡す「確認の状態」。工程の順。
+    pub fn signoff_states(&self) -> Vec<SignoffState> {
+        bundle_names(&self.loaded.spec).iter().map(|bundle| self.evaluate(bundle).to_state(bundle)).collect()
+    }
+
+    /// 判定に渡す「確認の方法」。工程の順。
+    pub fn signoff_methods(&self) -> Vec<SignoffMethod> {
+        bundle_names(&self.loaded.spec).into_iter().map(|bundle| SignoffMethod { kind: self.method(&bundle).kind(), bundle }).collect()
+    }
+
+    /// 判定に渡す「受容」。記録を読めなければ、その理由。
+    pub fn waiver_entries(&self) -> WaiverEntries {
+        self.records.waivers().map(|records| records.waivers.iter().map(|w| w.to_entry()).collect())
+    }
+
+    /// 判定に渡す「残した指摘」：実装と検証の AI レビューの指摘。記録が無いか読めなければ空。
+    pub fn left_findings(&self) -> Vec<LeftFinding> {
+        let verify = BundleName::of_stage(Stage::Verify);
+        self.records.review(&verify).ok().flatten().map(|review| review.left_findings(&verify)).unwrap_or_default()
+    }
+}

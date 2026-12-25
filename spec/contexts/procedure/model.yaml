@@ -1,0 +1,17 @@
+format: sdh/model@1
+context: procedure
+aggregates:
+  - name: ProcedureDocument
+    root: ProcedureDocument
+    invariants:
+      - id: INV-0901-REAL-COMMAND
+        statement: "skill・エージェント・README・docs に書いた sdh のコマンドとオプションは、実際にあるものだけにする"
+        rationale: "ストーリー STORY-0001 から：人は「手順と文書も全部」書き直すと答えた。コードと文書の食い違いを、テストで見つける"
+      - id: INV-0902-REAL-FILE
+        statement: "文書が指すファイルと、skill どうしが呼び合う名前は、実際にあるものだけにする"
+        rationale: "ストーリー STORY-0001 から：人は「手順と文書も全部」書き直すと答えた。名前だけを変えて、手順が途中で進めなくなるのを防ぐ"
+policies:
+  - id: POL-0901-LIST-GIVEN
+    name: CommandListGiven
+    statement: "実際にあるコマンドの一覧は引数で受け取り、コマンドのエントリーポイントのコードを使わない"
+    rationale: "AI が決めた：ADR-0001-ONE-WAY のとおり、依存を foundation だけにするため"

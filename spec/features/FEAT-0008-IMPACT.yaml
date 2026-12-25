@@ -1,0 +1,217 @@
+format: sdh/feature@1
+id: FEAT-0008-IMPACT
+title: "影響範囲"
+purpose: "sdh を開発・保守する人が、ある要素を変えると別のどこに影響が及ぶかを、変更する前に知り、再実行するテストと確認し直す工程成果物を決められるようにする"
+stories: [STORY-0001]
+requirements:
+  - id: REQ-0008-01-TRACE
+    ears: "sdh impact に、仕様の要素の ID か、コンテキスト・集約・値オブジェクトの名前を渡されたとき、システムは変えると影響が及ぶ向きにだけ関係をたどり、着いた仕様・コード・テストを出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。変更の影響を受ける所に気づけないか、ほとんどすべてが出て、どこを見ればよいか分からない"
+    touches:
+      context: verdict
+      elements: [Impact]
+      contracts: ["sdh コマンド（AI と CI が使うもの）"]
+  - id: REQ-0008-02-CHANGE
+    ears: "変更要求の ID を渡されたとき、システムは affects の要素すべてを起点にし、たどれる要素が 1 つも無くても結果を出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。変更要求の承認で確認するテストが抜けるか、法則だけを変える変更要求の影響範囲を出せない"
+    touches:
+      context: verdict
+      elements: [Impact, INV-0507-UNTRACED, AcceptanceId]
+      flows: [FLOW-0008-CHANGE-ACCEPTANCE]
+      contracts: ["sdh コマンド（AI と CI が使うもの）"]
+  - id: REQ-0008-03-CONTRACT
+    ears: "公開契約の名前を渡されたとき、システムはその契約に依存する機能仕様と、契約を使うコンテキストのコードを影響ありとして出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。外部のサービスが変わったときに、どの機能を直すかが分からない"
+    touches:
+      context: verdict
+      elements: [Impact]
+      contracts: ["sdh コマンド（AI と CI が使うもの）"]
+  - id: REQ-0008-04-RETEST
+    ears: "影響ありの受入基準があるとき、システムは受入基準ごとに、結び付いたテストの名前とファイルを再実行するテストとして出し、テストの無い受入基準も示さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。変更で不合格になるテストを再実行しないまま、変更を終える"
+    touches:
+      context: verdict
+      elements: [Impact, AcceptanceId]
+      flows: [FLOW-0010-TEST-LINK]
+      contracts: ["sdh コマンド（AI と CI が使うもの）"]
+  - id: REQ-0008-05-MONITOR
+    ears: "影響ありの要素を relates_to に書いた目標があるとき、システムはその目標を監視の節に出し、目標から先へはたどってはならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。変更した結果、どの目標の値を見張ればよいかが分からない"
+    touches:
+      context: verdict
+      elements: [Impact]
+  - id: REQ-0008-06-UNTRACED
+    ears: "影響範囲の中に検査していない部分があるとき、システムは影響が無いことにせず、たどれない部分として理由と一緒に出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。検査していない所が動かなくなっても、影響が無いと読まれる"
+    touches:
+      context: verdict
+      elements: [Impact, INV-0507-UNTRACED]
+  - id: REQ-0008-07-REWORK
+    ears: "起点の要素が決まったとき、システムは要素のあるファイルから、見直し始める工程と、確認し直す工程成果物を決めて出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。変更したファイルを含む工程成果物を確認し直さないまま、次へ進む"
+    touches:
+      context: verdict
+      elements: [Impact, BundleName]
+      flows: [FLOW-0007-BUNDLE-NAME]
+  - id: REQ-0008-08-BASIS
+    ears: "--basis に根拠の参照先を渡されたとき、システムは ref にその文字列を含む根拠を持つ要素をすべて起点にし、一致した根拠を出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。法令や契約が変わったときに、どの仕様を見直すかを人が探すことになる"
+    touches:
+      context: verdict
+      elements: [Impact]
+      contracts: ["sdh コマンド（AI と CI が使うもの）"]
+  - id: REQ-0008-09-REFUSE
+    ears: "起点が決まらないとき、システムは影響範囲を出さずに理由を標準エラーに出し、終了コード 2 を返さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。綴りを間違えた起点の結果を、影響が無いと読む"
+    touches:
+      context: confirmation
+      elements: [POL-0601-ONE-COLLECTOR, ADR-0003-JUDGE-INPUT]
+      contracts: ["sdh コマンド（AI と CI が使うもの）"]
+  - id: REQ-0008-10-OUTPUT
+    ears: "影響範囲を出すとき、システムは text と json のどちらでも、決まった節か項目をすべて出さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。節が省かれると、調べて 0 件だったのか、調べていないのかを見分けられない"
+    touches:
+      context: verdict
+      elements: [Impact]
+      contracts: ["sdh コマンド（AI と CI が使うもの）"]
+acceptance:
+  - id: AC-0008-01-TRANSLATION
+    requirement: REQ-0008-01-TRACE
+    given: "変換 TR-0002 が関係 REL-0002（下流は settlement）にあり、FLOW-0001 がその関係を通り、FEAT-0012 の要求が FLOW-0001 と集約 Order に触れている"
+    when: "sdh impact TR-0002 を実行する"
+    then: "影響ありの仕様は AC-0012-01・E2E-0001・FEAT-0012・FLOW-0001・REL-0002・REQ-0012-01・TR-0002・コンテキスト settlement の 8 件で、この順に並ぶ。ordering.Order、REL-0001、POL-0001 は出ない。終了コードは 0 である"
+  - id: AC-0008-02-ELEMENT
+    requirement: REQ-0008-01-TRACE
+    given: "集約 Order がコンテキスト a にあり、不変条件 INV-0001 を持ち、FEAT-0001 の要求 REQ-0001 が Order に触れている。a と b にコードがある"
+    when: "sdh impact に、INV-0001、Order、a.Order を渡して 1 回ずつ実行する"
+    then: "どれも FEAT-0001・REQ-0001・AC-0001-01・a.Order・コンテキスト a と、a のコードが出て、b のコードは出ない"
+  - id: AC-0008-03-REQUIREMENT
+    requirement: REQ-0008-01-TRACE
+    given: "FEAT-0001 に、a に触れる要求 REQ-0001-01 と、touches の無い REQ-0001-02 があり、受入基準とテストが 1 つずつある"
+    when: "sdh impact に REQ-0001-01 と REQ-0001-02 を渡して 1 回ずつ実行する"
+    then: "1 つ目は自分の受入基準・テストと、a のコードが出る。2 つ目は AC-0001-02・REQ-0001-02 とそのテストだけが出る。どちらにも FEAT-0001 と、もう一方の要求は出ない"
+  - id: AC-0008-04-CONTEXT
+    requirement: REQ-0008-01-TRACE
+    given: "コンテキスト a に、コード src/a と、relates_to が [a] の目標、集約 Order がある"
+    when: "sdh impact a を実行する"
+    then: "コンテキスト a、src/a、その目標が出て、a.Order と、Order に触れる機能仕様は出ない"
+  - id: AC-0008-05-AFFECTS
+    requirement: REQ-0008-02-CHANGE
+    given: "CHG-0001 の affects が [REL-0001, Order] である"
+    when: "sdh impact --format json CHG-0001 を実行する"
+    then: "origin は [\"REL-0001\", \"Order\"] で、spec・code・tests・acceptance は、REL-0001 と Order を 1 つずつ渡した結果を合わせたものと同じである"
+  - id: AC-0008-06-LOOSE
+    requirement: REQ-0008-02-CHANGE
+    given: "CHG-0002 の affects が、spec/laws.yaml の [LAW-0001] だけである"
+    when: "sdh impact --format json CHG-0002 を実行する"
+    then: "spec は空、untraceable は「LAW-0001（関連をたどる規則が無い要素）」の 1 件、rework の step の number は 3 で、終了コードは 0 である"
+  - id: AC-0008-07-DEPENDENTS
+    requirement: REQ-0008-03-CONTRACT
+    given: "external_contracts の「決済の API」の contexts が [b] で、FEAT-0002 の要求の contracts が [決済の API] である"
+    when: "sdh impact 決済の API を実行する"
+    then: "影響ありの仕様は AC-0002-01・FEAT-0002・REQ-0002・コンテキスト b・公開契約 決済の API で、b のコードと FEAT-0002 のテストが出る。context-map.yaml の public_contracts の契約 pub（contexts が [a]）なら、pub に依存する機能仕様とコンテキスト a に及ぶ。external を書いたコンテキスト ext（関係の下流が b）なら、ext に依存する機能仕様とコンテキスト b に及ぶ"
+  - id: AC-0008-08-SAME-NAME
+    requirement: REQ-0008-03-CONTRACT
+    given: "契約の名前が、コンテキスト a の集約 Order と同じ Order である"
+    when: "sdh impact Order を実行する"
+    then: "FEAT-0001・a.Order・コンテキスト a・コンテキスト b・公開契約 Order がすべて出る。見直し始める工程は、2 つのうち前の「1 検査範囲を決める」である"
+  - id: AC-0008-09-LINKED
+    requirement: REQ-0008-04-RETEST
+    given: "影響ありの AC-0001-01-ONE を番号の部分で指すテスト TestX と TestY が src/a/order_test.go にあり、影響の無い AC-0002-01 のテスト TestZ もある"
+    when: "sdh impact --format json Order を実行する"
+    then: "acceptance は [\"AC-0001-01-ONE\"]、retests は acceptance が AC-0001-01-ONE で test が TestX と TestY の 2 件、tests は [\"src/a/order_test.go\"] の 1 件である。TestZ はどこにも出ない。text では「再実行するテスト」の節に「AC-0001-01-ONE  TestX（src/a/order_test.go）」の形の行が 2 行出る"
+  - id: AC-0008-10-NO-TEST
+    requirement: REQ-0008-04-RETEST
+    given: "影響ありの受入基準 AC-0012-01 に、結び付いたテストが無い"
+    when: "sdh impact TR-0002 を実行する"
+    then: "「再実行するテスト」の節に「AC-0012-01  （結び付いたテストがありません）」と出る"
+  - id: AC-0008-11-REACHED
+    requirement: REQ-0008-05-MONITOR
+    given: "relates_to が [REQ-0001] の QLT-0001、[b] の QLT-0002、[Order] の OPS-0001、relates_to の無い OPS-0002 があり、REQ-0001 が a の Order に触れている"
+    when: "sdh impact --format json Order を実行する"
+    then: "monitoring は「OPS-0001（運用の項目）」「QLT-0001（品質の目標）」の 2 件である"
+  - id: AC-0008-12-ORIGIN
+    requirement: REQ-0008-05-MONITOR
+    given: "上と同じ仕様"
+    when: "sdh impact --format json OPS-0002 を実行する"
+    then: "monitoring は「OPS-0002（運用の項目）」の 1 件で、spec は空である"
+  - id: AC-0008-13-PARTS
+    requirement: REQ-0008-06-UNTRACED
+    given: "out_of_field の item が「外部」で、未観測は what が「src/a/x.cob」で reason が「読めない」のものと、what が「zzz」のものである。起点から着くコンテキストは a だけである"
+    when: "影響範囲を求める"
+    then: "untraceable は「src/a/x.cob（読めない）」と「外部（検査対象外）」の 2 件で、着いたコンテキストの名前を what に含まない zzz は出ない"
+  - id: AC-0008-14-NON-CLAIMS
+    requirement: REQ-0008-06-UNTRACED
+    given: "影響ありのものが 1 つ以上ある起点"
+    when: "sdh impact を、text と json で実行する"
+    then: "「影響範囲は予測ではなく、今の仕様と観測事実の関連からたどった結果です」「たどれない部分に、影響が無いとは判定していません」「見直し始める工程と確認し直す工程成果物は、起点の要素がある場所だけから決めています（変更の内容は見ていません）」の 3 文が、text では「※ 」で始まる行、json では non_claims に、この順で出る"
+  - id: AC-0008-15-EARLIEST
+    requirement: REQ-0008-07-REWORK
+    given: "CHG-0001 の affects が、context-map.yaml の REL-0001 と、model.yaml の Order である"
+    when: "sdh impact --format json CHG-0001 を実行する"
+    then: "rework の step は number が 2、title が戦略設計、bundle が strategy である。elements は REL-0001 が 2、Order が 3 である。bundles は strategy・model・feature・verify の順で、kind は strategy が審査、残りは一人で通す条件が無いので承認である"
+  - id: AC-0008-16-FEATURE-ONLY
+    requirement: REQ-0008-07-REWORK
+    given: "起点が、features/ のファイルにある REQ-0001-01 である"
+    when: "sdh impact REQ-0001-01 を実行する"
+    then: "「見直し始める工程：4 機能仕様（feature の成果物から見直す）」と出て、確認し直す工程成果物は feature と verify だけで、理由はどちらも「起点の要素があるファイルを含む」である"
+  - id: AC-0008-17-CHAINED
+    requirement: REQ-0008-07-REWORK
+    given: "起点が context-map.yaml の TR-0002 である"
+    when: "sdh impact TR-0002 を実行する"
+    then: "確認し直す工程成果物は 4 件で、strategy と model の理由は「起点の要素があるファイルを含む」、feature と verify の理由は「前の工程を確認し直すため」である。change: で始まる工程成果物は出ない"
+  - id: AC-0008-18-UNDECIDED
+    requirement: REQ-0008-07-REWORK
+    given: "変更要求の affects が、工程 1〜4 の成果物に無い観測記録 OBS-0001 だけである"
+    when: "その変更要求の ID で sdh impact を実行する"
+    then: "「見直し始める工程：決まらない（起点に、工程 1〜4 の成果物の要素が無い）」と「OBS-0001：工程の成果物ではない」が出て、確認し直す工程成果物は「（なし）」である。json の rework の step は null である"
+  - id: AC-0008-19-MATCH
+    requirement: REQ-0008-08-BASIS
+    given: "INV-0001 の根拠が law の「消費税法 第 29 条」、REQ-0001-01 の根拠が law の「消費税法 第 30 条」、TR-0001 の根拠が contract の「精算先との契約 第 5 条」、POL-0001 の根拠が standard の「JIS X 0401」である"
+    when: "--basis に「消費税法」、前後に空白を付けた「 精算先との契約 」、「JIS X 0401」を渡して sdh impact --format json を 1 回ずつ実行する"
+    then: "origin は順に [INV-0001, REQ-0001-01]、[TR-0001]、[POL-0001] である。1 回目の basis は「INV-0001（law：消費税法 第 29 条）」「REQ-0001-01（law：消費税法 第 30 条）」で、根拠の無い REQ-0001-02 は spec に出ない。1 回目を text で実行すると、「起点：」の行と「影響あり（仕様）」の節の間に「一致した根拠」の節が出て、basis と同じ 2 行がある"
+  - id: AC-0008-20-BY-ID
+    requirement: REQ-0008-08-BASIS
+    given: "根拠のある要素 INV-0001 がある"
+    when: "sdh impact INV-0001 を text と json で実行する"
+    then: "text に「一致した根拠」の節が無く、json の basis は [] である"
+  - id: AC-0008-21-NO-MATCH
+    requirement: REQ-0008-08-BASIS
+    given: "仕様に書かれた参照先が「消費税法 第 28 条」だけの仕様と、根拠が 1 つも無い仕様と、参照先を L2・L1・L1 の順に書いた仕様がある"
+    when: "それぞれで sdh impact --basis 個人情報保護法 を実行する"
+    then: "標準エラーは「根拠 個人情報保護法 を参照先に含む要素が、仕様にありません（」で始まり、1 つ目は「仕様に書かれている参照先：消費税法 第 28 条）」、2 つ目は「仕様に根拠（basis）が 1 つも書かれていません）」、3 つ目は「仕様に書かれている参照先：L1・L2）」で終わる。終了コードはすべて 2 である"
+  - id: AC-0008-22-USAGE
+    requirement: REQ-0008-09-REFUSE
+    given: "検査できる仕様がある"
+    when: "sdh impact を、引数なし、ID を 2 つ、--basis 消費税法 と INV-0001 の両方、--basis に空白だけ、の 4 通りで実行する"
+    then: "4 通りとも標準出力は空で、標準エラーに「使い方: sdh impact <CHG または ID>」と「sdh impact --basis <根拠の参照先>」が出て、終了コードは 2 である"
+  - id: AC-0008-23-UNKNOWN
+    requirement: REQ-0008-09-REFUSE
+    given: "仕様に無い名前 NOPE と、仕様にあるが関連をたどる規則が無い、法則 LAW-0001、方針 POL-0001 の名前 Pol、イベント Done、操作 go がある"
+    when: "sdh impact に NOPE、LAW-0001、Pol、Done、go を渡して 1 回ずつ実行する"
+    then: "標準エラーは、1 つ目が「起点 NOPE が、仕様にも変更要求にもありません」で始まる文、残りの 4 つが「起点 <名前> は仕様にありますが、影響をたどる規則がありません（コンテキスト・集約・値オブジェクト・公開契約の名前か、関係・流れ・要求・機能などの ID で指定してください）」で、終了コードはすべて 2 である"
+  - id: AC-0008-24-TEXT
+    requirement: REQ-0008-10-OUTPUT
+    given: "着くコードも目標も無い起点がある"
+    when: "sdh impact をその起点で実行する"
+    then: "「起点：」の行に続き、「影響あり（仕様）」「影響あり（コード）」「影響あり（テスト）」「再実行するテスト（影響ありの受入基準に結び付いたテスト）」「影響あり（監視）」「たどれない部分」「見直し始める工程」「確認し直す工程成果物」の節がこの順に出て、0 件の節には「  （なし）」と出る"
+  - id: AC-0008-25-JSON
+    requirement: REQ-0008-10-OUTPUT
+    given: "上と同じ起点"
+    when: "sdh impact --format json をその起点で実行する"
+    then: "項目は origin・basis・spec・code・tests・acceptance・retests・monitoring・untraceable・rework・non_claims の順で、0 件の一覧は [] である"
+  - id: AC-0008-26-FORMAT
+    requirement: REQ-0008-10-OUTPUT
+    given: "上と同じ起点"
+    when: "sdh impact --format xml をその起点で実行する"
+    then: "text と同じ内容が出て、終了コードは 0 である（知らない形式を拒否しない 0.9.19 の動きを残す）"
+  - id: AC-0008-27-CODE-LABEL
+    requirement: REQ-0008-10-OUTPUT
+    given: "コンテキスト a に、コード解析が読んだ src/a と、AI の目視だけがある src/a/x.cs がある"
+    when: "sdh impact a を実行する"
+    then: "影響ありのコードは「src/a（コード解析）」と「src/a/x.cs（目視）」である"
+  - id: AC-0008-28-SAME-NAME
+    requirement: REQ-0008-01-TRACE
+    given: "コンテキスト a と b の両方に集約 Order がある"
+    when: "sdh impact に Order と a.Order を渡して 1 回ずつ実行する"
+    then: "Order では a.Order・b.Order・コンテキスト a・コンテキスト b の 4 つが出る。a.Order では a.Order とコンテキスト a だけが出る"

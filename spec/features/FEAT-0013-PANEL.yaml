@@ -1,0 +1,260 @@
+format: sdh/feature@1
+id: FEAT-0013-PANEL
+title: "審査と承認の委任と AI の合議"
+purpose: "人が 1 回の作業に限って審査・承認を AI に任せられるようにし、任せた範囲と票の結果を記録に残す。すべてを自分で確認できない人が、任せていない作業まで AI に進められて、別の所が壊れるのを防ぐ"
+stories: [STORY-0001]
+requirements:
+  - id: REQ-0013-01-DELEGATE
+    ears: "sdh delegate にストーリーを指定したとき、システムは人の答えを受けて、任せる作業の種類・任せた人・日時を記録しなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。誰がどの作業を任せたかが残らないと、AI の確認に根拠が無くなる"
+    touches:
+      context: confirmation
+      elements: [Delegation, INV-0609-ONE-CYCLE, INV-0603-HUMAN-TERMINAL]
+      contracts: ["git コマンド"]
+  - id: REQ-0013-02-REVOKE
+    ears: "sdh delegate --revoke を実行したとき、システムは有効な委任にやめた日時を記録しなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。任せるのをやめられないと、人が確認したい作業まで AI が進める"
+    touches:
+      context: confirmation
+      elements: [Delegation, INV-0609-ONE-CYCLE]
+  - id: REQ-0013-03-CYCLE
+    ears: "委任が有効かを求めるとき、システムはいちばん新しい委任だけを見て、最後の工程成果物を確認した時点で使い終わりにしなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。1 回の委任が続くと、人の知らない次の作業まで AI の確認で進む"
+    touches:
+      context: confirmation
+      elements: [Delegation, INV-0609-ONE-CYCLE]
+      flows: [FLOW-0007-BUNDLE-NAME]
+  - id: REQ-0013-04-GUARD
+    ears: "sdh panel を実行したとき、システムは、委任が有効・その工程成果物の確認が有効でない・前の工程が有効・必要な AI レビューの記録に問題が無い・受領証の条件を満たす・エラーが無い、のすべてを検査し、1 つでも満たさなければ、票を記録せずに拒否しなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。条件が抜けると、合議を使って、人の承認なら拒否される不備を通せる"
+    touches:
+      context: confirmation
+      elements: [Panel, INV-0604-RECEIPT, INV-0606-NO-ERROR, INV-0607-NO-REPEAT, INV-0617-CURRENT, INV-0602-NOT-SELF, INV-0616-ALL-REVIEWERS, POL-0602-FOLD]
+      flows: [FLOW-0007-BUNDLE-NAME, FLOW-0002-ACCEPTANCE-RESULT, FLOW-0008-CHANGE-ACCEPTANCE]
+  - id: REQ-0013-05-VOTES
+    ears: "票のファイルを受け取ったとき、システムは賛成派 2・中立 1・反対派 2 の 5 票で、票ごとに名前・賛否・理由があることを検査しなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。票が欠けたり 1 体が 2 票を入れたりすると、多数決にならない"
+    touches:
+      context: confirmation
+      elements: [Panel, INV-0611-FIVE-VOTES]
+  - id: REQ-0013-06-MAJORITY
+    ears: "票の形が正しいとき、システムは賛成が 3 票以上なら ai-panel の名前で審査か承認を記録し、2 票以下なら票だけを記録しなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。過半数に満たない工程成果物が先へ進むのを防げない"
+    touches:
+      context: confirmation
+      elements: [Panel, Signoff, INV-0612-MAJORITY]
+      flows: [FLOW-0007-BUNDLE-NAME, FLOW-0001-CONTENT-DIGEST]
+  - id: REQ-0013-07-ITEMS
+    ears: "合議が通ったとき、システムは残っている要判断事項のすべてに理由があるときだけ記録しなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。理由の無い判断が、合議の記録に隠れて残る"
+    touches:
+      context: confirmation
+      elements: [Panel, INV-0608-REASON-EACH, Resolution, ResolutionKey]
+      flows: [FLOW-0003-RESOLUTION-KEY]
+  - id: REQ-0013-08-STOP
+    ears: "同じ工程成果物の合議が 3 回続けて通らなかったとき、システムは 4 回目を拒否して人の確認を求めなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。AI が同じ工程で直しを繰り返し、人の判断を受けないまま時間を使う"
+    touches:
+      context: confirmation
+      elements: [Panel, INV-0613-STOP-AT-THREE]
+acceptance:
+  - id: AC-0013-01-DELEGATE
+    requirement: REQ-0013-01-DELEGATE
+    given: "STORY-0001 がある案件"
+    when: "sdh delegate --story STORY-0001 -y と、--change を付けた同じコマンドを、別々の案件で実行する"
+    then: "spec/delegations.yaml（format は sdh/delegations@1）に story・cycle・by・at が追加される。cycle は前者が new、後者が change。revoked_at は書かない。終了コード 0"
+  - id: AC-0013-02-DELEGATE
+    requirement: REQ-0013-01-DELEGATE
+    given: "STORY-9999 が無い案件"
+    when: "--story を省く・--story STORY-9999 を指定する"
+    then: "どちらも終了コード 2。後者は「ストーリー STORY-9999 はありません（spec/stories/）」を含む"
+  - id: AC-0013-03-DELEGATE
+    requirement: REQ-0013-01-DELEGATE
+    given: "委任が有効な案件"
+    when: "もう一度 sdh delegate --story STORY-0001 -y を実行する"
+    then: "「もう AI に任せています」を含む文を出し、終了コード 1。委任は増えない"
+  - id: AC-0013-04-DELEGATE
+    requirement: REQ-0013-01-DELEGATE
+    given: "委任していない案件"
+    when: "sdh delegate --story STORY-0001 に n と答える。別に、user.email が空の状態で実行する"
+    then: "前者は「任せませんでした」を含む文を出して終了コード 1、後者は終了コード 2。どちらも委任を記録しない"
+  - id: AC-0013-05-REVOKE
+    requirement: REQ-0013-02-REVOKE
+    given: "委任が有効な案件"
+    when: "sdh delegate --revoke -y を実行し、続けて sdh panel --from <票のファイル> field を実行する"
+    then: "委任に revoked_at が付き、終了コード 0。sdh panel は「AI に任されていません」を含む文を出し、終了コード 1"
+  - id: AC-0013-06-REVOKE
+    requirement: REQ-0013-02-REVOKE
+    given: "委任が無い案件"
+    when: "sdh delegate --revoke を実行する"
+    then: "「今、AI に任せている作業はありません」を出し、終了コード 1"
+  - id: AC-0013-07-REVOKE
+    requirement: REQ-0013-02-REVOKE
+    given: "委任が有効な案件"
+    when: "sdh delegate --revoke に n と答える"
+    then: "「やめませんでした」を出し、終了コード 1。委任は有効のまま"
+  - id: AC-0013-08-CYCLE
+    requirement: REQ-0013-03-CYCLE
+    given: "cycle が new で at が 10:00 の委任"
+    when: "verify の最新の記録の at が 09:59・10:00・10:01 の 3 つで状態を求める"
+    then: "09:59 では有効、10:00 と 10:01 では使い終わり。feature だけを確認しても有効のまま"
+  - id: AC-0013-09-CYCLE
+    requirement: REQ-0013-03-CYCLE
+    given: "cycle が change の委任。そのストーリーの変更要求が CHG-0001 と CHG-0002"
+    when: "それぞれを確認した記録で状態を求める"
+    then: "ID を文字列として比較して最大の CHG-0002 を確認すると使い終わる。CHG-0001 の確認では有効のまま。そのストーリーの変更要求が無いときも有効のまま"
+  - id: AC-0013-10-CYCLE
+    requirement: REQ-0013-03-CYCLE
+    given: "委任の at が 2026-12-01T10:00:00+09:00、verify の記録の at が 2026-12-01T01:30:00Z"
+    when: "状態を求める"
+    then: "時差を直して比較し、使い終わりになる"
+  - id: AC-0013-11-CYCLE
+    requirement: REQ-0013-03-CYCLE
+    given: "使い終わった委任と、それより新しい有効な委任がある"
+    when: "状態を求める"
+    then: "いちばん新しい委任で決め、有効になる"
+  - id: AC-0013-12-GUARD
+    requirement: REQ-0013-04-GUARD
+    given: "委任の無い案件"
+    when: "5 票とも approve の票のファイルで sdh panel --from <票> field を実行する"
+    then: "「AI に任されていません」を含む文を出し、終了コード 1。spec/panels/ には何もできない"
+  - id: AC-0013-13-GUARD
+    requirement: REQ-0013-04-GUARD
+    given: "委任が有効で、field が有効な案件"
+    when: "sdh panel --from <票> field を実行する"
+    then: "「確認し直すことはありません」を含む文を出し、終了コード 1"
+  - id: AC-0013-14-GUARD
+    requirement: REQ-0013-04-GUARD
+    given: "委任が有効で、field が失効し、確認の回数が目安に達している"
+    when: "sdh panel --from <票> strategy を実行する"
+    then: "前の工程をまとめずに拒否し、終了コード 1"
+  - id: AC-0013-15-GUARD
+    requirement: REQ-0013-04-GUARD
+    given: "委任が有効で、前の工程が有効。model の AI レビューの記録が無い"
+    when: "sdh panel --from <票> model を実行する"
+    then: "「AI レビューの記録がありません」を含む文を出し、終了コード 1。field と strategy では AI レビューの記録を求めない"
+  - id: AC-0013-16-GUARD
+    requirement: REQ-0013-04-GUARD
+    given: "委任が有効で、verify に fail の受入基準がある。別に、field.yaml にエラーの指摘がある"
+    when: "sdh panel --from <票> verify と、sdh panel --from <票> field を実行する"
+    then: "どちらも終了コード 1 で、票も審査・承認も記録しない"
+  - id: AC-0013-17-GUARD
+    requirement: REQ-0013-04-GUARD
+    given: "委任が有効な案件"
+    when: "--from を省く・読めないファイルを指定する・工程成果物を x にする"
+    then: "どれも終了コード 2"
+  - id: AC-0013-18-VOTES
+    requirement: REQ-0013-05-VOTES
+    given: "4 票のファイルと 6 票のファイル"
+    when: "sdh panel を実行する"
+    then: "「票は 5 票要ります（賛成派 2・中立 1・反対派 2）。今は 4 票です」（6 票では「今は 6 票です」）を含む文を出し、終了コード 2"
+  - id: AC-0013-19-VOTES
+    requirement: REQ-0013-05-VOTES
+    given: "advocate が 3 票、skeptic が 1 票の 5 票"
+    when: "sdh panel を実行する"
+    then: "立場ごとの票の数が違うことを示し、終了コード 2"
+  - id: AC-0013-20-VOTES
+    requirement: REQ-0013-05-VOTES
+    given: "panelist が「a」と「 a 」の 2 票を含む 5 票"
+    when: "sdh panel を実行する"
+    then: "「が重なっています。1 体が 1 票です」を含む文を出し、終了コード 2"
+  - id: AC-0013-21-VOTES
+    requirement: REQ-0013-05-VOTES
+    given: "vote が yes の票・reason が空の票・panelist が空の票を、それぞれ 1 つ含む 5 票"
+    when: "sdh panel を実行する"
+    then: "終了コード 2。vote では「vote は approve（賛成）か reject（反対）です」、reason では「reason（票の理由）が空です」を含む。票も審査・承認も記録しない"
+  - id: AC-0013-22-MAJORITY
+    requirement: REQ-0013-06-MAJORITY
+    given: "要判断事項の理由を items にすべて書いた field"
+    when: "3 票が approve の票で sdh panel を実行する"
+    then: "spec/panels/field.yaml の result が approved になり、by が ai-panel の spec/examinations/field.yaml ができる。終了コード 0"
+  - id: AC-0013-23-MAJORITY
+    requirement: REQ-0013-06-MAJORITY
+    given: "field"
+    when: "2 票が approve、3 票が reject の票で sdh panel を実行する"
+    then: "「field は、AI の合議で通りませんでした（賛成 2 票・反対 3 票。1 回目）」と、反対の理由・concerns を出し、終了コード 1。result は rejected で、審査の記録はできない"
+  - id: AC-0013-24-MAJORITY
+    requirement: REQ-0013-06-MAJORITY
+    given: "review.solo の条件を満たす model"
+    when: "3 票が approve の票で sdh panel を実行する"
+    then: "一人で通す条件にかかわらず、承認として spec/approvals/model.yaml に記録する"
+  - id: AC-0013-25-MAJORITY
+    requirement: REQ-0013-06-MAJORITY
+    given: "合議で記録した案件"
+    when: "spec/panels/field.yaml を読む"
+    then: "format（sdh/panel@1）・bundle・story・delegation（根拠の委任の at）・round・result・at・tool_version・files・votes の順に並ぶ。concerns が空の票には concerns を書かない"
+  - id: AC-0013-26-ITEMS
+    requirement: REQ-0013-07-ITEMS
+    given: "F6:field-out が残る field"
+    when: "items に F6:field-out の理由が無い 5 票の賛成で sdh panel を実行する"
+    then: "「残っている要判断事項のうち、そのままでよいとする理由が items に無いものがあります」と「F6:field-out」を出し、終了コード 1。合議・審査・対処のどれも記録しない"
+  - id: AC-0013-27-ITEMS
+    requirement: REQ-0013-07-ITEMS
+    given: "F6:field-out が残る field"
+    when: "items に F6:field-out の理由を書いた 5 票の賛成で sdh panel を実行する"
+    then: "spec/resolutions/field.yaml に how が accepted、by が ai-panel、via が panel の対処が加わる"
+  - id: AC-0013-28-ITEMS
+    requirement: REQ-0013-07-ITEMS
+    given: "F6:field-out の最後の対処が accepted の field"
+    when: "items を空にした 5 票の賛成で sdh panel を実行する"
+    then: "その項目の理由を求めず、記録して終了コード 0"
+  - id: AC-0013-29-ITEMS
+    requirement: REQ-0013-07-ITEMS
+    given: "F6:field-out が残る field"
+    when: "items が無く、賛成が 2 票の票で sdh panel を実行する"
+    then: "items の不足を理由にせず、通らなかった合議として記録し、終了コード 1"
+  - id: AC-0013-30-STOP
+    requirement: REQ-0013-08-STOP
+    given: "委任が有効な field"
+    when: "反対多数の票で 3 回、続けて 5 票とも賛成の票で 1 回 sdh panel を実行する"
+    then: "round は 1・2・3 になる。4 回目は「field は、AI の合議で 3 回続けて通りませんでした。直し続けずに、人に確認してもらいます」を含む文を出し、終了コード 1 で、記録は変わらない"
+  - id: AC-0013-31-STOP
+    requirement: REQ-0013-08-STOP
+    given: "2 回続けて通らず、3 回目に通った field"
+    when: "内容を変えて、もう一度 sdh panel を実行する"
+    then: "round は 1 に戻る"
+  - id: AC-0013-32-STOP
+    requirement: REQ-0013-08-STOP
+    given: "3 回続けて通らなかった field"
+    when: "委任をやめて、任せ直してから sdh panel を実行する"
+    then: "続けて通らなかった回数は戻らず、終了コード 1"
+  - id: AC-0013-33-CYCLE
+    requirement: REQ-0013-03-CYCLE
+    given: "使い終わった委任（cycle は new）。委任より新しい verify の記録は 1 つだけ"
+    when: "sdh undo で verify の記録を取り消してから、状態を求める"
+    then: "委任は有効に戻る"
+  - id: AC-0013-34-CYCLE
+    requirement: REQ-0013-03-CYCLE
+    given: "そのストーリーの CHG-0001 を確認して使い終わった委任（cycle は change）"
+    when: "同じストーリーの変更要求 CHG-0002 を追加して、状態を求める"
+    then: "委任は有効に戻る"
+  - id: AC-0013-35-CYCLE
+    requirement: REQ-0013-03-CYCLE
+    given: "使い終わった委任と、それより新しい、やめた委任がある"
+    when: "前の委任を使い終わらせた verify の記録を取り消して、状態を求める"
+    then: "やめた状態のままで、sdh panel は「AI に任されていません」を含む文を出し、終了コード 1"
+  - id: AC-0013-36-CYCLE
+    requirement: REQ-0013-03-CYCLE
+    given: "cycle が change の委任。そのストーリーの変更要求が CHG-9999 と CHG-10000"
+    when: "それぞれを確認した記録で状態を求める"
+    then: "ID を文字列として比較した最大を最後の変更要求とみなす。CHG-9999 を確認すると使い終わり、CHG-10000 の確認では有効のまま（0.9.19 と同じ動き）"
+  - id: AC-0013-37-GUARD
+    requirement: REQ-0013-04-GUARD
+    given: "委任が有効で、一人で通した model の審査が有効"
+    when: "sdh panel --from <票> model を実行する"
+    then: "「確認し直すことはありません」を含む文を出し、終了コード 1。票も承認も記録しない"
+  - id: AC-0013-38-GUARD
+    requirement: REQ-0013-04-GUARD
+    given: "委任が有効で、ほかの条件を満たす model。model.yaml を最後に書いた人は user.email と同じで、コミットしていない変更もある"
+    when: "5 票とも approve の票で sdh panel を実行する"
+    then: "書いた人とコミットしていない変更を理由に拒否せず、承認を記録して終了コード 0"
+  - id: AC-0013-39-GUARD
+    requirement: REQ-0013-04-GUARD
+    given: "委任が有効で、AI レビューの記録に問題が無い変更要求が 2 つある。CHG-0001 は影響範囲の受入基準が fail、CHG-0002 は影響範囲をたどれず受領証も無い"
+    when: "それぞれに、賛成が 5 票で、残っている要判断事項の理由を items にすべて書いた票で sdh panel を実行する"
+    then: "CHG-0001 は「受領証で通っていないものがあります」を含む文を出し、終了コード 1 で、何も記録しない。CHG-0002 は記録して終了コード 0。受領証を検査していないことは出さない"
+  - id: AC-0013-40-STOP
+    requirement: REQ-0013-08-STOP
+    given: "合議が 3 回続けて通らなかった field を、人が sdh examine field で審査し、そのあと field.yaml を変えた。委任は有効"
+    when: "sdh panel --from <票> field を実行する"
+    then: "「3 回続けて通りませんでした」を含む文を出し、終了コード 1。人の確認では、続けて通らなかった回数は 0 にならない"

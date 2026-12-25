@@ -1,0 +1,77 @@
+format: sdh/panel@1
+bundle: strategy
+story: STORY-0001
+delegation: "2026-12-24T15:40:24Z"
+round: 1
+result: approved
+at: "2026-12-24T22:55:46Z"
+tool_version: 0.9.19
+files:
+    - path: spec/flows/FLOW-0001-CONTENT-DIGEST.yaml
+      blob: 9d303643cccfe352ac2c009d92671a626067692f
+    - path: spec/flows/FLOW-0002-ACCEPTANCE-RESULT.yaml
+      blob: 6420486bd2c9a7d52f2097feaea650df4c34a798
+    - path: spec/flows/FLOW-0003-RESOLUTION-KEY.yaml
+      blob: 14d1c1bfb0aa277e9c6af85a7acf5be7959d663a
+    - path: spec/flows/FLOW-0004-FACT-ID.yaml
+      blob: 20b593c0ca94b0cadffed240eb433628eb09c7a0
+    - path: spec/flows/FLOW-0005-WAIVER-KEY.yaml
+      blob: 4c18a82e753e4c5374e00b3ff8dc2ab47f2f5d05
+    - path: spec/flows/FLOW-0006-CODE-DIGEST.yaml
+      blob: 100c2298c7265b4a75ecdaa85488aacc51dabc3e
+    - path: spec/flows/FLOW-0007-BUNDLE-NAME.yaml
+      blob: 65f29dd1e18cc1bf64287eb86461a39b8183b3b2
+    - path: spec/flows/FLOW-0008-CHANGE-ACCEPTANCE.yaml
+      blob: 83efb94fc31f0077347b88de74b62d947e91882b
+    - path: spec/flows/FLOW-0009-SNAPSHOT-DIGEST.yaml
+      blob: 23f143a627d349752eab12e221fcf5ee80406155
+    - path: spec/flows/FLOW-0010-TEST-LINK.yaml
+      blob: 8fe1fbaf0b3ffe83a900d593fd92caafebda5e42
+    - path: spec/flows/FLOW-0011-DETAIL-DIGEST.yaml
+      blob: 0124130c6d754cad66623964a9a205e149f0b1e4
+    - path: spec/strategic/context-map.yaml
+      blob: d0e9638374d4b5e41270147d1c28e01018017af5
+    - path: spec/strategic/glossary.yaml
+      blob: a512a98ce7f5cbca10d62eec362b9290252cd6a3
+votes:
+    - panelist: advocate-1
+      stance: advocate
+      vote: approve
+      reason: ストーリーの困りごと「変更すると別の所が壊れる」に対し、関係の説明が実際のコードに合い、影響をたどる根拠として正しくなった。基点の取り出しは confirmation の one_collector.rs が foundation の git の処理で行い、verdict はファイルにも git にも触れていない。関係の向きは変わらず、人の答え「同じに動かす」とも食い違わない。
+      concerns:
+          - context-map.yaml の verdict の layers と field.yaml に infrastructure が残り、ADR-0001 の『verdict に infrastructure 層は置かない』と合わない。該当するコードは無く、verify のレビューに理由つきで記録済みなので止めないが、次に検査範囲を直すときにそろえる
+          - 声のクレジットが幅 760px 以下で隠れることは、説明が実際の動きに合った。規約の面でよいかは人の返事待ちなので、返事が来たら受入基準から見直す
+    - panelist: advocate-2
+      stance: advocate
+      vote: approve
+      reason: 差分は関係の理由と用語の説明を実装に合わせたもので、28 件の関係の向きは変わらず、ADR-0001 の一方向の順のまま。STORY-0001 の「変更すると別の所が壊れる」に対し、影響をたどるための説明が正確になっている。 基点の取り出しは confirmation の one_collector.rs が行い、verdict は foundation の infrastructure も std::fs も使っていないことをコードで確かめたので、進めてよい。
+      concerns:
+          - context-map.yaml の verdict の layers に infrastructure が残っているが、直した ADR-0001 は「verdict に infrastructure 層は置かない」と書き、src/verdict/infrastructure も無い。動きには影響しないので止めないが、次に context-map.yaml を直すときに layers から外すこと。
+          - 公開契約の声のクレジットは、幅 760px 以下で隠れると正直に書かれ、page.css の動きと合う。同じ項目の change_risk は、クレジットの削除は利用規約に反すると書いているので、狭い画面の扱いは人の返事を待って決めること。
+          - 観測事実で古い受領証の結び付きを補う経路が、REL-0017 と REL-0019 の carries に出ていない。理由の文では分かるので、レビューの記録のとおり次に直すときでよい。
+          - 確認は 3 回目で目安の 2 回を超えるが、今回は説明の修正だけで分け方は変わらないため、見直しは要らないと判断した。作業の終わりに人へ伝えること。
+          - 確かめ方の限界：コマンドは実行していない。差分の関係の理由は、主に use の行と関係するファイルの一覧で照らしており、受け取る値の 1 つずつは追っていない。
+    - panelist: neutral-1
+      stance: neutral
+      vote: approve
+      reason: 差分は関係の理由・公開契約の説明・用語を実際のコードに合わせたもので、関係の向きと 9 つの分け方は変わっていない。影響範囲を下流へ正しくたどれるので、ストーリーの「変更すると別の所が壊れるから」に応え、人の答え「同じに動かす」とも食い違わない。
+      concerns:
+          - context-map.yaml の verdict の layers に infrastructure が残っているが、ADR-0001 は「verdict に infrastructure 層は置かない」とし、コードにも無い。検査も実装も妨げないので止めないが、次に context-map.yaml を直すときに外すとよい
+          - 声のクレジットの説明は動きと合ったが、760px 以下で隠れることが声の利用規約に合うかは未解決である。この賛成は人の了承の代わりにならないので、公開の前に人の返事を得る
+          - 観測事実で古い受領証の結び付きを補う経路が、REL-0017 と REL-0019 の carries と変換に出ていない。理由の文には書かれたので止めないが、記録のとおり次に直すときに足す
+    - panelist: skeptic-1
+      stance: skeptic
+      vote: approve
+      reason: STORY-0001 の「変更すると別の所が壊れる」に対し、9 コンテキストの一方向の関係は変わらず、直した説明は照合した範囲で実際のコードと一致する。人の答え「同じに動かす」とも食い違わず、クレジットの説明も 0.9.19 と同じ動きを正直に書いた形になった。
+      concerns:
+          - context-map.yaml の verdict の layers に infrastructure が残っているが、ADR-0001-ONE-WAY は verdict に infrastructure 層を置かないと決めており、src/verdict にも無い。害は無いが、次に context-map.yaml を直すときに layers と field.yaml の対応を削ってそろえるとよい
+          - 声のクレジットが 760px 以下で隠れる動きは、同じ公開契約の change_risk が言う声の利用規約に関わる。人の返事が来たら、動きか説明を必ず直す
+          - REL-0017 と REL-0019 で渡す観測事実が、古い受領証の結び付きを補う経路として carries に出ていない。変換は attestation の 1 か所だけなので止めないが、次に直すときに足すとよい
+    - panelist: skeptic-2
+      stance: skeptic
+      vote: approve
+      reason: STORY-0001 の「変更すると別の所が壊れるから」に照らすと、差分は関係の説明を実際のコードの依存に合わせたもので、影響をたどる地図が正確になった。 基点の取り出しが confirmation にあること、verdict が foundation の JSON・パス・ハッシュ値の計算などだけを使い git とファイルに触れないこと、gate と showcase が受け取るものを src/ で確かめ、関係の向きと運ぶ値は変わっていない。 人の答え「同じに動かす」とも食い違わない。
+      concerns:
+          - context-map.yaml の verdict の layers に infrastructure が残っているが、ADR-0001 は『verdict に infrastructure 層は置かない』と決め、src/verdict/ にも無い。layers は置いてよい層の一覧なので今の動きに害は無いが、後で verdict に git やファイルの処理を足しても層の一覧からは気づけない。次に context-map を直すときに外す
+          - REL-0007 の理由は『git の履歴の確認』だけで、showcase が比較の基点を foundation の git の処理で取り出すこと（src/showcase/application/explain_base.rs）が書かれていない。関係と向きは正しいので止めない
+          - 声のクレジットが幅 760px 以下で隠れることを公開契約に書いたのは動きと一致するが、人がその動きを了承したことにはならない。NOTICE.md の『常に出します』との食い違いも残るので、完了の報告で人にもう一度尋ねる

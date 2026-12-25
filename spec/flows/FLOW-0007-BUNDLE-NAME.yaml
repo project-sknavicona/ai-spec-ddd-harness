@@ -1,0 +1,15 @@
+format: sdh/flow@1
+id: FLOW-0007-BUNDLE-NAME
+title: 工程成果物の名前
+carries: BundleName
+steps:
+  - context: specification
+  - context: confirmation
+    via: REL-0012-SPEC-CONFIRM
+  - context: gate
+    via: REL-0026-CONFIRM-GATE
+end_to_end:
+  - id: E2E-0007-BUNDLE-NAME
+    statement: "change:CHG-0003 は、記録のファイル名で change-CHG-0003 になっても、読むときに同じ名前に戻る。前のバージョンの feature:<ID>・verify:<ID> の受容は、今の feature・verify の受容として扱う。読み替えるのは、どの工程成果物の受容かを決めるときだけで、記録の文字列とハッシュ値の計算には元の名前を使う"
+    tolerance: 0
+    rationale: "ストーリー STORY-0001 から：人は「今の案件の記録をそのまま使えるようにする」と答えた。読み替えが抜けると、前のバージョンからの受容がある案件で、機能仕様の承認が失効する"

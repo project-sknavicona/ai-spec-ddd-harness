@@ -1,18 +1,16 @@
 #!/usr/bin/env bash
-# 配る実行ファイル（libexec/sdh-<ターゲット>。Linux・Windows・macOS の、x86_64 と ARM64 の 6 つ）を、1 台の Linux（WSL を含む）からまとめて作る。
-# マーケットプレイスから入れた人は Rust を持たないので、作ったものを GitHub リリース（タグ v<版>）に置き、
-# プラグインの bin/sdh が初めて動くときに取ってくる。libexec/ はコミットしない（.gitignore で外している）。
-# ふだんは GitHub Actions（.github/workflows/build-dist.yml）が、main に入ったときにターゲットごとに並べて作り、リリースを作る。
-# 手元で作るときは、このスクリプトを引数なしで実行する。
+# 配布する実行ファイル（libexec/sdh-<ターゲット>）を、1 台の Linux（WSL を含む）で 6 つのターゲット向けに作る。
 #
-# 要るもの：rustup・cargo、cargo-zigbuild（cargo install --locked cargo-zigbuild）、
-#           zig（pip install ziglang など。cargo-zigbuild が見つける）
+# 作ったものは GitHub リリース v<バージョン> に置き、プラグインの bin/sdh が初めて動くときに取得する。
+# libexec/ はコミットしない。通常は GitHub Actions（.github/workflows/build-dist.yml）が main で作る。
 #
-# 使い方（リポジトリの根で）：
-#   scripts/build-dist.sh           作る
-#   scripts/build-dist.sh --check   libexec/ が今のソースから作ったものかを確かめる（作り直し忘れの検出）
-#   scripts/build-dist.sh --target <ターゲット>   1 つのターゲットだけを作る（Actions の matrix が使う）
-#   scripts/build-dist.sh --info    libexec/BUILD-INFO と libexec/SHA256SUMS だけを書く（Actions が 6 つをそろえた後に使う）
+# 使い方：
+#   scripts/build-dist.sh                         6 つすべてと、BUILD-INFO・SHA256SUMS を作る
+#   scripts/build-dist.sh --target <ターゲット>   1 つだけ作る（BUILD-INFO は作らない）
+#   scripts/build-dist.sh --info                  BUILD-INFO と SHA256SUMS だけを作る（6 つを集めた後に使う）
+#   scripts/build-dist.sh --check                 libexec/ が今のソースから作ったものかを確認する
+#
+# 必要なもの：rustup・cargo、cargo-zigbuild、zig（pip install ziglang でよい）
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -20,85 +18,91 @@ targets="x86_64-unknown-linux-musl aarch64-unknown-linux-musl x86_64-pc-windows-
 info=libexec/BUILD-INFO
 sums=libexec/SHA256SUMS
 
-# 実行ファイルに入るソース（src/・Cargo.toml・Cargo.lock）の、コミット済みの内容の指紋
+fail() {
+  echo "$*" >&2
+  exit 1
+}
+
+# 実行ファイルの元になるソースの、コミット済みの内容を表す値。build-dist.yml の plan も同じ求め方をする
 source_id() {
   git ls-tree HEAD src Cargo.toml Cargo.lock | git hash-object --stdin
 }
 
-if [ "${1:-}" = "--check" ]; then
-  want="source: $(source_id)"
-  if ! grep -qxF "$want" "$info" 2>/dev/null; then
-    echo "libexec/ が今のソースから作ったものではありません。scripts/build-dist.sh で再ビルドしてください。" >&2
-    exit 1
+require_committed_source() {
+  if [ -n "$(git status --porcelain -- src Cargo.toml Cargo.lock)" ]; then
+    fail "src/・Cargo.toml・Cargo.lock にコミットしていない変更があります。コミットしてから作ってください。"
+  fi
+}
+
+check_libexec() {
+  if ! grep -qxF "source: $(source_id)" "$info" 2>/dev/null; then
+    fail "libexec/ が今のソースから作ったものではありません。scripts/build-dist.sh で再ビルドしてください。"
   fi
   echo "libexec/ は今のソースから作ったものです。"
-  exit 0
-fi
+}
 
+# どのソースから作ったか（BUILD-INFO）と、bin/sdh が取得したファイルを確認するハッシュ値（SHA256SUMS）を書く
 write_info() {
-  version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
   {
-    echo "version: $version"
+    echo "version: $(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
     echo "commit: $(git rev-parse HEAD)"
     echo "source: $(source_id)"
   } > "$info"
-  # bin/sdh が、取ってきた実行ファイルをこれと照らす
   (cd libexec && sha256sum sdh-*) > "$sums"
 }
 
-if [ -n "$(git status --porcelain -- src Cargo.toml Cargo.lock)" ]; then
-  echo "src/・Cargo.toml・Cargo.lock にコミットしていない変更があります。コミットしてから作ってください。" >&2
-  exit 1
-fi
+# 引数のターゲット向けの実行ファイルを、libexec/ に作る
+build() {
+  local t exe
+  for t in "$@"; do
+    rustup target add "$t" >/dev/null
+  done
+  # zig のキャッシュが Windows のドライブの上（/mnt/c など）にあると、2 回目以降に AccessDenied で失敗することがある。
+  # そのため一時フォルダーに置く。場所は SDH_ZIG_CACHE で変えられる
+  local cache="${SDH_ZIG_CACHE:-${TMPDIR:-/tmp}/sdh-build-zig-$(id -u)}"
+  mkdir -p "$cache" libexec
+  export ZIG_GLOBAL_CACHE_DIR="$cache" ZIG_LOCAL_CACHE_DIR="$cache"
+  # Windows の ARM64 は、libunwind を指定してリンクしないと _Unwind_Resume などが見つからずに失敗する
+  export CARGO_TARGET_AARCH64_PC_WINDOWS_GNULLVM_RUSTFLAGS="-C link-arg=-lunwind"
+  for t in "$@"; do
+    echo "== $t"
+    cargo zigbuild --release --locked --target "$t"
+    case "$t" in
+      *windows*) exe=.exe ;;
+      *) exe= ;;
+    esac
+    cp "target/$t/release/sdh$exe" "libexec/sdh-$t$exe"
+  done
+  chmod +x libexec/sdh-*
+}
 
-if [ "${1:-}" = "--info" ]; then
-  write_info
-  cat "$info" "$sums"
-  exit 0
-fi
-
-if [ "${1:-}" = "--target" ]; then
-  if [ -z "${2:-}" ] || ! printf '%s\n' $targets | grep -qxF "$2"; then
-    echo "ターゲットは次のどれかです：$targets" >&2
-    exit 1
-  fi
-  targets="$2"
-fi
-
-for t in $targets; do
-  rustup target add "$t" >/dev/null
-done
-
-# zig のキャッシュは、既定の置き場所（koya の中）や、WSL から見た Windows のドライブ（/mnt/c・/d など）の上だと、
-# 2 回目以降に結果を置けず AccessDenied で失敗することがある（ホームが Windows のドライブの上にある環境もある）。
-# 既定は一時フォルダー（/tmp）の中にする。SDH_ZIG_CACHE で変えられる
-zig_cache="${SDH_ZIG_CACHE:-${TMPDIR:-/tmp}/sdh-build-zig-$(id -u)}"
-mkdir -p "$zig_cache"
-export ZIG_GLOBAL_CACHE_DIR="$zig_cache" ZIG_LOCAL_CACHE_DIR="$zig_cache"
-# Windows の ARM 版（gnullvm）は、例外処理の部品（libunwind）を明示してリンクしないと、_Unwind_Resume などが見つからず失敗する
-export CARGO_TARGET_AARCH64_PC_WINDOWS_GNULLVM_RUSTFLAGS="-C link-arg=-lunwind"
-
-mkdir -p libexec
-for t in $targets; do
-  echo "== $t"
-  cargo zigbuild --release --locked --target "$t"
-  case "$t" in
-    *windows*) cp "target/$t/release/sdh.exe" "libexec/sdh-$t.exe" ;;
-    *) cp "target/$t/release/sdh" "libexec/sdh-$t" ;;
-  esac
-done
-chmod +x libexec/sdh-*
-
-# 1 つだけ作ったときは、BUILD-INFO を書かない（6 つがそろっていないため）
-if [ "${1:-}" = "--target" ]; then
-  exit 0
-fi
-
-write_info
-
-echo
-cat "$info"
-ls -l libexec/
-echo
-echo "できました。libexec/ はコミットしません。Actions が使えずにリリースを手で作るときは、次を実行します。"
-echo "  gh release create v\$(sed -n 's/^version: //p' $info) libexec/sdh-* $sums $info --target \$(git rev-parse HEAD)"
+case "${1:-}" in
+  --check)
+    check_libexec
+    ;;
+  --info)
+    require_committed_source
+    write_info
+    cat "$info" "$sums"
+    ;;
+  --target)
+    require_committed_source
+    # shellcheck disable=SC2086 # 空白で分けて 1 行に 1 つ書く
+    if [ -z "${2:-}" ] || ! printf '%s\n' $targets | grep -qxF -- "$2"; then
+      fail "ターゲットは次のどれかです：$targets"
+    fi
+    build "$2"
+    ;;
+  *)
+    require_committed_source
+    # shellcheck disable=SC2086 # 空白で分けて渡す
+    build $targets
+    write_info
+    echo
+    cat "$info"
+    ls -l libexec/
+    echo
+    echo "できました。libexec/ はコミットしません。Actions が使えずにリリースを手で作るときは、次を実行します。"
+    echo "  gh release create v\$(sed -n 's/^version: //p' $info) libexec/sdh-* $sums $info --target \$(git rev-parse HEAD)"
+    ;;
+esac

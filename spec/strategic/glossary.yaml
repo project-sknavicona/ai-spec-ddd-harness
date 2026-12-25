@@ -1,0 +1,159 @@
+format: sdh/glossary@1
+terms:
+  - term: 観測事実
+    code_name: Fact
+    meanings:
+      - { context: observation, definition: 仕様・コード・AI の目視から分かった、それ以上分けられない 1 つの事実。出典を必ず持つ }
+  - term: 観測事実の ID
+    code_name: FactId
+    meanings:
+      - { context: observation, definition: 観測事実の内容から求めた識別子。同じ内容なら必ず同じになる }
+  - term: 未観測
+    code_name: Unobserved
+    meanings:
+      - { context: observation, definition: 検査していない、または検査できなかったこと。安全ともエラーとも判定せず、理由と一緒に出す }
+  - term: 法則
+    code_name: Law
+    meanings:
+      - { context: verdict, definition: 観測事実を読んで違反の度合いを返す、判定の規則 }
+  - term: 指摘
+    code_name: Finding
+    meanings:
+      - { context: verdict, definition: 法則が見つけた違反 1 件。重大さ（エラー・警告）・位置・問いを持つ }
+      - { context: procedure, definition: 手順の文書に書いたコマンド・ファイル・skill の名前が、実物と違う所 1 件 }
+  - term: AI レビューの指摘
+    code_name: ReviewFinding
+    meanings:
+      - { context: confirmation, definition: AI レビュアーが返した指摘のうち、直さずに残したもの。法則が見つけた指摘とは別のもの }
+  - term: 静的解析の指摘
+    code_name: LintFinding
+    meanings:
+      - { context: attestation, definition: 各言語の静的解析のツールが出した指摘。受領証に残す }
+  - term: 受容の鍵
+    code_name: WaiverKey
+    meanings:
+      - { context: verdict, definition: 受容した警告かを見分ける、法則・先頭の位置（行番号があれば含む）・メッセージの組。位置の無い警告は受容できない }
+  - term: 比較の鍵
+    code_name: ComparisonKey
+    meanings:
+      - { context: verdict, definition: 基点にもあった指摘かを見分ける、法則・メッセージ・すべての位置のファイル（行番号を除く）の組。判定の中だけで使う }
+  - term: 要判断事項の鍵
+    code_name: ResolutionKey
+    meanings:
+      - { context: verdict, definition: 前に対処した項目かを見分ける、規則と場所の組 }
+  - term: 要判断事項
+    code_name: DecisionPoint
+    meanings:
+      - { context: verdict, definition: 規則が見つけた、人が決めること。決めた結果ではない }
+  - term: 合否
+    code_name: Verdict
+    meanings:
+      - { context: verdict, definition: 判定の結果。合格・条件付きの合格・不合格の 3 つ }
+  - term: テストの結果
+    code_name: AcceptanceResult
+    meanings:
+      - { context: attestation, definition: 受入基準に結び付いたテストの結果。pass・fail・not_run の 3 つで、判定の合否とは別のもの }
+  - term: ストーリー
+    code_name: Story
+    meanings:
+      - { context: specification, definition: 人の要望や悩みを、誰として・何をしたい・なぜなら の 3 つで書いたもの }
+  - term: 受入基準の ID
+    code_name: AcceptanceId
+    meanings:
+      - { context: specification, definition: 受入基準を指す識別子。番号の部分とキーワードから成る。テストは番号の部分だけで指し、受領証と承認は全体で照合する }
+      - { context: observation, definition: テストに書かれた ID の、番号の部分だけの形。どの受入基準を指すテストかを返すのに使う }
+  - term: ファイルのハッシュ値
+    code_name: ContentDigest
+    meanings:
+      - { context: specification, definition: 工程成果物のファイルから求めた値。git のブロブ ID と同じ求め方。受容の記録だけは、その工程成果物の分を取り出して求める }
+  - term: コード全体のハッシュ値
+    code_name: CodeDigest
+    meanings:
+      - { context: observation, definition: 検査範囲のコードのパスとブロブ ID を並べて求めた 1 つの値。AI レビューの記録に使う }
+  - term: 出典のハッシュ値
+    code_name: SourceDigest
+    meanings:
+      - { context: observation, definition: 観測事実の出典にしたファイルから求めた、sha256 で始まる値。改行は直さない。目視が古いかを調べるのに使い、観測事実に付けて出すが、比較するのは観測の中だけ }
+  - term: 外部の仕様書のコピーのハッシュ値
+    code_name: SnapshotDigest
+    meanings:
+      - { context: specification, definition: 外部のシステムの仕様書のコピーから求めた、sha256 で始まる値。相手が sdh の案件なら、公開するイベントの部分だけから求める }
+  - term: AI の目視
+    code_name: VisualEntry
+    meanings:
+      - { context: observation, definition: コード解析で読めないコードの意味を、AI がソースを読んで出典と一緒に書いた記録 1 件 }
+  - term: 検査範囲
+    code_name: Field
+    meanings:
+      - { context: specification, definition: 検査するコンテキスト・コード・法則と、検査しないものを決めたもの }
+  - term: 工程成果物
+    code_name: Bundle
+    meanings:
+      - { context: specification, definition: 工程の終わりにまとめて確認するもの。field・strategy・model・feature・verify・change の 6 種類で、入るファイルが決まっている }
+  - term: 工程成果物の名前
+    code_name: BundleName
+    meanings:
+      - { context: specification, definition: 工程成果物を指す文字列。変更要求だけは change:CHG-0003 のように ID が付く }
+  - term: 観測記録
+    code_name: Observation
+    meanings:
+      - { context: specification, definition: 運用で分かったこと（障害・問い合わせ・計測）を人と AI が書いたファイル。コードを読んで得る観測事実とは別のもの }
+  - term: 公開契約
+    code_name: PublicContract
+    meanings:
+      - { context: specification, definition: 案件が外部に公開しているもの（コマンド・API・ファイルなど）と、変えたときに起きること }
+  - term: 審査と承認
+    code_name: Signoff
+    meanings:
+      - { context: confirmation, definition: 工程成果物を確認し、次へ進めてよいと残した記録。書いた本人でもできるのが審査、書いた人以外だけができるのが承認 }
+      - { context: showcase, definition: 資料に出す、工程成果物の確認の状態と、そのもとの記録の組 }
+  - term: 失効
+    code_name: Stale
+    meanings:
+      - { context: confirmation, definition: 記録した後に内容が変わり、審査・承認が無効になったこと。前の工程が失効すると、後の工程も失効する }
+      - { context: observation, definition: 目視した後にソースが変わり、AI の目視を根拠に使えなくなったこと }
+  - term: 対処
+    code_name: Resolution
+    meanings:
+      - { context: confirmation, definition: 要判断事項を直したこと、またはそのままでよいとしたことの記録 }
+  - term: 見直し
+    code_name: Restart
+    meanings:
+      - { context: confirmation, definition: 人が工程を最初から確認し直すと決めること。その工程から後の確認の回数を 0 から数え直す }
+  - term: 確認の回数
+    code_name: Round
+    meanings:
+      - { context: confirmation, definition: 前の見直しと、前の作業の終わり（実装と検証の確認）の後に、その工程成果物を確認した回数。後の工程にまとめて確認した分は数えない。変更要求は数えない。目安に達すると、前の工程の修正を後の工程の確認にまとめられる }
+  - term: 委任
+    code_name: Delegation
+    meanings:
+      - { context: confirmation, definition: 人が 1 回の作業の審査・承認を AI の合議に任せること }
+  - term: 合議
+    code_name: Panel
+    meanings:
+      - { context: confirmation, definition: 5 体の AI の多数決。3 票以上の賛成で通る }
+  - term: 受容
+    code_name: Waiver
+    meanings:
+      - { context: confirmation, definition: 人が理由を書いて警告を受け容れること。受け容れても警告は消えず、受容済みとして出る。受入基準とは別のもの }
+  - term: 基点
+    code_name: Baseline
+    meanings:
+      - { context: verdict, definition: 比較の相手にする git のコミット。基点に無い指摘だけを、新たに生じたものとして扱う }
+      - { context: showcase, definition: 資料で今の内容と比較する、前の内容。前回の審査・承認のときの内容。それが無い変更要求では、変更要求を書く前のコミットの内容 }
+  - term: 影響範囲
+    code_name: Impact
+    meanings:
+      - { context: verdict, definition: ある要素を変えたときに確認し直す仕様・受入基準・工程成果物 }
+  - term: 受領証
+    code_name: Receipt
+    meanings:
+      - { context: attestation, definition: ある時点のコミットで実行したテストの結果の記録 }
+  - term: ファイルごとの約束
+    code_name: FileContract
+    meanings:
+      - { context: gate, definition: 1 つのファイルを書くときに守ること。コンテキスト・層・依存してよい先・関わる規則を仕様から集めたもの }
+  - term: 台本
+    code_name: DemoScript
+    meanings:
+      - { context: showcase, definition: デモのセリフとスライドを書いたファイル }

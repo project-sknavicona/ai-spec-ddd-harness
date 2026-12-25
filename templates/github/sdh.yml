@@ -1,5 +1,6 @@
-# sdh の CI（最後の検査）。案件のリポジトリの .github/workflows/sdh.yml に写して使う。
-# 判定はすべて sdh が行い、このファイルには判定を書かない。ほかの CI へ移すときは、下の 3 つの sdh のコマンドを呼ぶだけでよい（04 の「CI とホスティング」）。
+# sdh の CI のひな型。案件のリポジトリの .github/workflows/sdh.yml にコピーして使う。
+# 仕様とコードの検査、審査・承認の記録の確認、受領証の照合を、push とプルリクエストのたびに行う。
+# 合否は sdh の終了コードだけで決まる。ほかの CI では、sdh check・sdh ci signoffs・sdh recheck を呼ぶ。
 name: sdh
 
 on:
@@ -8,7 +9,7 @@ on:
 
 permissions:
   contents: read
-  security-events: write    # 指摘を code scanning に上げるため（下の「指摘を code scanning に上げる」。使わなければ消す）
+  security-events: write    # 指摘を code scanning に送るため。使わなければ、下の 2 つのステップと一緒に消す
 
 jobs:
   sdh:
@@ -16,37 +17,38 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0          # 審査・承認の記録と、書いた人を履歴から確かめるため、全履歴を取る
+          fetch-depth: 0          # 審査・承認した人と書いた人を履歴で確認するので、すべての履歴を取得する
 
-      # 案件の言語の道具（sdh recheck がテストを再実行するため。Go なら setup-go、Rust なら下の toolchain で足りる）
+      # sdh recheck がテストを再実行するので、案件の言語の環境を用意する。Go を使わなければ、このステップを消す
       - uses: actions/setup-go@v5
         with:
           go-version: stable
 
+      # sdh のビルドに使う
       - uses: dtolnay/rust-toolchain@stable
 
-      # 道具の版は、プラグインの版と揃えて固定する（spec/harness.yaml の min_tool_version 以上）
-      - name: sdh を入れる
-        run: cargo install --locked --git https://github.com/project-sknavicona/ai-spec-ddd-harness --tag v0.1.0 sdh
+      # プラグインと同じバージョンにする（spec/harness.yaml の min_tool_version 以上）
+      - name: sdh をインストールする
+        run: cargo install --locked --git https://github.com/project-sknavicona/ai-spec-ddd-harness --tag v0.10.0 sdh
 
-      # 今日の日付は、sdh が時計を読まずに済むよう、ここで渡す（受容の見直しの期限を過ぎたかの判定に使う。04 の「警告の受容」）
-      - name: 検査（sdh check）
+      # --today は、受け容れた警告の見直しの期限が過ぎたかの判定に使う
+      - name: 仕様とコードを検査する
         run: sdh check --today "$(date -u +%F)"
 
-      # 同じ結果を SARIF で書き、PR の差分の横に指摘を出す（04 の「SARIF での出力」）。判定は上の sdh check で済んでいるので、ここでは失敗にしない
+      # 指摘をプルリクエストの差分に表示する。合否は上のステップで決まるので、ここでは失敗にしない
       - name: 指摘を SARIF で書く
         if: always()
         run: sdh check --today "$(date -u +%F)" --format sarif > sdh.sarif || true
 
-      - name: 指摘を code scanning に上げる
+      - name: 指摘を code scanning に送る
         if: always()
         uses: github/codeql-action/upload-sarif@v3
         with:
           sarif_file: sdh.sarif
           category: sdh
 
-      - name: 審査・承認の記録（承認した人と書いた人が別か。一人で通した記録は、条件・信頼する作者・AI レビューの記録）
+      - name: 審査・承認の記録を確認する
         run: sdh ci signoffs
 
-      - name: テストの受領証の照合（一部を再実行）
+      - name: 受領証のテストの一部を再実行して照合する
         run: sdh recheck --n 10

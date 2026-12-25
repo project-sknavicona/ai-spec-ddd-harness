@@ -1,8 +1,11 @@
-# 配る実行ファイル（sdh-<ターゲット>。Linux・Windows・macOS の、x86_64 と ARM64 の 6 つ）を、ターゲットごとに並べて作る。
-# 実行ファイルはリポジトリにコミットせず、GitHub リリース（タグ v<版>）に置く。プラグインの bin/sdh が、初めて動くときに取ってくる。
+# 配布する実行ファイル（6 つのターゲット）を作り、main では GitHub リリース v<バージョン> に置く。
+# プラグインの bin/sdh が、初めて動くときにここから取得する。実行ファイルはリポジトリにコミットしない。
 #
-# - main 以外のブランチ：作れることを確かめるだけ。あわせて、その版のリリースが既にあり、ソースが違うなら失敗にする（版の上げ忘れ）。
-# - main：その版のリリースが無ければ、作ってリリースを作る。あれば、ソースが同じか確かめるだけ（違えば版の上げ忘れなので失敗）。
+# - どのブランチでも：同じバージョンのリリースが違うソースから作られていれば失敗にする（バージョンの上げ忘れ）。
+# - main 以外：6 つとも作れることを確認する。リリースは作らない。
+# - main：同じバージョンのリリースが無いときだけ、6 つを作ってリリースを作る。
+#
+# テストは test.yml が行う。
 name: build-dist
 
 on:
@@ -36,7 +39,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: plan
-        name: 版をそろえているか、リリースを作るかを決める
+        name: バージョンを確認し、リリースを作るかを決める
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -47,6 +50,7 @@ jobs:
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          # scripts/build-dist.sh が BUILD-INFO に書く値と同じ求め方
           source="source: $(git ls-tree HEAD src Cargo.toml Cargo.lock | git hash-object --stdin)"
           if gh release download "v$version" --pattern BUILD-INFO --output released-info 2>/dev/null; then
             if ! grep -qxF "$source" released-info; then
@@ -81,7 +85,7 @@ jobs:
           - aarch64-apple-darwin
     steps:
       - uses: actions/checkout@v4
-      - name: Rust と zig を入れる
+      - name: Rust と zig をインストールする
         run: |
           rustup toolchain install "$RUST_VERSION" --profile minimal
           rustup default "$RUST_VERSION"
@@ -89,7 +93,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           key: ${{ matrix.target }}
-      - name: 作る
+      - name: 実行ファイルを作る
         run: scripts/build-dist.sh --target "${{ matrix.target }}"
       - uses: actions/upload-artifact@v4
         with:
@@ -111,7 +115,7 @@ jobs:
           path: libexec
           pattern: sdh-*
           merge-multiple: true
-      - name: リリース（タグ v<版>）を作る
+      - name: リリースを作る
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.plan.outputs.version }}
