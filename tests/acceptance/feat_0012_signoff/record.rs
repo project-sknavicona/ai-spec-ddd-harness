@@ -77,12 +77,13 @@ fn ac_0012_08_record() {
     for setting in ["true", "input", "unset"] {
         // 改行の設定は案件ごとに 1 回だけ読むので、設定ごとに案件を分ける
         let c = Confirming::new(&full_project());
-        c.0.write("crlf.txt", crlf).write("nul.txt", with_nul);
+        // nul.txt は、Windows では使えない名前
+        c.0.write("crlf.txt", crlf).write("with-nul.txt", with_nul);
         if setting == "unset" { c.0.git(&["config", "--unset", "core.autocrlf"]) } else { c.0.git(&["config", "core.autocrlf", setting]) };
         // 端末の設定で変換する環境では、リポジトリの設定を消しても「未設定」にならない
         let converts = git::run(c.0.path(), &["config", "core.autocrlf"]).is_ok_and(|v| v.trim() != "false");
         assert!(converts || setting == "unset");
-        for (file, content, lf) in [("crlf.txt", crlf, b"a\n".as_slice()), ("nul.txt", with_nul, with_nul)] {
+        for (file, content, lf) in [("crlf.txt", crlf, b"a\n".as_slice()), ("with-nul.txt", with_nul, with_nul)] {
             let id = git::file_blob_id(c.0.path(), content);
             println!("実際: autocrlf={setting} {file}={id}");
             assert_eq!(id, c.0.git(&["hash-object", file]));

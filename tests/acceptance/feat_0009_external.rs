@@ -174,10 +174,10 @@ fn ac_0009_09_no_published_event() {
     assert_eq!(digest(b"format: sdh/model@1\ncontext: shop\nevents: [{ name: Hidden }]\n"), EMPTY);
 }
 
-/// OS の sha256sum で求めた、ファイルの値。
+/// OS の sha256sum で求めた、ファイルの値。Windows のパスのように `\` を含む名前では、行の先頭に `\` が付くので除く。
 fn sha256sum(w: &Workspace, path: &str) -> String {
     let out = std::process::Command::new("sha256sum").arg(w.join(path)).output().expect("sha256sum を実行できません");
-    format!("sha256:{}", String::from_utf8(out.stdout).unwrap().split_whitespace().next().unwrap())
+    format!("sha256:{}", String::from_utf8(out.stdout).unwrap().split_whitespace().next().unwrap().trim_start_matches('\\'))
 }
 
 #[test]

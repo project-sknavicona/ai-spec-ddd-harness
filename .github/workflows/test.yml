@@ -58,6 +58,10 @@ jobs:
           rustup toolchain install "$RUST_VERSION" --profile minimal
           rustup default "$RUST_VERSION"
           rustup target add "${{ matrix.test_target }}"
+      - uses: actions/setup-go@v5     # sdh recheck のテストが go test を実行する。macOS の実行環境には Go が無い
+        with:
+          go-version: stable
+          cache: false
       - uses: Swatinem/rust-cache@v2
         with:
           key: ${{ matrix.target }}

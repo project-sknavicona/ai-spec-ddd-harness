@@ -105,7 +105,12 @@ fn ac_0010_41_all_keys_with_quality_results() {
     assert_eq!(text("format"), "sdh/attest@1");
     let shape: String = text("at").chars().map(|c| if c.is_ascii_digit() { '9' } else { c }).collect();
     println!("実際: at={} env={}", text("at"), text("env"));
-    assert!(shape == "9999-99-99T99:99:99+99:99" && text("at").ends_with("+09:00"));
+    // Windows は TZ を使わず、OS の設定の時間帯で書く
+    if cfg!(windows) {
+        assert!(["9999-99-99T99:99:99Z", "9999-99-99T99:99:99+99:99", "9999-99-99T99:99:99-99:99"].contains(&shape.as_str()));
+    } else {
+        assert!(shape == "9999-99-99T99:99:99+99:99" && text("at").ends_with("+09:00"));
+    }
     assert_eq!(text("env"), format!("{}/{}", std::env::consts::OS, std::env::consts::ARCH));
     if cfg!(all(target_os = "linux", target_arch = "x86_64")) {
         assert_eq!(text("env"), "linux/x86_64");

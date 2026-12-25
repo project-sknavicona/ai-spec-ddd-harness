@@ -34,11 +34,18 @@ fn ac_0010_02_usage_errors_leave_no_receipt() {
 #[test]
 fn ac_0010_03_runs_in_the_project_root_without_input() {
     let p = ReceiptProject::new(&["AC@0001-01"]);
-    let output = p.attest(&["--", "sh", "-c", "pwd >&2; cat"]);
+    // Windows の sh の pwd は /tmp/… の形で出すので、-W で Windows のパスにする
+    let pwd = if cfg!(windows) { "pwd -W >&2; cat" } else { "pwd >&2; cat" };
+    let output = p.attest(&["--", "sh", "-c", pwd]);
     let root = p.root().canonicalize().unwrap();
     println!("実際: 案件のルート={}", root.display());
     assert_eq!(output.code, 0);
-    assert_eq!(output.stderr.lines().next(), root.to_str());
+    let shown = output.stderr.lines().next().unwrap();
+    if cfg!(windows) {
+        assert_eq!(std::path::Path::new(shown).canonicalize().unwrap(), root);
+    } else {
+        assert_eq!(Some(shown), root.to_str());
+    }
 
     // sdh 自身の標準入力に中身があっても、テストのコマンドには渡さない
     let mut sdh = Command::new(env!("CARGO_BIN_EXE_sdh"))
@@ -61,6 +68,10 @@ fn ac_0010_04_without_a_commit() {
     let no_repository = ReceiptProject::without_git("", &["AC@0001-01"]);
     for (p, dirty) in [(&initialized, true), (&no_repository, false)] {
         for (command, want) in [(&["true"][..], 0), (&["sh", "-c", "kill -9 $$"], 1)] {
+            // Windows にはシグナルが無く、sh が kill を終了コードに置き換える
+            if cfg!(windows) && want == 1 {
+                continue;
+            }
             let output = p.attest(&[&["--"], command].concat());
             let text = p.workspace.read(".sdh/attest/no-commit.json");
             println!("実際: 受領証={text}");

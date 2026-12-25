@@ -113,7 +113,8 @@ const BASE_JSON: [&str; 5] = ["check", "--base", "HEAD", "--format", "json"];
 fn ac_0005_20_autocrlf_of_the_repository() {
     let c = checked_out_with_crlf();
     c.0.git(&["config", "core.autocrlf", "true"]);
-    let output = run_sdh(c.0.path(), &BASE_JSON, &[("GIT_CONFIG_GLOBAL", "/dev/null")]);
+    // Git for Windows は、端末全体の設定（system）でも変換を有効にするので、それも読ませない
+    let output = run_sdh(c.0.path(), &BASE_JSON, &[("GIT_CONFIG_GLOBAL", "/dev/null"), ("GIT_CONFIG_NOSYSTEM", "1")]);
     assert_eq!(examined_and_stale(&output), (true, [1, 0, 0]));
 }
 
