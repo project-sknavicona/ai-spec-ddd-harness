@@ -11,7 +11,7 @@
 # プラグインを更新するとフォルダーの場所が変わるので、呼ばれるたびに内容を確認する。
 #
 # 標準出力はフックと CI が読むので、このスクリプトの案内はすべて標準エラー出力に出す。
-# macOS の bash 3.2 でも動く書き方にする。
+# macOS の bash 3.2 でも動く書き方にする。3.2 は、変数名の直後の日本語を変数名の続きと読むことがあるので、${name} と書く。
 set -eu
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
@@ -72,10 +72,10 @@ fetch_release() {
   fi
   mkdir -p "$(dirname "$dest")" || return 1
   part="$dest.download.$$"
-  say "版 $version の実行ファイル（$name）を GitHub リリースから取ってきます（初回だけ）。"
+  say "版 $version の実行ファイル（${name}）を GitHub リリースから取ってきます（初回だけ）。"
   if ! download "$base/SHA256SUMS" "$part.sums" || ! download "$base/$name" "$part"; then
     rm -f "$part" "$part.sums"
-    say "取ってこられませんでした（$base/$name）。"
+    say "取ってこられませんでした（$base/${name}）。"
     say "版を上げた直後なら、リリースができるまで数分待ってから、もう一度試します。"
     say "ネットワークにつながらない環境では、上の URL のファイルを別に取ってきて $dest に置くか、環境変数 SDH_BIN でその場所を指します。"
     return 1
@@ -85,7 +85,7 @@ fetch_release() {
   rm -f "$part.sums"
   if [ -z "$expected" ] || [ "$expected" != "$actual" ]; then
     rm -f "$part"
-    say "取ってきた $name が、リリースの SHA256SUMS と合いません（期待：${expected:-無し}、実際：$actual）。使わずに止めます。"
+    say "取ってきた $name が、リリースの SHA256SUMS と合いません（期待：${expected:-無し}、実際：${actual}）。使わずに止めます。"
     return 1
   fi
   chmod +x "$part" && mv -f "$part" "$dest"

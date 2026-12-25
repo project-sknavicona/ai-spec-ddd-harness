@@ -9,6 +9,10 @@ use crate::foundation::infrastructure::files::replace;
 const VERSION: u16 = 20;
 /// 名前が UTF-8 であることを表すフラグ。
 const UTF8_NAME: u16 = 0x0800;
+/// zip を作った環境。3 は Unix。0（DOS）にすると、macOS と Ubuntu の unzip が UTF-8 の名前を DOS の文字コードとして変換し、日本語の名前が壊れる。
+const MADE_ON_UNIX: u16 = 3 << 8;
+/// ファイルの属性。上位 16 ビットが Unix のモードで、通常のファイル、rw-r--r--。0 のままだと、展開したファイルを読めない。
+const ATTRIBUTES: u32 = 0o100_644 << 16;
 
 /// zip を書く。途中で失敗しても、書きかけのファイルを path に残さない。
 pub fn write(path: &Path, files: &[(String, Vec<u8>)]) -> io::Result<()> {
@@ -37,10 +41,11 @@ fn archive(files: &[(String, Vec<u8>)]) -> io::Result<Vec<u8>> {
         zip.extend(content);
 
         directory.extend(b"PK\x01\x02");
-        directory.extend(VERSION.to_le_bytes());
+        directory.extend((MADE_ON_UNIX | VERSION).to_le_bytes());
         directory.extend(&entry);
-        // 注記の長さ、ディスクの番号、ファイルの属性
-        directory.extend([0; 10]);
+        // 注記の長さ、ディスクの番号、内部の属性
+        directory.extend([0; 6]);
+        directory.extend(ATTRIBUTES.to_le_bytes());
         directory.extend(offset.to_le_bytes());
         directory.extend(name.as_bytes());
     }
@@ -76,5 +81,7 @@ mod tests {
         assert_eq!(zip.len(), 38 + 49 + 22);
         assert_eq!((&zip[..4], &zip[38..42], &zip[87..91]), (&b"PK\x03\x04"[..], &b"PK\x01\x02"[..], &b"PK\x05\x06"[..]));
         assert_eq!(&zip[33..38], b"hello");
+        // 一覧の、作った環境（Unix）とファイルのモード
+        assert_eq!((zip[43], &zip[76..80]), (3, &ATTRIBUTES.to_le_bytes()[..]));
     }
 }
