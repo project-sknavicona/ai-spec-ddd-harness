@@ -51,7 +51,7 @@ aggregates:
 policies:
   - id: POL-0501-PURE
     name: PureJudgement
-    statement: "判定は、ADR-0003-JUDGE-INPUT の表の入力だけで決め、ファイル・git・時刻・ネットワークを読まない"
+    statement: "判定は、ADR-0003-JUDGE-INPUT の表（ADR-0004-ENVIRONMENT-CONTRACT で加えた行を含む）の入力だけで決め、ファイル・git・時刻・ネットワークを読まない"
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。同じ入力なら同じ結果になる。今日の日付も、呼び出し元から受け取る"
   - id: POL-0502-INPUT-FROM-LATER
     name: InputFromLater
@@ -59,8 +59,8 @@ policies:
     rationale: "AI が決めた：ADR-0001-ONE-WAY のとおり、循環を作らないため"
   - id: POL-0503-ALWAYS-ON
     name: AlwaysOnLaws
-    statement: "SPEC-SCHEMA・SPEC-ID・SPEC-RATIONALE・SIGNOFF-STALE・EXTERNAL-SNAPSHOT・EXTERNAL-ACL-FIELDS・EXTERNAL-PUBLISHED・EXTERNAL-REFRESH は、検査範囲が選んでいなくても必ず実行する"
-    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。選び忘れて検査されないのを防ぐ"
+    statement: "SPEC-SCHEMA・SPEC-ID・SPEC-RATIONALE・SIGNOFF-STALE・EXTERNAL-SNAPSHOT・EXTERNAL-ACL-FIELDS・EXTERNAL-PUBLISHED・EXTERNAL-REFRESH・ENV-ASSUMPTION は、検査範囲が選んでいなくても必ず実行する"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。選び忘れて検査されないのを防ぐ。ENV-ASSUMPTION は、ストーリー STORY-0002 から：選び忘れると、崩れた前提が失敗にならない"
   - id: POL-0504-NEW-ONLY
     name: NewOnly
     statement: "新しい指摘だけを求められたときの合否は、基点に無い指摘だけで決める"
@@ -69,3 +69,19 @@ policies:
     name: Interference
     statement: "解消した違反と新たに生じた別の法則の違反が、同じ観測事実を根拠に含むときは、干渉の候補として出す"
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。ある所を直したことで、別の違反が生じたことに気づけるようにする"
+  - id: POL-0506-ENV-STATE
+    name: AssumptionState
+    statement: "環境契約と環境の組ごとに、確認していない・前提が書き換わった・崩れている・日数が過ぎた・バージョンが違う・成り立っている の順に調べ、最初に当たった 1 つに決める。環境契約は ID の番号の部分、環境は名前の完全な一致で結果を探し、ほかの環境の結果で補わない。環境の記録を読めないときは、その環境を確認していないとし、読めない理由を未観測に出す。崩れているは ENV-ASSUMPTION のエラー、成り立っているは何も出さず、残りは環境の名前を付けて未観測に出す。日数は、記録の時刻の日付から今日の日付までで数え、決めた日数の日までは有効とする。記録の日付が今日より後なら、1 日先までは有効とし、それより先は日数が過ぎたと同じに扱う。今日の日付が無ければ、古さを確認していないことを未観測に出し、状態にもそのフラグを付ける"
+    rationale: "人から聞いた（STORY-0002 の問い）：環境ごとに出し、1 つでも崩れていれば失敗とする。古くても失敗にはしないが、崩れている結果は日数が過ぎても失敗のままにする。前提の文を書き直したら未観測に変える。AI が決めた：1 日先までを有効とするのは、タイムゾーンの違いで 1 日ずれるため。それより先は時計の誤りで、有効とすると、古い結果に長い間気づけない"
+  - id: POL-0507-ENV-METHOD
+    name: VerifyMethodChanged
+    statement: "検証の手段は結果ごとに比較する。仕様に書いた今の手段と違う手段の結果と、今の手段を書いていないときの結果は、fail だけを使って崩れているのままにし、fail でなければ使わない。使える結果が無ければ、確認していないとみなす。今の手段の結果があっても、違う手段の fail が残っていれば崩れているとする。崩れているは、テストか手作業で確認し直すか、前提の文を書き直すまで変わらない"
+    rationale: "人から聞いた（STORY-0002 の問い）：崩れた結果は、確認し直して成り立つと分かるまで消さない。検証の手段を書き換えるだけで失敗が消えるのを防ぐ"
+  - id: POL-0508-ENV-DECLARED
+    name: UndeclaredEnvironment
+    statement: "検査範囲が ENV-DECLARED を選んだとき、Go のコードが os/exec に依存しているコンテキストに、動作で使う環境契約が 1 つも無ければ、ENV-DECLARED の警告を、コンテキストごとに 1 件出す。さらに environment_contracts の欄がある案件では、Go のほかの言語のコードについて、プロセスの起動を検査していないことを未観測に出す"
+    rationale: "ストーリー STORY-0002 から：前提を書いていなければ、崩れても確認していないことさえ分からない。どのコマンドを起動しているかまでは読めないので、環境契約が 1 つでもあれば警告しない"
+  - id: POL-0509-ENV-IMPACT
+    name: EnvironmentImpact
+    statement: "sdh impact に環境契約の ID を渡すと、それを contracts に書いた要求・受入基準と受入基準のテスト、環境契約を指すテスト、使うコンテキストのコードを出す。関係をたどれない部分は INV-0507-UNTRACED のとおりに出す。使う場面と、崩れたときに起きることは、たどれる要素が無くても必ず出す"
+    rationale: "ストーリー STORY-0002 から：崩れたときにどこに影響するかを知りたい。ビルドだけで使う環境契約は要求から指されないことがあり、空の結果は影響が無いと誤解される"
