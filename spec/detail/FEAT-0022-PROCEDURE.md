@@ -1,14 +1,14 @@
 ---
 format: sdh/detail@1
 derives_from:
-  - { id: FEAT-0022-PROCEDURE, blob: af215fd658dcba1feff4d4257029a7aeca164d95 }
+  - { id: FEAT-0022-PROCEDURE, blob: c94b758c1fc66feec1157202cab3a943c8f0589b }
 ---
 # FEAT-0022-PROCEDURE の詳細
 
 ## AI が決めたこと
 
 - **検査のしかた**：文書の検査は procedure の domain 層に置き、`tests/acceptance/` から呼び出す。利用者向けのコマンドは増やさない。検査対象は README.md・docs/ の .md・skills/ の SKILL.md・agents/ の .md の 40 件。
-- **コマンドの読み取り**：インラインコードとコードブロックの中で、行の先頭か `;`・`&&`・`|`・`(` の右にある `sdh` を探し、続く語をコマンドの名前とする。`<` で始まる語、数字で始まる語、引用符の中の文字列は読まない。`sdh --version` は version として扱う。サブコマンドは story・visual・external・ci・hook・new の次の語。
+- **コマンドの読み取り**：インラインコードとコードブロックの中で、行の先頭か `;`・`&&`・`|`・`(` の右にある `sdh` を探し、続く語をコマンドの名前とする。`<` で始まる語、数字で始まる語、引用符の中の文字列は読まない。`sdh --version` は version として扱う。サブコマンドは story・visual・external・env・ci・hook・new の次の語。
 - **オプションの読み取り**：コマンドから行の終わりか区切りの記号までの、`-` で始まる語を読む。使い方の表記の `[`・`]` は除く。`--名前=値` は名前だけを比較する。`--` より右と `$( )` の中は読まない。`-h`・`--help` は、どのコマンドも受け付けるので調べない。
 - **コマンドの一覧の確認**：値を渡して実行すると、explain はサーバーを起動したまま終わらず、init・new・attest はファイルを作る。そのため、一覧は `-h` の出力と比較する。examine・approve・accept・restart・undo・delegate も、`-h` は人の端末かどうかを調べる処理より先に終わる。
 - **ファイルの読み取り**：Markdown の相対リンクは、その文書のあるフォルダーから調べる。インラインコードは docs/・skills/・agents/・hooks/・templates/・bin/・scripts/・.claude-plugin/ で始まるものだけをプラグインのルートから調べる。バッククォートを付けずに書いた `docs/….md` も同じように調べる。`docs/04` のような番号だけの書き方は、その番号で始まる文書が 1 つあればよい。src/・spec/・demo/・.sdh/・.github/ は案件の例にも使うので、フォルダーの構成を示すコードブロックの中だけで調べる。見出しへのリンクは GitHub と同じ変換で比較する。

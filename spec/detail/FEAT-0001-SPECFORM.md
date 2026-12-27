@@ -2,7 +2,7 @@
 format: sdh/detail@1
 derives_from:
   - { id: FEAT-0001-SPECFORM, blob: f7bbf5c774e27e225aeb004a4f28d8fb25579aa0 }
-  - { id: Spec, blob: 4ad504c42157fb8e9934814ace7fc89ab6b08ae5 }
+  - { id: Spec, blob: 5cc1e0de770527c275981f02c4e176e5efc52d69 }
 ---
 # 仕様の読み込みと形の検査の詳細
 
@@ -122,8 +122,8 @@ SPEC-SCHEMA と SPEC-ID の指摘は、どのメッセージでも次の値に�
 | 無い関係 | `関係 "<関係の ID>" は context-map.yaml にありません` | ファイル |
 | 関係の向き | `関係 <関係の ID> は <手前のコンテキスト> → <そのコンテキスト> を結んでいません（<上流> → <下流> です）` | ファイル |
 | 無い流れ | `流れ "<流れの ID>" はありません` | 要求の ID の行 |
-| 無い要素 | `要素 "<要素>" は仕様にありません` | 指している要求・変更要求・観測記録・目標の ID の行。変更要求の affects には公開契約の名前も書けるので、どちらにも無いときだけ出す |
-| 無い公開契約 | `公開契約 "<名前>" はありません（field.yaml の external_contracts か、context-map.yaml の external・public_contracts に書いた名前を書きます）` | 要求の ID の行 |
+| 無い要素 | `要素 "<要素>" は仕様にありません` | 指している要求・変更要求・観測記録・目標の ID の行。変更要求の affects には公開契約の名前と環境契約の ID も書けるので、どれにも無いときだけ出す（`ENV-` で始まる名前は、詳細 FEAT-0025-ENVIRONMENT の文にする） |
+| 無い公開契約 | `公開契約 "<名前>" はありません（field.yaml の external_contracts か、context-map.yaml の external・public_contracts に書いた名前を書きます）`。`ENV-` で始まる名前は、詳細 FEAT-0025-ENVIRONMENT の文にする | 要求の ID の行 |
 | 無い要求 | `要求 "<要求の ID>" は、この機能仕様にありません` | 受入基準の ID の行 |
 | 無い手本コード | `手本コードのファイル "<パス>" がありません` | ファイル |
 | 無い観測記録 | `観測記録 "<観測記録の ID>" はありません` | 変更要求の ID の行 |
@@ -183,6 +183,8 @@ SPEC-SCHEMA と SPEC-ID の指摘は、どのメッセージでも次の値に�
 | `code` | FieldCode |  |
 | `out_of_field` | OutOfField の一覧 |  |
 | `external_contracts` | ExternalContract の一覧 |  |
+| `environment_contracts` | EnvironmentContract の一覧（項目と誤りの文は、詳細 FEAT-0025-ENVIRONMENT） |  |
+| `environment_max_age_days` | 整数 |  |
 | `search` | FlowSearch |  |
 
 ### FieldCode

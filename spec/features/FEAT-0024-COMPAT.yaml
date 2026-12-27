@@ -39,7 +39,7 @@ requirements:
       elements: [POL-0102-SAME-BYTES, ADR-0001-ONE-WAY]
       contracts: ["sdh コマンド（AI と CI が使うもの）"]
   - id: REQ-0024-06-CONFORM
-    ears: "適合テストの入力を検査したとき、システムは 0.9.19 の時点の期待値とバイト単位で一致する JSON を、何回実行しても出さなければならない"
+    ears: "適合テストの入力を検査したとき、システムは、詳細の「置き換え」の表にある違いを除いて、0.9.19 の時点の期待値とバイト単位で一致する JSON を、何回実行しても出さなければならない"
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。判定が変わったことを、案件で使う人より先にテストで見つける"
     touches:
       context: verdict
@@ -188,7 +188,7 @@ acceptance:
     requirement: REQ-0024-06-CONFORM
     given: "conformance/testdata/cases/ の 25 の例（01-example-valid から 25-external-published まで）と、0.9.19 の時点の expected.json がある"
     when: "例ごとに、実行ファイルで sdh check --format json を実行する。today のファイルがある例では、その日付を --today で渡す"
-    then: "25 の例すべてで、標準出力が expected.json とバイト単位で一致する（expected.json の CRLF は LF に直して比較する）"
+    then: "25 の例すべてで、標準出力が expected.json とバイト単位で一致する（expected.json の CRLF は LF に直して比較する）。22-code-observation だけは、expected.json に ENV-DECLARED の警告 1 件を加えたものと比較する"
   - id: AC-0024-19-UNCHANGED
     requirement: REQ-0024-06-CONFORM
     given: "conformance/testdata/baseline.txt に、0.9.19 の時点（git のコミット 614ab92）の conformance/testdata/cases/ のファイルごとのパスと git のブロブ ID がある"
@@ -203,7 +203,7 @@ acceptance:
     requirement: REQ-0024-07-BASELINE
     given: "spec/detail/FEAT-0024-COMPAT.md の「比較するコマンド」の表にあるコマンドを、0.9.19 の実行ファイルで、表の「対象」の欄の入力に対して実行した記録がある"
     when: "同じコマンドを新しい実行ファイルで実行し、記録と比較する"
-    then: "標準出力・標準エラー・終了コードの違いが 0 件である。比較するときの置き換えは、詳細の「置き換え」の表にあるもの（sdh のバージョン、一時フォルダーのパス、時刻と日付）だけで、それ以外の違いは 1 文字でもテストが失敗する"
+    then: "標準出力・標準エラー・終了コードの違いが 0 件である。比較するときの置き換えは、詳細の「置き換え」の表にあるもの（sdh のバージョン、一時フォルダーのパス、時刻と日付、環境契約で増えた出力）だけで、それ以外の違いは 1 文字でもテストが失敗する"
   - id: AC-0024-22-FILES
     requirement: REQ-0024-07-BASELINE
     given: "init・new（6 種類）を 0.9.19 の実行ファイルで順に実行したフォルダーの記録がある"

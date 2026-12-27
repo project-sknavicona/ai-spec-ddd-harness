@@ -61,7 +61,7 @@ requirements:
       elements: [ProcedureDocument]
       contracts: ["git コマンド"]
   - id: REQ-0023-09-VERSION
-    ears: "配布するものを変えるとき、システムは、.claude-plugin/plugin.json・Cargo.toml・Cargo.lock のバージョンと、templates/github/ の sdh.yml・sdh-external.yml がインストールする sdh のタグ（v<バージョン>）を同じバージョンにし、プラグインとマーケットプレイスの名前を 0.9.19 と同じにしなければならない"
+    ears: "配布するものを変えるとき、システムは、.claude-plugin/plugin.json・Cargo.toml・Cargo.lock のバージョンと、templates/github/ の sdh.yml・sdh-external.yml・sdh-environment.yml がインストールする sdh のタグ（v<バージョン>）を同じバージョンにし、プラグインとマーケットプレイスの名前を 0.9.19 と同じにしなければならない"
     rationale: "ストーリー STORY-0001 から：人は、配り方と更新のしかたを「今と同じ」と答えた。3 つのバージョンが一致しないと、bin/sdh が実行ファイルを取得できない。ひな型のタグを配布するバージョンに合わせることは AI が決めた：存在しないタグを指すひな型をコピーした案件の CI は、sdh をインストールできない。名前が変わると、導入済みの人に更新が反映されない"
     touches:
       context: procedure

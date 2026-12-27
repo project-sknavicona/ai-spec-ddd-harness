@@ -1,7 +1,7 @@
 ---
 format: sdh/detail@1
 derives_from:
-  - { id: FEAT-0024-COMPAT, blob: 7f2826765aefe7a3203f7b0c1047e0ff1072e1ac }
+  - { id: FEAT-0024-COMPAT, blob: 515bda610ef40566427712a0bed32b8e6e69ca79 }
   - { id: ADR-0001-ONE-WAY, blob: 4f3d775837995d2fff5e72d9e198b483f4af6f77 }
 ---
 # 0.9.19 との互換の詳細
@@ -30,6 +30,9 @@ derives_from:
 | AC-0004-04-PATH | Windows では、`/` で始まる目視の出典を、案件のルートからの相対パスとして読む。そのファイルがあり、ハッシュ値が合えば有効にする | どの OS でも「出典のパスは、根からの相対パスでなければならない」の誤りにする | AI が決めた（受入基準の文のとおり。Windows で `/` から書いた目視だけ、有効から誤りに変わる） |
 | AC-0019-39 | `sdh explain --export` の zip に「DOS で作った」と書く。macOS と Ubuntu の `unzip` では、日本語のファイル名が壊れるか、展開に失敗する | 「Unix で作った」と書き、ファイルのモードを `rw-r--r--` にする | 人が直すと決めた（CI の macOS と Ubuntu で見つけた） |
 | AC-0023-05〜10・AC-0023-26 | macOS の bash 3.2 では、`bin/sdh` が案内を出すところで止まり、実行ファイルを取得できない | 取得できる | 人が直すと決めた（CI の macOS で見つけた） |
+| AC-0025-41-NO-FIELD | Go のコードが os/exec でプロセスを起動していても、何も出さない | 検査範囲が ENV-DECLARED を選んでいて、動作で使う環境契約が無ければ、警告を出す。合否は変わらない | 人が求めた（課題 #79、STORY-0002） |
+| AC-0025-50-DECISION-FIELD | 環境契約についての要判断事項は無い | `spec/field.yaml` に environment_contracts の欄が無ければ、検査範囲の要判断事項に F10 を出す | AI が決めた（ADR-0004-ENVIRONMENT-CONTRACT。欄の書き漏れに気づけるようにするため） |
+| AC-0025-43-LIST-JSON | `sdh env` は無い | `sdh env list`・`sdh env attest` があり、`sdh help` に行が増える | AI が決めた（ADR-0004-ENVIRONMENT-CONTRACT。STORY-0002 に応えるコマンド） |
 
 ### 0.9.19 の不具合と思われるが、同じ動きにしたもの
 
@@ -88,6 +91,8 @@ derives_from:
 | `sdh <バージョン>`、観測者の `@<バージョン>`、記録の `tool_version`、SARIF のツールのバージョン、文の中の sdh のバージョン | `<VERSION>` | 書き直した sdh はバージョンが変わるため |
 | 一時フォルダーの絶対パス | `<ROOT>` | 実行するたびに変わるため |
 | 時刻（RFC 3339）と、ADR のひな型の日付 | `<TIME>` | 実行した日で変わるため |
+| `help` の出力の、`env` の行 | 行を削除して比較する | 0.9.19 に無いコマンドのため |
+| `check` の 22-code-observation の出力の、ENV-DECLARED の警告 1 件と、それで変わる件数・規則の一覧 | 0.9.19 の記録に、その違いを加えて比較する | この例は os/exec を使い、環境契約が無いため |
 
 ## オプションの読み方
 
