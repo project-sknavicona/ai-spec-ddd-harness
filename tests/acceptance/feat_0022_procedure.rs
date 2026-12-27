@@ -15,12 +15,14 @@ use sdh::procedure::infrastructure::plugin_folder::{self, PluginFolder};
 use crate::support::confirming::{AUTHOR, Confirming, full_project};
 use crate::support::{Workspace, repo_file, repo_root, run_sdh};
 
-const SKILLS: [&str; 18] = [
-    "sdh-change", "sdh-demo", "sdh-explain", "sdh-feature", "sdh-field", "sdh-implement", "sdh-issue", "sdh-model", "sdh-observe",
+const SKILLS: [&str; 19] = [
+    "sdh-change", "sdh-demo", "sdh-explain", "sdh-feature", "sdh-field", "sdh-implement", "sdh-issue", "sdh-migrate", "sdh-model", "sdh-observe",
     "sdh-panel", "sdh-repair", "sdh-run", "sdh-setup", "sdh-status", "sdh-story", "sdh-strategy", "sdh-verify", "sdh-visual",
 ];
 /// 人が / で呼び出す skill。
-const USER_SKILLS: [&str; 4] = ["sdh-issue", "sdh-run", "sdh-setup", "sdh-status"];
+const USER_SKILLS: [&str; 5] = ["sdh-issue", "sdh-migrate", "sdh-run", "sdh-setup", "sdh-status"];
+/// 0.9.19 に無かった skill。0.9.19 との比較から除く。
+const ADDED_SKILLS: [&str; 1] = ["sdh-migrate"];
 const AGENTS: [&str; 11] = [
     "code-reviewer", "domain-reviewer", "flow-reviewer", "panel-advocate", "panel-neutral", "panel-skeptic", "repair-proposer",
     "spec-reviewer", "ui-reviewer", "visual-observer", "wording-fixer",
@@ -76,11 +78,11 @@ pub fn actual_commands() -> CommandList {
     list
 }
 
-/// 配布するリポジトリから読んだ 40 件の文書と、実際にあるものの一覧。
+/// 配布するリポジトリから読んだ 41 件の文書と、実際にあるものの一覧。
 fn plugin() -> &'static PluginFolder {
     static PLUGIN: LazyLock<PluginFolder> = LazyLock::new(|| {
         let plugin = plugin_folder::read(repo_root()).unwrap();
-        assert_eq!(plugin.documents.len(), 40, "検査する文書の数");
+        assert_eq!(plugin.documents.len(), 41, "検査する文書の数");
         plugin
     });
     &PLUGIN
@@ -110,7 +112,7 @@ fn set<S: AsRef<str>>(items: impl IntoIterator<Item = S>) -> BTreeSet<String> {
     items.into_iter().map(|s| s.as_ref().to_string()).collect()
 }
 
-/// 40 件を検査し、指摘が 0 件なことを確認する。
+/// 41 件を検査し、指摘が 0 件なことを確認する。
 fn no_findings(check: impl Fn(&ProcedureDocument) -> Vec<Finding>) {
     let found: Vec<String> = plugin().documents.iter().flat_map(&check).map(|f| f.to_string()).collect();
     println!("実際: 調べた文書={} 指摘={}", plugin().documents.len(), found.len());
@@ -205,7 +207,7 @@ fn ac_0022_07_rewritten() {
     let rows = detail.lines().filter(|l| l.starts_with("| `"));
     let old: BTreeMap<&str, &str> = rows.map(|l| (l.split('`').nth(1).unwrap(), l.split('`').nth(3).unwrap())).collect();
     println!("実際: 0.9.19 の一覧の件数={}", old.len());
-    let paths = DOCS.map(String::from).into_iter().chain(SKILLS.map(skill_path)).chain(AGENTS.map(agent_path));
+    let paths = DOCS.map(String::from).into_iter().chain(SKILLS.into_iter().filter(|s| !ADDED_SKILLS.contains(s)).map(skill_path)).chain(AGENTS.map(agent_path));
     assert_eq!(set(old.keys()), set(paths));
     let blob = |path: &str| digest::blob_id(&digest::lf(document(path).text.as_bytes()));
     let same: Vec<&&str> = old.iter().filter(|(path, id)| blob(path) == **id).map(|(path, _)| path).collect();
