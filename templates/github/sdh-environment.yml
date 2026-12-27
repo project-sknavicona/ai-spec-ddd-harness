@@ -92,6 +92,10 @@ jobs:
             | (.t + "Z" | fromdateiso8601) + ("0" + (.f // "") | tonumber) - $offset;
           # go と Rust の結果の名前には、# の前（パッケージ・実行ファイル）が付くときと付かないときがある
           def test_in_file: (.file // "") as $file | (.test // "") | if $file | (endswith(".go") or endswith(".rs")) then sub("^.*#"; "") else . end;
+          # sdh と同じく、同じ番号の環境契約が 2 件以上ある記録は使わない。片方の fail を見落とさないため
+          def checked:
+            if (.contracts | map(.id | number) | length != (unique | length))
+            then error("環境の記録に、同じ番号の環境契約が 2 件以上あります") else . end;
           def newest: [.results[].at | seconds] | max // 0;
           # テストごと（手作業とバージョンは環境契約ごと）に新しいほうを残す。時刻が同じなら fail を残す
           def merged($a; $b):
@@ -104,8 +108,8 @@ jobs:
                   | length == 0))] as $kept
             | (if ($b | newest) > ($a | newest) then $b else $a end) + { results: $kept };
           ($spec[0].environment_states | map({ key: (.id | number), value: (.statement | bare) }) | from_entries) as $now
-          | $main[0] as $m
-          | $branch[0] as $b
+          | ($main[0] | checked) as $m
+          | ($branch[0] | checked) as $b
           | $m + { contracts: ([$m.contracts[], $b.contracts[]] | group_by(.id | number) | map(
               if length == 1 then .[0]
               else . as [$a, $b]

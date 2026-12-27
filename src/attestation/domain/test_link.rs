@@ -38,7 +38,7 @@ impl TestLink {
     }
 }
 
-/// コードの中のテスト 1 件。受入基準と環境契約の結び付きが、同じ照合を使う。
+/// コードの中のテスト 1 件。名前の照合（is_named）は、受入基準と環境契約の結び付きが同じものを使う。
 #[derive(Debug, Clone, Copy)]
 pub struct CodeTest<'t> {
     pub test: &'t str,

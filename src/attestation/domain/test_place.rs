@@ -1,5 +1,7 @@
 //! テストの結果の名前の `#` の前（go のパッケージ・JUnit のクラス名）が、テストのファイルと合うか。
 
+const SCRIPTS: [&str; 8] = ["ts", "tsx", "mts", "cts", "js", "jsx", "mjs", "cjs"];
+
 /// 結果の名前 name が、ファイル file のテストのものか。package は、go のテストのパッケージのパス（分からなければ空）。
 /// `#` の前が無い結果と、ファイルを表さない書き方（jest-junit の題など）は、見分けられないので合うとみなす。
 pub fn is_in_file(name: &str, file: &str, package: &str) -> bool {
@@ -18,8 +20,8 @@ pub fn is_in_file(name: &str, file: &str, package: &str) -> bool {
             // クラス名の後ろには、入れ子のクラスの名前が続くことがある
             (1..=class.len()).any(|end| Some(&class[end - 1]) == path.last() && is_tail(&class[..end], &path))
         }
-        "ts" | "tsx" | "js" | "jsx" | "mts" | "cts" => {
-            let is_path = class.ends_with(&format!(".{extension}"));
+        extension if SCRIPTS.contains(&extension) => {
+            let is_path = class.rsplit_once('.').is_some_and(|(_, extension)| SCRIPTS.contains(&extension));
             !is_path || is_tail(&class.split('/').collect::<Vec<_>>(), &file.split('/').collect::<Vec<_>>())
         }
         _ => true,
@@ -55,6 +57,7 @@ mod tests {
             ("tests.test_y#test_a", "tests/test_x.py", "", false),
             ("src/x.test.ts#a", "front/src/x.test.ts", "", true),
             ("src/y.test.ts#a", "src/x.test.ts", "", false),
+            ("src/y.test.tsx#a", "src/x.test.ts", "", false),
             ("画面 開く#開く", "src/x.test.ts", "", true),
         ] {
             assert_eq!(is_in_file(name, file, package), want, "{name} {file}");

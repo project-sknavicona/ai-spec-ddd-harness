@@ -232,6 +232,13 @@ fn records_are_merged_by_time() {
     assert_eq!(of(one("test", "TestX", "fail", "2026-01-10T01:00:00Z"), one("test", "TestX", "pass", early)), ["test TestX fail"]);
     // go の結果の名前は、パッケージの付き方が変わっても同じテストとして扱う
     assert_eq!(of(one("test", "m/a#TestX", "fail", early), one("test", "TestX", "pass", late)), ["test TestX pass"]);
+    // Rust も同じ。ほかの言語では、# の前が違えば別のテスト
+    let in_file = |file: &str, test: &str, outcome: &str, at: &str| {
+        let result = RecordedResult { file: file.into(), ..result("test", test, outcome, at) };
+        recorded("ENV-0001-A", vec![result])
+    };
+    assert_eq!(of(in_file("src/a.rs", "bin#a::link", "fail", early), in_file("src/a.rs", "a::link", "pass", late)), ["test a::link pass"]);
+    assert_eq!(of(in_file("test_a.py", "a#link", "fail", early), in_file("test_a.py", "b#link", "pass", late)).len(), 2);
     // 新しいテストか手作業の結果は、違う手段の前の fail に代わる。バージョンの記録では残る
     assert_eq!(of(one("test", "TestX", "fail", early), one("manual", "", "pass", late)), ["manual  pass"]);
     assert_eq!(of(one("test", "TestX", "fail", late), one("manual", "", "pass", early)), ["manual  pass", "test TestX fail"]);
@@ -252,4 +259,16 @@ fn records_of_another_statement_are_not_mixed() {
     // どちらも違えば、新しいほう
     assert_eq!(merged(of("文 1", early, "fail"), of("文 2", late, "pass")).0, "文 2");
     assert_eq!(merged(of("文 1", late, "fail"), of("文 2", early, "pass")).0, "文 1");
+}
+
+/// 同じ番号の環境契約が 2 件以上ある記録は、合わせずに失敗にする。片方の fail を見落とさないため。
+#[test]
+fn records_with_the_same_contract_twice_are_not_merged() {
+    let of = |outcome: &str| recorded("ENV-0001-A", vec![result("test", "TestX", outcome, AT)]);
+    for (main, branch) in [(vec![of("pass"), of("fail")], vec![of("pass")]), (vec![of("pass")], vec![of("pass"), of("fail")])] {
+        let ci = Ci::new(true, main);
+        ci.push_branch(branch);
+        let output = ci.step("merge.jq");
+        assert!(output.code != 0 && output.stderr.contains("2 件以上あります"));
+    }
 }

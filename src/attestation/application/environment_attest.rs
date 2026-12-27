@@ -102,7 +102,8 @@ pub fn attest_environment(
     }
     // コマンドの実行中に、別の端末で残した結果があるかもしれないので、読み直す
     let before = load()?;
-    let updated = update(before.unwrap_or_else(|| EnvironmentRecord::new(&request.environment)), loaded.spec.environment_contracts(), &links, &run);
+    let field = loaded.spec.field.as_ref().map(|f| f.value.clone()).unwrap_or_default();
+    let updated = update(before.unwrap_or_else(|| EnvironmentRecord::new(&request.environment)), &field, &links, &run);
     updated.notices.into_iter().for_each(|notice| notify(EnvironmentNotice::Update(notice)));
     let path = if updated.written.is_empty() { None } else { Some(environment_files::save(root, &updated.record)?) };
     Ok(EnvironmentAttested { record: updated.record, written: updated.written, path, exit_code })

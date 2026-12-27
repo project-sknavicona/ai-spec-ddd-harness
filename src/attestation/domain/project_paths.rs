@@ -30,7 +30,8 @@ impl ProjectPaths {
     }
 }
 
-/// go.mod の中身から module を読む。無ければ空。
+/// go.mod の内容から module を読む。無ければ空。
+/// foundation の go_mod::module_path より読める形が少ないが、受領証の出力を 0.9.19 と同じに保つため、置き換えない。
 pub fn go_module(go_mod: &str) -> String {
     go_mod.lines().find_map(|line| line.strip_prefix("module ")).unwrap_or_default().trim().to_string()
 }

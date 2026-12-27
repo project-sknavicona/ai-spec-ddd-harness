@@ -167,7 +167,8 @@ fn old_junit_does_not_hide_a_new_fail() {
         let output = attest_results(&w, &["--junit", "report.xml"], &[("TestX", "fail")]);
         let left = results(&w, "ENV-0001");
         assert!(output.code == 1 && left.len() == 1 && left[0].starts_with("test TestX fail"), "{class}");
-        assert!(output.stderr.contains("古い"));
+        assert!(output.stderr.lines().any(|l| l.contains("ENV-0001-A") && l.contains("コマンドを始める前に書かれた XML")));
+        assert!(!output.stderr.contains("環境の記録にある結果より古い"));
     }
 }
 
@@ -191,10 +192,57 @@ fn a_fail_of_a_renamed_case_is_kept_with_a_notice() {
     let field = project(&one()).replacing(FIELD_FILE, "lang: go,", "lang: python,");
     let w = field.on_disk();
     w.write("src/a/domain/test_x.py", "def test_x(case):\n    \"\"\"ENV-0001\"\"\"\n");
-    let old = RecordedResult { file: "src/a/domain/test_x.py".into(), ..result("test", "src.a.domain.test_x#test_x[old]", "fail", AT) };
-    record(&w, "linux", vec![recorded("ENV-0001-A", vec![old])]);
     w.write("report.xml", "<testsuite><testcase classname=\"src.a.domain.test_x\" name=\"test_x[new]\"/></testsuite>\n");
+    let recent = now();
+    for (outcome, at, code, notice) in
+        [("fail", AT, 1, Some("test_x[old] の前の fail を残しました")), ("pass", "2025-01-01T00:00:00Z", 0, Some("test_x[old] の前の古い pass を残しました")), ("pass", recent.as_str(), 0, None)]
+    {
+        let old = RecordedResult { file: "src/a/domain/test_x.py".into(), ..result("test", "src.a.domain.test_x#test_x[old]", outcome, at) };
+        record(&w, "linux", vec![recorded("ENV-0001-A", vec![old])]);
+        let output = attest(&w, &["--junit", "report.xml"]);
+        assert_eq!((output.code, results(&w, "ENV-0001").len()), (code, 2));
+        assert_eq!(output.stderr.is_empty(), notice.is_none());
+        assert!(output.stderr.contains(notice.unwrap_or_default()));
+    }
+}
+
+/// テストのファイルのものと確かめられない結果は使わないが、捨てたことを示す。
+#[test]
+fn a_result_of_an_unknown_place_is_reported() {
+    let w = project(&one()).replacing(FIELD_FILE, "lang: go,", "lang: java,").on_disk();
+    w.write("src/a/domain/BaseTest.java", "package a.domain;\n\nclass BaseTest {\n  // ENV-0001\n  @Test\n  void link() {}\n}\n");
+    let old = RecordedResult { file: "src/a/domain/BaseTest.java".into(), ..result("test", "a.domain.BaseTest#link", "pass", AT) };
+    record(&w, "linux", vec![recorded("ENV-0001-A", vec![old])]);
+    w.write("report.xml", "<testsuite><testcase classname=\"a.domain.SubTest\" name=\"link\"><failure/></testcase></testsuite>\n");
     let output = attest(&w, &["--junit", "report.xml"]);
-    assert_eq!((output.code, results(&w, "ENV-0001").len()), (1, 2));
-    assert!(output.stderr.contains("test_x[old] の前の fail を残しました"));
+    assert_eq!(results(&w, "ENV-0001").len(), 1);
+    assert!(["ENV-0001-A", "a.domain.SubTest#link", "fail", "BaseTest.java"].iter().all(|part| output.stderr.contains(part)));
+
+    let w = kept(&one(), &["TestX"], vec![result("test", "TestX", "fail", AT)]);
+    w.write("out.log", "{\"Action\":\"pass\",\"Package\":\"command-line-arguments\",\"Test\":\"TestX\"}\n");
+    let output = attest(&w, &["--", "cat", "out.log"]);
+    assert!(output.code == 1 && output.stderr.contains("パッケージで指定してください"));
+}
+
+/// サブフォルダーに go.mod があれば、そこからのパスでパッケージを決める。
+#[test]
+fn the_nearest_go_mod_decides_the_package() {
+    let w = Workspace::empty();
+    w.write("go.mod", "module ex.com/root\n").write("back/go.mod", "module ex.com/back // 説明\n");
+    let package = |file: &str| sdh::attestation::infrastructure::go_module::package_of(w.path(), file);
+    assert_eq!(package("back/a/x_test.go"), "ex.com/back/a");
+    assert_eq!(package("back/x_test.go"), "ex.com/back");
+    assert_eq!(package("a/x_test.go"), "ex.com/root/a");
+    assert_eq!(sdh::attestation::infrastructure::go_module::package_of(Workspace::empty().path(), "a/x_test.go"), "");
+}
+
+/// 同じテストの skip と pass が 2 つの XML にあれば、受領証と同じく skip を優先し、記録に入れない。
+#[test]
+fn a_skip_in_one_xml_wins_over_a_pass_in_another() {
+    let w = kept(&one(), &["TestX"], vec![result("test", "TestX", "fail", AT)]);
+    for (name, inner) in [("x.xml", ""), ("y.xml", "<skipped/>")] {
+        w.write(name, format!("<testsuite><testcase classname=\"m/src/a/domain\" name=\"TestX\">{inner}</testcase></testsuite>\n"));
+    }
+    assert_eq!(attest(&w, &["--junit", "*.xml"]).code, 1);
+    assert_eq!(results(&w, "ENV-0001"), [format!("test TestX fail {AT}")]);
 }

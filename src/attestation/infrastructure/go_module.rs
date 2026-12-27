@@ -2,8 +2,8 @@
 
 use std::path::Path;
 
+use crate::foundation::domain::go_mod::module_path;
 use crate::foundation::infrastructure::files;
-use crate::observation::domain::reading::go::module_path;
 
 /// file のパッケージのパス。いちばん近い go.mod の module と、そこからのフォルダーをつなぐ。go.mod が無ければ空。
 /// file は、案件のルートからの相対パス。

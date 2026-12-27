@@ -105,8 +105,15 @@ fn update_text(notice: &UpdateNotice, environment: &str) -> String {
         UpdateNotice::Older { id, name, at } => {
             format!("{id} の {name} の結果を記録に入れません：渡した結果（{at}）が、環境の記録にある結果より古い")
         }
-        UpdateNotice::KeptFail { id, test } => format!(
-            "{id} のテスト {test} の前の fail を残しました。同じテストのほかの結果は出ましたが、この名前の結果は出ていません。このテストも実行して確認し直してください。引数や題の表示を変えたか、削除したために出ないのなら、テストの関数の名前を変えるか、前提の文を書き直すと、前の fail は使われなくなります"
+        UpdateNotice::BeforeCommand { id, name, at } => {
+            format!("{id} の {name} の JUnit の結果を使いません：コマンドを始める前に書かれた XML（{at}）なので、コマンドの結果を使います")
+        }
+        UpdateNotice::Misplaced { id, name, file, outcome } => format!(
+            "{id} の {name} の結果（{outcome}）を記録に入れません：テストのファイル {file} の結果と確認できません。同じ名前の別のテストか、継承したテストか、ファイルを指定した go test（パッケージで指定してください）の結果です"
+        ),
+        UpdateNotice::KeptOld { id, test, is_failed } => format!(
+            "{id} のテスト {test} の前の{}を残しました。同じテストのほかの結果は出ましたが、この名前の結果は出ていません。このテストも実行して確認し直してください。引数や題の表示を変えたか、削除したために出ないのなら、テストの関数の名前を変えるか、前提の文を書き直すと、前の結果は使われなくなります",
+            if *is_failed { " fail " } else { "古い pass " }
         ),
         UpdateNotice::DroppedFail { id, test } => format!(
             "環境 {environment} の記録から、{id} のテスト {test} の結果を削除しました（前の結果は fail）。今のテストは {id} を指していません。前提が成り立つかを、ほかのテストで確認できているか確認してください"

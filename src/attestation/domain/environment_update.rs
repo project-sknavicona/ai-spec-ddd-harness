@@ -9,6 +9,7 @@ use super::test_place::is_in_file;
 use crate::foundation::domain::date::parse_rfc3339;
 use crate::observation::domain::fact::{Fact, FactKind};
 use crate::specification::domain::environment::{BY_MANUAL, BY_TEST, BY_VERSION, EnvironmentContract, method_label, same_statement};
+use crate::specification::domain::field::Field;
 use crate::specification::domain::identifier::number_part;
 
 /// 環境契約を指す、コードの中のテスト。
@@ -83,8 +84,12 @@ pub enum UpdateNotice {
     Rejected { id: String, reason: String },
     /// 記録より古いので、記録に入れなかった
     Older { id: String, name: String, at: String },
-    /// 同じテストのほかの結果は出たが、この名前の結果は出なかったので、前の fail を残した
-    KeptFail { id: String, test: String },
+    /// コマンドを始める前に書かれた XML の結果なので、同じテストのコマンドの結果を使った
+    BeforeCommand { id: String, name: String, at: String },
+    /// 名前は合うが、テストのファイルのものと確かめられないので、記録に入れなかった
+    Misplaced { id: String, name: String, file: String, outcome: String },
+    /// 同じテストのほかの結果は出たが、この名前の結果は出なかったので、前の fail か、日数を過ぎた pass を残した
+    KeptOld { id: String, test: String, is_failed: bool },
     /// 環境契約を指さなくなったテストの fail を削除した
     DroppedFail { id: String, test: String },
     /// 環境契約を指すテストのうち、結果が出ず、記録にも無いもの
@@ -102,9 +107,10 @@ pub struct Updated {
     pub notices: Vec<UpdateNotice>,
 }
 
-/// 前の記録 before に、実行の結果を入れる。contracts は仕様のすべての環境契約。
-pub fn update(before: EnvironmentRecord, contracts: &[EnvironmentContract], links: &[EnvironmentLink], run: &EnvironmentRun) -> Updated {
-    let mut updating = Updating { out: Updated { record: before, written: vec![], notices: vec![] }, links, run };
+/// 前の記録 before に、実行の結果を入れる。field は仕様の検査範囲。
+pub fn update(before: EnvironmentRecord, field: &Field, links: &[EnvironmentLink], run: &EnvironmentRun) -> Updated {
+    let contracts = field.environment_contracts.as_deref().unwrap_or_default();
+    let mut updating = Updating { out: Updated { record: before, written: vec![], notices: vec![] }, field, links, run };
     updating.unknown_numbers(contracts);
     for contract in contracts {
         updating.contract(contract);
@@ -126,6 +132,7 @@ type Found = BTreeMap<(String, String), RecordedResult>;
 
 struct Updating<'a> {
     out: Updated,
+    field: &'a Field,
     links: &'a [EnvironmentLink],
     run: &'a EnvironmentRun,
 }
@@ -154,12 +161,15 @@ impl Updating<'_> {
                 found.insert(key, result);
             }
         }
-        (found.into_values().collect(), older)
+        // skip も含めてまとめてから、pass と fail だけを使う
+        let used = |r: &RecordedResult| matches!(r.outcome, Some(TestOutcome::Pass | TestOutcome::Fail));
+        older.retain(used);
+        (found.into_values().filter(used).collect(), older)
     }
 
     /// 結果が link のテストのものなら、found に加える。同じテストの結果がもうあれば、悪いほうを残す。結果が同じなら、古いほうの時刻を使う。
     fn found(&self, found: &mut Found, link: &EnvironmentLink, name: &str, outcome: &TestOutcome, at: &str) {
-        if !matches!(outcome, TestOutcome::Pass | TestOutcome::Fail) || !link.is_result(name) {
+        if !link.is_result(name) {
             return;
         }
         let test = name_in_file(name, &link.file).to_string();
@@ -172,10 +182,8 @@ impl Updating<'_> {
             commit: self.run.commit.clone(),
         };
         let key = (link.file.clone(), test);
-        let is_kept = found.get(&key).is_some_and(|old| match (old.is_failed(), new.is_failed()) {
-            (true, false) => true,
-            (false, true) => false,
-            _ => !new.is_older_than(old),
+        let is_kept = found.get(&key).is_some_and(|old| {
+            if old.outcome == new.outcome { !new.is_older_than(old) } else { old.outcome.clone().is_some_and(|old| old.worse(outcome.clone()) != *outcome) }
         });
         if !is_kept {
             found.insert(key, new);
@@ -213,7 +221,9 @@ impl Updating<'_> {
         }
         match method {
             BY_TEST => {
-                self.older(id, older);
+                let notices = older.into_iter().map(|r| UpdateNotice::BeforeCommand { id: id.into(), name: r.test, at: r.at });
+                self.out.notices.extend(notices);
+                self.misplaced(contract, &tested);
                 self.without_result(contract, &tested);
                 self.results(contract, tested);
             }
@@ -268,8 +278,8 @@ impl Updating<'_> {
             }
             let mut linked = self.links.iter().filter(|link| link.number == contract.number() && link.wrote(old)).peekable();
             if linked.peek().is_some() {
-                if old.is_failed() && linked.any(|link| results.iter().any(|new| link.wrote(new))) {
-                    self.out.notices.push(UpdateNotice::KeptFail { id: id.clone(), test: old.test.clone() });
+                if (old.is_failed() || self.is_expired(contract, old)) && linked.any(|link| results.iter().any(|new| link.wrote(new))) {
+                    self.out.notices.push(UpdateNotice::KeptOld { id: id.clone(), test: old.test.clone(), is_failed: old.is_failed() });
                 }
                 results.push(old.clone());
             } else if old.is_failed() {
@@ -292,6 +302,31 @@ impl Updating<'_> {
         let recorded = RecordedContract { id: contract.id.clone(), statement: contract.statement.clone(), version, results };
         self.out.record.contracts.push(recorded);
         self.out.written.push(contract.id.clone());
+    }
+
+    /// 結果が、環境契約の日数を過ぎているか。
+    fn is_expired(&self, contract: &EnvironmentContract, result: &RecordedResult) -> bool {
+        let (now, at) = (parse_rfc3339(&self.run.now), parse_rfc3339(&result.at));
+        now.zip(at).is_some_and(|(now, at)| now.date_naive().signed_duration_since(at.date_naive()).num_days() > contract.max_age_days(self.field))
+    }
+
+    /// 名前は合うのに使わなかった結果を示す。継承したテストなどの fail を、気づかれないまま捨てないため。使える結果が出たテストについては示さない。
+    fn misplaced(&mut self, contract: &EnvironmentContract, tested: &[RecordedResult]) {
+        let outcomes = self.run.outcomes.iter().map(|(name, outcome)| (name, outcome));
+        let all: Vec<(&String, &TestOutcome)> = outcomes.chain(self.run.junit.iter().map(|r| (&r.name, &r.outcome))).collect();
+        for link in self.links.iter().filter(|link| link.number == contract.number() && !tested.iter().any(|r| link.wrote(r))) {
+            let named = all.iter().filter(|(name, outcome)| {
+                matches!(outcome, TestOutcome::Pass | TestOutcome::Fail) && link.code().is_named(name) && !link.is_result(name)
+            });
+            for (name, outcome) in named {
+                self.out.notices.push(UpdateNotice::Misplaced {
+                    id: contract.id.clone(),
+                    name: name.to_string(),
+                    file: link.file.clone(),
+                    outcome: outcome.name().into(),
+                });
+            }
+        }
     }
 
     /// 環境契約を指すテストのうち、結果が出ず、記録にも無いもの。一部のテストの pass だけで、成り立っていると読まれないようにする。
@@ -322,4 +357,20 @@ fn split_outdated(new: Vec<RecordedResult>, before: &RecordedContract) -> (Vec<R
     let (accepted, hiding): (Vec<_>, Vec<_>) = fresh.into_iter().partition(|r| r.is_failed() || !left.iter().any(|old| r.is_older_than(old)));
     older.extend(hiding);
     (accepted, older)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rust_results_are_matched_by_the_path_in_the_crate() {
+        let link = |test: &str, file: &str| EnvironmentLink { number: "ENV-0001".into(), test: test.into(), file: file.into(), package: String::new() };
+        let unit = link("a::tests::link", "src/a.rs");
+        assert!(unit.is_result("a::tests::link") && unit.is_result("bin#a::tests::link"));
+        assert!(!unit.is_result("b::a::tests::link") && !unit.is_result("b::tests::link"));
+        // 目視などで、関数の名前だけが分かっているとき
+        assert!(link("link", "src/a.rs").is_result("a::tests::link") && !link("link", "src/a.rs").is_result("b::tests::link"));
+        assert!(link("link", "tests/it.rs").is_result("link") && !link("link", "tests/it.rs").is_result("a::link"));
+    }
 }

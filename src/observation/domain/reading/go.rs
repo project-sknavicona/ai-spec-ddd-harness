@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use super::collector::{FactCollector, SourceFile, TypeDeclaration};
 use super::go_syntax::{GoFile, GoImport, GoReference, parse};
 use super::{CodeReading, ReadingInput, members};
+use crate::foundation::domain::go_mod::module_path;
 use crate::foundation::domain::json::JsonValue;
 use crate::foundation::domain::path::dir;
 use crate::json_map;
@@ -36,24 +37,6 @@ pub fn read(input: &ReadingInput) -> CodeReading {
         reading.unobserved.push(Unobserved::new("Go の import の行き先", "go.mod が無く、リポジトリの中のパッケージを特定できない"));
     }
     reading
-}
-
-/// go.mod の module のパス。`module ( … )` の形と、行末のコメントも読む。無ければ空。
-pub fn module_path(go_mod: &str) -> String {
-    let unquoted = |text: &str| text.trim_matches(['"', '`']).to_string();
-    let mut in_group = false;
-    for line in go_mod.strip_prefix('\u{feff}').unwrap_or(go_mod).lines() {
-        let line = line.split("//").next().unwrap_or("").trim();
-        if in_group && !line.is_empty() {
-            return unquoted(line);
-        }
-        let Some(rest) = line.strip_prefix("module").filter(|r| r.starts_with([' ', '\t', '(', '"', '`'])) else { continue };
-        match rest.trim() {
-            "(" => in_group = true,
-            path => return unquoted(path),
-        }
-    }
-    String::new()
 }
 
 #[derive(Default)]
