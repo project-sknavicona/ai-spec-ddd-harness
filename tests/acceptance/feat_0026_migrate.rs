@@ -4,7 +4,6 @@ use std::path::Path;
 
 use sdh::foundation::domain::json::compact;
 use sdh::procedure::domain::document::ProcedureDocument;
-use sdh::procedure::domain::reference_check::called_names;
 use sdh::specification::application::load::load;
 use sdh::verdict::domain::confirmed::SignoffStatus;
 use sdh::verdict::domain::finding::Severity;
@@ -29,10 +28,15 @@ fn skill(name: &str) -> ProcedureDocument {
     ProcedureDocument::parse(&path, &repo_file(&path))
 }
 
-/// 見出し title の節の本文。同じ深さか、より浅い見出しの前まで。
+/// 移行の手順の、見出し title の節の本文。
 fn section(title: &str) -> String {
-    let doc = skill("sdh-migrate");
-    let start = doc.headings.iter().find(|h| h.title == title).unwrap_or_else(|| panic!("{MIGRATE} に「{title}」の節がありません"));
+    section_of("sdh-migrate", title)
+}
+
+/// skill の、見出し title の節の本文。同じ深さか、より浅い見出しの前まで。
+fn section_of(name: &str, title: &str) -> String {
+    let doc = skill(name);
+    let start = doc.headings.iter().find(|h| h.title == title).unwrap_or_else(|| panic!("{name} に「{title}」の節がありません"));
     let end = doc.headings.iter().find(|h| h.line > start.line && h.level <= start.level).map_or(usize::MAX, |h| h.line);
     doc.text.lines().skip(start.line).take(end - start.line - 1).collect::<Vec<_>>().join("\n")
 }
@@ -80,11 +84,17 @@ fn ac_0026_01_header() {
 
 #[test]
 fn ac_0026_02_from_run() {
-    let run = skill("sdh-run");
-    let names: Vec<String> = called_names(&run).into_iter().filter(|c| c.line >= run.body_line()).map(|c| c.name).collect();
-    let paths: Vec<String> = run.code_lines().into_iter().map(|l| l.text).filter(|t| t.starts_with("spec/")).collect();
-    println!("実際: 呼ばれている名前={names:?} パス={paths:?}");
-    assert!(names.iter().any(|n| n == "sdh-migrate") && paths.iter().any(|p| p == RECORD));
+    let steps = section_of("sdh-run", "手順");
+    // 移行へ進む分岐。次の番号の手順の前まで
+    let start = steps.find("`sdh:sdh-migrate` を使います").expect("「手順」に sdh:sdh-migrate へ進む分岐がありません");
+    let line = steps[..start].rfind('\n').map_or(0, |at| at + 1);
+    let branch = steps[line..].split("\n2. ").next().unwrap();
+    println!("実際: 分岐={branch}");
+    has_all("sdh-run の分岐", branch, &["資料を持ち出したい・デモを見たいという頼みは除きます"]);
+    let conditions: Vec<&str> = branch.lines().filter(|l| l.starts_with("     - ")).collect();
+    assert_eq!(conditions.len(), 2);
+    has_all("1 つ目の条件", conditions[0], &["設計", "審査・承認の記録も無く", "製品のコードがある", "了承を得てから"]);
+    has_all("2 つ目の条件", conditions[1], &[RECORD, "「移行は終わった」と書いていない"]);
 }
 
 #[test]
@@ -95,6 +105,17 @@ fn ac_0026_03_no_spec() {
     assert_eq!(output.code, 2);
     has_all("sdh status", &(output.stdout + &output.stderr), &["spec/ がありません"]);
     has_all(MIGRATE, &repo_file(MIGRATE), &["spec/ がありません"]);
+}
+
+#[test]
+fn ac_0026_22_foreign_spec() {
+    let w = Workspace::empty();
+    w.write("spec/loan_spec.rb", "describe Loan do\nend\n");
+    let output = enter(&["init", "--root", w.path().to_str().unwrap()], "");
+    println!("実際: init の終了コード={} 標準エラー={}", output.code, output.stderr);
+    assert_ne!(output.code, 0);
+    has_all("sdh init", &output.stderr, &["spec/ はもうあります"]);
+    has_all("「始める前に」", &section("始める前に"), &["「spec/ はもうあります」", "ここで停止し", "人に伝える"]);
 }
 
 // ---- REQ-0026-02-STAGES
@@ -151,6 +172,11 @@ fn ac_0026_07_unassigned() {
     has_all(MIGRATE, &repo_file(MIGRATE), &[REASON]);
 }
 
+#[test]
+fn ac_0026_20_entry_points() {
+    has_all("「手順」", &section("手順"), &["外から呼ばれる所の一覧のすべてが、どれかの機能仕様に入っていることを確認します"]);
+}
+
 // ---- REQ-0026-04-KEEP
 
 #[test]
@@ -165,11 +191,11 @@ fn ac_0026_08_diff() {
 fn ac_0026_19_not_followed() {
     let ordered = repo_file("skills/sdh-implement/SKILL.md") + &repo_file("skills/sdh-verify/SKILL.md");
     let rows = skill("sdh-migrate").table_rows("移行では行わないこと");
-    for order in ["sdh:ui-reviewer", "sdh wording --code", "V9", "sdh:code-reviewer"] {
+    for (order, instead) in [("sdh:ui-reviewer", "行わない"), ("sdh wording --code", "行わない"), ("V9", "直さない"), ("sdh:code-reviewer", "仕様かテストを直す")] {
         let found: Vec<&Vec<String>> = rows.iter().filter(|r| r[0].contains(order)).collect();
         println!("実際: {order} が工程の手順にあるか={} 表の行={found:?}", ordered.contains(order));
         assert!(ordered.contains(order), "{order}");
-        assert!(found.len() == 1 && !found[0][1].is_empty(), "{order}");
+        assert!(found.len() == 1 && found[0][1].starts_with(instead), "{order}");
     }
 }
 
@@ -208,7 +234,7 @@ fn ac_0026_10_mixed_layer() {
 
 #[test]
 fn ac_0026_18_not_hidden() {
-    has_all("「コードが法則に合わないとき」", &section("コードが法則に合わないとき"), &["CONTEXT-BOUNDARY", "LAYER-DIRECTION", "観測記録", "停止", "検査範囲を狭め"]);
+    has_all("「コードが法則に合わないとき」", &section("コードが法則に合わないとき"), &["CONTEXT-BOUNDARY", "LAYER-DIRECTION", "観測記録", "そこで停止し", "検査範囲を狭めたり、法則の対象から除外したりしません"]);
 }
 
 // ---- REQ-0026-06-LINK
@@ -260,6 +286,12 @@ fn ac_0026_13_observation() {
     has_all("sdh status", &shown, &["OBS-0001", "問い合わせ"]);
     assert!(commands().iter().any(|c| c.starts_with("sdh new observation")));
     has_all("「終わりに伝えること」", &section("終わりに伝えること"), &["観測記録", "法則に合わない所"]);
+}
+
+#[test]
+fn ac_0026_21_urgent() {
+    let words = ["移行を停止して 1 件ずつ聞くことはしません", "個人情報の漏れやデータの破損", "移行を停止して、すぐ人に伝えます"];
+    has_all("「不具合に見えるとき」", &section("不具合に見えるとき"), &words);
 }
 
 // ---- REQ-0026-09-LIVE
