@@ -1,4 +1,4 @@
-//! 検査範囲の要判断事項：対応の漏れ・検査対象外・外部の契約の書き漏れ（F1〜F9）。
+//! 検査範囲の要判断事項：対応の漏れ・検査対象外・外部の契約と環境契約の書き漏れ（F1〜F11）。
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -29,6 +29,7 @@ pub fn field_points(spec: &Spec, visual_files: &[VisualFileCount]) -> Vec<Decisi
     points.extend(out_of_field(&field.out_of_field));
     points.extend(long_out_of_field(&field.out_of_field));
     points.extend(external_contracts(spec, field));
+    points.extend(environment_contracts(field));
     points
 }
 
@@ -192,4 +193,23 @@ fn external_contracts(spec: &Spec, field: &Field) -> Option<DecisionPoint> {
     let title = format!("どのコンテキストが依存しているかを書いていない外部の公開契約が {} 件あります。書かずに進めてよいですか。", items.len());
     let advice = "field.yaml の external_contracts の contexts に、その契約を使うコンテキストを書く。";
     Some(DecisionPoint::new("F9", "field-uses", Unobserved, SOURCE, title, advice).items(items))
+}
+
+/// F10：前提にしている環境の挙動が書いてない。F11：成り立っているかを確認する手段が書いてない。
+fn environment_contracts(field: &Field) -> Option<DecisionPoint> {
+    const SOURCE: &str = "field.yaml の environment_contracts";
+    const PLACE: &str = "field-environment";
+    let Some(contracts) = &field.environment_contracts else {
+        let title = "このシステムが、環境（OS・コマンド・通信・ビルドのツールなど）のどんな挙動を前提にしているかが書かれていません。書かずに進めてよいですか。".to_string();
+        let advice = "field.yaml の environment_contracts に、前提にしている挙動・使う場面・崩れたときに起きること・確認する環境を書く。前提にしているものが無ければ、空の一覧（[]）を書く。";
+        return Some(DecisionPoint::new("F10", PLACE, Outside, SOURCE, title, advice));
+    };
+    let unverified = contracts.iter().filter(|c| c.verify.is_none());
+    let items: Vec<DecisionItem> = unverified.map(|c| DecisionItem::new(&c.id, format!("前提：{}", c.statement))).collect();
+    if items.is_empty() {
+        return None;
+    }
+    let title = format!("成り立っているかを確認する手段を書いていない環境契約が {} 件あります。書かずに進めてよいですか。", items.len());
+    let advice = "環境契約の verify に、テスト（test）・手作業（manual）・実行時の通知（runtime）・バージョンの比較（version）のどれかを書く。確認する手段が無ければ、none と理由（reason）を書く。";
+    Some(DecisionPoint::new("F11", PLACE, Unobserved, SOURCE, title, advice).items(items))
 }

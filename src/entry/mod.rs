@@ -6,11 +6,11 @@ mod usage;
 use std::io::Write;
 
 use crate::attestation::application::old_links::OldLinks;
-use crate::attestation::presentation::{attest, recheck};
+use crate::attestation::presentation::{attest, env_attest, recheck};
 use crate::confirmation::application::one_collector::OneCollector;
 use crate::confirmation::infrastructure::human_terminal::check_human;
 use crate::confirmation::presentation::console::Console;
-use crate::confirmation::presentation::{accept, check, ci, delegate, impact, panel, resolve, restart, review, sign, undo, why};
+use crate::confirmation::presentation::{accept, check, ci, delegate, env_list, impact, panel, resolve, restart, review, sign, undo, why};
 use crate::gate::presentation::{contract, hook, status};
 use crate::observation::presentation::{observe, visual};
 use crate::showcase::application::judged_inputs::JudgedInputs;
@@ -54,6 +54,14 @@ pub fn run(args: &[String], console: &mut Console) -> i32 {
         "observe" => observe::observe(args, VERSION, out, err),
         "visual" => visual::visual(args, out, err),
         "attest" => attest::attest(args, VERSION, out, err),
+        "env" => match args.split_first() {
+            Some((command, args)) if command == "attest" => env_attest::attest(args, VERSION, out, err),
+            Some((command, args)) if command == "list" => env_list::list(args, collector, console),
+            _ => {
+                let _ = writeln!(err, "{}\n{}", env_attest::USAGE, env_list::USAGE);
+                EXIT_USAGE
+            }
+        },
         "recheck" => recheck::recheck(args, out, err),
         "check" => check::check(args, collector, console),
         "why" => why::why(args, collector, console),

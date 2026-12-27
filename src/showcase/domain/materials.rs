@@ -8,6 +8,7 @@ use crate::attestation::domain::receipt::Receipt;
 use crate::specification::domain::spec::Spec;
 use crate::verdict::domain::confirmed::{SignoffKind, SignoffState, SignoffStatus};
 use crate::verdict::domain::decision_point::DecisionPoint;
+use crate::verdict::domain::environment_state::EnvironmentState;
 
 /// 工程成果物の名前（`model`・`change:CHG-0001` など）。
 type BundleName = crate::specification::domain::bundle::BundleName;
@@ -26,6 +27,8 @@ pub struct Materials {
     pub stages: Vec<StageMaterial>,
     /// すべての工程成果物の、確認の状態。工程の順
     pub signoffs: Vec<Signoff>,
+    /// 環境契約の、環境ごとの状態
+    pub environments: Vec<EnvironmentState>,
     /// 審査・承認を、AI の合議に任せているか
     pub delegated: bool,
     /// 案件で決めた、読み上げの読み

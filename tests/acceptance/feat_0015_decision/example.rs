@@ -22,6 +22,7 @@ pub const CLEAN_FIELD: &str = "format: sdh/field@1
 contexts: [main]
 laws: [builtin/*]
 external_contracts: []
+environment_contracts: []
 out_of_field: []
 code:
   include: [src/**]

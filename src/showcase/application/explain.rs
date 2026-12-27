@@ -17,12 +17,16 @@ use crate::specification::application::load::LoadedSpec;
 use crate::specification::domain::bundle::{BundleName, Stage, bundle_names};
 use crate::specification::domain::record_place::{DEMO_DIR, EXPLAIN_DIR};
 use crate::verdict::domain::decision_point::DecisionPoint;
+use crate::verdict::domain::environment_state::EnvironmentState;
 
 /// 判定の結果と、審査・承認・レビューの記録を受け取る口。confirmation の値を、資料の型に直して渡す。
 /// 基点の仕様にも使うので、どの仕様についてのものかを、引数で受け取る。
 pub trait Confirmations {
     /// すべての工程成果物の、確認の状態。工程の順。
     fn signoffs(&self, loaded: &LoadedSpec) -> Vec<Signoff>;
+
+    /// 環境契約の、環境ごとの状態。今日の日付を渡さないので、古さは確認しない。
+    fn environment_states(&self, loaded: &LoadedSpec) -> Vec<EnvironmentState>;
 
     /// 審査・承認を、AI の合議に任せているか。
     fn is_delegated(&self, loaded: &LoadedSpec) -> bool;
@@ -54,6 +58,7 @@ pub fn collect(loaded: &LoadedSpec, receipt: &CurrentReceipt, confirmations: &dy
     let materials = &mut collected.materials;
     materials.spec = loaded.spec.clone();
     materials.signoffs = confirmations.signoffs(loaded);
+    materials.environments = confirmations.environment_states(loaded);
     materials.delegated = confirmations.is_delegated(loaded);
     materials.readings = readings(&loaded.root);
     materials.visual_files = visual_files(&loaded.root);

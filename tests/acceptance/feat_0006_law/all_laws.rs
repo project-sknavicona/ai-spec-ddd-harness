@@ -2,14 +2,17 @@
 
 use std::collections::BTreeMap;
 
+use sdh::attestation::domain::environment_record::{EnvironmentRecord, EnvironmentRecords, RecordedContract, RecordedResult};
+use sdh::attestation::domain::outcome::TestOutcome;
 use sdh::foundation::domain::path::match_path;
 use sdh::specification::domain::builtin_law::builtin_ids;
 use sdh::verdict::domain::finding::{Finding, Severity};
+use sdh::verdict::domain::input::JudgeInput;
 use sdh::verdict::domain::laws::polestar;
 use sdh::verdict::domain::report::Report;
 
-use super::super::support::code_project::{code_project, go, go_tests};
-use super::super::support::judging::{DetailTexts, Want, input_on_disk, judged, judged_from, judged_project};
+use super::super::support::code_project::{FIELD_FILE, code_project, go, go_tests};
+use super::super::support::judging::{DetailTexts, Want, input_of, input_on_disk, judged, judged_from, judged_project};
 use super::super::support::spec_project::SpecProject;
 use super::super::support::{Workspace, repo_root};
 use super::*;
@@ -38,11 +41,27 @@ fn findings_of_every_law() -> BTreeMap<String, Vec<Finding>> {
     reports.push(judged_from(&event(2), &event(1)));
     reports.push(judged(&signed(vec![examined(Stage::Field, FIELD_CHANGED, &["spec/field.yaml"])])));
     reports.push(judged_project(&detailed(&detail("[{ id: INV-0099, blob: x }, { id: INV-0001, blob: x }]"))));
+    reports.push(judged(&JudgeInput { environments: broken_environment(), ..input_of(&with_environment()) }));
     let mut by_law: BTreeMap<String, Vec<Finding>> = BTreeMap::new();
     for finding in reports.into_iter().flat_map(|report| report.findings) {
         by_law.entry(finding.law.clone()).or_default().push(finding);
     }
     by_law
+}
+
+/// 環境 linux を前提にする環境契約 1 件の案件。
+fn with_environment() -> SpecProject {
+    let p = code_project("[builtin/*]", &["go"], &["name: a"], &[]);
+    let field = String::from_utf8(p.files().0[FIELD_FILE].clone()).unwrap();
+    let contract = "environment_contracts: [{ id: ENV-0001, statement: s, used_in: [build], environments: [linux], breaks: b, verify: { by: test } }]\n";
+    p.with(FIELD_FILE, &(field + contract))
+}
+
+/// [`with_environment`] の環境契約が崩れている記録。
+fn broken_environment() -> EnvironmentRecords {
+    let failed = RecordedResult { method: "test".into(), test: "TestX".into(), outcome: Some(TestOutcome::Fail), at: "2026-01-01T00:00:00Z".into(), ..Default::default() };
+    let contract = RecordedContract { id: "ENV-0001".into(), statement: "s".into(), version: String::new(), results: vec![failed] };
+    EnvironmentRecords::from([("linux".into(), Ok(EnvironmentRecord { environment: "linux".into(), contracts: vec![contract] }))])
 }
 
 #[test]

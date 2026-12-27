@@ -9,7 +9,7 @@ use super::{CodeReading, ReadingInput, members};
 use crate::foundation::domain::json::JsonValue;
 use crate::foundation::domain::path::dir;
 use crate::json_map;
-use crate::observation::domain::acceptance_id::{AcceptanceId, ids_in_texts};
+use crate::observation::domain::acceptance_id::TestedIds;
 use crate::observation::domain::code_scope::CodePlace;
 use crate::observation::domain::fact::FactKind;
 use crate::observation::domain::unobserved::Unobserved;
@@ -132,12 +132,11 @@ impl GoReading<'_> {
         }
     }
 
-    /// 名前が Test で始まる関数と、直前のコメントか名前に書かれた受入基準の ID。
+    /// 名前が Test で始まる関数と、直前のコメントか名前に書かれた、受入基準と環境契約の ID。
     fn tests(&mut self, syntax: &GoFile, file: &SourceFile) {
         for f in syntax.functions.iter().filter(|f| !f.has_receiver && f.name.starts_with("Test")) {
-            let mut ids = ids_in_texts(&[&f.doc]);
-            ids.extend(AcceptanceId::in_upper_case_name(&f.name));
-            self.out.tested(ids, &f.name, file, f.line);
+            let ids = TestedIds::in_texts(&[&f.doc]).with_upper_case_name(&f.name);
+            self.out.tested(&ids, &f.name, file, f.line);
         }
     }
 

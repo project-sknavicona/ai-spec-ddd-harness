@@ -21,7 +21,7 @@ use crate::feat_0022_procedure::actual_commands;
 use crate::support::scripts::{ScriptRun, finish, job, output};
 #[cfg(target_os = "linux")]
 use crate::support::scripts::step_with;
-use crate::support::{Output, Workspace, repo_file, repo_root};
+use crate::support::{Output, Workspace, repo_file, repo_root, since_baseline};
 
 const TARGETS: [&str; 6] = [
     "x86_64-unknown-linux-musl", "aarch64-unknown-linux-musl", "x86_64-pc-windows-gnu", "aarch64-pc-windows-gnullvm",
@@ -38,7 +38,7 @@ fn set<S: AsRef<str>>(items: impl IntoIterator<Item = S>) -> BTreeSet<String> {
     items.into_iter().map(|s| s.as_ref().to_string()).collect()
 }
 
-fn yaml(rel: &str) -> Node {
+pub fn yaml(rel: &str) -> Node {
     yaml_node::parse(&repo_file(rel)).unwrap_or_else(|e| panic!("{rel}: {e}")).unwrap_or_else(|| panic!("{rel} が空です"))
 }
 
@@ -46,7 +46,7 @@ fn json(rel: &str) -> JsonValue {
     json_read::parse(&repo_file(rel)).unwrap_or_else(|e| panic!("{rel}: {e}"))
 }
 
-fn plugin_version() -> String {
+pub fn plugin_version() -> String {
     json(".claude-plugin/plugin.json").get("version").and_then(|v| v.as_str()).expect("version がありません").to_string()
 }
 
@@ -547,7 +547,7 @@ fn ac_0023_22_plugin_names() {
 }
 
 /// ワークフローの cargo install の --tag の値。
-fn installed_tags(rel: &str) -> Vec<String> {
+pub fn installed_tags(rel: &str) -> Vec<String> {
     let text = repo_file(rel);
     let installs = text.lines().filter(|l| l.contains("cargo install") && !l.trim_start().starts_with('#'));
     installs.map(|l| l.split("--tag ").nth(1).and_then(|t| t.split_whitespace().next()).unwrap_or("（--tag なし）").to_string()).collect()
@@ -557,7 +557,7 @@ fn installed_tags(rel: &str) -> Vec<String> {
 fn ac_0023_32_template_tag() {
     let expected = format!("v{}", plugin_version());
     let mut wrong = vec![];
-    for rel in ["templates/github/sdh.yml", "templates/github/sdh-external.yml"] {
+    for rel in ["templates/github/sdh.yml", "templates/github/sdh-external.yml", "templates/github/sdh-environment.yml"] {
         let tags = installed_tags(rel);
         println!("実際: {rel} のタグ={tags:?}");
         assert!(!tags.is_empty(), "{rel} に cargo install がありません");
@@ -731,7 +731,7 @@ const CI_TEMPLATE: &str = "templates/github/sdh.yml";
 const EXTERNAL_TEMPLATE: &str = "templates/github/sdh-external.yml";
 
 /// ワークフローの手順 1 つにある sdh の呼び出し。
-struct Call {
+pub struct Call {
     invocation: Invocation,
     run: String,
     /// if の条件。
@@ -740,7 +740,7 @@ struct Call {
     may_fail: bool,
 }
 
-fn calls(job: &Node) -> Vec<Call> {
+pub fn calls(job: &Node) -> Vec<Call> {
     let mut out = vec![];
     for step in job.get("steps").into_iter().flat_map(|s| &s.content) {
         let text = |key: &str| step.get(key).map_or(String::new(), |v| v.value.clone());
@@ -756,7 +756,7 @@ fn calls(job: &Node) -> Vec<Call> {
 }
 
 /// ワークフローの run にある呼び出しを、文書と同じ方法で検査する。
-fn assert_real_calls(rel: &str, calls: &[Call]) {
+pub fn assert_real_calls(rel: &str, calls: &[Call]) {
     let code: String = calls.iter().map(|c| c.run.trim_end().to_string() + "\n").collect();
     let doc = ProcedureDocument::parse(rel, &format!("```\n{code}```\n"));
     let list = actual_commands();
@@ -906,7 +906,7 @@ fn ac_0023_30_codeowners() {
     println!("実際: パスと所有者={owners:?}");
     let paths = [
         "/spec/approvals/", "/spec/examinations/", "/spec/acceptances.yaml", "/spec/harness.yaml", "/spec/delegations.yaml", "/spec/panels/",
-        "/spec/reviews/", "/.sdh/attest/", "/.github/workflows/", "/.github/CODEOWNERS",
+        "/spec/reviews/", "/.sdh/attest/", "/.sdh/env/", "/.github/workflows/", "/.github/CODEOWNERS",
     ];
     assert!(paths.iter().all(|p| owners.get(p) == Some(&vec!["@owner"])));
 }
@@ -1058,7 +1058,7 @@ fn ac_0024_29_paths() {
         let w = Workspace::from_case(case);
         let (args, expected) = recorded_check(case, &w.path().to_string_lossy());
         let out = w.sdh(&args.iter().map(String::as_str).collect::<Vec<_>>());
-        if out.stdout != expected {
+        if out.stdout != since_baseline::json(case, &expected) {
             different.push(case);
         }
         let report = json_read::parse(&out.stdout).ok();

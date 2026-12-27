@@ -2,6 +2,7 @@
 
 use super::confirmed::{LeftFinding, SignoffMethod, SignoffState, SignoffStatus, WaiverEntries};
 use crate::attestation::domain::current_receipt::CurrentReceipt;
+use crate::attestation::domain::environment_record::EnvironmentRecords;
 use crate::observation::domain::fact::Fact;
 use crate::observation::domain::unobserved::Unobserved;
 use crate::observation::domain::visual_entry::VisualEntry;
@@ -26,6 +27,8 @@ pub struct JudgeInput {
     pub observed: Observed,
     /// 今のコミットの受領証。見つからない理由と、コミットしていないファイルを含む。集めていなければ None
     pub receipt: Option<CurrentReceipt>,
+    /// 環境の名前ごとの、環境の記録
+    pub environments: EnvironmentRecords,
     /// 工程成果物ごとの確認の状態。工程の順
     pub signoffs: Vec<SignoffState>,
     /// 工程成果物ごとの確認の方法
@@ -81,6 +84,7 @@ impl JudgeInput {
             bundles: vec![],
             observed: Observed::default(),
             receipt: None,
+            environments: EnvironmentRecords::new(),
             signoffs: vec![],
             signoff_methods: vec![],
             waivers: Ok(vec![]),

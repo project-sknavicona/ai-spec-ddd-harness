@@ -12,9 +12,25 @@ pub fn now() -> DateTime<FixedOffset> {
 /// chrono::Local は macOS で CoreFoundation を必要とし、Mac 以外で macOS 向けにビルドできなくなるので、時差は OS の関数から求める。
 #[cfg(not(windows))]
 pub fn now() -> DateTime<FixedOffset> {
-    let utc = chrono::Utc::now();
+    local(chrono::Utc::now())
+}
+
+/// この端末の時間帯に直した時刻。
+#[cfg(windows)]
+fn local(utc: DateTime<chrono::Utc>) -> DateTime<FixedOffset> {
+    utc.with_timezone(&chrono::Local).fixed_offset()
+}
+
+/// この端末の時間帯に直した時刻。
+#[cfg(not(windows))]
+fn local(utc: DateTime<chrono::Utc>) -> DateTime<FixedOffset> {
     let offset = FixedOffset::east_opt(utc_offset_seconds(utc.timestamp())).unwrap_or(FixedOffset::east_opt(0).expect("0 は範囲の中"));
     utc.with_timezone(&offset)
+}
+
+/// 時刻 t（ファイルの更新時刻など）を、[`now_rfc3339`] と同じ形で返す。
+pub fn rfc3339_of(t: std::time::SystemTime) -> String {
+    local(t.into()).to_rfc3339_opts(SecondsFormat::Secs, true)
 }
 
 /// その時刻の UTC との時差（秒）。環境変数 TZ と OS の設定から求める。分からなければ 0。

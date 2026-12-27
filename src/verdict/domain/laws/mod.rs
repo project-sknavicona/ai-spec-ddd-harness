@@ -7,6 +7,7 @@ pub mod code_dependency;
 pub mod code_name;
 pub mod contract_version;
 pub mod detail;
+pub mod environment;
 pub mod external;
 pub mod external_fields;
 mod flow_index;

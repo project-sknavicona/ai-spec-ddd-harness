@@ -30,6 +30,24 @@ impl TestLink {
 
     /// テストの結果 outcomes の中で、このテストに当たる名前。
     pub fn names_in<'a>(&self, outcomes: &'a BTreeMap<String, TestOutcome>) -> Vec<&'a str> {
+        self.code().names_in(outcomes)
+    }
+
+    fn code(&self) -> CodeTest<'_> {
+        CodeTest { test: &self.test, file: &self.file }
+    }
+}
+
+/// コードの中のテスト 1 件。受入基準と環境契約の結び付きが、同じ照合を使う。
+#[derive(Debug, Clone, Copy)]
+pub struct CodeTest<'t> {
+    pub test: &'t str,
+    pub file: &'t str,
+}
+
+impl CodeTest<'_> {
+    /// テストの結果 outcomes の中で、このテストに当たる名前。
+    pub fn names_in<'a>(&self, outcomes: &'a BTreeMap<String, TestOutcome>) -> Vec<&'a str> {
         let found: Vec<&str> = outcomes.keys().map(String::as_str).filter(|name| self.is_named(name)).collect();
         if found.len() < 2 || self.file.is_empty() {
             return found;
@@ -42,7 +60,7 @@ impl TestLink {
     ///
     /// - go と cargo は、名前がそのまま一致する。cargo は、モジュールのパスの後ろの部分が一致すればよい
     /// - JUnit は「クラス名#テスト名」のテスト名が一致すればよい。引数の表示は除く。前に describe の名前が付いてもよい
-    fn is_named(&self, name: &str) -> bool {
+    pub fn is_named(&self, name: &str) -> bool {
         if name == self.test {
             return true;
         }
@@ -59,13 +77,13 @@ impl TestLink {
     /// 同じ名前のテストが複数あるときに、テストのファイルから、当たるものに絞る。
     fn in_same_file<'a>(&self, names: &[&'a str]) -> Vec<&'a str> {
         if self.file.ends_with(".rs") {
-            let module = rust_module(&self.file);
+            let module = rust_module(self.file);
             return names.iter().copied().filter(|name| !module.is_empty() && name.starts_with(&format!("{module}::"))).collect();
         }
         if self.file.ends_with(".go") {
             return in_go_package(self.file.rsplit_once('/').map_or("", |(dir, _)| dir), names);
         }
-        let file = base(&self.file);
+        let file = base(self.file);
         let stem = file.strip_suffix(ext(file)).unwrap_or(file);
         let stem = stem.strip_suffix(".test").unwrap_or(stem);
         let stem = stem.strip_suffix(".spec").unwrap_or(stem);

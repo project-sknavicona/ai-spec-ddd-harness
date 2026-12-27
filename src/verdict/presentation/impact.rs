@@ -1,13 +1,18 @@
 //! 影響範囲（`sdh impact` の結果）を、文字と JSON にする。
 
 use crate::foundation::domain::json::{self, JsonValue};
-use crate::verdict::domain::impact::Impact;
+use crate::specification::domain::environment::one_line;
+use crate::verdict::domain::impact::{Impact, ImpactedEnvironment};
 use crate::verdict::domain::impact::reconfirmation::Reconfirmation;
 use crate::verdict::domain::step::Step;
 
 /// 文字の出力。節は、0 件でも省かない。「一致した根拠」だけは、根拠から求めたときに出す。
 pub fn impact_text(impact: &Impact) -> String {
     let mut out = format!("起点：{}\n", impact.origin.join("・"));
+    if !impact.environments.is_empty() {
+        let lines: Vec<String> = impact.environments.iter().flat_map(environment_lines).collect();
+        add_section(&mut out, "環境契約（使う場面と、崩れたときに起きること）", &lines);
+    }
     if !impact.basis.is_empty() {
         add_section(&mut out, "一致した根拠", &impact.basis);
     }
@@ -20,6 +25,13 @@ pub fn impact_text(impact: &Impact) -> String {
     add_reconfirmation(&mut out, &impact.reconfirmation);
     impact.non_claims.iter().for_each(|claim| out.push_str(&format!("※ {claim}\n")));
     out
+}
+
+fn environment_lines(environment: &ImpactedEnvironment) -> Vec<String> {
+    let contract = &environment.contract;
+    let head = format!("{}  使う場面：{}。崩れたときに起きること：{}", contract.id, contract.scenes(), one_line(&contract.breaks));
+    let tests = environment.tests.iter().map(|(test, file)| format!("{}  確認するテスト：{test}（{file}）", contract.id));
+    [head].into_iter().chain(tests).collect()
 }
 
 fn add_section(out: &mut String, title: &str, items: &[String]) {
@@ -55,9 +67,12 @@ pub fn impact_json(impact: &Impact) -> String {
     let retests = impact.retests.iter().map(|t| {
         JsonValue::object([("acceptance", JsonValue::str(t.acceptance.as_str())), ("test", JsonValue::str(&t.test)), ("file", JsonValue::str(&t.file))])
     });
-    json::pretty(&JsonValue::object([
-        ("origin", JsonValue::strs(&impact.origin)),
-        ("basis", JsonValue::strs(&impact.basis)),
+    let mut items = vec![("origin", JsonValue::strs(&impact.origin)), ("basis", JsonValue::strs(&impact.basis))];
+    // 起点に環境契約が無ければ、項目ごと省く
+    if !impact.environments.is_empty() {
+        items.push(("environment_contracts", JsonValue::Array(impact.environments.iter().map(environment_json).collect())));
+    }
+    items.extend([
         ("spec", JsonValue::strs(&impact.spec)),
         ("code", JsonValue::strs(&impact.code)),
         ("tests", JsonValue::strs(&impact.tests)),
@@ -67,7 +82,19 @@ pub fn impact_json(impact: &Impact) -> String {
         ("untraceable", JsonValue::strs(&impact.untraceable)),
         ("rework", reconfirmation_json(&impact.reconfirmation)),
         ("non_claims", JsonValue::strs(&impact.non_claims)),
-    ]))
+    ]);
+    json::pretty(&JsonValue::object(items))
+}
+
+fn environment_json(environment: &ImpactedEnvironment) -> JsonValue {
+    let contract = &environment.contract;
+    let tests = environment.tests.iter().map(|(test, file)| JsonValue::object([("test", JsonValue::str(test)), ("file", JsonValue::str(file))]));
+    JsonValue::object([
+        ("id", JsonValue::str(&contract.id)),
+        ("used_in", JsonValue::strs(&contract.used_in)),
+        ("breaks", JsonValue::str(&contract.breaks)),
+        ("tests", JsonValue::Array(tests.collect())),
+    ])
 }
 
 fn reconfirmation_json(again: &Reconfirmation) -> JsonValue {

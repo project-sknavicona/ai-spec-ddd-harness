@@ -23,6 +23,7 @@ fn ac_0017_06_record_paths() {
         "spec/restarts.yaml",
         "spec/delegations.yaml",
         ".sdh/attest/abc.json",
+        ".sdh/env/linux.json",
     ];
     for path in paths {
         for (name, argument) in [("Write", "file_path"), ("Edit", "file_path"), ("MultiEdit", "file_path"), ("NotebookEdit", "notebook_path")] {

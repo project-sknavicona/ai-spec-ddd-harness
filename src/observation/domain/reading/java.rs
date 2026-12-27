@@ -10,7 +10,7 @@ use super::collector::{FactCollector, SourceFile, TypeDeclaration};
 use super::token::{Token, TokenKind, dotted_name, is_identifier_at, text_at, without_comments};
 use super::{CodeReading, ReadingInput, members};
 use crate::foundation::domain::path::{base, dir};
-use crate::observation::domain::acceptance_id::{AcceptanceId, ids_in_texts};
+use crate::observation::domain::acceptance_id::TestedIds;
 use crate::observation::domain::code_scope::CodePlace;
 
 const TYPE_KEYWORDS: [&str; 4] = ["class", "interface", "enum", "record"];
@@ -249,9 +249,8 @@ fn tests(out: &mut FactCollector, java: &JavaFile) {
                 texts.extend(tokens[name_at + 1..i].iter().filter(|t| t.kind == TokenKind::String).map(|t| t.text.as_str()));
             }
         } else if has_test_annotation && t.is_identifier() && text_at(tokens, i + 1) == "(" {
-            let mut ids = ids_in_texts(&texts);
-            ids.extend(AcceptanceId::in_name(&t.text));
-            out.tested(ids, &t.text, &java.file, t.line);
+            let ids = TestedIds::in_texts(&texts).with_name(&t.text);
+            out.tested(&ids, &t.text, &java.file, t.line);
             texts.clear();
             has_test_annotation = false;
         }

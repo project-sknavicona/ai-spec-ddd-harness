@@ -31,6 +31,7 @@
 | 許容差 | tolerance | 流れの始めの値と終わりの値の違いを、どこまで認めるかの上限。0 なら、必ず一致させる |
 | 公開契約 | public contract | システムの外にいる人やプログラムが、使えると当てにしているもの（コマンド・API・設定など）。このシステムが公開しているものは context-map.yaml の `public_contracts`、使っている外部のものは field.yaml の `external_contracts` に書く。誰が使っているかは公開する側から把握できないので書かず、依存は使う側（機能仕様の要求の `touches` の `contracts`）に書く |
 | 外部のシステム | external system | このシステムが接続するのに、ソースを観測できない相手（他社の API、別の案件のシステムなど）。context-map.yaml のコンテキストに `external` を書き、相手の仕様書のコピーと、そのハッシュ値を固定する（[02](02-spec-format.md) の「外部のシステムとの約束」） |
+| 環境契約 | environment contract | このシステムの動作・ビルド・テスト・リリースが前提にしている、環境（OS・コマンド・通信・ビルドのツールなど）の挙動。field.yaml の `environment_contracts` に書き、本物の環境で確認した結果（`.sdh/env/`）と照合する。バージョンではなく挙動で合否を決める（[02](02-spec-format.md) の「`environment_contracts`」） |
 | 戦術設計 | model | 仕様の 2 段目。コンテキストごとの業務の規則（集約・不変条件・値オブジェクトなど）を決める |
 | 集約 | aggregate | 一緒に変わり、まとめて整合を保つデータの単位（例：注文と、その明細） |
 | 集約ルート | aggregate root | 集約の代表になるデータ。外からの操作は、必ずこれを通す（model.yaml の `root`） |

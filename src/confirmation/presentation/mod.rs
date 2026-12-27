@@ -17,6 +17,7 @@
 //! | `sdh panel` | [`panel::panel`] | — | 要る |
 //! | `sdh check` | [`check::check`] | — | 要る |
 //! | `sdh impact` | [`impact::impact`] | — | 要る |
+//! | `sdh env list` | [`env_list::list`] | — | — |
 //! | `sdh why` | [`why::why`]（表示は verdict） | — | 要る |
 //! | `sdh ci signoffs` | [`ci::ci`] | — | — |
 
@@ -26,6 +27,7 @@ pub mod ci;
 pub mod console;
 pub mod content;
 pub mod delegate;
+pub mod env_list;
 pub mod impact;
 pub mod panel;
 pub mod resolve;

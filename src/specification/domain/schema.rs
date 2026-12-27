@@ -20,6 +20,8 @@ pub enum Need {
     Optional,
     /// 必ず要る（無ければ SPEC-SCHEMA）
     Required,
+    /// 必ず要る一覧（無ければ SPEC-SCHEMA）。空の一覧は、参照の検査が別の文で示す
+    Listed,
     /// 理由として要る（無ければ SPEC-RATIONALE）
     Rationale,
 }
@@ -114,12 +116,13 @@ impl<'a> FormChecker<'a> {
             check(value, &child_path, self);
         }
         for (name, need, _) in fields {
-            if present.get(name).is_some_and(|v| !is_empty(v)) {
+            let empty_list = |v: &Node| *need == Need::Listed && v.kind == Kind::Seq;
+            if present.get(name).is_some_and(|v| !is_empty(v) || empty_list(v)) {
                 continue;
             }
             match need {
                 Need::Optional => {}
-                Need::Required => self.add(LAW_SCHEMA, n.line, format!("{}：必須の項目 {} がありません", shown_path(path), quote(name))),
+                Need::Required | Need::Listed => self.add(LAW_SCHEMA, n.line, format!("{}：必須の項目 {} がありません", shown_path(path), quote(name))),
                 Need::Rationale => self.add(LAW_RATIONALE, n.line, format!("{}：理由（{name}）がありません", shown_path(path))),
             }
         }

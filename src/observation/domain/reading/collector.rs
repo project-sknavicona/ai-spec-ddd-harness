@@ -8,7 +8,7 @@ use super::{CodeReading, ReadingInput};
 use crate::foundation::domain::json::JsonValue;
 use crate::foundation::domain::path::dir;
 use crate::json_map;
-use crate::observation::domain::acceptance_id::AcceptanceId;
+use crate::observation::domain::acceptance_id::TestedIds;
 use crate::observation::domain::code_scope::{CodePlace, CodeScope};
 use crate::observation::domain::encoding::decode;
 use crate::observation::domain::fact::{Evidence, Fact, FactKind, Origin, SourceLocation, sort_facts};
@@ -205,12 +205,13 @@ impl<'a> FactCollector<'a> {
         self.dependencies.push(Dependency { from: from.to_string(), target: target.to_string(), evidence, extra });
     }
 
-    /// テストと受入基準の結び付きを加える。
-    pub fn tested(&mut self, ids: impl IntoIterator<Item = AcceptanceId>, test: &str, file: &SourceFile, line: usize) {
-        for id in ids {
+    /// テストと、受入基準（tested_by）・環境契約（confirmed_by）の結び付きを加える。
+    pub fn tested(&mut self, ids: &TestedIds, test: &str, file: &SourceFile, line: usize) {
+        let acceptance = ids.acceptance.iter().map(|id| (id.as_str(), "tested_by"));
+        for (id, predicate) in acceptance.chain(ids.environment.iter().map(|id| (id.as_str(), "confirmed_by"))) {
             let value = json_map! {"test" => test, "file" => file.path, "lang" => self.lang};
             let evidence = self.evidence(file, line);
-            self.add((FactKind::Trace, "test"), id.as_str(), "tested_by", value, evidence);
+            self.add((FactKind::Trace, "test"), id, predicate, value, evidence);
         }
     }
 

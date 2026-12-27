@@ -16,7 +16,7 @@ use sdh::verdict::presentation::{exit_code, report_json};
 
 use super::support::judging::{input_of, input_on_disk, judged, judged_project, lines, of_law};
 use super::support::spec_project::{FIELD, SpecProject};
-use super::support::{Workspace, repo_file, repo_root};
+use super::support::{Workspace, repo_file, repo_root, since_baseline};
 
 mod commands;
 mod comparing;
@@ -89,7 +89,7 @@ fn ac_0005_04_laws_that_always_run() {
     assert_eq!(of_law(&report, "SPEC-RATIONALE")[0].severity.name(), "error");
     assert_eq!(of_law(&report, "SIGNOFF-STALE")[0].severity.name(), "warning");
     let mut always = ALWAYS_ON.to_vec();
-    let mut want = ["SPEC-SCHEMA", "SPEC-ID", "SPEC-RATIONALE", "SIGNOFF-STALE", "EXTERNAL-SNAPSHOT", "EXTERNAL-ACL-FIELDS", "EXTERNAL-PUBLISHED", "EXTERNAL-REFRESH"];
+    let mut want = ["SPEC-SCHEMA", "SPEC-ID", "SPEC-RATIONALE", "SIGNOFF-STALE", "EXTERNAL-SNAPSHOT", "EXTERNAL-ACL-FIELDS", "EXTERNAL-PUBLISHED", "EXTERNAL-REFRESH", "ENV-ASSUMPTION"];
     always.sort();
     want.sort();
     assert_eq!(always, want);
@@ -304,7 +304,8 @@ fn json_of_the_conformance_cases() {
         }
         let json = report_json::json(&judged(&input));
         println!("実際: {case} の JSON={json}");
-        assert_eq!(json, repo_file(&format!("conformance/testdata/cases/{case}/expected.json")), "{case}");
+        let expected = repo_file(&format!("conformance/testdata/cases/{case}/expected.json"));
+        assert_eq!(json, since_baseline::json(&case, &expected), "{case}");
         compared += 1;
     }
     assert_eq!(compared, 25);

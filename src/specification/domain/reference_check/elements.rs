@@ -113,6 +113,9 @@ impl ReferenceChecker<'_> {
         }
         touches.elements.iter().for_each(|element| self.known_element(at, element));
         for contract in touches.contracts.iter().filter(|contract| !self.spec.has_contract(contract)) {
+            if self.environment_reference(at, contract) {
+                continue;
+            }
             self.id(
                 at,
                 format!(
