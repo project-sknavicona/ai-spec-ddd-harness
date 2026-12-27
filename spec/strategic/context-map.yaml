@@ -52,7 +52,7 @@ relations:
     upstream: foundation
     downstream: attestation
     pattern: conformist
-    rationale: "AI が決めた：コミットの確認と、受領証の JSON の読み書きに使う"
+    rationale: "AI が決めた：コミットの確認、受領証と環境の記録の JSON の読み書き、go.mod の読み取りに使う"
   - id: REL-0004-BASE-VERDICT
     upstream: foundation
     downstream: verdict
@@ -95,7 +95,7 @@ relations:
     upstream: specification
     downstream: attestation
     pattern: customer-supplier
-    rationale: "AI が決めた：受入基準の ID と、テストの結果を変えないファイル（記録とデモ）の保存先を受け取り、テストの結果を受入基準ごとにまとめる。環境契約の ID・前提の文・環境の名前と、環境の記録の保存先も受け取り、本物の環境で確認した結果を環境ごとに残す"
+    rationale: "AI が決めた：受入基準の ID と、テストの結果を変えないファイル（記録とデモ）の保存先を受け取り、テストの結果を受入基準ごとにまとめる。環境契約の ID・前提の文・環境の名前と、環境の記録の保存先も受け取り、本物の環境で確認した結果を環境ごとに残す。結果を古いとみなす日数も受け取り、日数を過ぎた前の結果が残ったことを警告に出す。前提の状態は決めない（決めるのは判定）"
     carries: [AcceptanceId]
   - id: REL-0011-SPEC-VERDICT
     upstream: specification
@@ -138,7 +138,7 @@ relations:
     upstream: observation
     downstream: verdict
     pattern: customer-supplier
-    rationale: "AI が決めた：観測事実・未観測・AI の目視の状態を受け取って法則を適用する。テストと受入基準の結び付きは、番号の部分だけの ID で受け取る"
+    rationale: "AI が決めた：観測事実・未観測・AI の目視の状態を受け取って法則を適用する。テストと受入基準・環境契約の結び付きは、番号の部分だけの ID で受け取る"
     carries: [FactId, AcceptanceId]
     translations:
       - id: TR-0003-MATCH-NUMBER
@@ -179,7 +179,7 @@ relations:
     upstream: attestation
     downstream: showcase
     pattern: customer-supplier
-    rationale: "AI が決めた：受入基準ごとのテストの結果・合格の根拠・カバレッジを受け取って見せる。環境の記録からは、確認した時刻・バージョンなどの表示用の値だけを受け取る"
+    rationale: "AI が決めた：受入基準ごとのテストの結果・合格の根拠・カバレッジを受け取って見せる"
     carries: [AcceptanceId]
   - id: REL-0023-VERDICT-CONFIRM
     upstream: verdict
@@ -196,7 +196,7 @@ relations:
     upstream: verdict
     downstream: showcase
     pattern: customer-supplier
-    rationale: "AI が決めた：要判断事項を受け取って見せる。コンテキストの表示名と、文の区切り方も、判定と同じものを使う。要判断事項の場所の名前は判定が決め、画面はそれを HTML の id と URL に使う。環境契約の前提の状態も、判定が決めたものを受け取って見せる"
+    rationale: "AI が決めた：要判断事項を受け取って見せる。コンテキストの表示名と、文の区切り方も、判定と同じものを使う。要判断事項の場所の名前は判定が決め、画面はそれを HTML の id と URL に使う。環境契約の前提の状態と、その理由・確認した時刻なども、判定が決めたものを受け取って見せる"
     carries: [ResolutionKey, AcceptanceId, BundleName]
   - id: REL-0026-CONFIRM-GATE
     upstream: confirmation
