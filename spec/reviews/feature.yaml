@@ -1,11 +1,11 @@
 format: sdh/review@1
 bundle: feature
 round: 1
-at: "2026-12-27T16:17:32Z"
+at: "2026-12-27T18:51:11Z"
 tool_version: 0.10.0
 files:
     - path: spec/contexts/attestation/model.yaml
-      blob: 537583b8540a645c51dee183cf2fb4dc8b894037
+      blob: f488f6eff0596da015af48c805aa9cbe6a3d15d5
     - path: spec/contexts/confirmation/model.yaml
       blob: 898ea02ab01908b81667b02a2a8f43018e587c1c
     - path: spec/contexts/foundation/model.yaml
@@ -19,9 +19,9 @@ files:
     - path: spec/contexts/showcase/model.yaml
       blob: 1681db9661861fdd67484db0b0c39bd455677099
     - path: spec/contexts/specification/model.yaml
-      blob: 5cc1e0de770527c275981f02c4e176e5efc52d69
+      blob: 5e877614023551841b7269835943d4d0ba263ce4
     - path: spec/contexts/verdict/model.yaml
-      blob: 3ccd1361e646ea963fb9529fd9e98149d6ef21f2
+      blob: 1d4308473b8731f1778624474d959e6507654202
     - path: spec/decisions/ADR-0001-ONE-WAY.md
       blob: 4f3d775837995d2fff5e72d9e198b483f4af6f77
     - path: spec/decisions/ADR-0003-JUDGE-INPUT.md
@@ -75,7 +75,7 @@ files:
     - path: spec/features/FEAT-0024-COMPAT.yaml
       blob: 515bda610ef40566427712a0bed32b8e6e69ca79
     - path: spec/features/FEAT-0025-ENVIRONMENT.yaml
-      blob: 03241899e268e762f075e58bdc60f87e33ece575
+      blob: d01946f737e71aa0ea097226c689bd298d448ab6
     - path: spec/flows/FLOW-0001-CONTENT-DIGEST.yaml
       blob: 9d303643cccfe352ac2c009d92671a626067692f
     - path: spec/flows/FLOW-0002-ACCEPTANCE-RESULT.yaml
@@ -117,5 +117,9 @@ reviews:
             at: spec/detail/FEAT-0024-COMPAT.md
             resolution: declined
             reason: 前回のレビューから残る指摘（この行は今回変えていない）。クレジットの動きについての人の返事に合わせて一緒に直す
+          - summary: POL-0406-ENV-KEEP の「渡された結果が fail なら、その時刻によらず記録に入れる」が、記録も fail のときを除いていない
+            at: spec/contexts/attestation/model.yaml
+            resolution: declined
+            reason: 規則の目的（先の時刻の pass が fail を隠さない）は同じで、記録が fail のときは、どちらでも fail が残る。正しい範囲は REQ-0025-06-KEEP・AC-0025-67-FUTURE-RECORD・詳細に書いた。文の食い違いは解消していないので、実装は要求と受入基準に従う。次に戦術設計を変えるときに、方針の文を「記録が pass で、渡された結果が fail なら」に直す
     - reviewer: domain-reviewer
       findings: []

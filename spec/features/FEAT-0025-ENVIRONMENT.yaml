@@ -36,7 +36,7 @@ requirements:
       elements: [POL-0405-ENV-RECORD]
       contracts: ["sdh コマンド（AI と CI が使うもの）"]
   - id: REQ-0025-06-KEEP
-    ears: "環境の記録がすでにあるとき、システムは、この実行で pass か fail が出たテストの結果だけを書き換え、確認し直していない fail と、渡された結果より新しい結果を残さなければならない"
+    ears: "環境の記録がすでにあるとき、システムは、この実行で pass か fail が出たテストの結果だけを書き換え、確認し直していない fail と、渡された結果より新しい結果を残さなければならない。ただし、記録の時刻がこの実行の結果を書く時刻より後なら、この実行を始めた時刻とみなして比較し、pass の記録には、渡された fail をその時刻によらず入れなければならない"
     rationale: "人から聞いた（STORY-0002 の問い）：崩れた結果は、確認し直して成り立つと分かるまで消さない"
     touches:
       context: attestation
@@ -434,3 +434,33 @@ acceptance:
     given: "更新時刻が 40 日前の JUnit の XML に、ENV-0001 を指す TestX の pass がある。linux.json は、TestX の今日の fail があるもの、TestX の今日の pass があるもの、ENV-0001 を指さなくなった TestOld の今日の fail があるもの、手段が manual だったときの ENV-0001 の今日の fail があるもの、の 4 通りである"
     when: "それぞれで sdh env attest --environment linux --junit <XML のパス> を実行する"
     then: "4 つとも記録は変わらず、渡した結果が記録より古いという警告が、ENV-0001 の ID と TestX の名前と一緒に標準エラーに出る。終了コードは、fail が残る 3 つが 1、今日の pass があるものが 0 である"
+  - id: AC-0025-64-OTHER-PLACE
+    requirement: REQ-0025-06-KEEP
+    given: "linux.json に、ENV-0001 を指す Go のテスト a/link_test.go の TestX の fail が残っている。b/link_test.go にも、環境契約を指さない同じ名前の TestX がある"
+    when: "パッケージ b の TestX だけが pass になる実行と、a と b の TestX が両方 pass になる実行で、sdh env attest を続けて行う"
+    then: "1 回目は、a の TestX の fail が時刻も変わらずに残り、終了コード 1 で、使わなかった結果の名前と a/link_test.go が標準エラーに出る。2 回目は、a の TestX が pass に変わり、終了コード 0 で、使わなかった結果の警告は出ない"
+  - id: AC-0025-65-BEFORE-COMMAND
+    requirement: REQ-0025-05-ATTEST
+    given: "ENV-0001 を指す Go の TestX の pass が書かれた JUnit の XML があり、更新時刻はコマンドを始める前である。記録はまだ無い"
+    when: "TestX が fail になる go test -json の出力を出すコマンドと、--junit <XML のパス> で、sdh env attest を実行する"
+    then: "記録に残る TestX の結果は fail で、終了コードは 1 である。標準エラーに、コマンドを始める前の結果なので使わなかったことが、TestX の名前と一緒に出る"
+  - id: AC-0025-66-KEPT-OLD
+    requirement: REQ-0025-06-KEEP
+    given: "ENV-0001 の日数は 30 日で、ENV-0001 を指す Python のテスト test_x に引数 a と b がある。linux.json の test_x[a] の結果が、前の日の fail のもの、実行する日の 31 日前の pass のもの、30 日前の pass のもの、2 日後の日付の pass のもの、の 4 通りである"
+    when: "test_x[b] の pass だけが書かれた、今日の JUnit の XML で、sdh env attest を実行する"
+    then: "4 つとも test_x[a] の結果が時刻も変わらずに残り、test_x[b] の pass が加わる。test_x[a] の前の結果を残したという警告は、30 日前の pass のものだけは出ず、ほかの 3 つでは標準エラーに出る。終了コードは、fail が残るものが 1、残りの 3 つが 0 である"
+  - id: AC-0025-67-FUTURE-RECORD
+    requirement: REQ-0025-06-KEEP
+    given: "linux.json の ENV-0001 の TestX の結果の時刻が、実行する時刻より 10 日後である。結果は fail のものと pass のものの 2 通りである。更新時刻が 40 日前の JUnit の XML に、TestX の pass が書かれたものと、fail が書かれたものがある"
+    when: "fail が残る記録に、pass の XML だけを渡す実行、fail の XML だけを渡す実行、TestX が pass になるコマンドの実行を続けて行う。別に、fail が残る記録で、TestX が fail になるコマンドの実行を行う。pass が残る記録には、fail の XML だけを渡す実行と、TestX が fail になるコマンドの実行を別々に行う"
+    then: "fail の記録に XML だけを渡すと、どちらの XML でも、前の fail が時刻も変わらずに残り、終了コード 1 で、渡した結果が記録より古いという警告が標準エラーに出る。続けて pass になるコマンドで実行すると、pass と今回の時刻に置き換わり、終了コードは 0 である。fail になるコマンドでは、今回の時刻の fail に置き換わり、終了コードは 1 である。pass の記録は、どちらの実行でも fail に置き換わり、終了コードは 1 である"
+  - id: AC-0025-68-SUBTEST
+    requirement: REQ-0025-06-KEEP
+    given: "ENV-0001 を指す Go のテスト TestX がある。linux.json は、TestX の fail が残っているもの、ENV-0001 を指さなくなった TestOld の fail が残っているもの、まだ無いもの、の 3 通りである"
+    when: "TestX/b と TestX の pass を go test -json の出力と JUnit の XML の両方に出すコマンドを、引数に -run TestX/b を付けて sdh env attest で実行する。TestX の fail が残っているものは、続けて -run TestX を付けて実行する"
+    then: "-run TestX/b では、3 つとも、サブテストを絞った実行なので TestX の pass を記録に入れなかったという警告が、ENV-0001 の ID と一緒に標準エラーに出る。初めの 2 つは fail が時刻も変わらずに残って終了コード 1、記録が無いものはファイルができずに終了コード 0 である。-run TestX では、TestX が pass に変わり、終了コードは 0 である"
+  - id: AC-0025-69-WHILE-RUNNING
+    requirement: REQ-0025-06-KEEP
+    given: "sdh env attest が実行するコマンドの間に、ENV-0001 を指す TestX の pass の JUnit の XML が書かれ、その後に、別の端末の sdh env attest が、linux.json に TestX の fail を書く。fail の時刻は、XML の更新時刻より 1 秒以上後である。コマンドは、TestX の結果を出力しない"
+    when: "その XML を --junit で渡して sdh env attest を実行し、コマンドが終わる"
+    then: "別の端末が書いた TestX の fail が、時刻も変わらずに残り、終了コードは 1 である。渡した結果が記録より古いという警告が標準エラーに出る"
