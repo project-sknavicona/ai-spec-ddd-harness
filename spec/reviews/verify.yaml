@@ -1,8 +1,8 @@
 format: sdh/review@1
 bundle: verify
 round: 1
-at: "2026-12-24T22:50:24Z"
-tool_version: 0.9.19
+at: "2026-12-27T19:31:55Z"
+tool_version: 0.10.0
 files:
     - path: spec/contexts/attestation/model.yaml
       blob: 45660a234d338f2029a72976cc36249e61f3d6fc
@@ -15,7 +15,7 @@ files:
     - path: spec/contexts/observation/model.yaml
       blob: 88c3e0c2c6575691b86c047c4a593189a511a506
     - path: spec/contexts/procedure/model.yaml
-      blob: 935e3132e2555a1c23cbe936e1cfadbc8d806374
+      blob: 56362415fbc01bb4265859d7fe3710f11b3bb189
     - path: spec/contexts/showcase/model.yaml
       blob: 1681db9661861fdd67484db0b0c39bd455677099
     - path: spec/contexts/specification/model.yaml
@@ -69,11 +69,13 @@ files:
     - path: spec/features/FEAT-0021-WORDING.yaml
       blob: c91d402f2c07dd8e313c8d773fcf7984505f153a
     - path: spec/features/FEAT-0022-PROCEDURE.yaml
-      blob: af215fd658dcba1feff4d4257029a7aeca164d95
+      blob: ab049f4bbca8c96f8ba3d439aa59394f9d7bdbfb
     - path: spec/features/FEAT-0023-DISTRIBUTE.yaml
       blob: cede4ca4ec7f74f5be527c8e598da0ce108a2132
     - path: spec/features/FEAT-0024-COMPAT.yaml
       blob: 7f2826765aefe7a3203f7b0c1047e0ff1072e1ac
+    - path: spec/features/FEAT-0026-MIGRATE.yaml
+      blob: 6de88d4da712683cfdc50367508a9c0e4775c19c
     - path: spec/flows/FLOW-0001-CONTENT-DIGEST.yaml
       blob: 9d303643cccfe352ac2c009d92671a626067692f
     - path: spec/flows/FLOW-0002-ACCEPTANCE-RESULT.yaml
@@ -97,7 +99,7 @@ files:
     - path: spec/flows/FLOW-0011-DETAIL-DIGEST.yaml
       blob: 0124130c6d754cad66623964a9a205e149f0b1e4
     - path: code#field
-      blob: 0e16bf56598b88254349118acb998ebf424e5b11
+      blob: e4dfa30a0c23076d0a8fdc58d16cc008d2fd5ddc
 reviews:
     - reviewer: code-reviewer
       findings:
@@ -120,7 +122,7 @@ reviews:
           - summary: '[confirmation] 票の concerns に改行があると、合議の記録を読み直せなくなる'
             at: REQ-0024-02
             resolution: declined
-            reason: 0.9.19 と同じ動きで、記録のバイト列も同じにする決まり。FEAT-0024-COMPAT の詳細の表に書いた。このリポジトリの記録には起きていない
+            reason: 0.9.19 と同じ動きで、記録のバイト列も同じにする決まり。FEAT-0024-COMPAT の詳細の表に書いた。今回、このリポジトリの model と feature の合議の記録でも起きたので、票の改行を除き、正規の順で確認し直した。直してよいかを人に聞く
           - summary: '[procedure] リポジトリの CLAUDE.md は、版の場所を 3 か所と書いているが、実際は templates と docs を含む 5 か所'
             at: CLAUDE.md
             resolution: declined
@@ -153,6 +155,14 @@ reviews:
             at: AC-0017-15
             resolution: declined
             reason: 本物の記録から状態を求める経路は、入口から呼ぶ別のテストが確かめている
+          - summary: '[procedure] REQ-0026-01 の始める条件は「設計も確認の記録も無く」で、機能仕様を挙げていない。REQ-0026-10 と手順書は機能仕様も挙げている'
+            at: REQ-0026-01-ENTRY
+            resolution: declined
+            reason: 手順書は REQ-0026-10 の側でそろっていて、動きに影響しない。次に機能仕様を直すときに合わせる
+          - summary: '[procedure] 理由の無い規則の ID を伝えること（REQ-0026-07）が、AC-0026-12 の文に無い'
+            at: AC-0026-12-ONE-QUESTION
+            resolution: declined
+            reason: テストには確認を足した。受入基準の文は、次に機能仕様を直すときに合わせる
     - reviewer: domain-reviewer
       findings:
           - summary: コードに無い verdict の infrastructure 層を、context-map.yaml と field.yaml が許している
