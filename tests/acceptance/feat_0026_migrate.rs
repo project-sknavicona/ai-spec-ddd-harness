@@ -276,6 +276,8 @@ fn ac_0026_12_one_question() {
     assert_eq!((of("M4").len(), of("M1").len()), (1, 0));
     assert!(of("M4")[0].contains("3 件"));
     has_all(MIGRATE, &repo_file(MIGRATE), &[NO_REASON]);
+    has_all("「理由の書き方」", &section("理由の書き方"), &["該当する規則の ID を 1 つの一覧にして添えます"]);
+    has_all("「終わりに伝えること」", &section("終わりに伝えること"), &["理由の記録が見つからなかった規則の数と ID"]);
 }
 
 // ---- REQ-0026-08-SUSPECT
