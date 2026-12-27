@@ -2,8 +2,8 @@ format: sdh/signoff@1
 kind: approval
 bundle: model
 by: ai-panel
-at: "2026-12-24T22:55:47Z"
-tool_version: 0.9.19
+at: "2026-12-27T18:30:05Z"
+tool_version: 0.10.0
 files:
     - path: spec/contexts/attestation/model.yaml
       blob: 45660a234d338f2029a72976cc36249e61f3d6fc
@@ -16,7 +16,7 @@ files:
     - path: spec/contexts/observation/model.yaml
       blob: 88c3e0c2c6575691b86c047c4a593189a511a506
     - path: spec/contexts/procedure/model.yaml
-      blob: 935e3132e2555a1c23cbe936e1cfadbc8d806374
+      blob: 56362415fbc01bb4265859d7fe3710f11b3bb189
     - path: spec/contexts/showcase/model.yaml
       blob: 1681db9661861fdd67484db0b0c39bd455677099
     - path: spec/contexts/specification/model.yaml
@@ -48,8 +48,8 @@ files:
     - path: spec/flows/FLOW-0011-DETAIL-DIGEST.yaml
       blob: 0124130c6d754cad66623964a9a205e149f0b1e4
     - path: spec/strategic/context-map.yaml
-      blob: d0e9638374d4b5e41270147d1c28e01018017af5
+      blob: deee2d248c1fdb44c126b88cce74b85f492f0df8
     - path: spec/strategic/glossary.yaml
-      blob: a512a98ce7f5cbca10d62eec362b9290252cd6a3
-round: 3
+      blob: 1c9bb14df17163141dba2e00a48b8bf9f12f1adf
+round: 1
 epoch: 0

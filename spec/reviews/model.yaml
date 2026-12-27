@@ -1,8 +1,8 @@
 format: sdh/review@1
 bundle: model
 round: 1
-at: "2026-12-24T22:54:36Z"
-tool_version: 0.9.19
+at: "2026-12-27T18:27:52Z"
+tool_version: 0.10.0
 files:
     - path: spec/contexts/attestation/model.yaml
       blob: 45660a234d338f2029a72976cc36249e61f3d6fc
@@ -15,7 +15,7 @@ files:
     - path: spec/contexts/observation/model.yaml
       blob: 88c3e0c2c6575691b86c047c4a593189a511a506
     - path: spec/contexts/procedure/model.yaml
-      blob: 935e3132e2555a1c23cbe936e1cfadbc8d806374
+      blob: 56362415fbc01bb4265859d7fe3710f11b3bb189
     - path: spec/contexts/showcase/model.yaml
       blob: 1681db9661861fdd67484db0b0c39bd455677099
     - path: spec/contexts/specification/model.yaml
@@ -47,37 +47,21 @@ files:
     - path: spec/flows/FLOW-0011-DETAIL-DIGEST.yaml
       blob: 0124130c6d754cad66623964a9a205e149f0b1e4
     - path: spec/strategic/context-map.yaml
-      blob: d0e9638374d4b5e41270147d1c28e01018017af5
+      blob: deee2d248c1fdb44c126b88cce74b85f492f0df8
     - path: spec/strategic/glossary.yaml
-      blob: a512a98ce7f5cbca10d62eec362b9290252cd6a3
+      blob: 1c9bb14df17163141dba2e00a48b8bf9f12f1adf
 reviews:
     - reviewer: spec-reviewer
       findings:
-          - summary: showcase の INV-0802-CREDIT は、理由に声の利用規約を挙げているのに、根拠（basis）が無い
+          - summary: showcase の INV-0802-CREDIT は、理由に声の利用規約を挙げているのに、根拠（basis）が無い（前の作業から残っている指摘）
             at: spec/contexts/showcase/model.yaml
             resolution: declined
-            reason: 人が規約の文書と箇所を答えていないので、推測で書かない。動きは 0.9.19 と同じで、規約の説明は NOTICE.md にある
-          - summary: POL-0404 の「go test と cargo test のほかのコマンド」は、「go と cargo の、別のコマンド」とも読める（任意。語句）
-            at: spec/contexts/attestation/model.yaml
+            reason: 人が規約の文書と箇所を答えていないので、推測で書かない。今回の差分に含まれない
+          - summary: 不具合に見える所を、止めずに記録して最後に知らせる進め方は、人がまだ答えていない（人が決める）
+            at: spec/contexts/procedure/model.yaml
             resolution: declined
-            reason: 前の文が go test と cargo test のコマンドの話なので、それ以外のコマンドと読める。前回の確認から変わっていない
+            reason: 「頼むだけで」と「動作は変えない」に沿う勧める案を採り、理由に「AI が決めた」と書いた。お披露目で人に伝え、覆せるようにする
     - reviewer: domain-reviewer
-      findings:
-          - summary: review.solo の記載を元に戻したとき、stale から valid に戻る遷移が restoreSoloValid に無い（任意）
-            at: spec/contexts/confirmation/model.yaml
-            resolution: declined
-            reason: stale から valid への遷移は restoreContent にあり、状態の決め方は INV-0601 の文で分かるので、誤った実装にはならない。前回の合議でも残すと決めた
-          - summary: FEAT-0024-COMPAT の詳細の AC-0020-45 の行が、context-map.yaml のもう無い文（声のクレジットを必ず表示する）を引用している（任意）
-            at: spec/detail/FEAT-0024-COMPAT.md
-            resolution: declined
-            reason: 今も動きと違うのは NOTICE.md だけ。仕様と動きには影響しない。クレジットの動きを直してよいかを人に聞いているので、返事に合わせて一緒に直す
-          - summary: verify のレビューの記録の 1 件が、理由に「REL-0025 の理由と用語集に書いた」と書くが、今の REL-0025 にその説明は無い（任意）
-            at: spec/reviews/verify.yaml
-            resolution: declined
-            reason: 記録の理由の文だけの違いで、指摘を残す判断（利用者に見える影響が無い）は変わらない。次に verify のレビューを記録するときに直す
+      findings: []
     - reviewer: flow-reviewer
-      findings:
-          - summary: 観測事実で古い受領証の結び付きを補う経路が、REL-0017・REL-0019 の carries と変換に出ていない（任意）
-            at: spec/strategic/context-map.yaml
-            resolution: declined
-            reason: 番号から仕様の ID への変換は attestation の 1 か所だけが行うので、値のずれは起きないと、レビュアーがコードで確かめた。次に context-map.yaml を直すときに説明を足す
+      findings: []
