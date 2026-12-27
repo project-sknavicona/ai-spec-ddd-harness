@@ -21,7 +21,9 @@ pub fn is_in_file(name: &str, file: &str, package: &str) -> bool {
             (1..=class.len()).any(|end| Some(&class[end - 1]) == path.last() && is_tail(&class[..end], &path))
         }
         extension if SCRIPTS.contains(&extension) => {
-            let is_path = class.rsplit_once('.').is_some_and(|(_, extension)| SCRIPTS.contains(&extension));
+            // 「Node.js」のように終わる題を、ファイルのパスと取り違えない
+            let looks_like_path = !class.contains(char::is_whitespace) && ["/", ".test.", ".spec."].iter().any(|part| class.contains(part));
+            let is_path = looks_like_path && class.rsplit_once('.').is_some_and(|(_, extension)| SCRIPTS.contains(&extension));
             !is_path || is_tail(&class.split('/').collect::<Vec<_>>(), &file.split('/').collect::<Vec<_>>())
         }
         _ => true,
@@ -59,6 +61,9 @@ mod tests {
             ("src/y.test.ts#a", "src/x.test.ts", "", false),
             ("src/y.test.tsx#a", "src/x.test.ts", "", false),
             ("画面 開く#開く", "src/x.test.ts", "", true),
+            ("runs on Node.js#runs on Node.js", "src/x.test.ts", "", true),
+            ("Node.js#a", "src/x.test.ts", "", true),
+            ("y.test.ts#a", "x.test.ts", "", false),
         ] {
             assert_eq!(is_in_file(name, file, package), want, "{name} {file}");
         }

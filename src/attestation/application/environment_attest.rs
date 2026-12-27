@@ -77,6 +77,8 @@ pub fn attest_environment(
         ran_tests: !request.command.is_empty() || !request.junit.is_empty(),
         manual: request.manual.clone(),
         versions: request.versions.clone(),
+        started: clock::now_rfc3339(),
+        narrows_subtests: go_test::narrows_subtests(&request.command),
         ..Default::default()
     };
     let mut exit_code = 0;

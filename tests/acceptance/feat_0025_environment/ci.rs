@@ -248,6 +248,36 @@ fn records_are_merged_by_time() {
     assert_eq!(of(one("test", "TestX", "pass", late), spaced), ["test TestX pass", "test TestY fail"]);
 }
 
+/// 時刻が今より後の記録は時計の誤りなので、時刻では比べない。片方だけが fail なら、fail を残す。
+#[test]
+fn records_from_the_future_do_not_hide_a_fail() {
+    let (past, future, later) = ("2026-01-10T10:00:00+09:00", "2999-01-10T10:00:00+09:00", "2999-01-11T10:00:00+09:00");
+    let one = |method: &str, outcome: &str, at: &str| {
+        let test = if method == "test" { "TestX" } else { "" };
+        recorded("ENV-0001-A", vec![result(method, test, outcome, at)])
+    };
+    let of = |main, branch| {
+        let ci = Ci::new(true, vec![main]);
+        ci.push_branch(vec![branch]);
+        assert_eq!(ci.step("merge.jq").code, 0);
+        results(&ci.s.files, "ENV-0001")
+    };
+    let line = |outcome: &str, at: &str| vec![format!("test TestX {outcome} {at}")];
+    for (main, branch, want) in [
+        (("pass", future), ("fail", past), line("fail", past)),
+        (("fail", past), ("pass", future), line("fail", past)),
+        (("fail", future), ("pass", past), line("fail", future)),
+        (("pass", future), ("pass", past), line("pass", past)),
+        (("fail", future), ("fail", past), line("fail", past)),
+        (("pass", future), ("pass", later), line("pass", later)),
+        (("fail", future), ("pass", later), line("fail", future)),
+    ] {
+        assert_eq!(of(one("test", main.0, main.1), one("test", branch.0, branch.1)), want, "{main:?} {branch:?}");
+    }
+    // 違う手段の先の時刻の pass でも、fail を消さない
+    assert_eq!(of(one("test", "fail", past), one("manual", "pass", future)).len(), 2);
+}
+
 #[test]
 fn records_of_another_statement_are_not_mixed() {
     let (early, late) = ("2026-01-10T10:00:00+09:00", "2026-01-11T10:00:00+09:00");

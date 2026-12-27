@@ -1,11 +1,16 @@
 //! 環境契約：前提にしている環境（OS・コマンド・通信など）の挙動。spec/field.yaml の environment_contracts に書く。
 
+use chrono::NaiveDate;
+
 use super::field::Field;
 use super::identifier::number_part;
 use super::spec::Spec;
 
 /// 日数をどこにも書いていないときの、結果を古いとみなす日数（POL-0207-ENV-DAYS）。
 const DEFAULT_MAX_AGE_DAYS: i64 = 30;
+
+/// 記録の日付が今日より後でも、有効とする日数。タイムゾーンの違いで 1 日ずれるため。
+const DAYS_AHEAD: i64 = 1;
 
 /// 使う場面の値。runtime だけは、使うコンテキストも要る。
 pub const USED_AT_RUNTIME: &str = "runtime";
@@ -58,6 +63,16 @@ pub struct Verify {
 
 spec_form!(Verify "verify" { by: Required, procedure: Optional, notice: Optional, reason: Optional });
 
+/// 確認した結果の古さ。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ResultAge {
+    Valid,
+    /// 日数を過ぎた
+    Expired,
+    /// 日付が今日より先すぎる。日数が過ぎたと同じに扱う
+    Future,
+}
+
 impl EnvironmentContract {
     /// ID の番号の部分。記録とテストは、この部分で照合する。
     pub fn number(&self) -> &str {
@@ -76,6 +91,18 @@ impl EnvironmentContract {
     /// 結果を古いとみなす日数：環境契約の値、案件全体の値、30 の順に、最初にあるもの（POL-0207-ENV-DAYS）。
     pub fn max_age_days(&self, field: &Field) -> i64 {
         self.max_age_days.or(field.environment_max_age_days).unwrap_or(DEFAULT_MAX_AGE_DAYS)
+    }
+
+    /// checked の日に確認した結果の、today での古さ。決めた日数の日までは有効とする（POL-0207-ENV-DAYS）。
+    pub fn age_of(&self, field: &Field, checked: NaiveDate, today: NaiveDate) -> ResultAge {
+        let days = today.signed_duration_since(checked).num_days();
+        if days > self.max_age_days(field) {
+            ResultAge::Expired
+        } else if days < -DAYS_AHEAD {
+            ResultAge::Future
+        } else {
+            ResultAge::Valid
+        }
     }
 
     /// 使う場面の、人が読む呼び名。「・」で連結する。
@@ -149,6 +176,15 @@ mod tests {
     fn statements_are_compared_without_spaces() {
         assert!(same_statement("前提の 文\n", " 前提の文"));
         assert!(!same_statement("前提の文", "前提の分"));
+    }
+
+    #[test]
+    fn age_is_counted_in_days() {
+        let day = |text: &str| NaiveDate::parse_from_str(text, "%Y-%m-%d").unwrap();
+        let age = |max_age_days, today| EnvironmentContract { max_age_days, ..Default::default() }.age_of(&Field::default(), day("2026-01-10"), day(today));
+        assert_eq!([age(None, "2026-02-09"), age(None, "2026-02-10")], [ResultAge::Valid, ResultAge::Expired]);
+        assert_eq!([age(Some(1), "2026-01-11"), age(Some(1), "2026-01-12")], [ResultAge::Valid, ResultAge::Expired]);
+        assert_eq!([age(None, "2026-01-09"), age(None, "2026-01-08")], [ResultAge::Valid, ResultAge::Future]);
     }
 
     #[test]

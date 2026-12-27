@@ -96,15 +96,25 @@ jobs:
           def checked:
             if (.contracts | map(.id | number) | length != (unique | length))
             then error("環境の記録に、同じ番号の環境契約が 2 件以上あります") else . end;
-          def newest: [.results[].at | seconds] | max // 0;
+          # 時刻が今より後の結果は、時計の誤りなので、新しいとみなさない
+          def is_ahead: (.at | seconds) > now;
+          def newest: [.results[] | select(is_ahead | not) | .at | seconds] | max // 0;
+          # 同じテストの結果から 1 つを選ぶ。時刻が今より後のものがあれば、時刻では比べず、fail を優先する
+          def chosen:
+            sort_by([(.at | seconds), .outcome == "fail"])
+            | if any(.[]; is_ahead) then
+                map(select(.outcome == "fail")) as $fails
+                | (if ($fails | length) > 0 then $fails else . end)
+                | (map(select(is_ahead | not)) | last) // last
+              else last end;
           # テストごと（手作業とバージョンは環境契約ごと）に新しいほうを残す。時刻が同じなら fail を残す
           def merged($a; $b):
             ($a.results + $b.results
               | group_by([.method, test_in_file, .file])
-              | map(sort_by([(.at | seconds), .outcome == "fail"]) | last)) as $results
+              | map(chosen)) as $results
             # テストか手作業で新しく確認していれば、違う手段の前の fail は残さない
             | [$results[] | . as $r | select(.outcome != "fail" or
-                ([$results[] | select((.method == "test" or .method == "manual") and .method != $r.method and (.at | seconds) > ($r.at | seconds))]
+                ([$results[] | select((.method == "test" or .method == "manual") and .method != $r.method and (is_ahead | not) and (.at | seconds) > ($r.at | seconds))]
                   | length == 0))] as $kept
             | (if ($b | newest) > ($a | newest) then $b else $a end) + { results: $kept };
           ($spec[0].environment_states | map({ key: (.id | number), value: (.statement | bare) }) | from_entries) as $now

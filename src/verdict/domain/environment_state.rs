@@ -4,12 +4,9 @@ use chrono::NaiveDate;
 
 use crate::attestation::domain::environment_record::{EnvironmentRecord, EnvironmentRecords, RecordedContract, RecordedResult, path_of};
 use crate::foundation::domain::date::parse_rfc3339;
-use crate::specification::domain::environment::{BY_MANUAL, BY_NONE, BY_RUNTIME, BY_TEST, BY_VERSION, EnvironmentContract, method_label, same_statement};
+use crate::specification::domain::environment::{BY_MANUAL, BY_NONE, BY_RUNTIME, BY_TEST, BY_VERSION, EnvironmentContract, ResultAge, method_label, same_statement};
 use crate::specification::domain::field::Field;
 use crate::specification::domain::spec::Spec;
-
-/// 記録の日付が今日より後でも、有効とする日数。タイムゾーンの違いで 1 日ずれるため。
-const DAYS_AHEAD: i64 = 1;
 
 /// 前提の状態。並びは、調べる順。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -160,14 +157,10 @@ impl Checking<'_> {
     fn expired(&self, at: &str) -> Option<String> {
         let today = self.today?;
         let checked = parse_rfc3339(at)?.date_naive();
-        let age = NaiveDate::parse_from_str(today, "%Y-%m-%d").ok()?.signed_duration_since(checked).num_days();
-        let limit = self.contract.max_age_days(self.field);
-        if age > limit {
-            Some(format!("確認した日（{checked}）から {limit} 日を過ぎた"))
-        } else if age < -DAYS_AHEAD {
-            Some(format!("記録の日付（{checked}）が、今日（{today}）より先である。確認した環境の時計を調べる"))
-        } else {
-            None
+        match self.contract.age_of(self.field, checked, NaiveDate::parse_from_str(today, "%Y-%m-%d").ok()?) {
+            ResultAge::Expired => Some(format!("確認した日（{checked}）から {} 日を過ぎた", self.contract.max_age_days(self.field))),
+            ResultAge::Future => Some(format!("記録の日付（{checked}）が、今日（{today}）より先である。確認した環境の時計を調べる")),
+            ResultAge::Valid => None,
         }
     }
 
