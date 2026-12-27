@@ -344,8 +344,7 @@ impl Updating<'_> {
 
     /// 名前は合うのに使わなかった結果を示す。継承したテストなどの fail を、気づかれないまま捨てないため。使える結果が出たテストについては示さない。
     fn misplaced(&mut self, contract: &EnvironmentContract, tested: &[RecordedResult]) {
-        let outcomes = self.run.outcomes.iter().map(|(name, outcome)| (name, outcome));
-        let all: Vec<(&String, &TestOutcome)> = outcomes.chain(self.run.junit.iter().map(|r| (&r.name, &r.outcome))).collect();
+        let all: Vec<(&String, &TestOutcome)> = self.run.outcomes.iter().chain(self.run.junit.iter().map(|r| (&r.name, &r.outcome))).collect();
         for link in self.links.iter().filter(|link| link.number == contract.number() && !tested.iter().any(|r| link.wrote(r))) {
             let named = all.iter().filter(|(name, outcome)| {
                 matches!(outcome, TestOutcome::Pass | TestOutcome::Fail) && link.code().is_named(name) && !link.is_result(name)
