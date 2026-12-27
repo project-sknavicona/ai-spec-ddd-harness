@@ -24,13 +24,14 @@ fn tested(id: &str, outcome: &str, at: &str) -> RecordedContract {
 
 #[test]
 fn ac_0025_43_list_json() {
+    // 書いた順が、ID の順と違う
     let items = [
+        item("ENV-0006", TEST),
         item("ENV-0001", &format!("environments: [windows, linux], {TEST}")),
         item("ENV-0002", TEST),
         item("ENV-0003", TEST),
         item("ENV-0004", &format!("statement: 別の意味の文, {TEST}")),
         item("ENV-0005", "version: \"2\", verify: { by: version }"),
-        item("ENV-0006", TEST),
     ];
     let w = project(&items).on_disk();
     record(&w, "windows", vec![tested("ENV-0001", "fail", AT)]);
@@ -46,13 +47,13 @@ fn ac_0025_43_list_json() {
     assert_eq!(
         shown,
         [
+            ("ENV-0006", "linux", "unconfirmed"),
             ("ENV-0001", "windows", "broken"),
             ("ENV-0001", "linux", "held"),
             ("ENV-0002", "linux", "broken"),
             ("ENV-0003", "linux", "expired"),
             ("ENV-0004", "linux", "changed"),
             ("ENV-0005", "linux", "version_differs"),
-            ("ENV-0006", "linux", "unconfirmed"),
         ]
     );
     let want = [
@@ -60,8 +61,8 @@ fn ac_0025_43_list_json() {
         "max_age_days", "age_unchecked",
     ];
     assert!(states.iter().all(|s| keys(s) == want));
-    assert_eq!((texts(&states[0], "failed"), texts(&states[1], "failed")), (vec!["TestX".to_string()], vec![]));
-    assert_eq!((text(&states[1], "checked_at"), text(&states[6], "checked_at")), (AT, ""));
+    assert_eq!((texts(&states[1], "failed"), texts(&states[2], "failed")), (vec!["TestX".to_string()], vec![]));
+    assert_eq!((text(&states[2], "checked_at"), text(&states[0], "checked_at")), (AT, ""));
 }
 
 #[test]

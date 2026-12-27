@@ -98,6 +98,9 @@ fn ac_0025_31_oldest() {
 fn ac_0025_32_future() {
     let why = "記録の日付（2026-01-10）が、今日（2026-01-08）より先である。確認した環境の時計を調べる";
     on_two_days(AT, "2026-01-09", "2026-01-08", why);
+    // 今日の結果があっても、日付が先すぎる結果を隠さない
+    let two = recorded("ENV-0001", vec![result("test", "TestX", "pass", "2026-01-08T10:00:00+09:00"), result("test", "TestY", "pass", AT)]);
+    assert_eq!(check_on(&written(&[item("ENV-0001", TEST)], vec![two]), "2026-01-08").why("ENV-0001", "linux"), Some(why));
 }
 
 #[test]
@@ -182,12 +185,13 @@ fn ac_0025_38_new_only() {
 #[test]
 fn ac_0025_39_method_changed() {
     let switch = "検証の手段（verify）をテストか手作業にして確認し直すか、前提の文を書き直しますか";
-    for (verify, question) in [
-        (MANUAL, "手作業で確認し直し、sdh env attest --environment linux --manual ENV-0001=pass で残しますか"),
-        ("verify: { by: runtime, notice: n }", switch),
-        ("verify: { by: none, reason: r }", switch),
-        ("version: \"2\", verify: { by: version }", switch),
-        ("", switch),
+    let none = "確認した結果が無い（sdh env attest --environment linux で残す）";
+    for (verify, question, why) in [
+        (MANUAL, "手作業で確認し直し、sdh env attest --environment linux --manual ENV-0001=pass で残しますか", none),
+        ("verify: { by: runtime, notice: n }", switch, "実行時にシステムが調べて通知する：n"),
+        ("verify: { by: none, reason: r }", switch, "確認する手段が無い：r"),
+        ("version: \"2\", verify: { by: version }", switch, none),
+        ("", switch, "検証の手段（verify）が書かれていない"),
     ] {
         let w = written(&[item("ENV-0001", verify), item("ENV-0002", verify)], vec![tested("ENV-0001", "fail", AT), tested("ENV-0002", "pass", AT)]);
         let checked = check_on(&w, DAY);
@@ -195,7 +199,7 @@ fn ac_0025_39_method_changed() {
         assert!(broken.len() == 1 && text(broken[0], "message").contains("ENV-0001"));
         assert!(text(broken[0], "question").ends_with(question));
         assert_eq!(text(broken[0], "question").contains("検証の手段（verify）"), verify != MANUAL);
-        assert!(checked.unobserved().len() == 1 && checked.why("ENV-0002", "linux").is_some());
+        assert_eq!((checked.unobserved().len(), checked.why("ENV-0002", "linux")), (1, Some(why)));
     }
 }
 
@@ -246,7 +250,9 @@ fn ac_0025_41_no_field() {
 #[test]
 fn ac_0025_42_other_language() {
     let p = code_project("[builtin/*]", &["go", "rust", "python", "cedar"], &["name: a"], &[]);
+    // 目視で読む言語も検査していない
+    let p = p.replacing(FIELD_FILE, "readers:", "readers:\n    - { lang: kotlin, by: visual, extensions: [.kt] }");
     let checked = check(&append(p, "environment_contracts: []\n").on_disk(), &[]);
     let found: Vec<&str> = checked.unobserved().into_iter().map(|(what, _)| what).collect();
-    assert_eq!(found, ["rust のコードのプロセスの起動（ENV-DECLARED）", "python のコードのプロセスの起動（ENV-DECLARED）"]);
+    assert_eq!(found, ["kotlin のコードのプロセスの起動（ENV-DECLARED）", "rust のコードのプロセスの起動（ENV-DECLARED）", "python のコードのプロセスの起動（ENV-DECLARED）"]);
 }

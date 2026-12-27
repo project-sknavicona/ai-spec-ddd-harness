@@ -92,20 +92,21 @@ impl RecordedResult {
     }
 
     /// other と同じテスト（手作業とバージョンなら同じ手段）の結果か。
-    /// go の結果の名前には、同じ名前のテストが別のパッケージにもあるときだけパッケージが付くので、除いて比べる。1 つのファイルは 1 つのパッケージに入る。
     pub fn is_same_test(&self, other: &RecordedResult) -> bool {
-        self.method == other.method && self.file == other.file && self.test_in_file() == other.test_in_file()
-    }
-
-    fn test_in_file(&self) -> &str {
-        let in_go = self.file.ends_with(".go").then(|| self.test.rsplit_once('#')).flatten();
-        in_go.map_or(self.test.as_str(), |(_, test)| test)
+        self.method == other.method && self.file == other.file && name_in_file(&self.test, &self.file) == name_in_file(&other.test, &other.file)
     }
 
     /// other より前に確認した結果か。時刻は、タイムゾーンの違いを直して比較する。
     pub fn is_older_than(&self, other: &RecordedResult) -> bool {
         parse_rfc3339(&self.at) < parse_rfc3339(&other.at)
     }
+}
+
+/// 結果の名前のうち、ファイルの中でテストを見分ける部分。
+/// go と Rust の結果の名前は、読んだ形式によって `#` の前（パッケージ・実行ファイル）が付いたり付かなかったりするので除く。ファイルが同じなら、除いても見分けられる。
+pub fn name_in_file<'a>(name: &'a str, file: &str) -> &'a str {
+    let has_optional_class = file.ends_with(".go") || file.ends_with(".rs");
+    if has_optional_class { name.rsplit_once('#').map_or(name, |(_, test)| test) } else { name }
 }
 
 /// 環境の記録を保存するパス。

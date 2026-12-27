@@ -6,7 +6,6 @@ use crate::attestation::domain::environment_record::path_of;
 use crate::observation::domain::fact::{Fact, FactKind};
 use crate::observation::domain::unobserved::Unobserved;
 use crate::specification::domain::environment::{BY_MANUAL, BY_TEST, EnvironmentContract, one_line};
-use crate::specification::domain::vocabulary::READ_BY_ANALYSIS;
 use crate::verdict::domain::environment_state::{AssumptionState, EnvironmentState, environment_states};
 use crate::verdict::domain::finding::Finding;
 use crate::verdict::domain::input::JudgeInput;
@@ -94,9 +93,9 @@ fn starting_processes(facts: &[Fact]) -> BTreeMap<&str, Vec<&Fact>> {
 /// Go のほかの言語は、外部への依存を観測していない。環境契約の欄がある案件にだけ示す。
 fn other_languages(input: &JudgeInput) -> Vec<Unobserved> {
     let Some(field) = input.spec.field.as_ref().map(|f| &f.value).filter(|f| f.environment_contracts.is_some()) else { return vec![] };
-    let analyzed = field.code.iter().flat_map(|code| &code.readers).filter(|r| r.by == READ_BY_ANALYSIS);
+    let readers = field.code.iter().flat_map(|code| &code.readers);
     let mut langs: Vec<&str> = vec![];
-    for lang in analyzed.map(|r| r.lang.as_str()).filter(|lang| !NOT_UNOBSERVED.contains(lang)) {
+    for lang in readers.map(|r| r.lang.as_str()).filter(|lang| !NOT_UNOBSERVED.contains(lang)) {
         if !langs.contains(&lang) {
             langs.push(lang);
         }

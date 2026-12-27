@@ -39,7 +39,7 @@ pub fn read(input: &ReadingInput) -> CodeReading {
 }
 
 /// go.mod の module のパス。`module ( … )` の形と、行末のコメントも読む。無ければ空。
-fn module_path(go_mod: &str) -> String {
+pub fn module_path(go_mod: &str) -> String {
     let unquoted = |text: &str| text.trim_matches(['"', '`']).to_string();
     let mut in_group = false;
     for line in go_mod.strip_prefix('\u{feff}').unwrap_or(go_mod).lines() {

@@ -42,9 +42,11 @@ fn ac_0025_02_missing() {
         assert_eq!(found.len(), 1);
         assert!(found[0].starts_with("SPEC-SCHEMA spec/field.yaml:") && found[0].ends_with(&format!(" 環境契約 ENV-0001 の {key} が空です")));
     }
-    let found = found_in(item("ENV-0001", "used_in: [runtime]"));
-    assert_eq!(found.len(), 1);
-    assert!(found[0].starts_with("SPEC-SCHEMA ") && found[0].ends_with(" 環境契約 ENV-0001 は動作（runtime）で使うので、使うコンテキスト（contexts）が必要です"));
+    for more in ["used_in: [runtime]", "used_in: [runtime], contexts: [\"\"]"] {
+        let found = found_in(item("ENV-0001", more));
+        assert_eq!(found.len(), 1);
+        assert!(found[0].starts_with("SPEC-SCHEMA ") && found[0].ends_with(" 環境契約 ENV-0001 は動作（runtime）で使うので、使うコンテキスト（contexts）が必要です"));
+    }
 }
 
 #[test]
@@ -131,6 +133,8 @@ fn ac_0025_08_refer() {
     let contracts = |id: &str| base().touching(&format!("{{ context: a, contracts: [{id}] }}"));
     assert!(ids(&contracts("ENV-0001-HARDLINK")).is_empty());
     assert!(ids(&change("ENV-0001-HARDLINK")).is_empty());
+    let found = ids(&base().touching("{ context: a, elements: [ENV-0001-HARDLINK] }"));
+    assert!(found.len() == 1 && found[0].ends_with(" 環境契約 \"ENV-0001-HARDLINK\" は、touches の contracts に書きます"));
     for (p, id) in [(contracts("ENV-0001"), "ENV-0001"), (contracts("ENV-0009-NONE"), "ENV-0009-NONE"), (change("ENV-0009-NONE"), "ENV-0009-NONE")] {
         let found = ids(&p);
         assert!(found.len() == 1 && found[0].contains(&format!(" 環境契約 \"{id}\" はありません")), "{id}");

@@ -36,7 +36,7 @@ jobs:
       matrix:
         # ★ environment は、環境契約の environments に書いた名前。test は、環境契約の ID を書いたテストを含むコマンド。
         #   test は空白で区切って渡すので、引用符やパイプは使えない。要るときは、スクリプトのファイルにして呼ぶ。
-        #   go test -json 以外は、「確認する」の手順の sdh env attest に --junit <XML の場所> を追加する。
+        #   go test -json と cargo test 以外は、「確認する」の手順の sdh env attest に --junit <XML の場所> を追加する。
         include:
           - { environment: linux, runner: ubuntu-latest, test: "go test -json ./..." }
           # - { environment: windows, runner: windows-latest, test: "go test -json ./..." }
@@ -46,7 +46,10 @@ jobs:
       TEST_COMMAND: ${{ matrix.test }}
       GH_TOKEN: ${{ github.token }}
     steps:
+      # 手動で別のブランチを選んで実行しても、既定のブランチの記録から始める。選んだブランチのコミットをプルリクエストに入れないため
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
 
       # ★ テストに要るものをインストールする手順を、ここに追加する（例：actions/setup-go）
       - uses: dtolnay/rust-toolchain@stable
@@ -70,7 +73,8 @@ jobs:
             exit 0
           fi
           git fetch -q origin "refs/heads/$branch"
-          git show "FETCH_HEAD:$record" > "$state/branch.json"
+          # Windows の Git Bash が、「:.」を含む引数をパスの一覧とみなして書き換えるのを止める
+          MSYS_NO_PATHCONV=1 git show "FETCH_HEAD:$record" > "$state/branch.json"
           mkdir -p "$(dirname "$record")"
           if [ ! -f "$record" ]; then
             cp "$state/branch.json" "$record"
@@ -86,8 +90,8 @@ jobs:
             | (if .z | test("^[Zz]$") then 0
                else ((.z[1:3] | tonumber) * 3600 + (.z[4:6] | tonumber) * 60) * (if .z[0:1] == "-" then -1 else 1 end) end) as $offset
             | (.t + "Z" | fromdateiso8601) + ("0" + (.f // "") | tonumber) - $offset;
-          # go の結果の名前には、パッケージが付くときと付かないときがある
-          def test_in_file: (.file // "") as $file | (.test // "") | if $file | endswith(".go") then sub("^.*#"; "") else . end;
+          # go と Rust の結果の名前には、# の前（パッケージ・実行ファイル）が付くときと付かないときがある
+          def test_in_file: (.file // "") as $file | (.test // "") | if $file | (endswith(".go") or endswith(".rs")) then sub("^.*#"; "") else . end;
           def newest: [.results[].at | seconds] | max // 0;
           # テストごと（手作業とバージョンは環境契約ごと）に新しいほうを残す。時刻が同じなら fail を残す
           def merged($a; $b):

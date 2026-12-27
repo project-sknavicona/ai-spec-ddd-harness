@@ -13,7 +13,7 @@ const PROGRESS_LINES: [&str; 5] = ["=== ", "--- ", "PASS", "FAIL", "coverage:"];
 
 /// 出力を読む。サブテスト（`TestX/case`）は親の名前にまとめる。go は、サブテストの失敗を親の結果にも入れる。
 pub fn read(stdout: &[u8]) -> TestReport {
-    let events: Vec<JsonValue> = stdout.split(|&b| b == b'\n').filter_map(|line| json_read::parse(&String::from_utf8_lossy(line)).ok()).collect();
+    let events = events(stdout);
     let shared = names_in_two_packages(&events);
     let mut report = TestReport::default();
     let mut outputs: BTreeMap<String, String> = BTreeMap::new();
@@ -29,6 +29,21 @@ pub fn read(stdout: &[u8]) -> TestReport {
         report.keep_output(test, &output);
     }
     report
+}
+
+/// テストごとの結果。名前には、いつもパッケージを付ける（`パッケージ#名前`）。一部のパッケージだけを実行しても、どのパッケージのテストかが分かる。
+pub fn outcomes_in_packages(stdout: &[u8]) -> BTreeMap<String, TestOutcome> {
+    let mut report = TestReport::default();
+    for event in &events(stdout) {
+        if let Some((test, outcome)) = finished(event) {
+            report.record(format!("{}#{test}", text(event, "Package").unwrap_or_default()), outcome);
+        }
+    }
+    report.outcomes
+}
+
+fn events(stdout: &[u8]) -> Vec<JsonValue> {
+    stdout.split(|&b| b == b'\n').filter_map(|line| json_read::parse(&String::from_utf8_lossy(line)).ok()).collect()
 }
 
 /// 終わったテストの名前と結果。サブテストは除く。

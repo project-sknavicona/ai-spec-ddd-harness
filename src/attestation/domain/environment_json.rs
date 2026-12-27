@@ -1,12 +1,15 @@
 //! 環境の記録の JSON（sdh/environment@1）。
 //! 読めない記録を空とみなすと、前に崩れていると分かった結果が消えるので、形が違えば理由を付けて Err を返す。
 
+use std::collections::BTreeSet;
+
 use super::environment_record::{EnvironmentRecord, FORMAT, RecordedContract, RecordedResult};
 use super::outcome::TestOutcome;
 use crate::foundation::domain::date::parse_rfc3339;
 use crate::foundation::domain::json::{JsonValue, pretty};
 use crate::foundation::domain::json_read;
 use crate::specification::domain::environment::{BY_MANUAL, BY_TEST, BY_VERSION};
+use crate::specification::domain::identifier::number_part;
 
 /// ファイルに書く文字列。環境契約は ID の順、結果は手段・ファイル・テストの名前の順に並べる。
 pub fn write(record: &EnvironmentRecord) -> String {
@@ -51,7 +54,12 @@ pub fn read(text: &str, environment: &str) -> Result<EnvironmentRecord, String> 
     if written != environment {
         return Err(format!("environment が、ファイルの名前と違います（{written:?}）"));
     }
-    let contracts = list_of(&value, "contracts")?.iter().map(read_contract).collect::<Result<_, _>>()?;
+    let contracts: Vec<RecordedContract> = list_of(&value, "contracts")?.iter().map(read_contract).collect::<Result<_, _>>()?;
+    // git のマージの競合で両方を残すと起きる。片方だけを使うと、もう片方の fail を見落とす
+    let mut numbers = BTreeSet::new();
+    if let Some(twice) = contracts.iter().find(|c| !numbers.insert(number_part(&c.id))) {
+        return Err(format!("環境契約 {} が 2 件以上あります", number_part(&twice.id)));
+    }
     Ok(EnvironmentRecord { environment: written, contracts })
 }
 

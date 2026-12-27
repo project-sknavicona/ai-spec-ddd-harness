@@ -120,7 +120,7 @@ impl ReferenceChecker<'_> {
         let at = self.spec.position_of_id(id, path);
         self.top_id(&at, id, "ENV");
         contract.used_in.iter().for_each(|scene| self.scene(&at, scene));
-        if contract.is_used_at_runtime() && contract.contexts.is_empty() {
+        if contract.is_used_at_runtime() && contract.contexts.iter().all(|context| context.trim().is_empty()) {
             self.schema(&at, format!("環境契約 {id} は動作（runtime）で使うので、使うコンテキスト（contexts）が必要です"));
         }
         contract.contexts.iter().for_each(|context| self.known_context(&at, context));

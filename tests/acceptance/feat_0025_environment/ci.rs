@@ -17,6 +17,22 @@ fn step(name: &str) -> String {
     if name == "run_code" { step_with(confirm, "exit \"$(cat") } else { step_with(confirm, name) }
 }
 
+/// gh の代わり。一覧は、pulls.log のプルリクエストを --head と --state で絞り、--jq の式を適用する。
+const GH: &str = r#"echo "$1 $2 $3" >> 'ROOT/gh.log'
+command="$2"; head=; state=open; query=.
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --head) head="$2" ;;
+    --state) state="$2" ;;
+    --jq) query="$2" ;;
+    --body-file) cp "$2" 'ROOT/body.log' ;;
+  esac
+  shift
+done
+if [ "$command" = list ]; then
+  jq --arg head "$head" --arg state "$state" 'map(select(($head == "" or .headRefName == $head) and ($state == "all" or .state == $state)))' 'ROOT/pulls.log' | jq -r "$query"
+fi"#;
+
 /// 案件と、push 先のリポジトリ。
 struct Ci {
     s: ScriptRun,
@@ -42,13 +58,16 @@ impl Ci {
         s.files.git(&["remote", "add", "origin", &remote.path().to_string_lossy()]);
         s.files.git(&["push", "-q", "origin", "main"]);
         let root = s.files.path().to_string_lossy().into_owned();
-        let number = if is_open { "7" } else { "" };
-        s.tool(
-            "gh",
-            &format!(
-                "echo \"$1 $2 $3\" >> '{root}/gh.log'\nif [ \"$2\" = list ]; then echo '{number}'; exit; fi\nwhile [ $# -gt 0 ]; do\n  if [ \"$1\" = --body-file ]; then cp \"$2\" '{root}/body.log'; fi\n  shift\ndone"
-            ),
+        // 閉じたものと、フォークからのものは、開いていても使わない
+        let pulls = format!(
+            r#"[{{"number":5,"state":"closed","headRefName":"{BRANCH}","isCrossRepository":false}},
+{{"number":6,"state":"open","headRefName":"{BRANCH}","isCrossRepository":true}},
+{{"number":7,"state":"{}","headRefName":"{BRANCH}","isCrossRepository":false}},
+{{"number":8,"state":"open","headRefName":"sdh-environment/windows","isCrossRepository":false}}]"#,
+            if is_open { "open" } else { "closed" }
         );
+        s.files.write("pulls.log", pulls);
+        s.tool("gh", &GH.replace("ROOT", &root));
         s.tool("sdh", &format!("exec '{}' \"$@\"", env!("CARGO_BIN_EXE_sdh")));
         s.env("ENVIRONMENT", "linux");
         s.env("GH_TOKEN", "dummy");
@@ -127,6 +146,9 @@ fn ac_0025_53_ci_schedule() {
     let strategy = confirm.get("strategy").unwrap();
     let has_matrix = strategy.get("matrix").and_then(|m| m.get("include")).is_some_and(|i| i.content[0].get("environment").is_some());
     assert!(has_matrix && strategy.get("fail-fast").unwrap().value == "false" && strategy.get("max-parallel").is_none());
+    // 手動で別のブランチを選んでも、既定のブランチから始める
+    let checkout = confirm.get("steps").unwrap().content.iter().find(|s| s.get("uses").is_some_and(|u| u.value.starts_with("actions/checkout"))).unwrap();
+    assert_eq!(checkout.get("with").and_then(|w| w.get("ref")).unwrap().value, "${{ github.event.repository.default_branch }}");
     let calls = calls(confirm);
     assert_real_calls(TEMPLATE, &calls);
     assert!(step("sdh env attest").contains("sdh env attest --environment \"$ENVIRONMENT\""));

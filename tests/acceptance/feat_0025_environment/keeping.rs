@@ -118,3 +118,83 @@ fn ac_0025_63_older_result() {
         assert!(output.stderr.lines().any(|l| l.contains("ENV-0001-A") && l.contains("TestX") && l.contains("古い")));
     }
 }
+
+/// 別のパッケージ・クラスの同じ名前のテストの結果で、確認し直していない fail を消さない。
+#[test]
+fn results_of_another_package_are_not_used() {
+    let event = |package: &str| format!("{{\"Action\":\"pass\",\"Package\":\"{package}\",\"Test\":\"TestX\"}}\n");
+    for (go_mod, package, is_used) in [
+        (None, "m/src/b/domain", false),
+        (Some("module m\n"), "m/src/b/domain", false),
+        (Some("module ex.com/m\n"), "ex.com/m/src/a/domain", true),
+    ] {
+        let w = kept(&one(), &["TestX"], vec![result("test", "TestX", "fail", AT)]);
+        if let Some(content) = go_mod {
+            w.write("go.mod", content);
+        }
+        w.write("out.log", event(package));
+        let output = attest(&w, &["--", "cat", "out.log"]);
+        assert_eq!((output.code, results(&w, "ENV-0001") == [format!("test TestX fail {AT}")]), (i32::from(!is_used), !is_used), "{package}");
+    }
+    let w = kept(&one(), &["TestX"], vec![result("test", "TestX", "fail", AT)]);
+    w.write("report.xml", "<testsuite><testcase classname=\"m/src/b/domain\" name=\"TestX\"/></testsuite>\n");
+    assert_eq!(attest(&w, &["--junit", "report.xml"]).code, 1);
+}
+
+/// コマンドの実行中に、別の端末で残した結果を消さない。
+#[test]
+fn results_recorded_during_the_command_are_kept() {
+    let w = placed(&[item("ENV-0001-A", TEST), item("ENV-0003-M", MANUAL)], &[("TestX", "ENV-0001")]);
+    let place = Workspace::empty();
+    let file = EnvironmentRecord { environment: "linux".into(), contracts: vec![recorded("ENV-0003-M", vec![result("manual", "", "fail", AT)])] };
+    place.write("linux.json", sdh::attestation::domain::environment_json::write(&file)).write("out.json", go_json(&[("TestX", "pass")]));
+    let at = place.path().to_string_lossy();
+    let script = format!("mkdir -p .sdh/env && cp '{at}/linux.json' {LINUX} && cat '{at}/out.json'");
+    assert_eq!(attest(&w, &["--", "sh", "-c", &script]).code, 1);
+    assert_eq!(results(&w, "ENV-0003"), [format!("manual fail {AT}")]);
+    assert_eq!(results(&w, "ENV-0001").len(), 1);
+    // 読めなくなっていれば、書かない
+    assert_eq!(attest(&w, &["--", "sh", "-c", &format!("echo x > {LINUX}")]).code, 2);
+    assert_eq!(w.read(LINUX), "x\n");
+}
+
+/// コマンドを始める前に書かれた XML の pass で、コマンドの fail を隠さない。
+#[test]
+fn old_junit_does_not_hide_a_new_fail() {
+    for class in ["m/src/a/domain", "domain"] {
+        let w = placed(&one(), &[("TestX", "ENV-0001")]);
+        old_junit(&w, class, "TestX");
+        let output = attest_results(&w, &["--junit", "report.xml"], &[("TestX", "fail")]);
+        let left = results(&w, "ENV-0001");
+        assert!(output.code == 1 && left.len() == 1 && left[0].starts_with("test TestX fail"), "{class}");
+        assert!(output.stderr.contains("古い"));
+    }
+}
+
+/// この実行で置き換わる fail を理由に、ほかのテストの pass を捨てない。
+#[test]
+fn a_replaced_fail_does_not_reject_other_results() {
+    let xml = |test: &str| format!("<testsuite><testcase classname=\"m/src/a/domain\" name=\"{test}\"/></testsuite>\n");
+    let w = kept(&one(), &["TestX", "TestY"], vec![result("test", "TestY", "fail", "2026-01-10T01:05:00Z")]);
+    for (name, test, minute) in [("x.xml", "TestX", 0), ("y.xml", "TestY", 20)] {
+        w.write(name, xml(test));
+        let at = sdh::foundation::domain::date::parse_rfc3339(&format!("2026-01-10T01:{minute:02}:00Z")).unwrap();
+        std::fs::File::options().write(true).open(w.join(name)).unwrap().set_modified(at.into()).unwrap();
+    }
+    assert_eq!(attest(&w, &["--junit", "x.xml", "--junit", "y.xml"]).code, 0);
+    assert_eq!(results(&w, "ENV-0001").len(), 2);
+}
+
+/// 引数の表示が変わったテストの前の fail は残し、解消の方法を示す。
+#[test]
+fn a_fail_of_a_renamed_case_is_kept_with_a_notice() {
+    let field = project(&one()).replacing(FIELD_FILE, "lang: go,", "lang: python,");
+    let w = field.on_disk();
+    w.write("src/a/domain/test_x.py", "def test_x(case):\n    \"\"\"ENV-0001\"\"\"\n");
+    let old = RecordedResult { file: "src/a/domain/test_x.py".into(), ..result("test", "src.a.domain.test_x#test_x[old]", "fail", AT) };
+    record(&w, "linux", vec![recorded("ENV-0001-A", vec![old])]);
+    w.write("report.xml", "<testsuite><testcase classname=\"src.a.domain.test_x\" name=\"test_x[new]\"/></testsuite>\n");
+    let output = attest(&w, &["--junit", "report.xml"]);
+    assert_eq!((output.code, results(&w, "ENV-0001").len()), (1, 2));
+    assert!(output.stderr.contains("test_x[old] の前の fail を残しました"));
+}

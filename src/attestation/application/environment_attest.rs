@@ -1,13 +1,13 @@
 //! 環境契約を確認した結果を、環境の記録に残す。
 
 use std::collections::BTreeMap;
-use std::time::SystemTime;
 
+use crate::attestation::application::environments::environment_names;
 use crate::attestation::domain::environment_record::{EnvironmentRecord, path_of};
-use crate::attestation::domain::environment_update::{EnvironmentRun, UpdateNotice, links_from_facts, update};
-use crate::attestation::domain::outcome::TestOutcome;
-use crate::attestation::domain::test_output::{TestReadings, TestReport};
-use crate::attestation::infrastructure::{environment_files, junit_files, test_command};
+use crate::attestation::domain::environment_update::{EnvironmentRun, JunitResult, UpdateNotice, links_from_facts, update};
+use crate::attestation::domain::test_output::{cargo_test, go_test};
+use crate::attestation::infrastructure::{environment_files, go_module, junit_files, test_command};
+use crate::foundation::domain::text::quote;
 use crate::foundation::infrastructure::{clock, git};
 use crate::observation::domain::fact::Fact;
 use crate::specification::application::load::LoadedSpec;
@@ -50,7 +50,7 @@ pub struct EnvironmentAttested {
 }
 
 /// 環境契約を確認し、結果を残す。observe は、コマンドを実行する前に案件を観測する関数。
-/// 前の記録を読めないか、コマンドを実行できないか、JUnit の XML が壊れているときは、何も書かずに Err を返す。
+/// 環境の名前が仕様に無いか、前の記録を読めないか、コマンドを実行できないか、JUnit の XML が壊れているときは、何も書かずに Err を返す。
 pub fn attest_environment(
     loaded: &LoadedSpec,
     observe: &dyn Fn(&LoadedSpec) -> Vec<Fact>,
@@ -59,10 +59,20 @@ pub fn attest_environment(
 ) -> Result<EnvironmentAttested, String> {
     let root = loaded.root.as_path();
     // コマンドには時間がかかるので、結果を残せないことは、先に調べる
-    let before = environment_files::load(root, &request.environment).map_err(|reason| {
-        format!("環境の記録 {} を読めません：{reason}。前に崩れていると分かった結果を失わないよう、書き換えません。git で元に戻してください", path_of(&request.environment))
-    })?;
-    let links = links_from_facts(&observe(loaded));
+    known_environment(loaded, &request.environment)?;
+    let load = || {
+        environment_files::load(root, &request.environment).map_err(|reason| {
+            format!(
+                "環境の記録 {} を読めません：{reason}。前に崩れていると分かった結果を失わないよう、書き換えません。git で元に戻してください",
+                path_of(&request.environment)
+            )
+        })
+    };
+    load()?;
+    let mut links = links_from_facts(&observe(loaded));
+    for link in links.iter_mut().filter(|link| link.file.ends_with(".go")) {
+        link.package = go_module::package_of(root, &link.file);
+    }
     let mut run = EnvironmentRun {
         ran_tests: !request.command.is_empty() || !request.junit.is_empty(),
         manual: request.manual.clone(),
@@ -71,10 +81,12 @@ pub fn attest_environment(
     };
     let mut exit_code = 0;
     if !request.command.is_empty() {
+        run.started = clock::now_rfc3339();
         let output = test_command::run(root, &request.command).map_err(|e| format!("{} を実行できません：{e}", request.command[0]))?;
         notify(EnvironmentNotice::CommandStderr(output.stderr));
         exit_code = output.exit_code;
-        run.outcomes = TestReadings::from_stdout(&output.stdout).report().outcomes.clone();
+        run.outcomes = go_test::outcomes_in_packages(&output.stdout);
+        run.outcomes.extend(cargo_test::read(&output.stdout).outcomes);
     }
     run.now = clock::now_rfc3339();
     run.commit = git::head(root);
@@ -83,35 +95,25 @@ pub fn attest_environment(
         if reports.is_empty() {
             notify(EnvironmentNotice::NoJunitFile);
         }
-        // 同じ名前のテストがコマンドの出力にもあれば、受領証と同じく、後に読んだ JUnit の結果を使う
-        for (name, (outcome, written)) in junit_results(reports) {
-            run.times.insert(name.clone(), clock::rfc3339_of(written));
-            run.outcomes.insert(name, outcome);
+        for (report, written) in reports {
+            let at = clock::rfc3339_of(written);
+            run.junit.extend(report.outcomes.into_iter().map(|(name, outcome)| JunitResult { name, outcome, at: at.clone() }));
         }
     }
+    // コマンドの実行中に、別の端末で残した結果があるかもしれないので、読み直す
+    let before = load()?;
     let updated = update(before.unwrap_or_else(|| EnvironmentRecord::new(&request.environment)), loaded.spec.environment_contracts(), &links, &run);
     updated.notices.into_iter().for_each(|notice| notify(EnvironmentNotice::Update(notice)));
     let path = if updated.written.is_empty() { None } else { Some(environment_files::save(root, &updated.record)?) };
     Ok(EnvironmentAttested { record: updated.record, written: updated.written, path, exit_code })
 }
 
-/// JUnit の XML の、テストごとの結果と、XML が書かれた時刻。
-/// 同じ名前のテストが複数のファイルにあれば、悪いほうの結果を残す。結果が同じなら、古いほうの時刻を使う。
-fn junit_results(reports: Vec<(TestReport, SystemTime)>) -> BTreeMap<String, (TestOutcome, SystemTime)> {
-    let mut results: BTreeMap<String, (TestOutcome, SystemTime)> = BTreeMap::new();
-    for (report, written) in reports {
-        for (name, outcome) in report.outcomes {
-            let kept = match results.remove(&name) {
-                None => (outcome, written),
-                Some((before, at)) if before == outcome => (before, at.min(written)),
-                Some((before, at)) => {
-                    let worse = before.clone().worse(outcome);
-                    let at = if worse == before { at } else { written };
-                    (worse, at)
-                }
-            };
-            results.insert(name, kept);
-        }
+/// 環境の名前が、仕様の環境契約にあるか。
+fn known_environment(loaded: &LoadedSpec, environment: &str) -> Result<(), String> {
+    let names = environment_names(&loaded.spec);
+    if names.contains(environment) {
+        return Ok(());
     }
-    results
+    let known = if names.is_empty() { "ありません".to_string() } else { names.into_iter().collect::<Vec<_>>().join("・") };
+    Err(format!("環境の名前 {} は、仕様の環境契約（spec/field.yaml の environments）にありません（仕様にある名前：{known}）", quote(environment)))
 }

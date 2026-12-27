@@ -9,6 +9,7 @@
 //! | パスを直すのに使う、案件の場所を調べる | [`project_location::project_paths`] |
 
 pub mod environment_files;
+pub mod go_module;
 pub mod junit_files;
 pub mod project_location;
 pub mod receipt_files;

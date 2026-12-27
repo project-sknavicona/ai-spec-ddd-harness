@@ -37,6 +37,8 @@ fn ac_0025_10_record() {
         assert_eq!((text(r, "method"), text(r, "file"), text(r, "outcome"), text(r, "commit")), ("test", TESTS, "pass", head.as_str()));
         let at = parse_rfc3339(text(r, "at")).expect("時刻の形");
         assert!((parse_rfc3339(&now()).unwrap() - at).num_seconds() < 600 && !text(r, "at").contains('.'));
+        // ローカルの時差で書く
+        assert_eq!(at.offset(), parse_rfc3339(&now()).unwrap().offset());
     }
 }
 
@@ -103,15 +105,17 @@ fn ac_0025_14_version() {
 #[test]
 fn ac_0025_21_broken_file() {
     let w = placed(&a_and_b(), &[("TestX", "ENV-0001")]);
-    for content in [
-        "{ \"format\": ",
-        "{ \"format\": \"sdh/environment@9\", \"environment\": \"linux\", \"contracts\": [] }",
-        "{ \"format\": \"sdh/environment@1\", \"environment\": \"windows\", \"contracts\": [] }",
+    let twice = r#"{ "id": "ENV-0001-A", "statement": "s", "results": [] }, { "id": "ENV-0001", "statement": "s", "results": [] }"#;
+    for (content, reason) in [
+        ("{ \"format\": ", "読めません："),
+        ("{ \"format\": \"sdh/environment@9\", \"environment\": \"linux\", \"contracts\": [] }", "format が sdh/environment@1 ではありません"),
+        ("{ \"format\": \"sdh/environment@1\", \"environment\": \"windows\", \"contracts\": [] }", "environment が、ファイルの名前と違います"),
+        (&format!("{{ \"format\": \"sdh/environment@1\", \"environment\": \"linux\", \"contracts\": [{twice}] }}"), "環境契約 ENV-0001 が 2 件以上あります"),
     ] {
         w.write(LINUX, content);
         let output = attest(&w, &["--", "sh", "-c", "touch ran"]);
         assert_eq!((output.code, w.join("ran").exists(), w.read(LINUX).as_str()), (2, false, content));
-        assert!(output.stderr.contains(LINUX));
+        assert!(output.stderr.contains(LINUX) && output.stderr.contains(reason));
     }
 }
 
@@ -139,8 +143,14 @@ fn ac_0025_23_warn() {
     let output = attest_results(&w, &[], &tests.map(|(name, _)| (name, "pass")));
     assert_eq!(output.code, 0);
     assert_eq!(saved(&w, "linux").contracts.iter().map(|c| c.id.as_str()).collect::<Vec<_>>(), ["ENV-0001-A"]);
-    for id in ["ENV-0003", "ENV-0005", "ENV-0006", "ENV-0099"] {
-        assert_eq!(output.stderr.lines().filter(|l| l.contains(id)).count(), 1, "{id}");
+    for (id, reason) in [
+        ("ENV-0003", "検証の手段が、テストではありません"),
+        ("ENV-0005", "環境 linux を environments に挙げていません"),
+        ("ENV-0006", "検証の手段が、テストではありません"),
+        ("ENV-0099", "にありません"),
+    ] {
+        let lines: Vec<&str> = output.stderr.lines().filter(|l| l.contains(id)).collect();
+        assert!(lines.len() == 1 && lines[0].contains(reason), "{id}");
     }
     assert_eq!(output.stderr.lines().count(), 4);
 }
@@ -150,7 +160,7 @@ fn ac_0025_24_arguments() {
     let w = bare(&[item("ENV-0003-M", MANUAL)]);
     record(&w, "linux", vec![recorded("ENV-0003-M", vec![result("manual", "", "pass", AT)])]);
     let before = w.read(LINUX);
-    for args in [&["--manual", "ENV-0003"][..], &["--manual", "ENV-0003=ok"], &["--manual", "ENV-0099=pass"], &["--version", "ENV-0003="], &[]] {
+    for args in [&["--manual", "ENV-0003"][..], &["--manual", "ENV-0003=ok"], &["--manual", "ENV-0099=pass"], &["--version", "ENV-0003="], &["--manual", "ENV-0003=pass", "--manual", "ENV-0003-M=fail"], &["--manual", "ENV-0003-Z=pass"], &[]] {
         let output = attest(&w, args);
         assert_eq!((output.code, output.stderr.is_empty()), (2, false), "{args:?}");
     }
@@ -170,25 +180,24 @@ fn ac_0025_25_no_result() {
 
 #[test]
 fn ac_0025_59_mismatch() {
-    let unchanged = |w: &Workspace, args: &[&str], id: &str, code: i32| {
+    let unchanged = |w: &Workspace, args: &[&str], id: &str, reason: &str, code: i32| {
         let before = std::fs::read(w.join(LINUX)).ok();
         let output = attest(w, args);
         assert_eq!(output.code, code, "{args:?}");
         assert_eq!(std::fs::read(w.join(LINUX)).ok(), before);
-        assert_eq!(output.stderr.lines().filter(|l| l.contains(id)).count(), 1);
-        assert_eq!(output.stderr.lines().count(), 1);
+        assert!(output.stderr.lines().count() == 1 && output.stderr.contains(id) && output.stderr.contains(reason));
     };
     let w = bare(&[item("ENV-0001-A", TEST)]);
     record(&w, "linux", vec![recorded("ENV-0001-A", vec![result("test", "TestY", "fail", AT)])]);
-    unchanged(&w, &["--manual", "ENV-0001=pass"], "ENV-0001", 1);
+    unchanged(&w, &["--manual", "ENV-0001=pass"], "ENV-0001", "手作業ではありません", 1);
     let w = bare(&[item("ENV-0001-A", TEST), item("ENV-0005-W", &format!("environments: [windows], {MANUAL}")), item("ENV-0006-N", "")]);
-    for (args, id) in [
-        (["--manual", "ENV-0001=pass"], "ENV-0001"),
-        (["--manual", "ENV-0005=pass"], "ENV-0005"),
-        (["--manual", "ENV-0006=pass"], "ENV-0006"),
-        (["--version", "ENV-0006=1"], "ENV-0006"),
+    for (args, id, reason) in [
+        (["--manual", "ENV-0001=pass"], "ENV-0001", "手作業ではありません"),
+        (["--manual", "ENV-0005=pass"], "ENV-0005", "environments に挙げていません"),
+        (["--manual", "ENV-0006=pass"], "ENV-0006", "手作業ではありません"),
+        (["--version", "ENV-0006=1"], "ENV-0006", "バージョンを記録できません"),
     ] {
-        unchanged(&w, &args, id, 0);
+        unchanged(&w, &args, id, reason, 0);
     }
 }
 
@@ -225,4 +234,14 @@ fn ac_0025_61_junit() {
         assert_eq!((results.len(), results[0].outcome.clone()), (1, Some(TestOutcome::Pass)));
         assert_eq!(parse_rfc3339(&results[0].at), parse_rfc3339(&at));
     }
+}
+
+/// テストの結果を書くときに --version を渡さなければ、前のバージョンは残さない。指すテストが無いことは、テストを実行したときに示す。
+#[test]
+fn results_without_a_version_or_a_test() {
+    let w = placed(&a_and_b(), &[("TestX", "ENV-0001")]);
+    assert_eq!(attest_results(&w, &["--version", "ENV-0001=5"], &[("TestX", "pass")]).code, 0);
+    let output = attest_results(&w, &[], &[("TestX", "pass")]);
+    assert_eq!(saved(&w, "linux").contracts[0].version, "");
+    assert!(output.stderr.lines().count() == 1 && output.stderr.contains("ENV-0002-B を指すテストがありません"));
 }

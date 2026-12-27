@@ -122,7 +122,7 @@ fn without_parameters(title: &str) -> String {
 
 /// Rust のファイルのモジュールのパス（`src/a/b.rs` → `a::b`、`src/a/mod.rs` → `a`、`src/lib.rs` → 空）。
 /// tests/ の結合テストは、ファイルごとに別の実行ファイルになるので空。
-fn rust_module(file: &str) -> String {
+pub(super) fn rust_module(file: &str) -> String {
     let file = file.replace('\\', "/");
     let Some(path) = file.rsplit_once("/src/").map(|(_, path)| path).or_else(|| file.strip_prefix("src/")) else { return String::new() };
     let mut parts: Vec<&str> = path.strip_suffix(".rs").unwrap_or(path).split('/').collect();

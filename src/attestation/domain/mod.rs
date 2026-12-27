@@ -41,3 +41,4 @@ pub mod rerun_filter;
 pub mod same_pick;
 pub mod test_link;
 pub mod test_output;
+pub mod test_place;

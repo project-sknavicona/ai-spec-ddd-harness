@@ -1,4 +1,4 @@
-//! 値オブジェクト AcceptanceId・EnvironmentId：テストに書かれた、受入基準と環境契約の ID の番号の部分。
+//! テストに書かれた ID の番号の部分：受入基準（値オブジェクト AcceptanceId）と環境契約（EnvironmentId）。
 
 use std::collections::BTreeSet;
 use std::fmt;

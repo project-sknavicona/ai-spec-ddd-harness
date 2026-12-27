@@ -104,7 +104,8 @@ impl Checking<'_> {
         };
         let failed: Vec<&RecordedResult> = used.iter().copied().filter(|r| r.is_failed()).collect();
         let oldest = oldest(if failed.is_empty() { &used } else { &failed });
-        let (state, reason) = self.confirmed(recorded, &failed, oldest);
+        let newest = used.iter().max_by_key(|r| parse_rfc3339(&r.at)).map_or("", |r| &r.at);
+        let (state, reason) = self.confirmed(recorded, &failed, oldest, newest);
         EnvironmentState {
             // 書き換わる前の文の fail は、今の前提の失敗ではない
             failed: if state == AssumptionState::Broken { failed.iter().filter(|r| !r.test.is_empty()).map(|r| r.test.clone()).collect() } else { vec![] },
@@ -135,7 +136,7 @@ impl Checking<'_> {
     }
 
     /// 使える結果があるときの状態と、その理由。
-    fn confirmed(&self, recorded: &RecordedContract, failed: &[&RecordedResult], oldest: &str) -> (AssumptionState, String) {
+    fn confirmed(&self, recorded: &RecordedContract, failed: &[&RecordedResult], oldest: &str, newest: &str) -> (AssumptionState, String) {
         if !same_statement(&recorded.statement, &self.contract.statement) {
             return (AssumptionState::Changed, "確認した後に、前提の文が書き換わった".into());
         }
@@ -144,7 +145,8 @@ impl Checking<'_> {
             let reason = other.map(|r| format!("今と違う検証の手段（{}）の fail が残っている", method_label(&r.method)));
             return (AssumptionState::Broken, reason.unwrap_or_default());
         }
-        if let Some(reason) = self.expired(oldest) {
+        // 日付が先すぎる結果は、ほかの結果が新しくても使わない
+        if let Some(reason) = self.expired(oldest).or_else(|| self.expired(newest)) {
             return (AssumptionState::Expired, reason);
         }
         if self.contract.method() == BY_VERSION && recorded.version != self.contract.version {

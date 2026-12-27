@@ -6,7 +6,6 @@ use std::path::Path;
 
 use super::{EXIT_FAIL, EXIT_OK, EXIT_USAGE, ROOT_HELP};
 use crate::attestation::application::environment_attest::{EnvironmentAttested, EnvironmentNotice, EnvironmentRequest, attest_environment};
-use crate::attestation::application::environments::environment_names;
 use crate::attestation::domain::environment_update::UpdateNotice;
 use crate::foundation::domain::args::CommandOptions;
 use crate::foundation::domain::text::quote;
@@ -46,11 +45,6 @@ fn run(args: &[String], tool_version: &str, stdout: &mut dyn Write, stderr: &mut
         return Err(USAGE.into());
     }
     let loaded = load(Path::new(given.text("root"))).map_err(|e| format!("{e}。--root でリポジトリの根を指定してください"))?;
-    let names = environment_names(&loaded.spec);
-    if !names.contains(environment.as_str()) {
-        let known = if names.is_empty() { "ありません".to_string() } else { names.into_iter().collect::<Vec<_>>().join("・") };
-        return Err(format!("環境の名前 {} は、仕様の環境契約（spec/field.yaml の environments）にありません（仕様にある名前：{known}）", quote(&environment)));
-    }
     let outcome = |value: &str| match value {
         "pass" => Some(true),
         "fail" => Some(false),
@@ -111,6 +105,9 @@ fn update_text(notice: &UpdateNotice, environment: &str) -> String {
         UpdateNotice::Older { id, name, at } => {
             format!("{id} の {name} の結果を記録に入れません：渡した結果（{at}）が、環境の記録にある結果より古い")
         }
+        UpdateNotice::KeptFail { id, test } => format!(
+            "{id} のテスト {test} の前の fail を残しました。同じテストのほかの結果は出ましたが、この名前の結果は出ていません。このテストも実行して確認し直してください。引数や題の表示を変えたか、削除したために出ないのなら、テストの関数の名前を変えるか、前提の文を書き直すと、前の fail は使われなくなります"
+        ),
         UpdateNotice::DroppedFail { id, test } => format!(
             "環境 {environment} の記録から、{id} のテスト {test} の結果を削除しました（前の結果は fail）。今のテストは {id} を指していません。前提が成り立つかを、ほかのテストで確認できているか確認してください"
         ),
