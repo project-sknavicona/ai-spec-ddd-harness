@@ -27,7 +27,7 @@ spec/
   laws.yaml                     この案件だけの法則
   polestars.yaml                手本コード：真似てよいコード
   operations.yaml               運用の項目（監視・バックアップ・保持期間など。形は品質の目標と同じ）
-  observations/OBS-*.yaml       観測記録：運用で分かったこと
+  observations/OBS-*.yaml       観測記録：運用や、移行の調査で分かったこと
   changes/CHG-*.yaml            変更要求：稼働中の仕様を変えるとき
   decisions/ADR-*.md            設計判断の記録
   stories/STORY-*.yaml          ストーリー：誰として・何をしたい・なぜなら（何を作るかを決めるもと）
@@ -697,7 +697,7 @@ items:
 
 ### observations/OBS-*.yaml
 
-運用で分かったこと（障害、問い合わせ、計測の結果）を、出典と一緒に記録します。どの仕様の要素に関わるかを `relates_to` に書きます。目標の値を測ったときは、`measurements` に、目標の ID（`target`）と測った値（`value`）を書きます。
+運用や、既存のプロジェクトの移行の調査で分かったこと（障害、問い合わせ、計測の結果、不具合に見える動作）を、出典と一緒に記録します。どの仕様の要素に関わるかを `relates_to` に書きます。目標の値を測ったときは、`measurements` に、目標の ID（`target`）と測った値（`value`）を書きます。
 
 ```yaml
 format: sdh/observation@1

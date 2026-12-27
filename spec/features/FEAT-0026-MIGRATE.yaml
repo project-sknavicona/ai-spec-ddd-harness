@@ -5,7 +5,7 @@ purpose: "既にコードがあるプロジェクトを保守する人が、仕�
 stories: [STORY-0003-MIGRATE]
 requirements:
   - id: REQ-0026-01-ENTRY
-    ears: "仕様が無くコードがあるプロジェクトで作業を頼まれたとき、または、移行の記録（spec/detail/migration.md）があって終わったと書いていないとき、システムは、/sdh:sdh-migrate の手順を提供し、/sdh:sdh-run からも同じ手順へ進めなければならない。移行のほかの作業を頼まれていれば、全体を移す了承を得てから始めなければならない"
+    ears: "sdh の設計も確認の記録も無く、sdh を使い始める前から製品のコードがあるプロジェクトで作業を頼まれたとき、または、移行の記録（spec/detail/migration.md）があって終わったと書いていないとき、システムは、/sdh:sdh-migrate の手順を提供し、/sdh:sdh-run からも同じ手順へ進めなければならない。資料の持ち出しとデモを見る頼みは除く。移行のほかの作業を頼まれていれば、全体を移す了承を得てから始めなければならない。spec/ が sdh のものでないときは、停止して人に伝えなければならない"
     rationale: "ストーリー STORY-0003-MIGRATE から：人は「/sdh:sdh-migrate と頼むだけで」移したい。sdh-run に頼んだ人が、新しく作る手順に進むと、今ある動作と違う仕様が書かれる。各工程の手順は、確認の後に /sdh:sdh-run と頼むよう案内するので、途中からも同じ手順に戻れないと、製品のコードを変える手順に進む。AI が決めた：不具合の修正だけを頼んだ人に、断りなく全体の移行を始めると、待つ時間が想定と大きく違う"
     touches:
       context: procedure
@@ -18,8 +18,8 @@ requirements:
       context: procedure
       elements: [ProcedureDocument, INV-0902-REAL-FILE]
   - id: REQ-0026-03-WHOLE
-    ears: "検査範囲を決めるとき、システムは、git で管理しているすべてのファイルを、検査するコード・検査対象外・コードではないもののどれかに分けなければならない"
-    rationale: "ストーリー STORY-0003-MIGRATE から：人は「全体の仕様とテストまで」と答えた。どれにも入らないファイルがあると、そこを変えて壊しても検査で気づけない"
+    ears: "検査範囲を決めるとき、システムは、git で管理しているすべてのファイルを、検査するコード・検査対象外・コードではないもののどれかに分け、外から呼ばれる所のすべてを、どれかの機能仕様に入れるか検査対象外にしなければならない"
+    rationale: "ストーリー STORY-0003-MIGRATE から：人は「全体の仕様とテストまで」と答えた。どれにも入らないファイルがあると、そこを変えて壊しても検査で気づけない。分類だけでは、機能仕様の漏れは分からない"
     touches:
       context: procedure
       elements: [ProcedureDocument, INV-0901-REAL-COMMAND]
@@ -44,13 +44,13 @@ requirements:
       context: procedure
       elements: [ProcedureDocument, POL-0902-KEEP-PRODUCT]
   - id: REQ-0026-07-REASON
-    ears: "コードと文書から理由の分からない規則を仕様に書くとき、システムは、理由を推測で書かずに「今のコードから：理由の記録は見つからない」と書き、1 つの問いにまとめて人に示さなければならない"
+    ears: "コードと文書から理由の分からない規則を仕様に書くとき、システムは、理由を推測で書かずに「今のコードから：理由の記録は見つからない」と書き、同じ書き方の規則を 1 つの問いにまとめて人に示し、移行の終わりに、その規則の ID を人に伝えなければならない"
     rationale: "AI が決めた：推測の理由を書くと、後で変える人が、事実でない理由を根拠に、規則を残すか削除するかを決めてしまう。規則ごとに聞くと、人が答える問いが多くなりすぎる"
     touches:
       context: procedure
       elements: [ProcedureDocument]
   - id: REQ-0026-08-SUSPECT
-    ears: "今の動作が不具合に見えるときか、始める前から失敗している既存のテストがあるとき、製品のコードを変えないとテストを書けない動作があるとき、法則に反する依存を両方向の関係か層を分けない書き方で宣言したとき、コードと文書が食い違うとき、システムは、移行を停止せずに今のまま仕様に書き、それぞれを観測記録に残して、移行の終わりに一覧で人に伝えなければならない。テストを書けない動作は、要求に書き、受入基準にはしない"
+    ears: "今の動作が不具合に見えるときか、始める前から失敗している既存のテストがあるとき、製品のコードを変えないとテストを書けない動作があるとき、法則に反する依存を両方向の関係か層を分けない書き方で宣言したとき、コードと文書が食い違うとき、システムは、移行を停止せずに今のまま仕様に書き、それぞれを観測記録に残して、移行の終わりに一覧で人に伝えなければならない。ただし、個人情報の漏れやデータの破損など、待つと被害が広がるおそれがあるときは、移行を停止してすぐ人に伝えなければならない。テストを書けない動作は、要求に書き、受入基準にはしない"
     rationale: "ストーリー STORY-0003-MIGRATE から：問いに「既存のコードの動作は変えません」と示し、人はその前提で答えた。気づいた疑いを残さないと、不具合が正しい仕様として扱われ続ける。AI が決めた：1 件ずつ停止して聞くと「頼むだけで」移せないので、最後にまとめて伝える。テストの無い受入基準が 1 件でもあると、検証の確認ができない"
     touches:
       context: procedure
@@ -63,7 +63,7 @@ requirements:
       context: procedure
       elements: [ProcedureDocument]
   - id: REQ-0026-10-RESUME
-    ears: "途中まで進んだ移行を続けるとき、システムは、移行の記録に書いた終えた手順の次から続け、確認の要る工程は sdh status の結果で決め、移行の記録に終わったと書いてあるか、仕様があって移行の記録が無ければ、移行を始めずに /sdh:sdh-run を案内しなければならない"
+    ears: "途中まで進んだ移行を続けるとき、システムは、移行の記録に書いた終えた手順の次から続け、確認の要る工程は sdh status の結果で決め、移行の記録に終わったと書いてあるか、設計・機能仕様・審査や承認の記録のどれかがあって移行の記録が無ければ、移行を始めずに /sdh:sdh-run を案内しなければならない"
     rationale: "ストーリー STORY-0003-MIGRATE から：人は手間が大きすぎることに困っている。大きなプロジェクトの移行は 1 回のセッションで終わらないので、始めからやり直すと、書いた仕様と確認の記録が無駄になる。工程の状態だけで戻る手順を決めると、status: live を書いて失効した工程を、始めから書き直すことになる"
     touches:
       context: procedure
@@ -78,8 +78,8 @@ acceptance:
   - id: AC-0026-02-FROM-RUN
     requirement: REQ-0026-01-ENTRY
     given: "skills/sdh-run/SKILL.md がある"
-    when: "本文から sdh:<名前> で呼ばれている名前と、コードの書式で書いたパスを集める"
-    then: "名前に sdh-migrate、パスに spec/detail/migration.md がある"
+    when: "「手順」の節の、sdh:sdh-migrate へ進む分岐を読む"
+    then: "分岐に、設計も確認の記録も無くコードがあったとき、spec/detail/migration.md に「移行は終わった」と書いていないとき、の 2 つの条件と、資料の持ち出しとデモを見る頼みを除くことがある"
   - id: AC-0026-03-NO-SPEC
     requirement: REQ-0026-01-ENTRY
     given: "コードだけがあり spec/ の無いフォルダーがある"
@@ -159,9 +159,24 @@ acceptance:
     requirement: REQ-0026-05-ASIS
     given: "skills/sdh-migrate/SKILL.md の「コードが法則に合わないとき」の節がある"
     when: "節の本文を調べる"
-    then: "CONTEXT-BOUNDARY・LAYER-DIRECTION・観測記録・停止・「検査範囲を狭め」のすべてがある"
+    then: "CONTEXT-BOUNDARY・LAYER-DIRECTION・観測記録と、「そこで停止し」、「検査範囲を狭めたり、法則の対象から除外したりしません」がある"
   - id: AC-0026-19-NOT-FOLLOWED
     requirement: REQ-0026-04-KEEP
     given: "skills/sdh-implement/SKILL.md と skills/sdh-verify/SKILL.md に、製品のコードを直す指示がある"
     when: "skills/sdh-migrate/SKILL.md の「移行では行わないこと」の節を調べる"
-    then: "sdh:ui-reviewer・sdh wording --code・V9・sdh:code-reviewer の 4 つについて、代わりにすることが表に 1 行ずつある"
+    then: "sdh:ui-reviewer・sdh wording --code・V9・sdh:code-reviewer の 4 つについて、表に 1 行ずつあり、移行ですることは、順に「行わない」「行わない」「直さない」「仕様かテストを直す」で始まる"
+  - id: AC-0026-20-ENTRY-POINTS
+    requirement: REQ-0026-03-WHOLE
+    given: "skills/sdh-migrate/SKILL.md の「手順」の節がある"
+    when: "節の本文を調べる"
+    then: "「外から呼ばれる所の一覧のすべてが、どれかの機能仕様に入っていることを確認します」がある"
+  - id: AC-0026-21-URGENT
+    requirement: REQ-0026-08-SUSPECT
+    given: "skills/sdh-migrate/SKILL.md の「不具合に見えるとき」の節がある"
+    when: "節の本文を調べる"
+    then: "「移行を停止して 1 件ずつ聞くことはしません」と、例外の「個人情報の漏れやデータの破損」「移行を停止して、すぐ人に伝えます」がある"
+  - id: AC-0026-22-FOREIGN-SPEC
+    requirement: REQ-0026-01-ENTRY
+    given: "spec/ にテストだけがあり、sdh のファイルが無いプロジェクトがある"
+    when: "sdh init を実行し、skills/sdh-migrate/SKILL.md の「始める前に」の節と比較する"
+    then: "sdh init は失敗し、「spec/ はもうあります」を出す。節に同じ文字列と、停止して人に伝えることがある"

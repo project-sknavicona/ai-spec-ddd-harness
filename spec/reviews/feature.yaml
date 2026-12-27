@@ -1,7 +1,7 @@
 format: sdh/review@1
 bundle: feature
 round: 1
-at: "2026-12-27T18:41:19Z"
+at: "2026-12-27T19:19:10Z"
 tool_version: 0.10.0
 files:
     - path: spec/contexts/attestation/model.yaml
@@ -75,7 +75,7 @@ files:
     - path: spec/features/FEAT-0024-COMPAT.yaml
       blob: 7f2826765aefe7a3203f7b0c1047e0ff1072e1ac
     - path: spec/features/FEAT-0026-MIGRATE.yaml
-      blob: a91258b840176413b19089ce700969090885e8b8
+      blob: 6de88d4da712683cfdc50367508a9c0e4775c19c
     - path: spec/flows/FLOW-0001-CONTENT-DIGEST.yaml
       blob: 9d303643cccfe352ac2c009d92671a626067692f
     - path: spec/flows/FLOW-0002-ACCEPTANCE-RESULT.yaml
@@ -110,8 +110,4 @@ reviews:
             resolution: declined
             reason: 今回の差分に含まれず、前の合議で残すと決めた。動作には影響しない
     - reviewer: domain-reviewer
-      findings:
-          - summary: 観測記録の使い方が、用語集の定義（運用で分かったこと）より広い
-            at: REQ-0026-08-SUSPECT
-            resolution: declined
-            reason: 用語集を変えると確認済みの strategy・model をやり直すことになり、釣り合わない。移行の対象は既に動いているシステムなので大きく外れず、使い方を詳細に明記した。レビュアーもこの形でよいとした。次に用語集を変えるときに例を足す
+      findings: []

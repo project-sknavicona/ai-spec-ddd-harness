@@ -1,7 +1,7 @@
 format: sdh/review@1
 bundle: model
 round: 1
-at: "2026-12-27T18:27:52Z"
+at: "2026-12-27T19:19:09Z"
 tool_version: 0.10.0
 files:
     - path: spec/contexts/attestation/model.yaml
@@ -49,7 +49,7 @@ files:
     - path: spec/strategic/context-map.yaml
       blob: deee2d248c1fdb44c126b88cce74b85f492f0df8
     - path: spec/strategic/glossary.yaml
-      blob: 1c9bb14df17163141dba2e00a48b8bf9f12f1adf
+      blob: c4e5b0d576853c90911f9c23822fc5b4efdd81af
 reviews:
     - reviewer: spec-reviewer
       findings:
