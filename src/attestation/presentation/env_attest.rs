@@ -108,6 +108,9 @@ fn update_text(notice: &UpdateNotice, environment: &str) -> String {
         UpdateNotice::BeforeCommand { id, name, at } => {
             format!("{id} の {name} の JUnit の結果を使いません：コマンドを始める前に書かれた XML（{at}）なので、コマンドの結果を使います")
         }
+        UpdateNotice::Ahead { id, name, at } => {
+            format!("{id} の {name} の JUnit の結果を使いません：XML の更新時刻（{at}）が今より先で、いつの結果か分かりません。時計を確認し、テストを実行し直してください")
+        }
         UpdateNotice::PartOfSubtests { id, name } => format!(
             "{id} の {name} の pass を記録に入れません：-run か -skip でサブテストを絞った実行なので、ほかのサブテストを確認できていません。サブテストを絞らずに実行してください"
         ),

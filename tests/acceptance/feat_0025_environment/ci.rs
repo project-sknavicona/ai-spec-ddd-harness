@@ -274,6 +274,14 @@ fn records_from_the_future_do_not_hide_a_fail() {
     ] {
         assert_eq!(of(one("test", main.0, main.1), one("test", branch.0, branch.1)), want, "{main:?} {branch:?}");
     }
+    // どちらも先の時刻なら、バージョンも時刻の新しいほうを使う
+    let version = |number: &str, at: &str| RecordedContract { version: number.into(), ..recorded("ENV-0001-A", vec![result("version", "", "", at)]) };
+    for (main, branch, want) in [(version("1", future), version("2", later), "2"), (version("1", future), version("2", past), "2"), (version("1", past), version("2", future), "1")] {
+        let ci = Ci::new(true, vec![main]);
+        ci.push_branch(vec![branch]);
+        assert_eq!(ci.step("merge.jq").code, 0);
+        assert_eq!(saved(&ci.s.files, "linux").contracts[0].version, want);
+    }
     // 違う手段の先の時刻の pass でも、fail を消さない
     assert_eq!(of(one("test", "fail", past), one("manual", "pass", future)).len(), 2);
 }

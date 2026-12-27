@@ -104,6 +104,7 @@ pub fn attest_environment(
     }
     // コマンドの実行中に、別の端末で残した結果があるかもしれないので、読み直す
     let before = load()?;
+    run.read_at = clock::now_rfc3339();
     let field = loaded.spec.field.as_ref().map(|f| f.value.clone()).unwrap_or_default();
     let updated = update(before.unwrap_or_else(|| EnvironmentRecord::new(&request.environment)), &field, &links, &run);
     updated.notices.into_iter().for_each(|notice| notify(EnvironmentNotice::Update(notice)));

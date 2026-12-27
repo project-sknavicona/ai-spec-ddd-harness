@@ -76,7 +76,16 @@ pub struct EnvironmentRun {
     /// 確認した環境のバージョン。番号の部分と値
     pub versions: BTreeMap<String, String>,
     pub now: String,
+    /// 前の記録を読んだ後の時刻。これより後の時刻は、時計の誤りとみなす
+    pub read_at: String,
     pub commit: String,
+}
+
+impl EnvironmentRun {
+    /// 時計の誤りで、先の日付になっている時刻か。始めた時刻や書く時刻と比べると、その後に別の端末で残した結果まで、時計の誤りとみなす。
+    fn is_ahead(&self, at: &str) -> bool {
+        parse_rfc3339(at).zip(parse_rfc3339(&self.read_at)).is_some_and(|(at, read)| at > read)
+    }
 }
 
 /// 記録に入れなかったものと、消したもの。利用者に示す。
@@ -88,6 +97,8 @@ pub enum UpdateNotice {
     Older { id: String, name: String, at: String },
     /// コマンドを始める前に書かれた XML の結果なので、同じテストのコマンドの結果を使った
     BeforeCommand { id: String, name: String, at: String },
+    /// XML の時刻が先の日付で、いつの結果か分からないので、使わなかった
+    Ahead { id: String, name: String, at: String },
     /// go のサブテストを絞った実行の pass なので、記録に入れなかった
     PartOfSubtests { id: String, name: String },
     /// 名前は合うが、テストのファイルのものと確かめられないので、記録に入れなかった
@@ -146,7 +157,7 @@ impl Updating<'_> {
         self.out.notices.push(UpdateNotice::Rejected { id: id.into(), reason: reason.into() });
     }
 
-    /// 番号 number を指すテストの、この実行の pass と fail と、コマンドの結果があるので使わない、前の実行の XML の結果。
+    /// 番号 number を指すテストの、この実行の pass と fail と、コマンドの結果があるので使わない、前の実行か、時刻が先の日付の XML の結果。
     fn test_results(&self, number: &str) -> (Vec<RecordedResult>, Vec<RecordedResult>) {
         let (mut found, mut junit, mut older) = (Found::new(), Found::new(), vec![]);
         for link in self.links.iter().filter(|link| link.number == number) {
@@ -158,8 +169,9 @@ impl Updating<'_> {
             }
         }
         for (key, result) in junit {
-            // コマンドを始める前に書かれた XML の pass で、今の fail を隠さない
-            if found.contains_key(&key) && parse_rfc3339(&result.at) < parse_rfc3339(&self.run.started) {
+            // コマンドを始める前に書かれた XML と、いつ書かれたか分からない XML の pass で、今の fail を隠さない
+            let is_from_this_run = parse_rfc3339(&result.at) >= parse_rfc3339(&self.run.started) && !self.run.is_ahead(&result.at);
+            if found.contains_key(&key) && !is_from_this_run {
                 older.push(result);
             } else {
                 found.insert(key, result);
@@ -225,7 +237,10 @@ impl Updating<'_> {
         }
         match method {
             BY_TEST => {
-                let notices = older.into_iter().map(|r| UpdateNotice::BeforeCommand { id: id.into(), name: r.test, at: r.at });
+                let notices = older.into_iter().map(|r| match self.run.is_ahead(&r.at) {
+                    true => UpdateNotice::Ahead { id: id.into(), name: r.test, at: r.at },
+                    false => UpdateNotice::BeforeCommand { id: id.into(), name: r.test, at: r.at },
+                });
                 self.out.notices.extend(notices);
                 self.misplaced(contract, &tested);
                 self.without_result(contract, &tested);
@@ -270,6 +285,10 @@ impl Updating<'_> {
     fn results(&mut self, contract: &EnvironmentContract, new: Vec<RecordedResult>) {
         let id = &contract.id;
         let before = self.before(contract).cloned().unwrap_or_default();
+        // いつの結果か分からない pass では、残っている fail を確認し直したとはいえない
+        let hides = |r: &RecordedResult| !r.is_failed() && self.run.is_ahead(&r.at) && before.failed().next().is_some();
+        let (unknown, new): (Vec<_>, Vec<_>) = new.into_iter().partition(hides);
+        self.out.notices.extend(unknown.into_iter().map(|r| UpdateNotice::Ahead { id: id.clone(), name: r.name().into(), at: r.at }));
         let (accepted, older) = split_outdated(new, &before, self.run);
         self.older(id, older);
         let version = self.run.versions.get(contract.number());
@@ -279,7 +298,10 @@ impl Updating<'_> {
             }
             return;
         }
+        // 古い XML の fail を書くときに、それより新しい fail を消さない
+        let newer_fails: Vec<&RecordedResult> = before.failed().filter(|old| accepted.iter().all(|new| is_outdated(new, old, self.run))).collect();
         let mut results = accepted;
+        results.extend(newer_fails.iter().filter(|old| old.method != contract.method()).map(|old| (*old).clone()));
         for old in before.results.iter().filter(|old| old.method == contract.method()) {
             if results.iter().any(|new| new.is_same_test(old)) {
                 continue;
@@ -289,6 +311,8 @@ impl Updating<'_> {
                 if (old.is_failed() || !self.is_valid(contract, old)) && linked.any(|link| results.iter().any(|new| link.wrote(new))) {
                     self.out.notices.push(UpdateNotice::KeptOld { id: id.clone(), test: old.test.clone(), is_failed: old.is_failed() });
                 }
+                results.push(old.clone());
+            } else if newer_fails.contains(&old) {
                 results.push(old.clone());
             } else if old.is_failed() {
                 self.out.notices.push(UpdateNotice::DroppedFail { id: id.clone(), test: old.test.clone() });
@@ -361,7 +385,7 @@ impl Updating<'_> {
 fn split_outdated(new: Vec<RecordedResult>, before: &RecordedContract, run: &EnvironmentRun) -> (Vec<RecordedResult>, Vec<RecordedResult>) {
     let is_newer = |r: &RecordedResult| {
         // 先の時刻の pass に、fail を隠させない
-        let reveals = |old: &RecordedResult| r.is_failed() && !old.is_failed() && is_ahead(old, run);
+        let reveals = |old: &RecordedResult| r.is_failed() && !old.is_failed() && run.is_ahead(&old.at);
         !before.results.iter().any(|old| r.is_same_test(old) && is_outdated(r, old, run) && !reveals(old))
     };
     let (fresh, mut older): (Vec<_>, Vec<_>) = new.into_iter().partition(is_newer);
@@ -373,13 +397,8 @@ fn split_outdated(new: Vec<RecordedResult>, before: &RecordedContract, run: &Env
 
 /// 渡された結果 new が、記録の結果 old より古いか。old の時刻が時計の誤りで先になっていれば、この実行を始めた時刻とみなす。
 fn is_outdated(new: &RecordedResult, old: &RecordedResult, run: &EnvironmentRun) -> bool {
-    let old_at = if is_ahead(old, run) { &run.started } else { &old.at };
+    let old_at = if run.is_ahead(&old.at) { &run.started } else { &old.at };
     parse_rfc3339(&new.at) < parse_rfc3339(old_at)
-}
-
-/// 記録の時刻が、この実行の結果を書く時刻より後か。始めた時刻と比べると、実行中に別の端末で残した結果まで、時計の誤りとみなす。
-fn is_ahead(old: &RecordedResult, run: &EnvironmentRun) -> bool {
-    parse_rfc3339(&old.at).zip(parse_rfc3339(&run.now)).is_some_and(|(at, now)| at > now)
 }
 
 #[cfg(test)]

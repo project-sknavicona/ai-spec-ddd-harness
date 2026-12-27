@@ -96,9 +96,9 @@ jobs:
           def checked:
             if (.contracts | map(.id | number) | length != (unique | length))
             then error("環境の記録に、同じ番号の環境契約が 2 件以上あります") else . end;
-          # 時刻が今より後の結果は、時計の誤りなので、新しいとみなさない
+          # 時刻が今より後の結果は、時計の誤りなので、そうでない結果より新しいとみなさない
           def is_ahead: (.at | seconds) > now;
-          def newest: [.results[] | select(is_ahead | not) | .at | seconds] | max // 0;
+          def newest: [.results[] | [(is_ahead | not), (.at | seconds)]] | max // [false, 0];
           # 同じテストの結果から 1 つを選ぶ。時刻が今より後のものがあれば、時刻では比べず、fail を優先する
           def chosen:
             sort_by([(.at | seconds), .outcome == "fail"])

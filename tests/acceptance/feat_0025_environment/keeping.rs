@@ -238,6 +238,16 @@ fn junit(test: &str, outcome: &str) -> String {
     format!("<testsuite><testcase classname=\"m/src/a/domain\" name=\"{test}\">{inner}</testcase></testsuite>\n")
 }
 
+fn parse_now(text: &str) -> chrono::DateTime<chrono::FixedOffset> {
+    sdh::foundation::domain::date::parse_rfc3339(text).unwrap()
+}
+
+/// ファイルの更新時刻を、今から days 日後にする。
+fn set_written(w: &Workspace, file: &str, days: i64) {
+    let at = parse_now(&days_from_now(days));
+    std::fs::File::options().write(true).open(w.join(file)).unwrap().set_modified(at.into()).unwrap();
+}
+
 #[test]
 fn ac_0025_67_future_record() {
     let future = days_from_now(10);
@@ -246,14 +256,17 @@ fn ac_0025_67_future_record() {
         for name in ["pass", "fail"] {
             let file = format!("{name}.xml");
             w.write(&file, junit("TestX", name));
-            let at = std::time::SystemTime::now() - std::time::Duration::from_secs(40 * 86400);
-            std::fs::File::options().write(true).open(w.join(&file)).unwrap().set_modified(at).unwrap();
+            set_written(&w, &file, -40);
         }
         w
     };
-    let is_now = |w: &Workspace, outcome: &str| {
+    let start = now();
+    // 記録の時刻が、テストを始めた時から days 日ずれた時刻か
+    let is_written = |w: &Workspace, outcome: &str, days: i64| {
         let left = results(w, "ENV-0001");
-        left.len() == 1 && left[0].starts_with(&format!("test TestX {outcome} ")) && !left[0].ends_with(&future)
+        let at = |text: &str| parse_now(text) - chrono::Duration::days(days);
+        let written = left[0].strip_prefix(&format!("test TestX {outcome} "));
+        left.len() == 1 && written.is_some_and(|text| (parse_now(&start)..=parse_now(&now())).contains(&at(text)))
     };
     let w = recorded_as("fail");
     for xml in ["pass.xml", "fail.xml"] {
@@ -262,17 +275,54 @@ fn ac_0025_67_future_record() {
         assert!(output.stderr.contains("環境の記録にある結果より古い"));
     }
     assert_eq!(attest_results(&w, &[], &[("TestX", "pass")]).code, 0);
-    assert!(is_now(&w, "pass"));
+    assert!(is_written(&w, "pass", 0));
     let w = recorded_as("fail");
     assert_eq!(attest_results(&w, &[], &[("TestX", "fail")]).code, 1);
-    assert!(is_now(&w, "fail"));
+    assert!(is_written(&w, "fail", 0));
 
     let w = recorded_as("pass");
     assert_eq!(attest(&w, &["--junit", "fail.xml"]).code, 1);
-    assert!(is_now(&w, "fail"));
+    assert!(is_written(&w, "fail", -40));
     let w = recorded_as("pass");
     assert_eq!(attest_results(&w, &[], &[("TestX", "fail")]).code, 1);
-    assert!(is_now(&w, "fail"));
+    assert!(is_written(&w, "fail", 0));
+}
+
+/// 更新時刻が先の日付の XML は、いつの結果か分からないので、その pass で fail を消さない。
+#[test]
+fn junit_from_the_future_does_not_hide_a_fail() {
+    let is_told = |output: &Output| output.stderr.lines().any(|l| l.contains("ENV-0001-A") && l.contains("TestX") && l.contains("いつの結果か分かりません"));
+    for at in [AT.to_string(), days_from_now(20)] {
+        let w = kept(&one(), &["TestX"], vec![result("test", "TestX", "fail", &at)]);
+        w.write("report.xml", junit("TestX", "pass"));
+        set_written(&w, "report.xml", 10);
+        let output = attest(&w, &["--junit", "report.xml"]);
+        assert_eq!((output.code, results(&w, "ENV-0001")), (1, vec![format!("test TestX fail {at}")]));
+        assert!(is_told(&output));
+    }
+    let w = placed(&one(), &[("TestX", "ENV-0001")]);
+    w.write("report.xml", junit("TestX", "pass"));
+    set_written(&w, "report.xml", 10);
+    let output = attest_results(&w, &["--junit", "report.xml"], &[("TestX", "fail")]);
+    assert!(output.code == 1 && is_told(&output) && results(&w, "ENV-0001")[0].starts_with("test TestX fail"));
+}
+
+/// 古い XML を続けて渡しても、それより新しい、指さなくなったテストと前の手段の fail は消えない。
+#[test]
+fn an_old_fail_does_not_replace_a_newer_fail() {
+    let recent = days_from_now(-1);
+    for (method, test) in [("test", "TestOld"), ("manual", "")] {
+        let w = kept(&one(), &["TestNew"], vec![result(method, test, "fail", &recent)]);
+        for (name, outcome, days) in [("1.xml", "fail", -40), ("2.xml", "pass", -39)] {
+            w.write(name, junit("TestNew", outcome));
+            set_written(&w, name, days);
+            assert_eq!(attest(&w, &["--junit", name]).code, 1, "{method} {name}");
+            assert!(results(&w, "ENV-0001").iter().any(|line| line.starts_with(method) && line.ends_with(&format!("fail {recent}"))));
+        }
+        // 確認し直せば、今までどおり削除する
+        assert_eq!(attest_results(&w, &[], &[("TestNew", "pass")]).code, 0);
+        assert_eq!(results(&w, "ENV-0001").len(), 1);
+    }
 }
 
 /// サブテストを絞った実行の pass は、コマンドの出力のものも XML のものも記録に入れない。fail は入れる。
