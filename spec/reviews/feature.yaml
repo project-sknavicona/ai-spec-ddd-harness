@@ -1,7 +1,7 @@
 format: sdh/review@1
 bundle: feature
 round: 1
-at: "2026-12-28T04:20:30Z"
+at: "2026-12-28T08:02:46Z"
 tool_version: 0.11.0
 files:
     - path: spec/contexts/attestation/model.yaml
@@ -15,7 +15,7 @@ files:
     - path: spec/contexts/observation/model.yaml
       blob: 6bbb4fcb3a58b25fd02ecec16d51d055afae4f40
     - path: spec/contexts/procedure/model.yaml
-      blob: 935e3132e2555a1c23cbe936e1cfadbc8d806374
+      blob: a464081b0567a63b850e1d9e9c6d0ab13f6c3380
     - path: spec/contexts/showcase/model.yaml
       blob: 1681db9661861fdd67484db0b0c39bd455677099
     - path: spec/contexts/specification/model.yaml
@@ -69,13 +69,15 @@ files:
     - path: spec/features/FEAT-0021-WORDING.yaml
       blob: c91d402f2c07dd8e313c8d773fcf7984505f153a
     - path: spec/features/FEAT-0022-PROCEDURE.yaml
-      blob: c94b758c1fc66feec1157202cab3a943c8f0589b
+      blob: 7cf2b35ed02a1f7b1d99762827b1dd4d55c481d6
     - path: spec/features/FEAT-0023-DISTRIBUTE.yaml
       blob: 8a63d34fe19b0c4a6ed1f30613b61e253f735718
     - path: spec/features/FEAT-0024-COMPAT.yaml
       blob: 515bda610ef40566427712a0bed32b8e6e69ca79
     - path: spec/features/FEAT-0025-ENVIRONMENT.yaml
       blob: 3dd16b06c99bf7750e37331e7041b4f0b4a4dff2
+    - path: spec/features/FEAT-0026-MIGRATE.yaml
+      blob: c424a8f408a46d3132c878648b3d1941db273b6e
     - path: spec/flows/FLOW-0001-CONTENT-DIGEST.yaml
       blob: 9d303643cccfe352ac2c009d92671a626067692f
     - path: spec/flows/FLOW-0002-ACCEPTANCE-RESULT.yaml
@@ -101,25 +103,15 @@ files:
 reviews:
     - reviewer: spec-reviewer
       findings:
-          - summary: sdh examine を人の端末から実行することと、git の user.email があることを given に書く（任意）
-            at: AC-0024-36-SAME-RESULT
+          - summary: 移行のほかの作業を頼まれたとき、全体の移行を始める前に了承を得るか（人が決める）
+            at: REQ-0026-01-ENTRY
             resolution: declined
-            reason: 前回のレビューから残る指摘（今回は変えていない）。sdh examine を使う受入基準のすべてに共通する前提で、テストも書けて通っている
-          - summary: 例外の範囲「改行などを含む一部の文字列」が、参照先の表（一覧の要素に改行を含む文字列）より広く読める（任意）
-            at: REQ-0024-02-YAML-WRITE
+            reason: 了承を得る案を採り、理由に「AI が決めた」と書いた。終わりに人へ伝え、覆せるようにする
+          - summary: 前の作業から残る 4 件の任意の指摘（AC-0024-36 の given、REQ-0024-02 の例外の範囲、REQ-0010-07 の例外の指し方、FEAT-0024-COMPAT の詳細の古い引用）
+            at: spec/features/FEAT-0024-COMPAT.yaml
             resolution: declined
-            reason: 前回のレビューから残る指摘（今回は変えていない）。参照先の詳細に正しい範囲が書いてあり、動きは 0.9.19 と同じ。今回のストーリーとは別の変更なので混ぜない
-          - summary: 例外の「同じ名前のテスト」が、詳細の 2 つの場合の片方しか指さない（任意）
-            at: REQ-0010-07-LINK
-            resolution: declined
-            reason: 前回のレビューから残る指摘（今回は変えていない）。参照先の詳細に 2 つとも書いてあり、受入基準も両方にある。今回のストーリーとは別の変更なので混ぜない
-          - summary: FEAT-0024-COMPAT の詳細の AC-0020-45 の行が、context-map.yaml のもう無い文を引用している（任意）
-            at: spec/detail/FEAT-0024-COMPAT.md
-            resolution: declined
-            reason: 前回のレビューから残る指摘（この行は今回変えていない）。クレジットの動きについての人の返事に合わせて一緒に直す
+            reason: 今回の差分に含まれず、前の合議で残すと決めた。動作には影響しない
     - reviewer: domain-reviewer
-      findings:
-          - summary: POL-0508-ENV-DECLARED に、値がオブジェクトでなくコンテキストの分からない目視の起動を未観測に出すことが書かれていない（任意）
-            at: spec/contexts/verdict/model.yaml
-            resolution: declined
-            reason: 確認済みの戦術設計の文で、要求・詳細とは矛盾しない。REQ-0025-10-DECLARED・AC-0025-72-VISUAL・詳細に書いたので、実装は誤らない。次に戦術設計を変えるときに足す
+      findings: []
+    - reviewer: flow-reviewer
+      findings: []
