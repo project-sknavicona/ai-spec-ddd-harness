@@ -2,7 +2,7 @@ format: sdh/signoff@1
 kind: approval
 bundle: verify
 by: ai-panel
-at: "2026-12-28T05:35:29Z"
+at: "2026-12-28T08:15:06Z"
 tool_version: 0.11.0
 files:
     - path: spec/contexts/attestation/model.yaml
@@ -16,7 +16,7 @@ files:
     - path: spec/contexts/observation/model.yaml
       blob: 6bbb4fcb3a58b25fd02ecec16d51d055afae4f40
     - path: spec/contexts/procedure/model.yaml
-      blob: 935e3132e2555a1c23cbe936e1cfadbc8d806374
+      blob: a464081b0567a63b850e1d9e9c6d0ab13f6c3380
     - path: spec/contexts/showcase/model.yaml
       blob: 1681db9661861fdd67484db0b0c39bd455677099
     - path: spec/contexts/specification/model.yaml
@@ -70,13 +70,15 @@ files:
     - path: spec/features/FEAT-0021-WORDING.yaml
       blob: c91d402f2c07dd8e313c8d773fcf7984505f153a
     - path: spec/features/FEAT-0022-PROCEDURE.yaml
-      blob: c94b758c1fc66feec1157202cab3a943c8f0589b
+      blob: 7cf2b35ed02a1f7b1d99762827b1dd4d55c481d6
     - path: spec/features/FEAT-0023-DISTRIBUTE.yaml
       blob: 8a63d34fe19b0c4a6ed1f30613b61e253f735718
     - path: spec/features/FEAT-0024-COMPAT.yaml
       blob: 515bda610ef40566427712a0bed32b8e6e69ca79
     - path: spec/features/FEAT-0025-ENVIRONMENT.yaml
       blob: 3dd16b06c99bf7750e37331e7041b4f0b4a4dff2
+    - path: spec/features/FEAT-0026-MIGRATE.yaml
+      blob: c424a8f408a46d3132c878648b3d1941db273b6e
     - path: spec/flows/FLOW-0001-CONTENT-DIGEST.yaml
       blob: 9d303643cccfe352ac2c009d92671a626067692f
     - path: spec/flows/FLOW-0002-ACCEPTANCE-RESULT.yaml
