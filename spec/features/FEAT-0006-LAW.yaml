@@ -2,7 +2,7 @@ format: sdh/feature@1
 id: FEAT-0006-LAW
 title: "法則"
 purpose: "sdh を開発・保守する人が、仕様の抜けと、仕様とコードの食い違いを、変更のたびに同じ基準で見つけられるようにする。組み込みの法則と、案件だけの法則（spec/laws.yaml）が、何を違反とし、何を違反にしないかを決める"
-stories: [STORY-0001]
+stories: [STORY-0001, STORY-0005-PLANNEDNAME]
 requirements:
   - id: REQ-0006-01-RATIONALE
     ears: "変換・不変条件・方針・通しの約束・要求・案件の法則・変更要求のどれかに rationale が無いか空のとき、システムは SPEC-RATIONALE のエラーを出さなければならない"
@@ -42,7 +42,7 @@ requirements:
       context: verdict
       elements: [Report, POL-0501-PURE]
   - id: REQ-0006-07-MODEL-NAME
-    ears: "仕様の集約か値オブジェクトと同じ名前の型が、同じコンテキストのコードに無いとき、システムは MODEL-CODE-NAME のエラーを出さなければならない"
+    ears: "仕様の集約か値オブジェクトと同じ名前の型が、同じコンテキストのコードに無いとき、システムは、REQ-0006-22-PLANNED で保留する場合を除き、MODEL-CODE-NAME のエラーを出さなければならない"
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。仕様とコードの名前がずれ、仕様を読んでもどのコードを変えるかが分からない"
     touches:
       context: verdict
@@ -54,7 +54,7 @@ requirements:
       context: verdict
       elements: [Report, POL-0501-PURE]
   - id: REQ-0006-09-GLOSSARY
-    ears: "用語集の code_name と同じ名前の型が、その用語の意味を書いたコンテキストのコードに無いとき、システムは GLOSSARY-CODE-NAME のエラーを出さなければならない"
+    ears: "用語集の code_name と同じ名前の型が、その用語の意味を書いたコンテキストのコードに無いとき、システムは、REQ-0006-22-PLANNED で保留する場合を除き、GLOSSARY-CODE-NAME のエラーを出さなければならない"
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。用語集とコードで別の名前を使い、同じ意味のものを二重に作る"
     touches:
       context: verdict
@@ -135,6 +135,12 @@ requirements:
     touches:
       context: verdict
       elements: [Report, INV-0503-WAIVER-WARNING-ONLY]
+  - id: REQ-0006-22-PLANNED
+    ears: "検査範囲の審査の記録（失効を含む）がある案件で、どのモデルにも無い値オブジェクトを carries が指す指摘は戦略設計の審査が有効でない間、MODEL-CODE-NAME と GLOSSARY-CODE-NAME の指摘は機能仕様の確認が有効でない間、システムは、エラーの代わりに、名前ごとの未観測として出さなければならない"
+    rationale: "ストーリー STORY-0005-PLANNEDNAME から：まだ書けないモデルやコードの名前がエラーになると、審査・承認を受けられず、書く工程まで進めない。未観測の理由に、いつエラーになるかと、書き間違いと区別できないことを書くのは、審査する人が書き間違いに気づけるようにするため（AI が決めた）"
+    touches:
+      context: verdict
+      elements: [Report, POL-0510-PLANNED-NAME, POL-0501-PURE]
 acceptance:
   - id: AC-0006-01-MISSING
     requirement: REQ-0006-01-RATIONALE
@@ -471,3 +477,33 @@ acceptance:
     given: "subject が { layer: application }、predicate が runs_process で、object が { target: \"subprocess.*\" } の forbid の法則がある。Python のコードで、application 層は subprocess.run と os.system を、infrastructure 層は subprocess.run を使っている"
     when: "sdh check --format json を実行する"
     then: "application 層の subprocess.run の 1 件だけがエラーになる"
+  - id: AC-0006-68-PLANNED-TYPE
+    requirement: REQ-0006-22-PLANNED
+    given: "検査範囲の審査が、有効な案件と失効した案件がある。どちらも機能仕様の確認は失効している。コンテキスト ordering のコードには型 Order だけがあり、モデルには Order のほかに、集約 Coupon と値オブジェクト Money がある。用語集には、意味のコンテキストが ordering で code_name が Purchase の用語「購入」がある"
+    when: "sdh check --format json を実行する"
+    then: "どちらの案件も、終了コード 0 で、verdict は conditional、MODEL-CODE-NAME と GLOSSARY-CODE-NAME の指摘は 0 件である。unobserved に、what が「<位置> <エラーのときのメッセージ>（<法則>）」の項目が、Coupon・Money・Purchase の 1 件ずつある。reason はどれも「まだ無い名前なので保留した（機能仕様の確認が有効になると、エラーになる）。これから作る名前か、書き間違いか、消したり変えたりした名前かは区別できない」である"
+  - id: AC-0006-69-PLANNED-VALUE
+    requirement: REQ-0006-22-PLANNED
+    given: "検査範囲の審査の記録があり、戦略設計の審査は失効している。モデルは 1 つ以上あり、関係の carries と流れの carries が、どのモデルにも無い値オブジェクト CustomerId を指す。関係の upstream には、context-map.yaml に無いコンテキストの名前が 1 つある"
+    when: "sdh check --format json を実行する"
+    then: "値オブジェクト CustomerId についての SPEC-ID は 0 件で、unobserved に、関係の ID の行と流れの ID の行の 2 件がある。what は「<位置> 値オブジェクト \"CustomerId\" は、どのモデルにもありません（SPEC-ID）」、reason は「まだ無い名前なので保留した（戦略設計の審査が有効になると、エラーになる）。これから作る名前か、書き間違いか、消したり変えたりした名前かは区別できない」である。無いコンテキストの SPEC-ID は、エラーのままである"
+  - id: AC-0006-70-DUE
+    requirement: REQ-0006-22-PLANNED
+    given: "モデルに無い値オブジェクトを指す carries と、コードに無い集約と、コードに無い code_name が 1 つずつあり、検査範囲の審査は有効である"
+    when: "戦略設計の審査だけが有効・戦略設計の審査と機能仕様の承認が有効・戦略設計の審査と機能仕様の一人で通した審査が有効の 3 通りで、sdh check --format json を実行する"
+    then: "1 通り目は、carries の SPEC-ID がエラーで、MODEL-CODE-NAME と GLOSSARY-CODE-NAME は未観測である。2 通り目と 3 通り目は、3 つともエラーで、保留した未観測は無い"
+  - id: AC-0006-71-NO-RECORD
+    requirement: REQ-0006-22-PLANNED
+    given: "AC-0006-70-DUE と同じ名前がある案件に、審査・承認の記録が 1 つも無い"
+    when: "sdh check --format json を実行する"
+    then: "3 つともエラーで、保留した未観測は無い"
+  - id: AC-0006-72-PLANNED-PROGRAM
+    requirement: REQ-0006-22-PLANNED
+    given: "検査範囲の審査が有効で、機能仕様の確認が無い。コードが NetCOBOL だけのコンテキストに、集約 Invoice と、code_name が INV999 の用語がある。プログラムは INV001 だけで、code.names に、aggregate が Invoice で program が ZZZ* の規則がある"
+    when: "sdh check --format json を実行する"
+    then: "MODEL-CODE-NAME と GLOSSARY-CODE-NAME の指摘は 0 件で、unobserved に Invoice と INV999 の保留した名前が 1 件ずつある。機能仕様の承認が有効になると、どちらもエラーになる"
+  - id: AC-0006-73-ADDED-LATER
+    requirement: REQ-0006-22-PLANNED
+    given: "検査範囲から機能仕様までの確認がすべて有効で、エラーの無い案件がある"
+    when: "用語集に、コードに無い code_name の用語を 1 つ加え、sdh check --format json を実行する"
+    then: "戦略設計の審査と、それより後の確認が失効し、GLOSSARY-CODE-NAME は 0 件で、加えた code_name の保留した名前が unobserved に 1 件ある"

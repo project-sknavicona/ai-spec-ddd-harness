@@ -2,7 +2,7 @@ format: sdh/feature@1
 id: FEAT-0017-GATE
 title: "フックによる書き込みとコマンドの検査"
 purpose: "sdh を開発・保守する人が、AI に作業を任せても、確認していない仕様からコードが作られたり、確認の記録を AI が書き換えたりしないようにする。変更で別の所が壊れたことに、作業の終わりで気づけるようにする"
-stories: [STORY-0001, STORY-0004-MULTILINE]
+stories: [STORY-0001, STORY-0004-MULTILINE, STORY-0005-PLANNEDNAME]
 requirements:
   - id: REQ-0017-01-RESPONSE
     ears: "Claude Code が sdh hook pre-tool-use・post-tool-use・stop のどれかを呼び出したとき、システムは標準入力の JSON を読み、判定の結果を Claude Code のフックの JSON で標準出力に返し、終了コード 0 で終わらなければならない"
@@ -374,3 +374,8 @@ acceptance:
     given: "上の PANEL-VALID と同じ合議と審査の記録のうち、審査の記録だけを YAML として読めない内容にした場合と、2 つの記録は正しく、コミット済みの spec/delegations.yaml が YAML として読めない場合を用意する"
     when: "それぞれで Bash の実行の間に 2 つの記録を書き、sdh hook post-tool-use を呼ぶ"
     then: "前者は、理由に「（spec/examinations/field.yaml を読めません: 」があり、spec/panels/field.yaml は入らない。後者は、合議と審査の記録の両方の理由に「（spec/delegations.yaml を読めません: 」が続く"
+  - id: AC-0017-53-STOP-PLANNED
+    requirement: REQ-0017-12-STOP
+    given: "最後のコミットでは機能仕様の承認が無く、コードに無い集約 Coupon を保留している。コミットの後に、機能仕様の承認を記録した（まだコミットしていない）"
+    when: "sdh hook stop を呼ぶ"
+    then: "何も出力せず、終了コード 0 である（Coupon は今はエラーだが、最後のコミットで保留していたので、新しいエラーに数えない）"
