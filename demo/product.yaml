@@ -56,6 +56,9 @@ chapters:
   - story: STORY-0004-MULTILINE
     title: 改行を含む文の記録
     narration: "確認を AI に任せる人は、票の文に改行が入ると記録が読めなくなり、確認をやり直すことに困っていました。今は、改行があっても、記録をそのまま読み直せます。"
+  - story: STORY-0005-PLANNEDNAME
+    title: これから作るものの名前を先に書く
+    narration: "既にコードがあるソフトウェアに機能を足す人は、これから作るものの名前を仕様に書くとエラーになり、作業が止まることに困っていました。今は、コードを書く番になるまで、エラーにせずに待ちます。"
 scenes:
   - title: "sdh とは"
     lines:
@@ -101,6 +104,10 @@ scenes:
   - from: { story: STORY-0004-MULTILINE, scene: 3 }
   - from: { story: STORY-0004-MULTILINE, scene: 4 }
   - from: { story: STORY-0004-MULTILINE, scene: 5 }
+  - from: { story: STORY-0005-PLANNEDNAME, scene: 3 }
+  - from: { story: STORY-0005-PLANNEDNAME, scene: 4 }
+  - from: { story: STORY-0005-PLANNEDNAME, scene: 5 }
+  - from: { story: STORY-0005-PLANNEDNAME, scene: 6 }
   - title: "まとめ"
     lines:
       - { text: "最後に、ここまでの内容をまとめます。" }
@@ -108,12 +115,12 @@ scenes:
       - { text: "人の確認が済むまで、AI は次の工程へ進めません。", focus: "b" }
       - { text: "環境が変わって前提が成り立たなくなったときも、不合格として分かります。", focus: "a" }
       - { text: "まだ確認していないこともあります。", focus: "c" }
-      - { text: "動かしたのは Linux だけで、Windows と macOS では、これから確認します。", focus: "c" }
+      - { text: "テストは 3 つの OS で合格していますが、実際の作業で使ったのは Linux だけです。", focus: "c" }
       - { text: "環境の毎日の確認は、GitHub の上では、まだ動かしていません。", focus: "c" }
       - { text: "既存のプロジェクトの移行も、設計から後は、まだ通して動かしていません。", focus: "c" }
       - { text: "前の sdh から引き継いだ問題もあり、直すかどうかを決めるところです。", focus: "c" }
-    points: ["食い違いを、動かす前に見つけられます", "Windows と macOS では、まだ確認していません"]
+    points: ["食い違いを、動かす前に見つけられます", "Windows と macOS では、実際の作業でまだ使っていません"]
     screen:
       kind: html
-      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.t{width:100%;border-collapse:collapse}.t th,.t td{border:1px solid #b8c4dc;padding:8px 10px;text-align:left;color:#1d2a44;background:#fff}.t th{background:#e6ecf8}code{font-family:monospace}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}.g{grid-template-columns:1fr}}</style><div class=\"w\"><div class=\"b good\" data-k=\"a\"><b>食い違いを見つける</b>仕様とコードを、機械で調べる</div><div class=\"b good\" data-k=\"b\"><b>確認して進む</b>人の確認が済むまで、先へ進まない</div><div class=\"b \" data-k=\"c\"><b>これから</b>Windows・macOS での確認<br>引き継いだ問題を直すかの判断</div></div>"
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.t{width:100%;border-collapse:collapse}.t th,.t td{border:1px solid #b8c4dc;padding:8px 10px;text-align:left;color:#1d2a44;background:#fff}.t th{background:#e6ecf8}code{font-family:monospace}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}.g{grid-template-columns:1fr}}</style><div class=\"w\"><div class=\"b good\" data-k=\"a\"><b>食い違いを見つける</b>仕様とコードを、機械で調べる</div><div class=\"b good\" data-k=\"b\"><b>確認して進む</b>人の確認が済むまで、先へ進まない</div><div class=\"b \" data-k=\"c\"><b>これから</b>Windows・macOS で、実際の作業に使うこと<br>引き継いだ問題を直すかの判断</div></div>"
       caption: "sdh でできることと、これから確認すること"
