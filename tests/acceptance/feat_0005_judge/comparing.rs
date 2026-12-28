@@ -262,9 +262,12 @@ fn ac_0005_47_grounds_with_a_counterexample() {
     assert_eq!((second.code, second.stderr.trim_end()), (1, "その法則と位置の指摘はありません"));
 }
 
+/// 案件を、確かめたい状態にする処理。
+type Prepare<'a> = &'a dyn Fn(&Confirming);
+
 /// 基点の状態にしてコミットし、今の状態に変えてから、基点と比べて判定する。
 /// were は、基点と今のそれぞれの、まだ無い名前のエラーの数と保留の数。その状態を用意できたことを確かめる。
-fn planned_between(p: &SpecProject, base: &dyn Fn(&Confirming), now: &dyn Fn(&Confirming), were: [(usize, usize); 2], new_only: bool) -> Report {
+fn planned_between(p: &SpecProject, base: Prepare, now: Prepare, were: [(usize, usize); 2], new_only: bool) -> Report {
     let c = Confirming::new(p);
     let state = || {
         let report = report_of(c.0.path());
@@ -293,7 +296,7 @@ fn ac_0005_48_deferred_findings_at_the_base() {
     };
     let add_name = |c: &Confirming| c.replace(ORDERING_MODEL, "root: Order }\n", "root: Order }\n  - { name: Coupon, root: Coupon }\n");
     let (error, deferral, none) = ((1, 0), (0, 1), (0, 0));
-    let cases: [(&SpecProject, &dyn Fn(&Confirming), &dyn Fn(&Confirming), [(usize, usize); 2], usize); 4] = [
+    let cases: [(&SpecProject, Prepare, Prepare, [(usize, usize); 2], usize); 4] = [
         (&with_name, &to_field, &confirm_to_feature, [deferral, error], 1),
         (&with_name, &confirm_to_feature, &undo, [error, deferral], 0),
         (&with_name, &to_field, &write_code, [deferral, none], 0),
