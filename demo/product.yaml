@@ -29,10 +29,15 @@ readings:
   - { word: review, say: レビュー }
   - { word: migrate, say: マイグレート }
   - { word: version, say: バージョン }
+  - { word: "/sdh:sdh-migrate", say: エスディーエイチ マイグレート }
+  - { word: "/sdh:sdh-run", say: エスディーエイチ ラン }
 chapters:
   - story: STORY-0001
     title: sdh を sdh で作り直す
     narration: "sdh を開発する人は、1 か所を変えると別の所が壊れることに困っていました。モジュール、つまりプログラムの部品どうしが、互いを使っていたためです。そこで、sdh を使って、sdh を作り直しました。"
+  - story: STORY-0003-MIGRATE
+    title: 既存のプロジェクトの移行
+    narration: "既に動いているプロジェクトには仕様が無く、sdh を使い始めるには、全部の機能の仕様を手で書く必要がありました。今は、AI が今のコードから書き起こします。"
 scenes:
   - title: "sdh とは"
     lines:
@@ -61,6 +66,12 @@ scenes:
   - from: { story: STORY-0001, scene: 15 }
   - from: { story: STORY-0001, scene: 16 }
   - from: { story: STORY-0001, scene: 17 }
+  - from: { story: STORY-0003-MIGRATE, scene: 3 }
+  - from: { story: STORY-0003-MIGRATE, scene: 4 }
+  - from: { story: STORY-0003-MIGRATE, scene: 5 }
+  - from: { story: STORY-0003-MIGRATE, scene: 6 }
+  - from: { story: STORY-0003-MIGRATE, scene: 7 }
+  - from: { story: STORY-0003-MIGRATE, scene: 8 }
   - title: "まとめ"
     lines:
       - { text: "最後に、ここまでの内容をまとめます。" }
@@ -68,6 +79,7 @@ scenes:
       - { text: "人の確認が済むまで、AI は次の工程へ進めません。", focus: "b" }
       - { text: "まだ確認していないこともあります。", focus: "c" }
       - { text: "動かしたのは Linux だけで、Windows と macOS では、これから確認します。", focus: "c" }
+      - { text: "既存のプロジェクトの移行も、設計から後は、まだ通して動かしていません。", focus: "c" }
       - { text: "前の sdh から引き継いだ問題もあり、直すかどうかを決めるところです。", focus: "c" }
     points: ["食い違いを、動かす前に見つけられます", "Windows と macOS では、まだ確認していません"]
     screen:
