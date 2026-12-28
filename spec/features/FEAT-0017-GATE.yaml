@@ -107,7 +107,7 @@ requirements:
       elements: [HookDecision]
       contracts: ["Claude Code のプラグインとフック"]
   - id: REQ-0017-15-UNREADABLE
-    ears: "Bash の実行の間に書かれた合議の記録か審査・承認の記録について、その記録、または by が ai-panel の審査・承認の記録の根拠になる合議の記録、または委任の記録を YAML として読めないとき、システムは、block の理由に、読めない記録のパスと、読めない理由（文法の誤りなら行番号を含む）を書かなければならない"
+    ears: "Bash の実行の間に書かれた合議の記録か審査・承認の記録が、YAML として読めない記録（その記録自身か、合議による記録を確かめるために読む合議の記録・委任の記録）があるために正しいと確かめられないとき、システムは、block の理由に、読めない記録のパスと、読めない理由（文法の誤りなら行番号を含む）を書かなければならない"
     rationale: "ストーリー STORY-0004-MULTILINE から：記録を YAML として読めないときも「sdh コマンドだけが書く記録です」としか出ないと、AI の書き換えが原因に見え、記録が読めないことに気づけない"
     touches:
       context: gate
@@ -366,9 +366,9 @@ acceptance:
     then: "理由に「spec/panels/field.yaml は sdh コマンドだけが書く記録です。AI は書き換えません」と「spec/examinations/field.yaml は sdh コマンドだけが書く記録です。AI は書き換えません」があり、それぞれに「（spec/panels/field.yaml を読めません: line <行>: …）」が続く"
   - id: AC-0017-51-READABLE
     requirement: REQ-0017-15-UNREADABLE
-    given: "読める記録だが、審査の記録の by が h@x である場合（PANEL-FORGED の 1 つ目）"
-    when: "sdh hook post-tool-use を呼ぶ"
-    then: "理由に「読めません」は入らない"
+    given: "読める記録だが、審査の記録の by が h@x である場合（PANEL-FORGED の 1 つ目）と、審査の記録だけを by を h@x にして書き、spec/delegations.yaml が YAML として読めない場合を用意する"
+    when: "それぞれで sdh hook post-tool-use を呼ぶ"
+    then: "どちらも理由に spec/examinations/field.yaml が入り、「読めません」は入らない"
   - id: AC-0017-52-SIGNOFF-UNREADABLE
     requirement: REQ-0017-15-UNREADABLE
     given: "上の PANEL-VALID と同じ合議と審査の記録のうち、審査の記録だけを YAML として読めない内容にした場合と、2 つの記録は正しく、コミット済みの spec/delegations.yaml が YAML として読めない場合を用意する"
