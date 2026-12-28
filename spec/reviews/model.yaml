@@ -1,11 +1,11 @@
 format: sdh/review@1
 bundle: model
 round: 1
-at: "2026-12-27T18:44:42Z"
+at: "2026-12-28T03:55:41Z"
 tool_version: 0.10.0
 files:
     - path: spec/contexts/attestation/model.yaml
-      blob: f488f6eff0596da015af48c805aa9cbe6a3d15d5
+      blob: 40b489b2cfabd21291aee75e7c71a4a6f9db5b1c
     - path: spec/contexts/confirmation/model.yaml
       blob: 898ea02ab01908b81667b02a2a8f43018e587c1c
     - path: spec/contexts/foundation/model.yaml
@@ -13,7 +13,7 @@ files:
     - path: spec/contexts/gate/model.yaml
       blob: d585400f7530b63591da8ce31df05559b1ab718d
     - path: spec/contexts/observation/model.yaml
-      blob: 46e129d0e78b761fe804dcda3ca8e04f422ff13c
+      blob: 6bbb4fcb3a58b25fd02ecec16d51d055afae4f40
     - path: spec/contexts/procedure/model.yaml
       blob: 935e3132e2555a1c23cbe936e1cfadbc8d806374
     - path: spec/contexts/showcase/model.yaml
@@ -21,7 +21,7 @@ files:
     - path: spec/contexts/specification/model.yaml
       blob: 5e877614023551841b7269835943d4d0ba263ce4
     - path: spec/contexts/verdict/model.yaml
-      blob: 1d4308473b8731f1778624474d959e6507654202
+      blob: 1fca1d4eab115127916fe2bfb421a1d6865371cc
     - path: spec/field.yaml
       blob: 0c79f9de73646a778b7dc3e551b632f1baf60895
     - path: spec/flows/FLOW-0001-CONTENT-DIGEST.yaml
