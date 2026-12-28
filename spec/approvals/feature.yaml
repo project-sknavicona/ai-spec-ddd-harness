@@ -2,13 +2,13 @@ format: sdh/signoff@1
 kind: approval
 bundle: feature
 by: ai-panel
-at: "2026-12-28T13:18:15Z"
+at: "2026-12-28T15:13:11Z"
 tool_version: 0.12.0
 files:
     - path: spec/contexts/attestation/model.yaml
       blob: 40b489b2cfabd21291aee75e7c71a4a6f9db5b1c
     - path: spec/contexts/confirmation/model.yaml
-      blob: 898ea02ab01908b81667b02a2a8f43018e587c1c
+      blob: dc28852e466d692827a978c6756e690041220e19
     - path: spec/contexts/foundation/model.yaml
       blob: a5ca763849108c32494ca363ec43b003f58ba920
     - path: spec/contexts/gate/model.yaml
@@ -22,13 +22,13 @@ files:
     - path: spec/contexts/specification/model.yaml
       blob: 5e877614023551841b7269835943d4d0ba263ce4
     - path: spec/contexts/verdict/model.yaml
-      blob: 1fca1d4eab115127916fe2bfb421a1d6865371cc
+      blob: 205b47ebb8cf25df731ecf66cd094a4ea2072dfd
     - path: spec/decisions/ADR-0001-ONE-WAY.md
       blob: 4f3d775837995d2fff5e72d9e198b483f4af6f77
     - path: spec/decisions/ADR-0003-JUDGE-INPUT.md
-      blob: ce0440f93256127ed4fc5c4c2e5350addea489ee
+      blob: 0dd1e196486a665cfc21d6fcfd7ea827909b3c68
     - path: spec/features/FEAT-0001-SPECFORM.yaml
-      blob: f7bbf5c774e27e225aeb004a4f28d8fb25579aa0
+      blob: 1615fba25ee203551b9846ad43d78b70d1b9d75c
     - path: spec/features/FEAT-0002-TEMPLATE.yaml
       blob: 33879d6ec4c09a24584ef3daf9f779fb3cb1dc17
     - path: spec/features/FEAT-0003-OBSERVE.yaml
@@ -36,9 +36,9 @@ files:
     - path: spec/features/FEAT-0004-VISUAL.yaml
       blob: 1408020d1fb17ffb27c05a23ea5ccf4f628d45a3
     - path: spec/features/FEAT-0005-JUDGE.yaml
-      blob: 98269451fec896179d368a0debeb94c290df3926
+      blob: 6ffbb5e99d6cc313b6c9d98749635514467aae55
     - path: spec/features/FEAT-0006-LAW.yaml
-      blob: 16a48f886d4f058f3208f86e7a1004ac036a70cc
+      blob: afcee987d694a35d779a2e5664c65ccd50105d45
     - path: spec/features/FEAT-0007-FLOW.yaml
       blob: 46688bd2a0e2ea99a8abe179dbcb495f483d2ff6
     - path: spec/features/FEAT-0008-IMPACT.yaml
@@ -50,9 +50,9 @@ files:
     - path: spec/features/FEAT-0011-RECHECK.yaml
       blob: ae9c2304b5c6314ab0a3528777069fb3a1877fe7
     - path: spec/features/FEAT-0012-SIGNOFF.yaml
-      blob: 6b0642e3ee6af39f03887c025c15784412d1b4ae
+      blob: 4ecf8e465884401aa3be7ee08e9c41bf28ea166b
     - path: spec/features/FEAT-0013-PANEL.yaml
-      blob: 890eb6e4320cad82533da8cd40a57d42e4e6b3be
+      blob: 451814a4e7515297beae62cf6e500270f287c2b5
     - path: spec/features/FEAT-0014-REWORK.yaml
       blob: 811a36e71c996e36b68cfcbf3894e70ddb7acdec
     - path: spec/features/FEAT-0015-DECISION.yaml
@@ -60,7 +60,7 @@ files:
     - path: spec/features/FEAT-0016-CIRECORD.yaml
       blob: db62fd5cb389a1aa00d0bdfbee74e8b1efa2a1da
     - path: spec/features/FEAT-0017-GATE.yaml
-      blob: a50a9ab4cd9317496a49b7ff66b3ec081199294d
+      blob: 577ad3e9946a4f6971a506f6a54e3f706eeb3f02
     - path: spec/features/FEAT-0018-CONTRACT.yaml
       blob: d0c9cdfbefff66abbea7c44e81275bffad34e5fd
     - path: spec/features/FEAT-0019-EXPLAIN.yaml
@@ -80,7 +80,7 @@ files:
     - path: spec/features/FEAT-0026-MIGRATE.yaml
       blob: c424a8f408a46d3132c878648b3d1941db273b6e
     - path: spec/flows/FLOW-0001-CONTENT-DIGEST.yaml
-      blob: 9d303643cccfe352ac2c009d92671a626067692f
+      blob: 89fee727645ebb2b3976a226aee3b01de100d1ae
     - path: spec/flows/FLOW-0002-ACCEPTANCE-RESULT.yaml
       blob: 6420486bd2c9a7d52f2097feaea650df4c34a798
     - path: spec/flows/FLOW-0003-RESOLUTION-KEY.yaml
