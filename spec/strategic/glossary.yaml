@@ -23,10 +23,10 @@ terms:
       - { context: procedure, definition: 手順の文書に書いたコマンド・ファイル・skill の名前が、実物と違う所 1 件 }
   - term: まだ無い名前
     meanings:
-      - { context: verdict, definition: 仕様に書いたが、値オブジェクトならどのモデルにも、型ならコードに、まだ無い名前。これから作る名前と、書き間違いの両方を含む }
+      - { context: verdict, definition: 仕様に書いたが、値オブジェクトならどのモデルにも、型（またはプログラム）ならコードに無い名前。これから作る名前のほか、書き間違いと、モデルかコードから消えた（名前が変わった）ものも含む。区別はできない }
   - term: 保留した指摘
     meanings:
-      - { context: verdict, definition: まだ無い名前の指摘のうち、それを書く工程の前なので、エラーにせず、未観測として出すもの。書く工程に入るとエラーになる }
+      - { context: verdict, definition: まだ無い名前の指摘のうち、それを書く工程の前の工程の確認がまだ有効でないので、エラーにせず、未観測として出すもの。その確認が有効になるとエラーになる。検査範囲の審査の記録がある案件だけで使う }
       - { context: confirmation, definition: 書く工程か、その後の工程を確認するときに、エラーとして扱うもの }
   - term: AI レビューの指摘
     code_name: ReviewFinding
