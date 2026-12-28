@@ -46,7 +46,7 @@ pub struct PathUse {
     pub line: usize,
     /// `use` か `path`
     pub via: &'static str,
-    /// 関数や impl の中の use の文の一部か
+    /// use の文の一部か。関数や impl の中の use では、via が path のものも含む
     pub is_in_use: bool,
     pub is_test: bool,
 }
