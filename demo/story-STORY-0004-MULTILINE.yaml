@@ -85,7 +85,7 @@ scenes:
       - { text: "今は、どんな改行が入っていても、sdh が書いた記録を sdh で読み直せます。", focus: "b" }
       - { text: "前の sdh が作った読めない記録は、自動では直りません。", focus: "c" }
       - { text: "検査でエラーが出たら、その確認を一度やり直してください。", focus: "c" }
-      - { text: "動かしたのは Linux だけで、Windows と macOS では、まだ確認していません。", focus: "c" }
+      - { text: "テストは、Linux と Windows と macOS で合格しています。", focus: "c" }
     points: ["sdh が書いた記録を、sdh で読み直せます", "前に作られた読めない記録は、確認をやり直して直します"]
     screen:
       kind: html
