@@ -61,7 +61,7 @@ requirements:
       context: verdict
       elements: [POL-0507-ENV-METHOD]
   - id: REQ-0025-10-DECLARED
-    ears: "検査範囲の laws が ENV-DECLARED を選んでいるとき、システムは、コードがほかのプロセスを起動しているのに、動作で使う環境契約が 1 つも無いコンテキストを、言語によらず、起動に使う名前と一緒に警告として出さなければならない"
+    ears: "検査範囲の laws が ENV-DECLARED を選んでいるとき、システムは、コードがほかのプロセスを起動しているのに、動作で使う環境契約が 1 つも無いコンテキストを、言語によらず、起動に使う名前と一緒に警告として出さなければならない。環境契約の欄がある案件では、目視で読む言語について、目視に書かれた起動だけを検査していることを、未観測に出さなければならない"
     rationale: "ストーリー STORY-0002 から：書き漏れた前提は、崩れても気づけない。人は「Go だけでなく、すべての言語で動くようにする」と答えた"
     touches:
       context: verdict
@@ -476,6 +476,6 @@ acceptance:
     then: "ENV-DECLARED の警告は a について 1 件だけで、メッセージに os/exec と subprocess.run が 1 回ずつ入り、degree は 3（ファイルの数）である"
   - id: AC-0025-72-VISUAL
     requirement: REQ-0025-10-DECLARED
-    given: "C# を目視で読む案件で、コンテキスト a のファイルの目視に runs_process があり、環境契約は無い。目視は、種類が relation で target が Process.Start のもの、種類が effect のもの、target が無いもの、の 3 通りである。別に、同じコンテキスト a で、Rust のコードも std::process::Command を使っている案件がある"
+    given: "C# を目視で読む案件で、コンテキスト a のファイルの目視に runs_process があり、環境契約は無い。目視は、種類が relation で target が Process.Start のもの、種類が effect のもの、値が {} で target が無いもの、の 3 通りである。別に、値が文字列の runs_process の目視がある案件と、どのコンテキストにも対応しないファイルの目視の値に、仕様に無いコンテキスト zzz を書いた案件がある（どちらも環境契約の欄は []）。また、同じコンテキスト a で、Rust のコードも std::process::Command を使っている案件がある"
     when: "laws を [builtin/*] にして sdh check --format json を実行する"
-    then: "目視だけの案件では、3 通りとも a についての警告が 1 件出て、主張の強さは visual、結果は pass_with_boundary である。target が無いものは、メッセージの名前の所に、出典のファイルのパスが入る。Rust のコードもある案件では、警告は 1 件で、根拠の観測事実は Rust のものだけ、主張の強さは verified、メッセージの名前は std::process::Command だけである"
+    then: "目視だけの案件では、3 通りとも a についての警告が 1 件出て、主張の強さは visual、結果は pass_with_boundary である。target が無いものは、メッセージの名前の所に、出典のファイルのパスが入る。Rust のコードもある案件では、警告は 1 件で、根拠の観測事実は Rust のものだけ、主張の強さは verified、メッセージの名前は std::process::Command だけである。値が文字列の案件と、zzz の案件では警告が出ず、値が文字列のものは、コンテキストが分からないので検査していないという未観測に、出典と一緒に出る"

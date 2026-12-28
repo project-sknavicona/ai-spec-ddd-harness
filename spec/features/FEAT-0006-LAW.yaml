@@ -466,3 +466,8 @@ acceptance:
     given: "spec/detail/FEAT-0006-LAW.md の「メッセージ・問い・位置」に書いたメッセージごとに、その指摘が出る案件がある。SPEC-LIVE-CHANGE の案件は git のリポジトリである"
     when: "sdh check --format json を実行する。SPEC-LIVE-CHANGE の案件では --base HEAD を付ける"
     then: "どれも、gap・severity・strength・degree・message・question・trace・facts は、<…> に実際の値を入れた詳細の内容と 1 文字も違わない。対応する案件が 1 つでも欠けていれば、テストは失敗する"
+  - id: AC-0006-67-RUNS-PROCESS
+    requirement: REQ-0006-19-PROJECT
+    given: "subject が { layer: application }、predicate が runs_process で、object が { target: \"subprocess.*\" } の forbid の法則がある。Python のコードで、application 層は subprocess.run と os.system を、infrastructure 層は subprocess.run を使っている"
+    when: "sdh check --format json を実行する"
+    then: "application 層の subprocess.run の 1 件だけがエラーになる"

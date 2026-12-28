@@ -1,7 +1,7 @@
 ---
 format: sdh/detail@1
 derives_from:
-  - { id: FEAT-0003-OBSERVE, blob: 75a3fb6a7dc893530602ad1a34635b722d5ccb38 }
+  - { id: FEAT-0003-OBSERVE, blob: 4c2ea9a3b847e12099d5f8ed8a5a854e3e56cf38 }
 ---
 # FEAT-0003-OBSERVE の詳細
 
@@ -55,17 +55,18 @@ runs_process の target は、次の名前にする。import の別名で書い�
 
 | 言語 | target | 見分け方 |
 |---|---|---|
-| Java | java.lang.ProcessBuilder | 型の名前 ProcessBuilder を、宣言（import）のほかで使っている。同じ名前の型を、ほかのパッケージから import しているか、同じパッケージで宣言していれば除く |
-| Java | java.lang.Runtime.exec | `Runtime.getRuntime().exec` か、型が Runtime の変数の `.exec` |
-| TypeScript | child_process.<exec・execFile・execFileSync・execSync・fork・spawn・spawnSync> | `child_process` か `node:child_process` を import・require した名前から使っている（別名・名前空間・分割代入を含む） |
-| TypeScript | Bun.spawn・Bun.spawnSync・Deno.Command・Deno.run | 組み込みの名前 |
-| Python | subprocess.<run・call・check_call・check_output・Popen・getoutput・getstatusoutput> | モジュールか、`from … import` した名前（別名を含む） |
+| Java | java.lang.ProcessBuilder | 型の名前 ProcessBuilder を、宣言（import）のほかで使っている。同じ名前の型を、ほかのパッケージから import しているか、同じパッケージで宣言していれば除く。`java.lang.ProcessBuilder` と完全な名前で書いたものは除かない |
+| Java | java.lang.Runtime.exec | `Runtime.getRuntime().exec` か、型が Runtime の変数・引数・項目か、`Runtime.getRuntime()` を代入した変数の `.exec`。Runtime を除く条件は ProcessBuilder と同じ |
+| TypeScript | child_process.<exec・execFile・execFileSync・execSync・fork・spawn・spawnSync> | `child_process` か `node:child_process` を import・require した名前から使っている（別名・名前空間・既定の import・`import x = require(…)`・分割代入・`await import(…)`・`require(…).exec` を含む）。`import type` は除く |
+| TypeScript | Bun.spawn・Bun.spawnSync・Deno.Command・Deno.run | 組み込みの名前。ファイルの中で Bun・Deno という名前を import か宣言していれば除く |
+| Python | subprocess.<run・call・check_call・check_output・Popen・getoutput・getstatusoutput> | モジュールか、`from … import` した名前（別名と `*` を含む） |
 | Python | os.<system・popen・startfile・posix_spawn・posix_spawnp・exec と spawn の系列の 16 個> | 同上 |
 | Python | asyncio.<create_subprocess_exec・create_subprocess_shell>・pty.spawn | 同上 |
-| NetCOBOL | SYSTEM・POPEN・EXECL・EXECLE・EXECLP・EXECV・EXECVE・EXECVP・POSIX_SPAWN・POSIX_SPAWNP（C のライブラリー）、WINEXEC・CREATEPROCESSA・CREATEPROCESSW・SHELLEXECUTEA・SHELLEXECUTEW・SHELLEXECUTEEXA・SHELLEXECUTEEXW（Windows の API） | 定数で書いた CALL の名前。大文字と小文字は区別せず、大文字にして返す。検査範囲の中のプログラムの名前なら除く |
-| Rust | std::process::Command・tokio::process::Command | use した名前（別名と `*` を含む）か、完全なパスを、式や型の中のパス（`Command::new` など）で使っている |
+| NetCOBOL | SYSTEM・POPEN・EXECL・EXECLE・EXECLP・EXECV・EXECVE・EXECVP・POSIX_SPAWN・POSIX_SPAWNP（C のライブラリー）、WINEXEC・CREATEPROCESSA・CREATEPROCESSW・SHELLEXECUTEA・SHELLEXECUTEW・SHELLEXECUTEEXA・SHELLEXECUTEEXW（Windows の API） | 定数で書いた CALL の名前。大文字と小文字は区別せず、大文字にして返す。登録集の中の CALL は、埋め込み SQL と同じく、主語を取り込んだプログラム、出典を登録集の行にする。検査範囲の中のプログラムの名前なら除く |
+| Rust | std::process::Command・tokio::process::Command | use した名前（別名と `*` を含む）、use したモジュール（`use std::process` の後の `process::Command`）、完全なパスのどれかを、式や型の中のパス（`Command::new` など）で使っている |
 
 - Go は runs_process を出さず、今までどおり、os/exec の imports_external で表す。Go の `os.StartProcess`・`syscall.Exec` は見つけない。
+- 次の起動も見つけない：Bun の `$`、Python の `asyncio.subprocess.` から始まる名前と、イベントループの `subprocess_exec`・`subprocess_shell`、Java の `java.lang` の型を継承や static import で使うもの、変数に入れ直した関数やモジュールを通した呼び出し。
 - Java・NetCOBOL の、変数で名前を渡す呼び出しについての今までの未観測は変えない。
 
 ## AI が決めたこと
