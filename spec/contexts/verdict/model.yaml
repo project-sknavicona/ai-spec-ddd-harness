@@ -79,7 +79,7 @@ policies:
     rationale: "人から聞いた（STORY-0002 の問い）：崩れた結果は、確認し直して成り立つと分かるまで消さない。検証の手段を書き換えるだけで失敗が消えるのを防ぐ"
   - id: POL-0508-ENV-DECLARED
     name: UndeclaredEnvironment
-    statement: "検査範囲が ENV-DECLARED を選んだとき、Go のコードが os/exec に依存しているコンテキストに、動作で使う環境契約が 1 つも無ければ、ENV-DECLARED の警告を、コンテキストごとに 1 件出す。さらに environment_contracts の欄がある案件では、Go のほかの言語のコードについて、プロセスの起動を検査していないことを未観測に出す"
+    statement: "検査範囲が ENV-DECLARED を選んだとき、コードがほかのプロセスを起動しているコンテキスト（観測が返す、Go の os/exec への依存と、ほかの言語の starts_process）に、動作で使う環境契約が 1 つも無ければ、ENV-DECLARED の警告を、言語が 2 つ以上でもコンテキストごとに 1 件にまとめ、言語と起動に使う機能の名前を付けて出す。さらに environment_contracts の欄がある案件では、コード解析で読まない言語（プログラムではない Cedar のスキーマを除く）について、プロセスの起動を検査していないことを未観測に出す"
     rationale: "ストーリー STORY-0002 から：前提を書いていなければ、崩れても確認していないことさえ分からない。どのコマンドを起動しているかまでは読めないので、環境契約が 1 つでもあれば警告しない"
   - id: POL-0509-ENV-IMPACT
     name: EnvironmentImpact
