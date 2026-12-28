@@ -197,7 +197,7 @@ fn ac_0024_40_edge_multiline() {
 /// 部品を 1〜4 個つないだ、すべての組み合わせで比べる。
 #[test]
 fn ac_0024_41_keep_multiline() {
-    let parts = ["\n", "\r", " ", "a", "あ", ":", "#", "-", "\"", "'", "\\", "\t", "\u{1}"];
+    let parts = ["\n", "\r", " ", "a", "あ", ":", "#", "-", "\"", "'", "\\", "\t", "\u{1}", "\0"];
     let mut texts = vec![String::new()];
     let mut from = 0;
     for _ in 0..4 {
@@ -225,22 +225,25 @@ fn ac_0024_41_keep_multiline() {
     assert!(texts.len() >= 10_000 && kept > 0 && changed > 0);
 }
 
-/// 理由が reason の受容の、受容のハッシュ値と、0.9.19 の書き方から求めた値。
-fn waiver_digests(reason: &str) -> [String; 2] {
+/// 理由が reason の受容の、受容のハッシュ値と、今の書き方・0.9.19 の書き方のそれぞれから求めた値。
+fn waiver_digests(reason: &str) -> [String; 3] {
     let waiver = Waiver { law: "L".into(), bundle: "field".into(), reason: reason.into(), ..Waiver::default() };
     let records = WaiverRecords { format: "sdh/acceptances@1".into(), waivers: vec![waiver] };
     let YamlValue::Map(items) = records.to_yaml() else { panic!("表ではない") };
-    let before = yaml_write_0_9_19::emit(&items[1].1);
-    let now = records.digest_for(&BundleName::parse("field").unwrap()).unwrap().blob;
-    [now, ContentDigest::of(before.as_bytes(), false).to_string()]
+    let own = &items[1].1;
+    let written = [emit(own), yaml_write_0_9_19::emit(own)];
+    println!("実際: 今の書き方と 0.9.19 の書き方={written:?}");
+    let [now, before] = written.map(|text| ContentDigest::of(text.as_bytes(), false).to_string());
+    [records.digest_for(&BundleName::parse("field").unwrap()).unwrap().blob, now, before]
 }
 
 #[test]
 fn ac_0024_42_waiver_digest() {
     let [kept, changed] = ["あ\nい", " あ\nい"].map(waiver_digests);
-    println!("実際: 元に戻る理由（今・0.9.19）={kept:?} 元に戻らない理由={changed:?}");
-    assert_eq!(kept[0], kept[1]);
-    assert_ne!(changed[0], changed[1]);
+    println!("実際: 元に戻る理由（受容のハッシュ値・今・0.9.19）={kept:?} 元に戻らない理由={changed:?}");
+    assert_eq!(kept[0], kept[2]);
+    assert_eq!(changed[0], changed[1]);
+    assert_ne!(changed[0], changed[2]);
 }
 
 // ---- REQ-0024-03-YAML-READ

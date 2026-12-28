@@ -138,10 +138,10 @@ fn write_map_value(out: &mut String, x: &YamlValue, indent: usize) {
     out.push('\n');
 }
 
-/// 複数行の形（`|` か `|-`）で書いて、読み直すと元に戻る文字列か。
+/// 複数行の形（`|` か `|-`）で書いて、読み直すと元に戻る文字列か。NUL は、読むときにファイルの終わりとして扱われる。
 fn reads_back_as_block(s: &str) -> bool {
     let is_indent_kept = !s.trim_start_matches('\n').starts_with(' ');
-    s.contains('\n') && s != "\n" && is_indent_kept && !s.ends_with("\n\n") && !s.contains('\r')
+    s.contains('\n') && s != "\n" && is_indent_kept && !s.ends_with("\n\n") && !s.contains(['\r', '\0'])
 }
 
 fn one_line(v: &YamlValue) -> String {

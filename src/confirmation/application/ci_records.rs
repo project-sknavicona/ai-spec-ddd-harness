@@ -185,18 +185,18 @@ impl ConfirmedProject<'_> {
     /// path の記録を sdh panel が書いたか確かめるときに、YAML として読めない記録があれば、そのパスと理由。
     /// 記録そのもの、根拠の合議の記録、委任の順に調べる。読めた人の記録では、根拠を調べない。
     pub fn unreadable_record(&self, path: &str) -> Option<String> {
-        let unreadable_delegations = || self.records.delegations().err();
-        if path.starts_with(&format!("{PANELS_DIR}/")) {
-            return self.records.panel_at(path).err().or_else(unreadable_delegations);
+        let is_in = |dir: &str| path.starts_with(&format!("{dir}/"));
+        let panel = |file: &str| self.records.panel_at(file).err().map(|reason| unreadable(file, &reason));
+        let delegations = || self.records.delegations().err().map(|reason| unreadable(DELEGATIONS_FILE, &reason));
+        if is_in(PANELS_DIR) {
+            return panel(path).or_else(delegations);
         }
-        if ![EXAMINATIONS_DIR, APPROVALS_DIR].iter().any(|dir| path.starts_with(&format!("{dir}/"))) {
+        if !is_in(EXAMINATIONS_DIR) && !is_in(APPROVALS_DIR) {
             return None;
         }
         match self.records.signoff_at(path) {
-            Err(reason) => Some(reason),
-            Ok(Some(record)) if record.by == PANEL_BY => {
-                self.records.panel_at(&named_file(PANELS_DIR, &record.bundle)).err().or_else(unreadable_delegations)
-            }
+            Err(reason) => Some(unreadable(path, &reason)),
+            Ok(Some(record)) if record.by == PANEL_BY => panel(&named_file(PANELS_DIR, &record.bundle)).or_else(delegations),
             Ok(_) => None,
         }
     }
@@ -207,4 +207,9 @@ impl ConfirmedProject<'_> {
         let is_own_place = named_file(PANELS_DIR, &panel.bundle) == path;
         panel.is_of(&panel.bundle) && is_own_place && self.records.delegations().is_ok_and(|records| records.delegations.iter().any(is_ground))
     }
+}
+
+/// 読めない理由に、ファイルのパスを付ける。文法の誤りの理由には、もう付いている。
+fn unreadable(file: &str, reason: &str) -> String {
+    if reason.starts_with(file) { reason.to_string() } else { format!("{file} を読めません: {reason}") }
 }

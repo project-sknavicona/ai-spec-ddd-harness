@@ -39,13 +39,20 @@ fn records(at: &str) -> [String; 2] {
 
 /// Bash の実行の前のフックを呼び、合議と審査の記録を書き、実行の後のフックを呼ぶ。
 fn written_by_bash(c: &Confirming, [panel, record]: &[String; 2]) -> Output {
+    files_by_bash(c, &[(PANEL, panel), (RECORD, record)])
+}
+
+/// Bash の実行の前のフックを呼び、ファイル（パスと内容）を書き、実行の後のフックを呼ぶ。
+fn files_by_bash(c: &Confirming, files: &[(&str, &str)]) -> Output {
     let cwd = c.0.path().to_str().unwrap().replace('\\', "\\\\");
     let input = format!(r#"{{"session_id":"s","cwd":"{cwd}","tool_name":"Bash","tool_input":{{"command":"python3 -c 'print(1)'"}}}}"#);
     let before = enter(&["hook", "pre-tool-use"], &input);
     assert_eq!((before.code, before.stdout.as_str(), before.stderr.as_str()), (0, "", ""));
     // ファイルの更新時刻は数ミリ秒の単位なので、開始時刻より確かに後にする
     std::thread::sleep(Duration::from_millis(20));
-    c.0.write(PANEL, panel).write(RECORD, record);
+    for (file, content) in files {
+        c.0.write(file, content);
+    }
     let after = enter(&["hook", "post-tool-use"], &input);
     println!("実際: post-tool-use={after:?}");
     assert_eq!((after.code, after.stderr.as_str()), (0, ""));
@@ -115,14 +122,11 @@ fn ac_0017_50_panel_unreadable() {
 fn ac_0017_51_readable() {
     let [panel, record] = records(DELEGATED);
     let by_person = record.replace("by: ai-panel", "by: h@x");
-    let output = written_by_bash(&delegated(DELEGATED, ""), &[panel.clone(), by_person.clone()]);
-    assert!(refused(&output) == [false, true] && !output.stdout.contains("読めません"));
-
-    let c = with_broken_delegations();
-    let output = written_by_bash(&c, &[panel, by_person]);
-    let own = output.stdout.split('／').find(|reason| reason.contains(&protected(RECORD))).unwrap();
-    println!("実際: 審査の記録の理由={own}");
-    assert!(!own.contains("読めません"));
+    let with_panel = written_by_bash(&delegated(DELEGATED, ""), &[panel, by_person.clone()]);
+    let alone = files_by_bash(&with_broken_delegations(), &[(RECORD, &by_person)]);
+    for output in [with_panel, alone] {
+        assert!(refused(&output) == [false, true] && !output.stdout.contains("読めません"));
+    }
 }
 
 /// 委任の記録が YAML として読めない状態でコミットしてある案件。
