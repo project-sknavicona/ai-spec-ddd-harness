@@ -3,18 +3,21 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::attestation::domain::environment_record::path_of;
-use crate::observation::domain::fact::{Fact, FactKind};
+use crate::foundation::domain::json::JsonValue;
+use crate::observation::domain::fact::{Fact, FactKind, Origin};
 use crate::observation::domain::unobserved::Unobserved;
 use crate::specification::domain::environment::{BY_MANUAL, BY_TEST, EnvironmentContract, one_line};
 use crate::verdict::domain::environment_state::{AssumptionState, EnvironmentState, environment_states};
-use crate::verdict::domain::finding::Finding;
+use crate::verdict::domain::finding::{Finding, Strength};
 use crate::verdict::domain::input::JudgeInput;
 use crate::verdict::domain::law::LawOutcome;
 
 /// プロセスを起動する Go のパッケージ。
 const GO_PROCESS: &str = "os/exec";
-/// プロセスの起動を調べる対象にしない言語：調べている Go と、プログラムではない Cedar のスキーマ。
-const NOT_UNOBSERVED: [&str; 2] = ["go", "cedar"];
+/// プロセスの起動を表す述語。Go のほかの言語のコード解析と、目視が使う。
+const RUNS_PROCESS: &str = "runs_process";
+/// プログラムではないので、プロセスの起動を調べない言語。
+const NOT_PROGRAM: &str = "cedar";
 
 /// ENV-ASSUMPTION：環境ごとに、前提が崩れていないか。崩れている以外の、成り立っていると言えないものは未観測にする。
 pub fn assumption(input: &JudgeInput) -> LawOutcome {
@@ -64,42 +67,73 @@ fn how_to_fix(contract: &EnvironmentContract, environment: &str) -> String {
 pub fn declared(input: &JudgeInput) -> LawOutcome {
     let contracts = input.spec.environment_contracts();
     let is_declared = |context: &str| contracts.iter().any(|c| c.is_used_at_runtime() && c.contexts.iter().any(|known| known == context));
-    let findings = starting_processes(&input.observed.facts).into_iter().filter(|(context, _)| !is_declared(context)).map(|(context, mut imports)| {
-        imports.sort_by_key(|fact| fact.source().split());
-        let files: BTreeSet<&str> = imports.iter().map(|fact| fact.source().file()).collect();
+    let findings = starting_processes(input).into_iter().filter(|(context, _)| !is_declared(context)).map(|(context, mut starts)| {
+        starts.sort_by_key(|fact| fact.source().split());
+        let files: BTreeSet<&str> = starts.iter().map(|fact| fact.source().file()).collect();
+        let names: BTreeSet<&str> = starts.iter().map(|fact| name_of_process(fact)).collect();
+        let names = names.into_iter().collect::<Vec<_>>().join("、");
         let message = format!(
-            "コンテキスト {context} の Go のコードが os/exec でプロセスを起動しますが、動作で使う環境契約がありません。起動するコマンドの挙動が変わっても気づけません"
+            "コンテキスト {context} のコードがプロセスを起動しますが（{names}）、動作で使う環境契約がありません。起動するコマンドの挙動が変わっても気づけません"
         );
         let question = "起動するコマンドの、前提にしている挙動を、spec/field.yaml の environment_contracts に書きますか";
         Finding {
             degree: files.len() as f64,
-            facts: imports.iter().map(|fact| fact.id().clone()).collect(),
-            ..Finding::warning("ENV-DECLARED", message, question).at([imports[0].source()])
+            strength: if is_visual(starts[0]) { Strength::Visual } else { Strength::Verified },
+            facts: starts.iter().map(|fact| fact.id().clone()).collect(),
+            ..Finding::warning("ENV-DECLARED", message, question).at([starts[0].source()])
         }
     });
-    LawOutcome { findings: findings.collect(), unobserved: other_languages(input), ..Default::default() }
+    LawOutcome { findings: findings.collect(), unobserved: unread_processes(input), ..Default::default() }
 }
 
-/// コンテキストごとの、os/exec を import している所。テストのファイルの import は、観測が読まない。
-fn starting_processes(facts: &[Fact]) -> BTreeMap<&str, Vec<&Fact>> {
+/// プロセスの起動を表す観測事実か。Go は、os/exec への依存で表す。
+fn starts_process(fact: &Fact) -> bool {
+    let is_go = fact.kind() == FactKind::Relation && fact.predicate() == "imports_external" && fact.text("target") == GO_PROCESS;
+    is_go || fact.predicate() == RUNS_PROCESS
+}
+
+fn is_visual(fact: &Fact) -> bool {
+    fact.origin() == Origin::Visual
+}
+
+/// 起動に使う名前。目視に無ければ、出典のファイル。
+fn name_of_process(fact: &Fact) -> &str {
+    let target = fact.text("target");
+    if target.is_empty() { fact.source().file() } else { target }
+}
+
+/// コンテキストごとの、プロセスを起動している所。テストのコードは、観測が読まない。
+/// コード解析の根拠があれば、それだけにする。目視は、ほかに根拠が無いときだけ使う。
+fn starting_processes(input: &JudgeInput) -> BTreeMap<&str, Vec<&Fact>> {
+    let known: BTreeSet<&str> = input.spec.context_map.iter().flat_map(|map| &map.value.contexts).map(|c| c.name.as_str()).collect();
     let mut found: BTreeMap<&str, Vec<&Fact>> = BTreeMap::new();
-    let imports = facts.iter().filter(|f| f.kind() == FactKind::Relation && f.predicate() == "imports_external" && f.text("target") == GO_PROCESS);
-    for import in imports.filter(|f| !f.text("from_context").is_empty()) {
-        found.entry(import.text("from_context")).or_default().push(import);
+    for fact in input.observed.facts.iter().filter(|fact| starts_process(fact)) {
+        // 目視の種類は、relation とは限らない
+        let context = if fact.kind() == FactKind::Relation { fact.text("from_context") } else { fact.text("context") };
+        if known.contains(context) {
+            found.entry(context).or_default().push(fact);
+        }
+    }
+    for starts in found.values_mut().filter(|starts| !starts.iter().all(|fact| is_visual(fact))) {
+        starts.retain(|fact| !is_visual(fact));
     }
     found
 }
 
-/// Go のほかの言語は、外部への依存を観測していない。環境契約の欄がある案件にだけ示す。
-fn other_languages(input: &JudgeInput) -> Vec<Unobserved> {
+/// 目視で読む言語と、コンテキストの分からない目視。環境契約の欄がある案件にだけ示す。
+fn unread_processes(input: &JudgeInput) -> Vec<Unobserved> {
     let Some(field) = input.spec.field.as_ref().map(|f| &f.value).filter(|f| f.environment_contracts.is_some()) else { return vec![] };
     let readers = field.code.iter().flat_map(|code| &code.readers);
     let mut langs: Vec<&str> = vec![];
-    for lang in readers.map(|r| r.lang.as_str()).filter(|lang| !NOT_UNOBSERVED.contains(lang)) {
+    for lang in readers.filter(|r| r.by == "visual" && r.lang != NOT_PROGRAM).map(|r| r.lang.as_str()) {
         if !langs.contains(&lang) {
             langs.push(lang);
         }
     }
-    let reason = "外部への依存を観測していないので、環境契約の書き漏れを検査していない（検査するのは Go だけ）";
-    langs.into_iter().map(|lang| Unobserved::new(format!("{lang} のコードのプロセスの起動（ENV-DECLARED）"), reason)).collect()
+    let reason = "目視で読む言語なので、環境契約の書き漏れは、目視に runs_process と書かれた起動だけを検査している";
+    let langs = langs.into_iter().map(|lang| Unobserved::new(format!("{lang} のコードのプロセスの起動（ENV-DECLARED）"), reason));
+    let is_unplaced = |fact: &&Fact| fact.predicate() == RUNS_PROCESS && !matches!(fact.value(), JsonValue::Object(_));
+    let reason = "値が { \"target\": … } の形でなく、コンテキストが分からないので、環境契約の書き漏れを検査していない";
+    let unplaced = input.observed.facts.iter().filter(is_unplaced);
+    langs.chain(unplaced.map(|fact| Unobserved::new(format!("{} の目視の runs_process（ENV-DECLARED）", fact.source()), reason))).collect()
 }

@@ -37,6 +37,10 @@ pub struct PathUse {
     pub module: Vec<String>,
     /// 外のクレートから始まるパス（`::a::b`）は、先頭が `::`
     pub segments: Vec<String>,
+    /// `use a as b` の b
+    pub alias: Option<String>,
+    /// `use a::*` か。segments は a まで
+    pub is_glob: bool,
     pub line: usize,
     /// `use` か `path`
     pub via: &'static str,
@@ -329,7 +333,15 @@ impl ItemReader<'_> {
         let mut leaves = vec![];
         let mut end = use_tree(self.code, self.at + 1, vec![], &mut leaves);
         let (module, is_test) = (self.module(), self.is_test());
-        let uses = leaves.into_iter().map(|(segments, line)| PathUse { module: module.clone(), segments, line, via: "use", is_test });
+        let uses = leaves.into_iter().map(|leaf| PathUse {
+            module: module.clone(),
+            segments: leaf.segments,
+            alias: leaf.alias,
+            is_glob: leaf.is_glob,
+            line: leaf.line,
+            via: "use",
+            is_test,
+        });
         self.out.paths.extend(uses);
         while end < self.code.code.len() && !matches!(self.code.text(end), ";" | "}") {
             end += 1;
@@ -343,10 +355,15 @@ impl ItemReader<'_> {
         let code = self.code;
         let before = |n: usize| self.at.checked_sub(n).map_or("", |i| code.text(i));
         let is_visibility = before(1) == "in" && before(2) == "(";
-        if !t.is_identifier() || code.text(self.at + 1) != "::" || matches!(before(1), "::" | ".") || is_visibility {
+        // `::std::process::Command` の先頭の `::`。`<T as X>::y` や `a::b` の続きではない
+        let follows_name = before(2) == ">" || (self.at >= 2 && code.name(self.at - 2).is_some() && before(2) != "return");
+        let is_absolute = before(1) == "::" && !follows_name;
+        let is_continued = before(1) == "." || (before(1) == "::" && !is_absolute);
+        if !t.is_identifier() || code.text(self.at + 1) != "::" || is_continued || is_visibility {
             return false;
         }
-        let mut segments = vec![without_raw(&t.text)];
+        let mut segments = if is_absolute { vec!["::".to_string()] } else { vec![] };
+        segments.push(without_raw(&t.text));
         let mut line = t.line;
         let mut next = self.at + 1;
         while code.text(next) == "::"
@@ -356,7 +373,7 @@ impl ItemReader<'_> {
             line = name.line;
             next += 2;
         }
-        self.out.paths.push(PathUse { module: self.module(), segments, line, via: "path", is_test: self.is_test() });
+        self.out.paths.push(PathUse { module: self.module(), segments, alias: None, is_glob: false, line, via: "path", is_test: self.is_test() });
         self.comments_from = code.index(next - 1) + 1;
         self.at = next;
         true
@@ -375,8 +392,16 @@ fn is_test_attribute(body: &[&Token]) -> bool {
     path.last() == Some(&"test") && path.iter().enumerate().all(|(i, text)| (i % 2 == 1) == (*text == "::"))
 }
 
+/// use の木の端のパス。
+struct UseLeaf {
+    segments: Vec<String>,
+    alias: Option<String>,
+    is_glob: bool,
+    line: usize,
+}
+
 /// use の木（`a::b::{c, d::e as f, *}`）を、端のパスに分ける。読み終えた次の位置を返す。
-fn use_tree(code: Code, mut at: usize, mut segments: Vec<String>, leaves: &mut Vec<(Vec<String>, usize)>) -> usize {
+fn use_tree(code: Code, mut at: usize, mut segments: Vec<String>, leaves: &mut Vec<UseLeaf>) -> usize {
     if code.text(at) == "::" {
         if segments.is_empty() {
             segments.push("::".to_string());
@@ -387,14 +412,16 @@ fn use_tree(code: Code, mut at: usize, mut segments: Vec<String>, leaves: &mut V
         segments.push(name.name);
         at += 1;
         if code.text(at) != "::" {
-            leaves.push((segments, name.line));
-            return if code.text(at) == "as" { at + 2 } else { at };
+            let is_renamed = code.text(at) == "as";
+            let alias = if is_renamed { code.name(at + 1).map(|n| n.name) } else { None };
+            leaves.push(UseLeaf { segments, alias, is_glob: false, line: name.line });
+            return if is_renamed { at + 2 } else { at };
         }
         at += 1;
     }
     match code.get(at) {
         Some(t) if t.text == "*" => {
-            leaves.push((segments, t.line));
+            leaves.push(UseLeaf { segments, alias: None, is_glob: true, line: t.line });
             at + 1
         }
         Some(t) if t.text == "{" => use_group(code, at + 1, &segments, leaves),
@@ -403,7 +430,7 @@ fn use_tree(code: Code, mut at: usize, mut segments: Vec<String>, leaves: &mut V
 }
 
 /// `{ … }` の中の、`,` で並べた木。
-fn use_group(code: Code, mut at: usize, segments: &[String], leaves: &mut Vec<(Vec<String>, usize)>) -> usize {
+fn use_group(code: Code, mut at: usize, segments: &[String], leaves: &mut Vec<UseLeaf>) -> usize {
     loop {
         match code.text(at) {
             "}" => return at + 1,

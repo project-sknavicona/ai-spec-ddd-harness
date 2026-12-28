@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use super::c_lexer::{Syntax, lex};
 use super::collector::{FactCollector, SourceFile, TypeDeclaration};
 use super::token::{Token, TokenKind, dotted_name, is_identifier_at, text_at, without_comments};
-use super::{CodeReading, ReadingInput, members};
+use super::{CodeReading, ReadingInput, members, processes};
 use crate::foundation::domain::path::{base, dir};
 use crate::observation::domain::acceptance_id::TestedIds;
 use crate::observation::domain::code_scope::CodePlace;
@@ -200,6 +200,8 @@ fn declarations(out: &mut FactCollector, java: &JavaFile, place: &CodePlace, fol
             out.depends_on(&module, target, &java.file, reference.line, vec![]);
         }
     }
+    let has_own = |name: &str| java.types.iter().any(|t| t == name) || folders.of_type.contains_key(&format!("{}.{name}", java.package));
+    out.runs_processes(&module, &java.file, processes::java(&java.code, has_own));
     let bindings = runtime_bindings(&java.code);
     if !bindings.is_empty() {
         let bindings: Vec<String> = bindings.into_iter().collect();

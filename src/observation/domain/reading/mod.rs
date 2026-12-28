@@ -5,6 +5,7 @@
 //! | [`collector`] | どの言語も使う、観測事実と未観測の組み立て |
 //! | [`token`]・[`cursor`]・[`c_lexer`] | 語と、字句解析の共通の部分 |
 //! | [`members`] | 型の項目（declares_field）の読み取り |
+//! | [`processes`] | プロセスを起動する書き方（runs_process。Go のほか） |
 //! | [`go`]・[`go_syntax`] | Go |
 //! | [`java`] | Java |
 //! | [`typescript`]・[`typescript_modules`]・[`typescript_tests`] | TypeScript と Vue |
@@ -23,6 +24,7 @@ pub mod go;
 pub mod go_syntax;
 pub mod java;
 pub mod members;
+pub mod processes;
 pub mod python;
 pub mod python_lexer;
 pub mod rust;

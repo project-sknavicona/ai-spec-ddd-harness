@@ -3,6 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use super::processes::ProcessStart;
 use super::members::Member;
 use super::{CodeReading, ReadingInput};
 use crate::foundation::domain::json::JsonValue;
@@ -49,6 +50,8 @@ pub struct FactCollector<'a> {
     /// どのコンテキストにも対応しないフォルダー → ファイルの数
     unmapped: BTreeMap<String, usize>,
     dependencies: Vec<Dependency>,
+    /// 起動を加えた、モジュールと名前の組
+    processes: BTreeSet<(String, String)>,
 }
 
 impl<'a> FactCollector<'a> {
@@ -62,6 +65,7 @@ impl<'a> FactCollector<'a> {
             modules: BTreeMap::new(),
             unmapped: BTreeMap::new(),
             dependencies: vec![],
+            processes: BTreeSet::new(),
         }
     }
 
@@ -203,6 +207,19 @@ impl<'a> FactCollector<'a> {
     pub fn depends_on(&mut self, from: &str, target: &str, file: &SourceFile, line: usize, extra: Vec<(&'static str, JsonValue)>) {
         let evidence = self.evidence(file, line);
         self.dependencies.push(Dependency { from: from.to_string(), target: target.to_string(), evidence, extra });
+    }
+
+    /// プロセスを起動する書き方を加える。モジュールと名前の組ごとに、初めの 1 件だけを残す。
+    pub fn runs_processes(&mut self, module: &str, file: &SourceFile, starts: Vec<ProcessStart>) {
+        for start in starts {
+            if !self.processes.insert((module.to_string(), start.name.clone())) {
+                continue;
+            }
+            let mut items = self.dependency_items(module, &start.name, None);
+            items.push(("lang", JsonValue::str(self.lang)));
+            let evidence = self.evidence(file, start.line);
+            self.add((FactKind::Relation, "dependency"), module, "runs_process", JsonValue::sorted_object(items), evidence);
+        }
     }
 
     /// テストと、受入基準（tested_by）・環境契約（confirmed_by）の結び付きを加える。

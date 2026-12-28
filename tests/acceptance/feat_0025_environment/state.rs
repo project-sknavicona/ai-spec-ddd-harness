@@ -227,7 +227,7 @@ fn ac_0025_40_undeclared() {
     let checked = check(&contexts("[builtin/*]", &[b.clone(), a.clone()]), &[]);
     let found = checked.of("ENV-DECLARED");
     assert_eq!((found.len(), text(found[0], "severity")), (1, "warning"));
-    assert!(text(found[0], "message").starts_with("コンテキスト a の Go のコードが os/exec でプロセスを起動しますが、"));
+    assert!(text(found[0], "message").starts_with("コンテキスト a のコードがプロセスを起動しますが（os/exec）、"));
     assert_eq!(texts(found[0], "trace"), ["src/a/application/y.go:3"]);
     assert_eq!(found[0].get("degree").and_then(JsonValue::as_f64), Some(2.0));
     let declared = item("ENV-0003", "used_in: [runtime], contexts: [a]");
@@ -249,10 +249,88 @@ fn ac_0025_41_no_field() {
 
 #[test]
 fn ac_0025_42_other_language() {
-    let p = code_project("[builtin/*]", &["go", "rust", "python", "cedar"], &["name: a"], &[]);
-    // 目視で読む言語も検査していない
-    let p = p.replacing(FIELD_FILE, "readers:", "readers:\n    - { lang: kotlin, by: visual, extensions: [.kt] }");
-    let checked = check(&append(p, "environment_contracts: []\n").on_disk(), &[]);
-    let found: Vec<&str> = checked.unobserved().into_iter().map(|(what, _)| what).collect();
-    assert_eq!(found, ["kotlin のコードのプロセスの起動（ENV-DECLARED）", "rust のコードのプロセスの起動（ENV-DECLARED）", "python のコードのプロセスの起動（ENV-DECLARED）"]);
+    let p = || {
+        let p = code_project("[builtin/*]", &["go", "rust", "python", "cedar"], &["name: a"], &[]);
+        let visual = "readers:\n    - { lang: csharp, by: visual, extensions: [.cs] }\n    - { lang: java, by: visual, extensions: [.java] }";
+        p.replacing(FIELD_FILE, "readers:", visual)
+    };
+    let checked = check(&append(p(), "environment_contracts: []\n").on_disk(), &[]);
+    let why = "目視で読む言語なので、環境契約の書き漏れは、目視に runs_process と書かれた起動だけを検査している";
+    println!("実際: 未観測={:?}", checked.unobserved());
+    assert_eq!(checked.unobserved(), [("csharp のコードのプロセスの起動（ENV-DECLARED）", why), ("java のコードのプロセスの起動（ENV-DECLARED）", why)]);
+    assert!(check(&p().on_disk(), &[]).unobserved().is_empty());
+}
+
+/// 言語ごとの、プロセスを起動するファイルと、起動に使う名前。
+const STARTS: [(&str, &str, &str, &str); 5] = [
+    ("java", "src/a/domain/A.java", "class A { Object o = new ProcessBuilder(); }\n", "java.lang.ProcessBuilder"),
+    ("typescript", "src/a/domain/a.ts", "import { spawn } from 'child_process'\nspawn('ls')\n", "child_process.spawn"),
+    ("python", "src/a/domain/a.py", "import subprocess\nsubprocess.run(1)\n", "subprocess.run"),
+    ("netcobol", "src/a/domain/A.cbl", "       PROGRAM-ID. A.\n           CALL 'SYSTEM'.\n", "SYSTEM"),
+    ("rust", "src/a/domain/a.rs", "fn f() { std::process::Command::new(\"ls\"); }\n", "std::process::Command"),
+];
+
+#[test]
+fn ac_0025_70_every_language() {
+    for (lang, path, source, name) in STARTS {
+        let p = || code_project("[builtin/*]", &[lang], &["name: a"], &[]).with(path, source);
+        let checked = check(&p().on_disk(), &[]);
+        println!("実際: {lang} の終了コード={} 警告={:?}", checked.code, checked.messages("ENV-DECLARED"));
+        let want = format!(
+            "コンテキスト a のコードがプロセスを起動しますが（{name}）、動作で使う環境契約がありません。起動するコマンドの挙動が変わっても気づけません"
+        );
+        assert_eq!((checked.code, checked.messages("ENV-DECLARED")), (0, vec![want.as_str()]));
+        assert_eq!(text(checked.of("ENV-DECLARED")[0], "strength"), "verified");
+        let declared = format!("environment_contracts:\n{}", item("ENV-0001", "used_in: [runtime], contexts: [a]"));
+        assert!(check(&append(p(), &declared).on_disk(), &[]).of("ENV-DECLARED").is_empty());
+    }
+}
+
+#[test]
+fn ac_0025_71_mixed() {
+    let python = "import subprocess\nsubprocess.run(1)\n";
+    let p = code_project("[builtin/*]", &["go", "python"], &["name: a"], &[]).with("src/a/domain/a.py", python).with("src/a/domain/b.py", python);
+    let checked = check(&starting(p, &["src/a/domain/x.go"]), &[]);
+    let found = checked.of("ENV-DECLARED");
+    println!("実際: 警告={:?}", checked.messages("ENV-DECLARED"));
+    assert_eq!((found.len(), found[0].get("degree").and_then(JsonValue::as_f64)), (1, Some(3.0)));
+    assert!(text(found[0], "message").contains("起動しますが（os/exec、subprocess.run）、"));
+}
+
+/// C# のファイル path を目視した案件。目視は、種類が kind で値が value の runs_process が 1 件。
+fn seen(kind: &str, value: &str, path: &str) -> SpecProject {
+    let digest = sdh::observation::domain::source_digest::SourceDigest::of(b"L1\n");
+    let evidence = format!(r#"{{"origin":"visual","source":"{path}:1","digest":"{}"}}"#, digest.as_str());
+    let line = format!(r#"{{"kind":"{kind}","axis":"dependency","subject":"{path}","predicate":"runs_process","content":{{"value":{value},"evidence":{evidence}}}}}"#);
+    let p = code_project("[builtin/*]", &["rust"], &["name: a"], &[]);
+    let p = p.replacing(FIELD_FILE, "readers:", "readers:\n    - { lang: csharp, by: visual, extensions: [.cs] }");
+    append(p, "environment_contracts: []\n").with(path, "L1\n").with(".sdh/visual/v.ndjson", &(line + "\n"))
+}
+
+#[test]
+fn ac_0025_72_visual() {
+    const CS: &str = "src/a/domain/X.cs";
+    let start = r#"{"target":"Process.Start"}"#;
+    for (kind, value, name) in [("relation", start, "Process.Start"), ("effect", start, "Process.Start"), ("relation", "{}", CS)] {
+        let checked = check(&seen(kind, value, CS).on_disk(), &[]);
+        let found = checked.of("ENV-DECLARED");
+        println!("実際: 結果={} 警告={:?}", text(&checked.json, "verdict"), checked.messages("ENV-DECLARED"));
+        assert_eq!((checked.code, found.len(), text(found[0], "strength")), (0, 1, "visual"));
+        assert_eq!(text(&checked.json, "verdict"), "pass_with_boundary");
+        assert!(text(found[0], "message").contains(&format!("起動しますが（{name}）、")));
+    }
+    let both = seen("relation", start, CS).with("src/a/domain/a.rs", STARTS[4].2);
+    let checked = check(&both.on_disk(), &[]);
+    let found = checked.of("ENV-DECLARED");
+    assert_eq!((found.len(), text(found[0], "strength"), texts(found[0], "facts").len()), (1, "verified", 1));
+    assert_eq!(texts(found[0], "trace"), ["src/a/domain/a.rs:1"]);
+    assert!(text(found[0], "message").contains("（std::process::Command）"));
+
+    // コンテキストの分からない目視
+    let checked = check(&seen("relation", "\"Process.Start\"", CS).on_disk(), &[]);
+    println!("実際: 未観測={:?}", checked.unobserved());
+    assert!(checked.of("ENV-DECLARED").is_empty());
+    assert!(checked.unobserved().iter().any(|(what, _)| *what == format!("{CS}:1 の目視の runs_process（ENV-DECLARED）")));
+    let unknown = seen("relation", r#"{"target":"Process.Start","from_context":"zzz"}"#, "src/other/X.cs");
+    assert!(check(&unknown.on_disk(), &[]).of("ENV-DECLARED").is_empty());
 }

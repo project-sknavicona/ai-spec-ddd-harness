@@ -12,7 +12,7 @@ use super::rust_crates::{CratePlace, Crates, Resolved};
 use super::rust_items::{RustFile, TestFunction, read_items};
 use super::rust_lexer::lex;
 use super::token::{Token, without_comments};
-use super::{CodeReading, ReadingInput, members};
+use super::{CodeReading, ReadingInput, members, processes};
 use crate::foundation::domain::json::JsonValue;
 use crate::foundation::domain::path::base;
 use crate::observation::domain::acceptance_id::TestedIds;
@@ -89,6 +89,8 @@ fn dependencies(out: &mut FactCollector, source: &RustSource, files: &BTreeSet<&
             Resolved::UnknownCrate => has_unknown_crate = true,
         }
     }
+    let is_external = |module: &[String], path: &[String]| matches!(place.resolve(files, items, module, path), Resolved::External);
+    out.runs_processes(&file.path, file, processes::rust(&items.paths, is_external));
     if has_unknown_crate {
         out.unobserved(format!("{} の crate:: のパス", file.path), "Cargo.toml が無く、クレートの根を特定できない");
     }

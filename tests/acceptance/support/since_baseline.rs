@@ -4,7 +4,7 @@
 /// os/exec を使う Go のコードがあり、環境契約が無い例。
 const CASE: &str = "22-code-observation";
 
-const MESSAGE: &str = "コンテキスト payment の Go のコードが os/exec でプロセスを起動しますが、動作で使う環境契約がありません。起動するコマンドの挙動が変わっても気づけません";
+const MESSAGE: &str = "コンテキスト payment のコードがプロセスを起動しますが（os/exec）、動作で使う環境契約がありません。起動するコマンドの挙動が変わっても気づけません";
 const QUESTION: &str = "起動するコマンドの、前提にしている挙動を、spec/field.yaml の environment_contracts に書きますか";
 
 /// from は 1 か所だけにある。

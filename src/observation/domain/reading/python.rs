@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use super::collector::{FactCollector, SourceFile, TypeDeclaration};
 use super::python_lexer::lex;
 use super::token::{Token, TokenKind, dotted_name, is_identifier_at, text_at, without_comments};
-use super::{CodeReading, ReadingInput, folder_of, join_path, members};
+use super::{CodeReading, ReadingInput, folder_of, join_path, members, processes};
 use crate::foundation::domain::path::base;
 use crate::observation::domain::acceptance_id::TestedIds;
 use crate::observation::domain::code_scope::CodePlace;
@@ -99,6 +99,8 @@ impl ModuleReading<'_, '_> {
                 _ => {}
             }
         }
+        let starts = processes::python(code, |module| self.modules.find(&self.file.path, module).is_some());
+        self.out.runs_processes(&self.file.path, self.file, starts);
     }
 
     /// 文の終わりの位置。
