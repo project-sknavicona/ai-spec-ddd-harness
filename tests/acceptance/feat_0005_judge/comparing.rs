@@ -11,7 +11,7 @@ use sdh::verdict::presentation::{exit_code, report_json, report_text};
 use super::super::support::code_project::{FIELD_FILE, MAP_FILE, code_project, go, go_tests, judged_against, judged_on_disk};
 use super::super::support::confirming::{AUTHOR, Confirming};
 use super::super::support::judging::{input_of, input_on_disk, judged, of_law};
-use super::super::support::planned::{CODE, ORDERING_MODEL, confirm_to_feature, deferred, ordering, with_coupon};
+use super::super::support::planned::{CODE, ORDERING_MODEL, confirm_to_feature, deferred, missing, ordering, report_of, with_coupon};
 use super::super::support::spec_project::SpecProject;
 use super::super::support::{Output, Workspace};
 use super::{blurred, decision, dependency, error, field_examination, reported, with_findings};
@@ -263,11 +263,18 @@ fn ac_0005_47_grounds_with_a_counterexample() {
 }
 
 /// 基点の状態にしてコミットし、今の状態に変えてから、基点と比べて判定する。
-fn planned_between(p: &SpecProject, base: &dyn Fn(&Confirming), now: &dyn Fn(&Confirming), new_only: bool) -> Report {
+/// were は、基点と今のそれぞれの、まだ無い名前のエラーの数と保留の数。その状態を用意できたことを確かめる。
+fn planned_between(p: &SpecProject, base: &dyn Fn(&Confirming), now: &dyn Fn(&Confirming), were: [(usize, usize); 2], new_only: bool) -> Report {
     let c = Confirming::new(p);
+    let state = || {
+        let report = report_of(c.0.path());
+        (missing(&report).len(), deferred(&report).len())
+    };
     base(&c);
     c.commit_as(AUTHOR);
+    assert_eq!(state(), were[0], "基点");
     now(&c);
+    assert_eq!(state(), were[1], "今");
     judged_against(c.0.path(), "HEAD", new_only)
 }
 
@@ -285,32 +292,31 @@ fn ac_0005_48_deferred_findings_at_the_base() {
         c.0.write(CODE, COUPON_TYPE);
     };
     let add_name = |c: &Confirming| c.replace(ORDERING_MODEL, "root: Order }\n", "root: Order }\n  - { name: Coupon, root: Coupon }\n");
-    let cases: [(&SpecProject, &dyn Fn(&Confirming), &dyn Fn(&Confirming), usize); 4] = [
-        (&with_name, &to_field, &confirm_to_feature, 1),
-        (&with_name, &confirm_to_feature, &undo, 0),
-        (&with_name, &to_field, &write_code, 0),
-        (&ordering(), &to_field, &add_name, 0),
+    let (error, deferral, none) = ((1, 0), (0, 1), (0, 0));
+    let cases: [(&SpecProject, &dyn Fn(&Confirming), &dyn Fn(&Confirming), [(usize, usize); 2], usize); 4] = [
+        (&with_name, &to_field, &confirm_to_feature, [deferral, error], 1),
+        (&with_name, &confirm_to_feature, &undo, [error, deferral], 0),
+        (&with_name, &to_field, &write_code, [deferral, none], 0),
+        (&ordering(), &to_field, &add_name, [none, deferral], 0),
     ];
-    for (i, (p, base, now, continued)) in cases.into_iter().enumerate() {
-        let report = planned_between(p, base, now, false);
+    for (i, (p, base, now, were, continued)) in cases.into_iter().enumerate() {
+        let report = planned_between(p, base, now, were, false);
         let comparison = report.comparison.as_ref().unwrap();
         let count = |findings: &[Finding]| findings.iter().filter(|f| f.law == "MODEL-CODE-NAME").count();
         assert_eq!((count(&comparison.new), count(&comparison.resolved), count(&comparison.continued)), (0, 0, continued), "{} 通り目", i + 1);
         assert!(comparison.interference.is_empty());
-        // 今が保留かどうか：2 通り目と 4 通り目
-        assert_eq!(deferred(&report).len(), usize::from(i % 2 == 1), "{} 通り目", i + 1);
     }
 }
 
 #[test]
 fn ac_0005_49_new_errors_and_deferred_findings() {
-    let known = planned_between(&with_coupon(ordering()), &to_field, &confirm_to_feature, true);
+    let known = planned_between(&with_coupon(ordering()), &to_field, &confirm_to_feature, [(0, 1), (1, 0)], true);
     assert_eq!(of_law(&known, "MODEL-CODE-NAME").len(), 0);
     assert_eq!(exit_code(known.verdict), 0);
     let remove_type = |c: &Confirming| {
         c.0.write(CODE, "package domain\n\ntype Order struct{}\n");
     };
-    let removed = planned_between(&with_coupon(ordering()).with(CODE, COUPON_TYPE), &confirm_to_feature, &remove_type, true);
+    let removed = planned_between(&with_coupon(ordering()).with(CODE, COUPON_TYPE), &confirm_to_feature, &remove_type, [(0, 0), (1, 0)], true);
     assert_eq!(of_law(&removed, "MODEL-CODE-NAME").len(), 1);
     assert_eq!(exit_code(removed.verdict), 1);
 }

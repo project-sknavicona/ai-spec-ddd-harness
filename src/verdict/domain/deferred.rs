@@ -51,9 +51,9 @@ pub struct DeferredFinding {
 }
 
 impl DeferredFinding {
-    /// 工程 stage を確認するときは、エラーとして扱うか。変更要求は、どの書く工程よりも後とみなす。
-    pub fn is_due_in(&self, stage: Stage) -> bool {
-        self.name.written_in() <= stage
+    /// その名前を書く工程。
+    pub fn written_in(&self) -> Stage {
+        self.name.written_in()
     }
 
     /// 結果に出す未観測。

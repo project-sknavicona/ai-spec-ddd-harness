@@ -56,12 +56,14 @@ fn ac_0012_84_planned_fold() {
     c.0.write(MAP, c.0.read(MAP) + "# 変更\n");
     c.commit_as(AUTHOR);
     assert_eq!(deferred(&report_of(c.0.path())).len(), 1);
+    let before = c.records();
     let output = c.run(APPROVER, &["approve", "model", "-y"], &reasons());
     assert_eq!(output.code, 1);
     assert!(output.stdout.contains("model に関わるエラーが 1 件あります。直してから確認してください"));
     let lines = refused_errors(&output);
     assert!(lines.len() == 1 && lines[0].contains("SPEC-ID") && lines[0].contains("CustomerId"));
-    assert!(!c.exists("spec/approvals/model.yaml"));
+    // まとめる前の工程の記録も、書き換えない
+    assert_eq!(c.records(), before);
 }
 
 #[test]
@@ -86,9 +88,10 @@ fn ac_0012_86_planned_verify() {
     c.commit_as(AUTHOR);
     c.receipt(&[("0001-01", "pass")], false);
     assert_eq!(deferred(&report_of(c.0.path())).len(), 1);
+    let before = c.records();
     let output = c.run(APPROVER, &["approve", "verify", "-y"], &reasons());
     assert_eq!(output.code, 1);
     assert!(output.stdout.contains("verify に関わるエラーが 1 件あります。直してから確認してください"));
     assert!(has_each(&refused_errors(&output), &["MODEL-CODE-NAME"]) && refused_errors(&output)[0].contains("Coupon"));
-    assert!(!c.exists("spec/approvals/verify.yaml"));
+    assert_eq!(c.records(), before);
 }

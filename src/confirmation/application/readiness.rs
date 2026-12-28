@@ -67,10 +67,11 @@ pub struct RelatedFindings<'a> {
 impl<'a> RelatedFindings<'a> {
     /// 位置が files のどれかにある指摘を選ぶ。実装と検証では、すべての指摘を選ぶ。
     /// 保留した指摘は、その名前を書く工程か、その後の工程の確認なら、同じようにエラーとして選ぶ（INV-0606-NO-ERROR）。
+    /// 工程の前後は [`Stage`] の順で比べる。変更要求は、どの書く工程よりも後になる。
     pub fn of(report: &'a Report, bundle: &BundleName, files: &[String]) -> RelatedFindings<'a> {
         let has = |path: &str| files.iter().any(|f| f == path);
         let is_inside = |at: &String| has(at) || at.rsplit_once(':').is_some_and(|(path, _)| has(path));
-        let due = report.deferred.iter().filter(|d| d.is_due_in(bundle.stage())).map(|d| &d.finding);
+        let due = report.deferred.iter().filter(|d| d.written_in() <= bundle.stage()).map(|d| &d.finding);
         let related = report.findings.iter().chain(due).filter(|f| bundle.stage() == Stage::Verify || f.trace.iter().any(is_inside));
         let (errors, warnings) = related.partition(|f| f.severity == Severity::Error);
         RelatedFindings { errors, warnings }

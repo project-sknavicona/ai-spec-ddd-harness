@@ -10,7 +10,7 @@ use super::project::*;
 use crate::support::code_project::judged_against;
 use crate::support::confirming::{AUTHOR, Confirming};
 use crate::support::judging::{input_on_disk, judged};
-use crate::support::planned::{confirm_to_feature, missing, ordering, report_of, with_coupon};
+use crate::support::planned::{confirm_to_feature, deferred, missing, ordering, report_of, with_coupon};
 use crate::support::spec_project::{feature, real_ids};
 use crate::support::{Output, Workspace, enter};
 
@@ -142,6 +142,8 @@ fn ac_0017_53_error_that_was_deferred() {
     let c = Confirming::new(&with_coupon(ordering()));
     c.confirmed(&["field"]);
     c.commit_as(AUTHOR);
+    let base = report_of(c.0.path());
+    assert_eq!((missing(&base).len(), deferred(&base).len()), (0, 1));
     confirm_to_feature(&c);
     // 今はエラーになっている
     assert_eq!(missing(&report_of(c.0.path())).len(), 1);
