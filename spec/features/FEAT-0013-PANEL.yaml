@@ -2,7 +2,7 @@ format: sdh/feature@1
 id: FEAT-0013-PANEL
 title: "審査と承認の委任と AI の合議"
 purpose: "人が 1 回の作業に限って審査・承認を AI に任せられるようにし、任せた範囲と票の結果を記録に残す。すべてを自分で確認できない人が、任せていない作業まで AI に進められて、別の所が壊れるのを防ぐ"
-stories: [STORY-0001, STORY-0004-MULTILINE]
+stories: [STORY-0001, STORY-0004-MULTILINE, STORY-0005-PLANNEDNAME]
 requirements:
   - id: REQ-0013-01-DELEGATE
     ears: "sdh delegate にストーリーを指定したとき、システムは人の答えを受けて、任せる作業の種類・任せた人・日時を記録しなければならない"
@@ -25,11 +25,11 @@ requirements:
       elements: [Delegation, INV-0609-ONE-CYCLE]
       flows: [FLOW-0007-BUNDLE-NAME]
   - id: REQ-0013-04-GUARD
-    ears: "sdh panel を実行したとき、システムは、委任が有効・その工程成果物の確認が有効でない・前の工程が有効・必要な AI レビューの記録に問題が無い・受領証の条件を満たす・エラーが無い、のすべてを検査し、1 つでも満たさなければ、票を記録せずに拒否しなければならない"
+    ears: "sdh panel を実行したとき、システムは、委任が有効・その工程成果物の確認が有効でない・前の工程が有効・必要な AI レビューの記録に問題が無い・受領証の条件を満たす・エラー（保留した指摘は REQ-0012-08-ERROR と同じ条件で含める）が無い、のすべてを検査し、1 つでも満たさなければ、票を記録せずに拒否しなければならない"
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。条件が抜けると、合議を使って、人の承認なら拒否される不備を通せる"
     touches:
       context: confirmation
-      elements: [Panel, INV-0604-RECEIPT, INV-0606-NO-ERROR, INV-0607-NO-REPEAT, INV-0617-CURRENT, INV-0602-NOT-SELF, INV-0616-ALL-REVIEWERS, POL-0602-FOLD]
+      elements: [Panel, INV-0604-RECEIPT, INV-0606-NO-ERROR, INV-0607-NO-REPEAT, INV-0617-CURRENT, INV-0602-NOT-SELF, INV-0616-ALL-REVIEWERS, POL-0602-FOLD, POL-0510-PLANNED-NAME]
       flows: [FLOW-0007-BUNDLE-NAME, FLOW-0002-ACCEPTANCE-RESULT, FLOW-0008-CHANGE-ACCEPTANCE]
   - id: REQ-0013-05-VOTES
     ears: "票のファイルを受け取ったとき、システムは賛成派 2・中立 1・反対派 2 の 5 票で、票ごとに名前・賛否・理由があることを検査しなければならない"
@@ -273,3 +273,8 @@ acceptance:
     given: "委任が有効な field。前のバージョンの sdh が書いた、concerns の 2 行目がインデントされていないため YAML として読めない spec/panels/field.yaml がある"
     when: "反対多数の票で sdh panel を実行する"
     then: "前の合議が無いときと同じく round は 1 になり、終了コード 1。spec/panels/field.yaml は読める記録に置き換わる"
+  - id: AC-0013-44-PLANNED
+    requirement: REQ-0013-04-GUARD
+    given: "審査・承認を AI に任せていて、コードに無い集約 Coupon がある（同じコンテキストのコードに型 Order がある）。1 つ目の案件は検査範囲だけが有効である。2 つ目の案件は検査範囲から機能仕様までが有効で、すべての受入基準が pass の受領証と、verify の AI レビューの記録がある"
+    when: "5 票とも賛成の票で、1 つ目は sdh panel --from <票> strategy、2 つ目は sdh panel --from <票> verify を実行する"
+    then: "1 つ目は審査として記録し、終了コード 0 である。2 つ目は MODEL-CODE-NAME の Coupon のエラーで拒否し、票を記録せずに終了コード 1 である"

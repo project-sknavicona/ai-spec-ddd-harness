@@ -70,7 +70,7 @@ requirements:
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。削除した要素や書き間違えた要素を指したままだと、影響範囲から漏れる"
     touches:
       context: specification
-      elements: [Spec, INV-0201-KEEP-READING]
+      elements: [Spec, INV-0201-KEEP-READING, POL-0510-PLANNED-NAME]
   - id: REQ-0001-12-STEP
     ears: "流れのステップを読むとき、システムは 2 番目以降のステップの via が、1 つ手前のステップのコンテキストを上流、そのステップのコンテキストを下流に結ぶ関係であることを検査しなければならない"
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。関係の途切れた流れは、最初から最後までの約束を計算できない"

@@ -47,11 +47,11 @@ requirements:
       flows: [FLOW-0001-CONTENT-DIGEST]
       contracts: ["git コマンド"]
   - id: REQ-0005-07-NEW-ONLY
-    ears: "--new-only を指定されたとき、システムは基点に無い指摘だけを結果に残し、合否をその指摘だけから計算し直さなければならない"
+    ears: "--new-only を指定されたとき、システムは基点に無い指摘だけを結果に残し、合否をその指摘だけから計算し直さなければならない。基点で保留していた指摘は、基点にあったものとみなさなければならない"
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。前からある違反で今の変更が不合格になり、作業の終了時の検査が使えなくなる"
     touches:
       context: verdict
-      elements: [Report, POL-0504-NEW-ONLY]
+      elements: [Report, POL-0504-NEW-ONLY, POL-0510-PLANNED-NAME]
       contracts: ["git コマンド", "sdh コマンド（AI と CI が使うもの）"]
   - id: REQ-0005-08-INTERFERE
     ears: "基点との比較で、解消した違反と、別の法則の新しい違反が、同じ観測事実を根拠に含むとき、システムはその組を干渉の候補として出さなければならない"
@@ -340,11 +340,11 @@ acceptance:
     then: "--at 無しでは、見出しの次の行が「  反例：map[a:200 b:201 lines:[100.0001 100.4999]]」の形（項目は名前の文字の順）、その次の行が「  設計判断 ADR-0001」で始まり、続いて観測事実の行が出る。--at に 2 つ目の位置を渡すと「その法則と位置の指摘はありません」と出て、終了コードは 1 である"
   - id: AC-0005-48-PLANNED-BASE
     requirement: REQ-0005-05-BASE
-    given: "コードに無い集約 Coupon の指摘が、基点と今で、保留とエラー・エラーと保留・保留と指摘無し・指摘無しと保留の 4 通りである。ほかの指摘は無い"
+    given: "コンテキストのコードに型 Order がある。コードに無い集約 Coupon の指摘が、基点と今で、保留とエラー・エラーと保留・保留と指摘無し・指摘無しと保留の 4 通りである"
     when: "sdh check --base <基点> --format json を実行する"
-    then: "1 通り目は continued に 1 件で、new と resolved は 0 件である。残りの 3 通りは、new・resolved・continued・interference のどれも 0 件である"
+    then: "MODEL-CODE-NAME の指摘は、1 通り目では continued に 1 件だけで、残りの 3 通りでは、new・resolved・continued のどれにも無い。interference はどれも 0 件である"
   - id: AC-0005-49-PLANNED-NEW
     requirement: REQ-0005-07-NEW-ONLY
-    given: "機能仕様の承認が有効で、基点では保留していた集約 Coupon がコードに無い。別の案件では、基点で承認が有効で Coupon の型があり、今はその型を消している"
+    given: "どちらの案件も、コンテキストのコードに型 Order があり、今は機能仕様の承認が有効である。前の案件は、基点で保留していた集約 Coupon がコードに無い。後の案件は、基点でも承認が有効で Coupon の型があり、今はその型を消している"
     when: "sdh check --new-only --base <基点> を実行する"
     then: "前の案件は、MODEL-CODE-NAME の指摘が 0 件で不合格にならない。後の案件は、MODEL-CODE-NAME のエラーが 1 件で、終了コード 1 である"

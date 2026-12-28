@@ -46,7 +46,7 @@ requirements:
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。仕様とコードの名前がずれ、仕様を読んでもどのコードを変えるかが分からない"
     touches:
       context: verdict
-      elements: [Report, POL-0501-PURE]
+      elements: [Report, POL-0501-PURE, POL-0510-PLANNED-NAME]
   - id: REQ-0006-08-CARRIES
     ears: "Go のコードが別のコンテキストのドメイン層の型を使い、その 2 つを結ぶ関係の carries に型の名前が無いとき、システムは CARRIES-TYPE のエラーを出さなければならない"
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。宣言していない値がコンテキストの間で使われ、型の変更の影響が分からない"
@@ -58,7 +58,7 @@ requirements:
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。用語集とコードで別の名前を使い、同じ意味のものを二重に作る"
     touches:
       context: verdict
-      elements: [Report, POL-0501-PURE]
+      elements: [Report, POL-0501-PURE, POL-0510-PLANNED-NAME]
   - id: REQ-0006-10-AC-TEST
     ears: "テストのコードを読めるとき、システムは受入基準を番号の部分でテストと照合し、テストの無い受入基準と、仕様に無い受入基準を指すテストを AC-TEST で出さなければならない"
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。テストで確認していない受入基準に気づけず、変更で別の所が動かなくなっても分からない"
@@ -136,7 +136,7 @@ requirements:
       context: verdict
       elements: [Report, INV-0503-WAIVER-WARNING-ONLY]
   - id: REQ-0006-22-PLANNED
-    ears: "検査範囲の審査の記録（失効を含む）がある案件で、どのモデルにも無い値オブジェクトを carries が指す指摘は戦略設計の審査が有効でない間、MODEL-CODE-NAME と GLOSSARY-CODE-NAME の指摘は機能仕様の確認が有効でない間、システムは、エラーの代わりに、名前ごとの未観測として出さなければならない"
+    ears: "検査範囲の審査の記録（失効を含む）がある案件で、どのモデルにも無い値オブジェクトを carries が指す指摘は戦略設計の審査が有効でない間、MODEL-CODE-NAME と GLOSSARY-CODE-NAME の指摘は機能仕様の確認が有効でない間、システムは、エラーの代わりに、指摘 1 件ごとの未観測（同じ名前でも、書いた場所が違えば別の 1 件）として出さなければならない"
     rationale: "ストーリー STORY-0005-PLANNEDNAME から：まだ書けないモデルやコードの名前がエラーになると、審査・承認を受けられず、書く工程まで進めない。未観測の理由に、いつエラーになるかと、書き間違いと区別できないことを書くのは、審査する人が書き間違いに気づけるようにするため（AI が決めた）"
     touches:
       context: verdict
@@ -479,9 +479,9 @@ acceptance:
     then: "application 層の subprocess.run の 1 件だけがエラーになる"
   - id: AC-0006-68-PLANNED-TYPE
     requirement: REQ-0006-22-PLANNED
-    given: "検査範囲の審査が、有効な案件と失効した案件がある。どちらも機能仕様の確認は失効している。コンテキスト ordering のコードには型 Order だけがあり、モデルには Order のほかに、集約 Coupon と値オブジェクト Money がある。用語集には、意味のコンテキストが ordering で code_name が Purchase の用語「購入」がある"
+    given: "検査範囲の審査が、有効な案件・失効した案件・記録のファイルを YAML として読めない案件がある。どれも機能仕様の確認は無い。コンテキスト ordering のコードには型 Order だけがあり、モデルには Order のほかに、集約 Coupon と値オブジェクト Money がある。用語集には、意味のコンテキストが ordering で code_name が Purchase の用語「購入」がある"
     when: "sdh check --format json を実行する"
-    then: "どちらの案件も、終了コード 0 で、verdict は conditional、MODEL-CODE-NAME と GLOSSARY-CODE-NAME の指摘は 0 件である。unobserved に、what が「<位置> <エラーのときのメッセージ>（<法則>）」の項目が、Coupon・Money・Purchase の 1 件ずつある。reason はどれも「まだ無い名前なので保留した（機能仕様の確認が有効になると、エラーになる）。これから作る名前か、書き間違いか、消したり変えたりした名前かは区別できない」である"
+    then: "どの案件も、終了コード 0 で、verdict は pass_with_boundary、MODEL-CODE-NAME と GLOSSARY-CODE-NAME の指摘は 0 件である。unobserved に、what が「<位置> <エラーのときのメッセージ>（<法則>）」の項目が、Coupon・Money・Purchase の 1 件ずつある。reason はどれも「まだ無い名前なので保留した（機能仕様の確認が有効になると、エラーになる）。これから作る名前か、書き間違いか、消したり変えたりした名前かは区別できない」である"
   - id: AC-0006-69-PLANNED-VALUE
     requirement: REQ-0006-22-PLANNED
     given: "検査範囲の審査の記録があり、戦略設計の審査は失効している。モデルは 1 つ以上あり、関係の carries と流れの carries が、どのモデルにも無い値オブジェクト CustomerId を指す。関係の upstream には、context-map.yaml に無いコンテキストの名前が 1 つある"
@@ -489,21 +489,26 @@ acceptance:
     then: "値オブジェクト CustomerId についての SPEC-ID は 0 件で、unobserved に、関係の ID の行と流れの ID の行の 2 件がある。what は「<位置> 値オブジェクト \"CustomerId\" は、どのモデルにもありません（SPEC-ID）」、reason は「まだ無い名前なので保留した（戦略設計の審査が有効になると、エラーになる）。これから作る名前か、書き間違いか、消したり変えたりした名前かは区別できない」である。無いコンテキストの SPEC-ID は、エラーのままである"
   - id: AC-0006-70-DUE
     requirement: REQ-0006-22-PLANNED
-    given: "モデルに無い値オブジェクトを指す carries と、コードに無い集約と、コードに無い code_name が 1 つずつあり、検査範囲の審査は有効である"
-    when: "戦略設計の審査だけが有効・戦略設計の審査と機能仕様の承認が有効・戦略設計の審査と機能仕様の一人で通した審査が有効の 3 通りで、sdh check --format json を実行する"
-    then: "1 通り目は、carries の SPEC-ID がエラーで、MODEL-CODE-NAME と GLOSSARY-CODE-NAME は未観測である。2 通り目と 3 通り目は、3 つともエラーで、保留した未観測は無い"
+    given: "ordering のコードに型 Order だけがあり、モデルに無い値オブジェクトを指す carries、コードに無い集約、意味のコンテキストが ordering でコードに無い code_name が 1 つずつある。確認の記録はテストで用意する"
+    when: "検査範囲と戦略設計だけが有効・検査範囲から機能仕様の承認までがすべて有効・検査範囲から機能仕様の一人で通した審査までがすべて有効の 3 通りで、sdh check --format json を実行する"
+    then: "1 通り目は、carries の SPEC-ID がエラーで、MODEL-CODE-NAME と GLOSSARY-CODE-NAME は保留した指摘の未観測である。2 通り目と 3 通り目は、3 つともエラーで、保留した指摘の未観測は無い"
   - id: AC-0006-71-NO-RECORD
     requirement: REQ-0006-22-PLANNED
-    given: "AC-0006-70-DUE と同じ名前がある案件に、審査・承認の記録が 1 つも無い"
+    given: "AC-0006-70-DUE と同じ仕様とコードの案件に、審査・承認の記録が 1 つも無い"
     when: "sdh check --format json を実行する"
-    then: "3 つともエラーで、保留した未観測は無い"
+    then: "3 つともエラーで、保留した指摘の未観測は無い"
   - id: AC-0006-72-PLANNED-PROGRAM
     requirement: REQ-0006-22-PLANNED
     given: "検査範囲の審査が有効で、機能仕様の確認が無い。コードが NetCOBOL だけのコンテキストに、集約 Invoice と、code_name が INV999 の用語がある。プログラムは INV001 だけで、code.names に、aggregate が Invoice で program が ZZZ* の規則がある"
     when: "sdh check --format json を実行する"
-    then: "MODEL-CODE-NAME と GLOSSARY-CODE-NAME の指摘は 0 件で、unobserved に Invoice と INV999 の保留した名前が 1 件ずつある。機能仕様の承認が有効になると、どちらもエラーになる"
+    then: "MODEL-CODE-NAME と GLOSSARY-CODE-NAME の指摘は 0 件で、unobserved に Invoice と INV999 の保留した指摘の未観測が 1 件ずつある。機能仕様の承認が有効になると、どちらもエラーになる"
   - id: AC-0006-73-ADDED-LATER
     requirement: REQ-0006-22-PLANNED
-    given: "検査範囲から機能仕様までの確認がすべて有効で、エラーの無い案件がある"
+    given: "検査範囲から機能仕様までの確認がすべて有効で、エラーの無い案件がある。用語の意味のコンテキスト ordering のコードには型 Order がある"
     when: "用語集に、コードに無い code_name の用語を 1 つ加え、sdh check --format json を実行する"
-    then: "戦略設計の審査と、それより後の確認が失効し、GLOSSARY-CODE-NAME は 0 件で、加えた code_name の保留した名前が unobserved に 1 件ある"
+    then: "戦略設計の審査と、それより後の確認が失効し、GLOSSARY-CODE-NAME は 0 件で、加えた code_name の保留した指摘の未観測が 1 件ある"
+  - id: AC-0006-74-NOT-COUNTED
+    requirement: REQ-0006-22-PLANNED
+    given: "検査範囲の審査が有効で、機能仕様の確認が無い。手本コードに指定したモデルのファイルに、コードに無い集約 Coupon がある。laws は POLESTAR-CLEAN と MODEL-CODE-NAME を選び、受容の記録に、Coupon の指摘と同じ法則・位置・メッセージの 1 件がある"
+    when: "sdh check --format json を実行する。Coupon のある場合と無い場合で、戦略設計の要判断事項を比べる"
+    then: "POLESTAR-CLEAN と MODEL-CODE-NAME の指摘は 0 件で、受容済みの指摘も無い。Coupon の未観測は 1 件で、要判断事項の鍵は、どちらの場合も同じである"

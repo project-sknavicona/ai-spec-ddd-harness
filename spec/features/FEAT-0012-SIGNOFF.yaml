@@ -59,7 +59,7 @@ requirements:
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。誤りのある仕様を確認済みにすると、次の工程が誤りを引き継ぐ。保留した指摘は、ストーリー STORY-0005-PLANNEDNAME から：書く前の工程では審査・承認を受けられ、書いた後の工程では見逃さないようにする"
     touches:
       context: confirmation
-      elements: [INV-0606-NO-ERROR, POL-0602-FOLD]
+      elements: [INV-0606-NO-ERROR, POL-0602-FOLD, POL-0510-PLANNED-NAME]
       flows: [FLOW-0007-BUNDLE-NAME]
   - id: REQ-0012-09-SOLO
     ears: "承認の工程を一人の審査で通そうとしたとき、システムは review.solo の条件をすべて満たすときだけ許可し、満たさない理由をすべて示さなければならない"
@@ -517,16 +517,21 @@ acceptance:
     then: "取り消す記録の一覧に続けて、空行と、改行しない「取り消しますか？ [y/N] 」を出して答えを待つ"
   - id: AC-0012-83-PLANNED
     requirement: REQ-0012-08-ERROR
-    given: "検査範囲の審査が有効で、ほかの確認は無い。モデルに無い値オブジェクト CustomerId を指す carries、コードに無い集約、コードに無い code_name がある"
-    when: "sdh examine strategy、モデルに CustomerId を書いた後の sdh approve model、sdh approve feature を順に実行する"
-    then: "どれも記録して終了コード 0 で、確認する前に出す「■ 未観測」に、保留した名前が 1 件ずつ出る。続けてコードを書かずに sdh approve verify を実行すると、集約と code_name のエラーで拒否し、終了コード 1 である"
+    given: "検査範囲の審査が有効で、ほかの確認は無い。コンテキスト ordering のコードには型 Order だけがある。モデルに無い値オブジェクト CustomerId を指す carries、コードに無い集約、意味のコンテキストが ordering でコードに無い code_name がある。変更は別の人がコミットし、すべての受入基準が pass の受領証がある"
+    when: "sdh examine strategy、モデルに値オブジェクト CustomerId を書いた後の sdh approve model、sdh approve feature、コードを書かずに sdh approve verify を順に実行する"
+    then: "前の 3 つは記録して終了コード 0 で、「■ 未観測」に保留した指摘が 3 件ずつ出る。strategy では carries の CustomerId（SPEC-ID）・集約・code_name、model と feature では値オブジェクト CustomerId（MODEL-CODE-NAME）・集約・code_name である。verify は「verify に関わるエラーが 3 件あります。直してから確認してください」に続けて 3 件の行を出し、終了コード 1 である"
   - id: AC-0012-84-PLANNED-FOLD
     requirement: REQ-0012-08-ERROR
-    given: "戦略設計が失効していて、確認した回数が目安に達しているので、次の工程の確認にまとめられる。関係の carries が、モデルに無い値オブジェクト CustomerId を指す"
+    given: "戦略設計が失効していて、確認した回数が目安に達しているので、次の工程の確認にまとめられる。関係の carries が、モデルに無い値オブジェクト CustomerId を指す。ほかにエラーは無い"
     when: "sdh approve model を実行する"
     then: "「model に関わるエラーが 1 件あります。直してから確認してください」に続けて、SPEC-ID の CustomerId の行を出し、記録せずに終了コード 1 である"
   - id: AC-0012-85-PLANNED-CHANGE
     requirement: REQ-0012-08-ERROR
-    given: "機能仕様の確認が無く、変更要求の affects にある集約 Coupon がコードに無いので、保留している"
+    given: "機能仕様の確認が無く、変更要求の affects にある集約 Coupon がコードに無いので保留している（同じコンテキストのコードに型 Order がある）。影響範囲に受入基準は無く、変更は別の人がコミットしている"
     when: "sdh approve change:<ID> を実行する"
-    then: "MODEL-CODE-NAME の Coupon のエラーで拒否し、終了コード 1 である"
+    then: "「change:<ID> に関わるエラーが 1 件あります。直してから確認してください」に続けて MODEL-CODE-NAME の Coupon の行を出し、終了コード 1 である"
+  - id: AC-0012-86-PLANNED-VERIFY
+    requirement: REQ-0012-08-ERROR
+    given: "機能仕様が失効していて、確認した回数が目安に達しているので、実装と検証の確認にまとめられる。コードに無い集約 Coupon を保留している（同じコンテキストのコードに型 Order がある）。変更は別の人がコミットし、すべての受入基準が pass の受領証がある"
+    when: "sdh approve verify を実行する"
+    then: "「verify に関わるエラーが 1 件あります。直してから確認してください」に続けて MODEL-CODE-NAME の Coupon の行を出し、記録せずに終了コード 1 である"

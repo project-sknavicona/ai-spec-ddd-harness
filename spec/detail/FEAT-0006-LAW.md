@@ -1,7 +1,7 @@
 ---
 format: sdh/detail@1
 derives_from:
-  - { id: FEAT-0006-LAW, blob: e524b7a7a2fa7d938e1b4ff8493706f69ff087cc }
+  - { id: FEAT-0006-LAW, blob: db0551d2cca891e339967891f53f0f89133c1803 }
 ---
 # FEAT-0006-LAW の詳細
 
@@ -116,7 +116,7 @@ JSON の facts に出す、観測事実の ID の並び。表の順に並べ、�
 
 ### 保留した指摘（REQ-0006-22-PLANNED）
 
-どのモデルにも無い値オブジェクトを指す carries（SPEC-ID）・MODEL-CODE-NAME・GLOSSARY-CODE-NAME の指摘を保留するときは、指摘を出さず、1 件ごとに未観測を出す。並べる順は、ほかの未観測と同じ。
+どのモデルにも無い値オブジェクトを指す carries（SPEC-ID）・MODEL-CODE-NAME・GLOSSARY-CODE-NAME の指摘を保留するときは、指摘を出さず、1 件ごとに未観測を出す。並べる順は、ほかの未観測と同じ。検査範囲の審査の記録のファイルが YAML として読めないときは、失効と同じに扱い、保留する。
 
 - what：`<位置> <エラーのときのメッセージ>（<法則>）`
 - reason（SPEC-ID）：`まだ無い名前なので保留した（戦略設計の審査が有効になると、エラーになる）。これから作る名前か、書き間違いか、消したり変えたりした名前かは区別できない`
