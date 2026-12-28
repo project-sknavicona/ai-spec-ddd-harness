@@ -1,0 +1,93 @@
+format: sdh/demo@1
+kind: story
+story: STORY-0004-MULTILINE
+title: 改行を含む文の記録
+summary: "確認を AI に任せると、票の文に改行が入っただけで、読み直せない記録ができていました。気づくのは後の検査で、確認をやり直していました。今は、改行があっても、記録をそのまま読み直せます。"
+readings:
+  - { word: "sdh", say: エスディーエイチ }
+  - { word: "Linux", say: リナックス }
+  - { word: "Windows", say: ウィンドウズ }
+  - { word: "macOS", say: マックオーエス }
+  - { word: AI, say: エーアイ }
+scenes:
+  - title: "sdh とは"
+    lines:
+      - { text: "sdh は、AI と一緒にソフトウェアを作る開発者のためのツールです。" }
+      - { text: "何を作るかを仕様に書くと、sdh が、仕様とコードの食い違いを調べます。", focus: "a" }
+      - { text: "次へ進む前の確認は、人がするか、AI に任せるかを選べます。", focus: "b" }
+      - { text: "任せると、5 人の AI が賛成か反対かの票を入れ、多数決で決めます。", focus: "b" }
+      - { text: "結果は、理由と一緒に、記録のファイルに残ります。", focus: "c" }
+    points: ["確認を AI に任せると、5 人の AI が多数決で決めます", "票と理由は、記録のファイルに残ります"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}code{font-family:monospace;overflow-wrap:anywhere}pre{font-family:monospace;white-space:pre-wrap;margin:6px 0 0;color:#1d2a44}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}}</style><div class=\"w\"><div class=\"b \" data-k=\"a\"><b>調べる</b>仕様とコードの食い違い</div><div class=\"a\">→</div><div class=\"b \" data-k=\"b\"><b>確認する</b>5 人の AI の多数決</div><div class=\"a\">→</div><div class=\"b good\" data-k=\"c\"><b>記録する</b>票と理由をファイルに残す</div></div>"
+      caption: "確認を AI に任せたときの流れ"
+  - title: "読めない記録の困りごと"
+    lines:
+      - { text: "困っていたのは、確認を AI に任せて作業を進める人です。" }
+      - { text: "AI が票に書く文には、途中に改行が入ることがあります。", focus: "a" }
+      - { text: "すると sdh は、2 行目を字下げせずに書き、読み直せない記録を作っていました。", focus: "b" }
+      - { text: "それでも、画面には「通りました」と出るので、気づけません。", focus: "b" }
+      - { text: "後の検査で初めてエラーになり、確認を始めからやり直していました。", focus: "c" }
+    points: ["改行の入った文があると、読み直せない記録ができました", "気づくのが遅れ、確認をやり直していました"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}code{font-family:monospace;overflow-wrap:anywhere}pre{font-family:monospace;white-space:pre-wrap;margin:6px 0 0;color:#1d2a44}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}}</style><div class=\"w\"><div class=\"b \" data-k=\"a\"><b>票の文</b><pre>a を直す\nb: c</pre></div><div class=\"a\">→</div><div class=\"b bad\" data-k=\"b\"><b>前の記録</b><pre>concerns:\n    - 'a を直す\nb: c'</pre></div><div class=\"a\">→</div><div class=\"b bad\" data-k=\"c\"><b>後の検査</b><code>invalid indentation in quoted scalar</code></div></div>"
+      caption: "改行の入った文と、前の sdh が書いた記録と、検査のエラー"
+  - title: "改行を含む文の記録"
+    lines:
+      - { text: "では、今の sdh で、同じ文を記録します。" }
+      - { text: "票の文は、前と同じ 2 行の文です。", focus: "a" }
+      - { text: "改行を記号に変えて、引用符の中に 1 行で書くようになりました。", focus: "b" }
+      - { text: "読み直すと、改行の位置まで、元の文と同じになります。", focus: "c" }
+      - { text: "前から正しく読めていた文の書き方は、変えていません。" }
+    points: ["改行を記号に変えて、1 行で書きます", "読み直すと、元の文と同じになります"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}code{font-family:monospace;overflow-wrap:anywhere}pre{font-family:monospace;white-space:pre-wrap;margin:6px 0 0;color:#1d2a44}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}}</style><div class=\"w\"><div class=\"b \" data-k=\"a\"><b>票の文</b><pre>a を直す\nb: c</pre></div><div class=\"a\">→</div><div class=\"b good\" data-k=\"b\"><b>今の記録</b><pre>concerns:\n    - \"a を直す\\nb: c\"</pre></div><div class=\"a\">→</div><div class=\"b good\" data-k=\"c\"><b>読み直した文</b><pre>a を直す\nb: c</pre></div></div>"
+      caption: "今の sdh が書いた記録と、読み直した文"
+  - title: "記録から検査まで"
+    lines:
+      - { text: "記録してから検査するまでを、通して動かした結果です。" }
+      - { text: "改行の入った票のファイルを、記録するコマンドに渡します。", focus: "1-2" }
+      - { text: "賛成 5 票で通り、記録のファイルができました。", focus: "4" }
+      - { text: "記録をコミットして、検査のコマンドを実行します。", focus: "5-6" }
+      - { text: "記録に問題が無いと出て、そのまま次へ進めます。", focus: "8" }
+    points: ["記録のコマンドも、検査のコマンドも、正常に終わります"]
+    screen:
+      kind: terminal
+      body: |
+        【1. 票を記録するコマンド】
+        $ sdh panel --from .git/votes.yaml field
+        【結果】
+        field は、AI の合議で通りました（賛成 5 票・反対 0 票）。審査として記録しました：spec/panels/field.yaml・spec/examinations/field.yaml・spec/resolutions/field.yaml（この記録をコミットしてください）
+        【2. 記録を検査するコマンド】
+        $ sdh ci signoffs
+        【結果】
+        審査・承認の記録に問題はありません
+      caption: "改行の入った票を記録して、検査した出力"
+  - title: "読めない記録の理由の表示"
+    lines:
+      - { text: "前の sdh が作った、読めない記録が残っていることもあります。" }
+      - { text: "AI がコマンドで記録を書き換えると、sdh は、書き換えの取り消しを AI に求めます。", focus: "a" }
+      - { text: "前は、読めない記録も AI が書き換えたものとして扱い、本当の理由を出しませんでした。", focus: "b" }
+      - { text: "今は、どのファイルの何行目が読めないかを、続けて出します。", focus: "c" }
+      - { text: "読めない記録が原因だと、すぐに分かります。" }
+    points: ["読めないファイルの名前と行を、理由に出します"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}code{font-family:monospace;overflow-wrap:anywhere}pre{font-family:monospace;white-space:pre-wrap;margin:6px 0 0;color:#1d2a44}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}}</style><div class=\"w\"><div class=\"b \" data-k=\"a\"><b>共通の文</b>spec/panels/field.yaml は sdh コマンドだけが書く記録です。AI は書き換えません</div><div class=\"a\">→</div><div class=\"b bad\" data-k=\"b\"><b>前</b>続きは無し</div><div class=\"a\">→</div><div class=\"b good\" data-k=\"c\"><b>今</b>（spec/panels/field.yaml を読めません: line 20: simple key expect ':'）</div></div>"
+      caption: "読めない記録があるときに、sdh が AI に伝える理由"
+  - title: "まとめ"
+    lines:
+      - { text: "最後に、前と後を並べます。" }
+      - { text: "前は、改行の入った文が 1 つあるだけで、記録が読めなくなっていました。", focus: "a" }
+      - { text: "今は、どんな改行が入っていても、sdh が書いた記録を sdh で読み直せます。", focus: "b" }
+      - { text: "前の sdh が作った読めない記録は、自動では直りません。", focus: "c" }
+      - { text: "検査でエラーが出たら、その確認を一度やり直してください。", focus: "c" }
+      - { text: "動かしたのは Linux だけで、Windows と macOS では、まだ確認していません。", focus: "c" }
+    points: ["sdh が書いた記録を、sdh で読み直せます", "前に作られた読めない記録は、確認をやり直して直します"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}code{font-family:monospace;overflow-wrap:anywhere}pre{font-family:monospace;white-space:pre-wrap;margin:6px 0 0;color:#1d2a44}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}}</style><div class=\"w\"><div class=\"b bad\" data-k=\"a\"><b>前</b>気づかれずに、読めない記録が残る</div><div class=\"a\">→</div><div class=\"b good\" data-k=\"b\"><b>今</b>改行があっても読み直せる</div><div class=\"a\">→</div><div class=\"b \" data-k=\"c\"><b>残ること</b>前に作られた記録は、確認をやり直して直す</div></div>"
+      caption: "前と後と、残っていること"
