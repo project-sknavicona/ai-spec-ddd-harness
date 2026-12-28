@@ -48,7 +48,7 @@ requirements:
       contracts: ["git コマンド"]
   - id: REQ-0005-07-NEW-ONLY
     ears: "--new-only を指定されたとき、システムは基点に無い指摘だけを結果に残し、合否をその指摘だけから計算し直さなければならない。基点で保留していた指摘は、基点にあったものとみなさなければならない"
-    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。前からある違反で今の変更が不合格になり、作業の終了時の検査が使えなくなる"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。前からある違反で今の変更が不合格になり、作業の終了時の検査が使えなくなる。保留した指摘は、ストーリー STORY-0005-PLANNEDNAME から：確認が有効になっただけで、今の変更が不合格にならないようにする"
     touches:
       context: verdict
       elements: [Report, POL-0504-NEW-ONLY, POL-0510-PLANNED-NAME]

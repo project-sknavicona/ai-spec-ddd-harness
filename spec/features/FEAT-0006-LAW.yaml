@@ -509,6 +509,6 @@ acceptance:
     then: "戦略設計の審査と、それより後の確認が失効し、GLOSSARY-CODE-NAME は 0 件で、加えた code_name の保留した指摘の未観測が 1 件ある"
   - id: AC-0006-74-NOT-COUNTED
     requirement: REQ-0006-22-PLANNED
-    given: "検査範囲の審査が有効で、機能仕様の確認が無い。手本コードに指定したモデルのファイルに、コードに無い集約 Coupon がある。laws は POLESTAR-CLEAN と MODEL-CODE-NAME を選び、受容の記録に、Coupon の指摘と同じ法則・位置・メッセージの 1 件がある"
-    when: "sdh check --format json を実行する。Coupon のある場合と無い場合で、戦略設計の要判断事項を比べる"
-    then: "POLESTAR-CLEAN と MODEL-CODE-NAME の指摘は 0 件で、受容済みの指摘も無い。Coupon の未観測は 1 件で、要判断事項の鍵は、どちらの場合も同じである"
+    given: "検査範囲の審査が有効で、機能仕様の確認が無い。コンテキスト ordering のコードには型 Order だけがある。手本コードに指定した ordering のモデルのファイルに、コードに無い集約 Coupon がある。laws は POLESTAR-CLEAN と MODEL-CODE-NAME を選び、受容の記録に、Coupon の指摘と同じ法則・位置・メッセージの 1 件がある。変更要求の affects に、ordering の集約 Order がある"
+    when: "sdh check --format json と、変更要求についての sdh impact と sdh resolve を実行する"
+    then: "POLESTAR-CLEAN と MODEL-CODE-NAME の指摘は 0 件で、受容済みの指摘も無い。Coupon の未観測は 1 件である。sdh impact のたどれない部分と、変更要求の要判断事項には、Coupon の未観測が無い"

@@ -517,12 +517,12 @@ acceptance:
     then: "取り消す記録の一覧に続けて、空行と、改行しない「取り消しますか？ [y/N] 」を出して答えを待つ"
   - id: AC-0012-83-PLANNED
     requirement: REQ-0012-08-ERROR
-    given: "検査範囲の審査が有効で、ほかの確認は無い。コンテキスト ordering のコードには型 Order だけがある。モデルに無い値オブジェクト CustomerId を指す carries、コードに無い集約、意味のコンテキストが ordering でコードに無い code_name がある。変更は別の人がコミットし、すべての受入基準が pass の受領証がある"
-    when: "sdh examine strategy、モデルに値オブジェクト CustomerId を書いた後の sdh approve model、sdh approve feature、コードを書かずに sdh approve verify を順に実行する"
+    given: "検査範囲の審査が有効で、ほかの確認は無い。コンテキスト ordering のコードには型 Order だけがある。モデルに無い値オブジェクト CustomerId を指す carries、ordering のモデルにあってコードに無い集約、意味のコンテキストが ordering でコードに無い code_name がある。変更は別の人がコミットしている"
+    when: "sdh examine strategy を実行する。ordering のモデルに値オブジェクト CustomerId を書いて別の人がコミットし、sdh approve model と sdh approve feature を実行する。そのコミットで、すべての受入基準が pass の受領証を作り、コードを書かずに sdh approve verify を実行する"
     then: "前の 3 つは記録して終了コード 0 で、「■ 未観測」に保留した指摘が 3 件ずつ出る。strategy では carries の CustomerId（SPEC-ID）・集約・code_name、model と feature では値オブジェクト CustomerId（MODEL-CODE-NAME）・集約・code_name である。verify は「verify に関わるエラーが 3 件あります。直してから確認してください」に続けて 3 件の行を出し、終了コード 1 である"
   - id: AC-0012-84-PLANNED-FOLD
     requirement: REQ-0012-08-ERROR
-    given: "戦略設計が失効していて、確認した回数が目安に達しているので、次の工程の確認にまとめられる。関係の carries が、モデルに無い値オブジェクト CustomerId を指す。ほかにエラーは無い"
+    given: "戦略設計が失効していて、確認した回数が目安に達しているので、次の工程の確認にまとめられる。関係の carries が、モデルに無い値オブジェクト CustomerId を指す。ほかにエラーは無く、変更は別の人がコミットしている"
     when: "sdh approve model を実行する"
     then: "「model に関わるエラーが 1 件あります。直してから確認してください」に続けて、SPEC-ID の CustomerId の行を出し、記録せずに終了コード 1 である"
   - id: AC-0012-85-PLANNED-CHANGE

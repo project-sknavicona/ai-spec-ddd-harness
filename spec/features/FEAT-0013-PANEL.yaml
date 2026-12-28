@@ -26,7 +26,7 @@ requirements:
       flows: [FLOW-0007-BUNDLE-NAME]
   - id: REQ-0013-04-GUARD
     ears: "sdh panel を実行したとき、システムは、委任が有効・その工程成果物の確認が有効でない・前の工程が有効・必要な AI レビューの記録に問題が無い・受領証の条件を満たす・エラー（保留した指摘は REQ-0012-08-ERROR と同じ条件で含める）が無い、のすべてを検査し、1 つでも満たさなければ、票を記録せずに拒否しなければならない"
-    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。条件が抜けると、合議を使って、人の承認なら拒否される不備を通せる"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。条件が抜けると、合議を使って、人の承認なら拒否される不備を通せる。保留した指摘は、ストーリー STORY-0005-PLANNEDNAME から：人の確認と合議で、通る条件が違わないようにする"
     touches:
       context: confirmation
       elements: [Panel, INV-0604-RECEIPT, INV-0606-NO-ERROR, INV-0607-NO-REPEAT, INV-0617-CURRENT, INV-0602-NOT-SELF, INV-0616-ALL-REVIEWERS, POL-0602-FOLD, POL-0510-PLANNED-NAME]
@@ -275,6 +275,6 @@ acceptance:
     then: "前の合議が無いときと同じく round は 1 になり、終了コード 1。spec/panels/field.yaml は読める記録に置き換わる"
   - id: AC-0013-44-PLANNED
     requirement: REQ-0013-04-GUARD
-    given: "審査・承認を AI に任せていて、コードに無い集約 Coupon がある（同じコンテキストのコードに型 Order がある）。1 つ目の案件は検査範囲だけが有効である。2 つ目の案件は検査範囲から機能仕様までが有効で、すべての受入基準が pass の受領証と、verify の AI レビューの記録がある"
-    when: "5 票とも賛成の票で、1 つ目は sdh panel --from <票> strategy、2 つ目は sdh panel --from <票> verify を実行する"
+    given: "審査・承認を AI に任せていて、コンテキスト ordering のコードには型 Order だけがある。1 つ目の案件は、検査範囲だけが有効で、用語集に、意味のコンテキストが ordering でコードに無い code_name の用語がある。2 つ目の案件は、検査範囲から機能仕様までが有効で、ordering のモデルにコードに無い集約 Coupon があり、すべての受入基準が pass の受領証と、verify の AI レビューの記録がある"
+    when: "5 票とも賛成で、残っている要判断事項の理由を items にすべて書いた票で、1 つ目は sdh panel --from <票> strategy、2 つ目は sdh panel --from <票> verify を実行する"
     then: "1 つ目は審査として記録し、終了コード 0 である。2 つ目は MODEL-CODE-NAME の Coupon のエラーで拒否し、票を記録せずに終了コード 1 である"
