@@ -36,7 +36,7 @@ requirements:
       elements: [POL-0405-ENV-RECORD]
       contracts: ["sdh コマンド（AI と CI が使うもの）"]
   - id: REQ-0025-06-KEEP
-    ears: "環境の記録がすでにあるとき、システムは、この実行で pass か fail が出たテストの結果だけを書き換え、確認し直していない fail と、渡された結果より新しい結果を残さなければならない。ただし、記録の時刻がこの実行の結果を書く時刻より後なら、この実行を始めた時刻とみなして比較し、pass の記録には、渡された fail をその時刻によらず入れなければならない"
+    ears: "環境の記録がすでにあるとき、システムは、この実行で pass か fail が出たテストの結果だけを書き換え、確認し直していない fail と、渡された結果より新しい結果を残さなければならない。ただし、記録の時刻がこの実行の結果を書く時刻より後なら、この実行を始めた時刻とみなして比較し、pass の記録には、渡された fail をその時刻によらず入れなければならない。また、go のサブテストを絞った実行の pass は、確認し直した結果とみなさず、記録に入れてはならない"
     rationale: "人から聞いた（STORY-0002 の問い）：崩れた結果は、確認し直して成り立つと分かるまで消さない"
     touches:
       context: attestation
@@ -61,8 +61,8 @@ requirements:
       context: verdict
       elements: [POL-0507-ENV-METHOD]
   - id: REQ-0025-10-DECLARED
-    ears: "検査範囲の laws が ENV-DECLARED を選んでいるとき、システムは、Go のコードが os/exec に依存しているのに、動作で使う環境契約が 1 つも無いコンテキストを、警告として出さなければならない"
-    rationale: "ストーリー STORY-0002 から：書き漏れた前提は、崩れても気づけない"
+    ears: "検査範囲の laws が ENV-DECLARED を選んでいるとき、システムは、コードがほかのプロセスを起動しているのに、動作で使う環境契約が 1 つも無いコンテキストを、言語によらず、起動に使う名前と一緒に警告として出さなければならない"
+    rationale: "ストーリー STORY-0002 から：書き漏れた前提は、崩れても気づけない。人は「Go だけでなく、すべての言語で動くようにする」と答えた"
     touches:
       context: verdict
       elements: [POL-0508-ENV-DECLARED]
@@ -326,9 +326,9 @@ acceptance:
     then: "初めの案件は、ENV-DECLARED の警告が 1 件出て、終了コードは 0 である。2 つ目の案件は、環境契約についての指摘も未観測も 1 件も出ない"
   - id: AC-0025-42-OTHER-LANGUAGE
     requirement: REQ-0025-10-DECLARED
-    given: "environment_contracts の欄があり、readers が go・rust・python・cedar である"
+    given: "environment_contracts の欄があり、readers が go・rust・python・cedar（どれも telescope）と、csharp・java（どちらも visual）である。同じ readers で、欄が無い案件もある"
     when: "laws を [builtin/*] にして sdh check --format json を実行する"
-    then: "rust と python について、プロセスの起動を検査していないという未観測が 1 件ずつ出る。go と、プログラムではない cedar については出ない"
+    then: "欄がある案件では、csharp と java について、目視に書かれたプロセスの起動だけを検査しているという未観測が 1 件ずつ出る。go・rust・python と、プログラムではない cedar については出ない。欄が無い案件では、どの言語についても出ない"
   - id: AC-0025-43-LIST-JSON
     requirement: REQ-0025-11-LIST
     given: "成り立っている・崩れている・日数が過ぎた・前提が書き換わった・バージョンが違う・確認していない、の 6 つの状態の環境契約があり、1 つは環境が 2 つある"
@@ -464,3 +464,18 @@ acceptance:
     given: "sdh env attest が実行するコマンドの間に、ENV-0001 を指す TestX の pass の JUnit の XML が書かれ、その後に、別の端末の sdh env attest が、linux.json に TestX の fail を書く。fail の時刻は、XML の更新時刻より 1 秒以上後である。コマンドは、TestX の結果を出力しない"
     when: "その XML を --junit で渡して sdh env attest を実行し、コマンドが終わる"
     then: "別の端末が書いた TestX の fail が、時刻も変わらずに残り、終了コードは 1 である。渡した結果が記録より古いという警告が標準エラーに出る"
+  - id: AC-0025-70-EVERY-LANGUAGE
+    requirement: REQ-0025-10-DECLARED
+    given: "Java・TypeScript・Python・NetCOBOL・Rust の案件が 1 つずつあり、どれもコンテキスト a のコードがプロセスを起動している。環境契約は無い。それぞれに、a が使う場面 runtime の環境契約を足した案件もある"
+    when: "laws を [builtin/*] にして sdh check --format json を実行する"
+    then: "環境契約の無い案件では、5 つとも、a についての ENV-DECLARED の警告が 1 件だけ出て、メッセージに起動に使う名前（java.lang.ProcessBuilder・child_process.spawn・subprocess.run・SYSTEM・std::process::Command）が入り、終了コードは 0 である。環境契約を足した案件では 1 件も出ない"
+  - id: AC-0025-71-MIXED
+    requirement: REQ-0025-10-DECLARED
+    given: "コンテキスト a で、Go の 1 つのファイルが os/exec を import し、Python の 2 つのファイルが subprocess.run を使っている。環境契約は無い"
+    when: "laws を [builtin/*] にして sdh check --format json を実行する"
+    then: "ENV-DECLARED の警告は a について 1 件だけで、メッセージに os/exec と subprocess.run が 1 回ずつ入り、degree は 3（ファイルの数）である"
+  - id: AC-0025-72-VISUAL
+    requirement: REQ-0025-10-DECLARED
+    given: "C# を目視で読む案件で、コンテキスト a のファイルの目視に runs_process があり、環境契約は無い。目視は、種類が relation で target が Process.Start のもの、種類が effect のもの、target が無いもの、の 3 通りである。別に、同じコンテキスト a で、Rust のコードも std::process::Command を使っている案件がある"
+    when: "laws を [builtin/*] にして sdh check --format json を実行する"
+    then: "目視だけの案件では、3 通りとも a についての警告が 1 件出て、主張の強さは visual、結果は pass_with_boundary である。target が無いものは、メッセージの名前の所に、出典のファイルのパスが入る。Rust のコードもある案件では、警告は 1 件で、根拠の観測事実は Rust のものだけ、主張の強さは verified、メッセージの名前は std::process::Command だけである"

@@ -1,7 +1,7 @@
 ---
 format: sdh/detail@1
 derives_from:
-  - { id: FEAT-0015-DECISION, blob: 957313d3b859842a73262ac43997661193571d57 }
+  - { id: FEAT-0015-DECISION, blob: 0fd0501381a7fb2c041d7c63d3eb84b4109ec315 }
 ---
 # FEAT-0015-DECISION の詳細
 

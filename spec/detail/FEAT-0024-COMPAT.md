@@ -30,7 +30,9 @@ derives_from:
 | AC-0004-04-PATH | Windows では、`/` で始まる目視の出典を、案件のルートからの相対パスとして読む。そのファイルがあり、ハッシュ値が合えば有効にする | どの OS でも「出典のパスは、根からの相対パスでなければならない」の誤りにする | AI が決めた（受入基準の文のとおり。Windows で `/` から書いた目視だけ、有効から誤りに変わる） |
 | AC-0019-39 | `sdh explain --export` の zip に「DOS で作った」と書く。macOS と Ubuntu の `unzip` では、日本語のファイル名が壊れるか、展開に失敗する | 「Unix で作った」と書き、ファイルのモードを `rw-r--r--` にする | 人が直すと決めた（CI の macOS と Ubuntu で見つけた） |
 | AC-0023-05〜10・AC-0023-26 | macOS の bash 3.2 では、`bin/sdh` が案内を出すところで止まり、実行ファイルを取得できない | 取得できる | 人が直すと決めた（CI の macOS で見つけた） |
-| AC-0025-41-NO-FIELD | Go のコードが os/exec でプロセスを起動していても、何も出さない | 検査範囲が ENV-DECLARED を選んでいて、動作で使う環境契約が無ければ、警告を出す。合否は変わらない | 人が求めた（課題 #79、STORY-0002） |
+| AC-0003-64〜68 | Java・TypeScript・Python・NetCOBOL・Rust のコードがプロセスを起動していても、起動を表す観測事実を出さない | runs_process を 1 件ずつ加える。起動しないコードの観測事実は変わらない | 人が求めた（STORY-0002 の問い：すべての言語で動くようにする） |
+| AC-0003-64〜68 | 案件の法則（laws.yaml）が述語 runs_process を選ぶとき、目視に書かれた起動だけに当たる | コード解析が返す runs_process にも当たる。この述語を禁じている案件では、目視だけでは出なかった違反が出て、不合格になることがある | 同じ起動を、コード解析と目視で別の名前にしないため。法則の意図に合う |
+| AC-0025-41-NO-FIELD・AC-0025-70-EVERY-LANGUAGE | コードがプロセスを起動していても、何も出さない | 検査範囲が ENV-DECLARED を選んでいて、動作で使う環境契約が無ければ、警告を出す。合否は変わらない | 人が求めた（課題 #79、STORY-0002） |
 | AC-0025-50-DECISION-FIELD | 環境契約についての要判断事項は無い | `spec/field.yaml` に environment_contracts の欄が無ければ、検査範囲の要判断事項に F10 を出す | AI が決めた（ADR-0004-ENVIRONMENT-CONTRACT。欄の書き漏れに気づけるようにするため） |
 | AC-0025-43-LIST-JSON | `sdh env` は無い | `sdh env list`・`sdh env attest` があり、`sdh help` に行が増える | AI が決めた（ADR-0004-ENVIRONMENT-CONTRACT。STORY-0002 に応えるコマンド） |
 
