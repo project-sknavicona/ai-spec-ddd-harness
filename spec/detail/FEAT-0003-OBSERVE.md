@@ -66,7 +66,7 @@ runs_process の target は、次の名前にする。import の別名で書い�
 | Rust | std::process::Command・tokio::process::Command | use した名前（別名と `*` を含む）、use したモジュール（`use std::process` の後の `process::Command`）、完全なパスのどれかを、式や型の中のパス（`Command::new` など）で使っている |
 
 - Go は runs_process を出さず、今までどおり、os/exec の imports_external で表す。Go の `os.StartProcess`・`syscall.Exec` は見つけない。
-- 次の起動も見つけない：Bun の `$`、Python の `asyncio.subprocess.` から始まる名前と、イベントループの `subprocess_exec`・`subprocess_shell`、Java の `java.lang` の型を継承や static import で使うもの、変数に入れ直した関数やモジュールを通した呼び出し。
+- 次の起動も見つけない：Bun の `$` と、モジュール `bun` から import した `spawn`・`spawnSync`、Python の `asyncio.subprocess.` から始まる名前と、イベントループの `subprocess_exec`・`subprocess_shell`、Java の `java.lang` の型を継承や static import で使うもの、変数に入れ直した関数やモジュールを通した呼び出し。
 - Java・NetCOBOL の、変数で名前を渡す呼び出しについての今までの未観測は変えない。
 
 ## AI が決めたこと
