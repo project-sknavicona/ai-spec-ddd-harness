@@ -1,0 +1,224 @@
+format: sdh/demo@1
+kind: story
+story: STORY-0002-ENVCONTRACT
+title: 環境の変化に気づく
+summary: "コードも仕様も変えていないのに、OS やコマンドなどの環境が変わって、ソフトウェアが壊れることがあります。sdh に前提を書いておくと、環境が変わったことと、影響する所が分かります。"
+readings:
+  - { word: sdh, say: エスディーエイチ }
+  - { word: Claude Code, say: クロードコード }
+  - { word: GitHub, say: ギットハブ }
+  - { word: Windows, say: ウィンドウズ }
+  - { word: macOS, say: マックオーエス }
+  - { word: Linux, say: リナックス }
+  - { word: Money, say: マネー }
+  - { word: --export, say: エクスポート }
+  - { word: zip, say: ジップ }
+  - { word: init, say: イニット }
+  - { word: check, say: チェック }
+  - { word: why, say: ホワイ }
+  - { word: attest, say: アテスト }
+  - { word: ci signoffs, say: シーアイ サインオフス }
+  - { word: recheck, say: リチェック }
+  - { word: explain, say: エクスプレイン }
+  - { word: demo, say: デモ }
+  - { word: wording, say: ワーディング }
+  - { word: status, say: ステータス }
+  - { word: observe, say: オブザーブ }
+  - { word: visual, say: ビジュアル }
+  - { word: external, say: エクスターナル }
+  - { word: review, say: レビュー }
+  - { word: migrate, say: マイグレート }
+  - { word: version, say: バージョン }
+  - { word: env list, say: エンブ リスト }
+  - { word: env attest, say: エンブ アテスト }
+  - { word: impact, say: インパクト }
+  - { word: date, say: デイト }
+  - { word: Go 言語, say: ゴー言語 }
+  - { word: OS, say: オーエス }
+  - { word: AI, say: エーアイ }
+scenes:
+  - title: "sdh とは"
+    lines:
+      - { text: "sdh は、AI と一緒にソフトウェアを作る開発者のためのツールです。" }
+      - { text: "何を作るかを仕様として書くと、sdh が、仕様とコードの食い違いを調べます。", focus: "a b" }
+      - { text: "今回、調べる相手に、ソフトウェアが動く環境を加えました。", focus: "c" }
+      - { text: "環境とは、OS や、使っているコマンド、ビルドのツールなどのことです。", focus: "c" }
+    points: ["sdh が、仕様とコードの食い違いを調べます", "動く環境の変化も、調べるようになりました"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.t{width:100%;border-collapse:collapse}.t th,.t td{border:1px solid #b8c4dc;padding:8px 10px;text-align:left;color:#1d2a44;background:#fff}.t th{background:#e6ecf8}code{font-family:monospace}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}.g{grid-template-columns:1fr}}.w,.g{padding:14px}pre{margin:0;white-space:pre-wrap;font-family:monospace;line-height:1.7}pre span{display:block}</style><div class='g'><div class='b ' data-k='a'><b>仕様</b>何を作るか</div><div class='b ' data-k='b'><b>コード</b>AI が書いたプログラム</div><div class='b good' data-k='c'><b>環境（今回追加）</b>OS・コマンド・ビルドのツールなど</div></div>"
+      caption: "sdh が調べる 3 つのもの"
+  - title: "環境が変わると起きること"
+    lines:
+      - { text: "困っていたのは、ソフトウェアを開発して、保守する人です。" }
+      - { text: "日報を作るツールを例にします。日報の日付は、OS の時刻から作ります。", focus: "a" }
+      - { text: "作ったときのサーバーは、日本時間に設定されていました。", focus: "a" }
+      - { text: "ところが、サーバーを入れ替えると、世界標準時に変わることがあります。", focus: "b" }
+      - { text: "世界標準時は 9 時間遅いので、朝 9 時までの日報に、前の日の日付が付きます。", focus: "c" }
+      - { text: "コードも仕様も変えていないので、これまでの sdh では気づけませんでした。", focus: "c" }
+      - { text: "気づいた後も、どこに影響するかを、人が探していました。", focus: "c" }
+    points: ["コードを変えていないのに、環境の変化で壊れます", "どこに影響するかも、分かりませんでした"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.t{width:100%;border-collapse:collapse}.t th,.t td{border:1px solid #b8c4dc;padding:8px 10px;text-align:left;color:#1d2a44;background:#fff}.t th{background:#e6ecf8}code{font-family:monospace}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}.g{grid-template-columns:1fr}}.w,.g{padding:14px}pre{margin:0;white-space:pre-wrap;font-family:monospace;line-height:1.7}pre span{display:block}</style><div class='w'><div class='b ' data-k='a'><b>作ったとき</b>サーバーの時刻は日本時間。日報の日付は正しい</div><div class='a'>→</div><div class='b ' data-k='b'><b>サーバーを入れ替えた</b>時刻の設定が世界標準時に変わった</div><div class='a'>→</div><div class='b bad' data-k='c'><b>日付を間違える</b>朝 9 時まで、前の日の日付になる。コードは変わっていない</div></div>"
+      caption: "日報を作るツールで、環境が変わったときに起きること"
+  - title: "前提にしている環境を書く"
+    lines:
+      - { text: "そこで、環境について前提にしていることを、仕様に書けるようにしました。" }
+      - { text: "これが、日報のツールの前提です。環境の時刻が、日本時間であることを書きます。", focus: "s" }
+      - { text: "書くのは、バージョンではなく、どう動くかです。", focus: "s" }
+      - { text: "次に、確認が必要な環境を並べます。ここでは、Linux と Windows です。", focus: "e" }
+      - { text: "前提が成り立たなくなったときに、何が起きるかも書いておきます。", focus: "b" }
+      - { text: "最後の行は、確認の方法です。ここでは、テストで確認します。", focus: "v" }
+      - { text: "人が手順のとおりに確認して、結果を残す方法もあります。", focus: "v" }
+    points: ["環境について前提にしていることを、仕様に書きます", "確認が必要な環境と、確認の方法も書きます"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.t{width:100%;border-collapse:collapse}.t th,.t td{border:1px solid #b8c4dc;padding:8px 10px;text-align:left;color:#1d2a44;background:#fff}.t th{background:#e6ecf8}code{font-family:monospace}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}.g{grid-template-columns:1fr}}.w,.g{padding:14px}pre{margin:0;white-space:pre-wrap;font-family:monospace;line-height:1.7}pre span{display:block}</style><div style='padding:14px'><div class='b'><b>spec/field.yaml</b><pre><span data-k='i'>- id: ENV-0001-JST</span><span data-k='s'>  statement: 環境の時刻は、日本時間に設定されている</span><span data-k='u'>  used_in: [runtime]</span><span data-k='u'>  contexts: [report]</span><span data-k='e'>  environments: [linux, windows]</span><span data-k='b'>  breaks: 日報の日付が、朝 9 時まで前の日になる</span><span data-k='v'>  verify: { by: test }</span></pre></div></div>"
+      caption: "日報のツールの仕様のファイル。環境の前提を 1 つ書いたところ"
+  - title: "書き忘れを見つける"
+    lines:
+      - { text: "前提を書き忘れたときは、sdh が警告します。" }
+      - { text: "これは、前提を書く前に、sdh check を実行した結果です。", focus: "1" }
+      - { text: "日報のツールは、OS の date というコマンドを起動しています。", focus: "3-4" }
+      - { text: "それなのに、起動するコマンドについての前提が書かれていない、という警告です。", focus: "5-6" }
+      - { text: "続けて、前提を仕様に書くかを聞いています。", focus: "7-8" }
+      - { text: "見つけられるのは、Go 言語のコードが、ほかのコマンドを起動するところだけです。" }
+    points: ["コマンドを起動するコードに前提が無ければ、警告します", "見つけられるのは、Go 言語のコードだけです"]
+    screen:
+      kind: terminal
+      body: |-
+        $ sdh check
+        結果: 条件付きの合格（pass_with_boundary）
+        [警告] ENV-DECLARED src/report/domain/daily.go:4
+          コンテキスト report の Go のコードが os/exec でプロセスを起動しますが、
+          動作で使う環境契約がありません。
+          起動するコマンドの挙動が変わっても気づけません
+          問い: 起動するコマンドの、前提にしている挙動を、
+          spec/field.yaml の environment_contracts に書きますか
+      caption: "前提を書く前の日報のツールを、sdh check で調べた結果（長い行は折り返した）"
+  - title: "本物の環境で確認する"
+    lines:
+      - { text: "前提を書いたら、本物の環境で確認します。" }
+      - { text: "sdh env attest に、環境の名前と、テストのコマンドを渡します。", focus: "2" }
+      - { text: "時刻を日本時間にした Linux で実行すると、結果がファイルに残ります。", focus: "3" }
+      - { text: "sdh env list で、前提の一覧を見ます。", focus: "5" }
+      - { text: "Linux では、成り立っています。確認した時刻も残っています。", focus: "6-8" }
+      - { text: "Windows では、まだ確認していません。", focus: "9" }
+      - { text: "確認していないことを、成り立っているとは言いません。", focus: "9-10" }
+    points: ["本物の環境でテストを実行し、結果を残します", "まだ確認していない環境も、分かります"]
+    screen:
+      kind: terminal
+      body: |-
+        【1. Linux で確認する】
+        $ TZ=Asia/Tokyo sdh env attest --environment linux -- go test -json ./...
+        環境の記録：.sdh/env/linux.json（環境 linux。結果を残した環境契約：ENV-0001-JST）
+        【2. 前提の一覧を見る】
+        $ sdh env list
+        ENV-0001-JST（環境 linux）：成り立っている（古さは確認していない）
+          前提：環境の時刻は、日本時間に設定されている
+          確認した時刻：2026-12-28T04:34:56+09:00
+        ENV-0001-JST（環境 windows）：確認していない
+          理由：確認した結果が無い（sdh env attest --environment windows で残す）
+      caption: "前提を Linux で確認した結果と、環境ごとの一覧（一部の行を省いた）"
+  - title: "環境が変わったことに気づく"
+    lines:
+      - { text: "では、時刻の設定だけを、世界標準時に変えてみます。コードは同じです。", focus: "2" }
+      - { text: "もう一度確認すると、前提が崩れている、つまり成り立たなくなったと出ました。", focus: "5" }
+      - { text: "失敗したテストの名前も分かります。", focus: "5" }
+      - { text: "続けて sdh check を実行すると、結果は不合格です。", focus: "7-8" }
+      - { text: "どの環境で、どの前提が成り立たないのかが出ます。", focus: "9-11" }
+      - { text: "日報の日付が前の日になることも、ここで分かります。", focus: "12-13" }
+    points: ["環境だけが変わっても、不合格になります", "どの環境の、どの前提かが分かります"]
+    screen:
+      kind: terminal
+      body: |-
+        【1. 時刻の設定を世界標準時に変えて確認する】
+        $ TZ=UTC sdh env attest --environment linux -- go test -json ./...
+        環境の記録：.sdh/env/linux.json
+        （環境 linux。結果を残した環境契約：ENV-0001-JST）
+          ENV-0001-JST：崩れている（失敗：TestClockIsJapanTime）
+        【2. 仕様とコードを調べる】
+        $ sdh check --today 2026-12-28
+        結果: 不合格（fail）
+        [エラー] ENV-ASSUMPTION spec/field.yaml:12
+          環境 linux で、前提 ENV-0001-JST が崩れています：
+          環境の時刻は、日本時間に設定されている
+          （使う場面：動作。崩れたときに起きること：
+          日報の日付が、朝 9 時まで前の日になる）
+      caption: "コードを変えずに、時刻の設定だけを変えて実行した結果（長い行は折り返した）"
+  - title: "影響する所を調べる"
+    lines:
+      - { text: "次に、どこを直せばよいかを調べます。" }
+      - { text: "sdh impact に、成り立たなくなった前提の番号を渡します。", focus: "1" }
+      - { text: "はじめに、何が起きるかと、確認に使うテストが出ます。", focus: "3-6" }
+      - { text: "その下が、影響するコードです。日報を作るフォルダーだと分かります。", focus: "7-8" }
+      - { text: "関係するテストのファイルも出ます。", focus: "9-10" }
+      - { text: "たどれない所があれば、それも隠さずに示します。", focus: "11-12" }
+    points: ["前提から、影響するコードとテストをたどれます", "たどれない所も示します"]
+    screen:
+      kind: terminal
+      body: |-
+        $ sdh impact ENV-0001-JST
+        起点：ENV-0001-JST
+        環境契約（使う場面と、崩れたときに起きること）：
+          ENV-0001-JST  使う場面：動作。
+            崩れたときに起きること：日報の日付が、朝 9 時まで前の日になる
+          ENV-0001-JST  確認するテスト：TestClockIsJapanTime（src/report/domain/daily_test.go）
+        影響あり（コード）：
+          src/report/domain（コード解析）
+        影響あり（テスト）：
+          src/report/domain/daily_test.go
+        たどれない部分：
+          ENV-0001-JST（依存する要求が書かれていない）
+      caption: "成り立たなくなった前提から、影響する所をたどった結果（一部の行を省き、長い行は折り返した）"
+  - title: "直して確認し直す"
+    lines:
+      - { text: "時刻の設定を日本時間に戻して、確認し直します。", focus: "2" }
+      - { text: "テストに合格したので、不合格が消えました。", focus: "5" }
+      - { text: "逆に、確認し直すまでは、何日たっても不合格のままです。", focus: "5" }
+      - { text: "成り立っていた結果にも、期限があります。はじめの設定は 30 日です。", focus: "7" }
+      - { text: "41 日後の日付で一覧を見ると、日数が過ぎたと出ます。", focus: "8-9" }
+      - { text: "古い結果を信じたままにせず、確認し直す時期が分かります。", focus: "9" }
+    points: ["確認し直すまで、不合格は消えません", "結果は 30 日で古くなり、日数は変えられます"]
+    screen:
+      kind: terminal
+      body: |-
+        【1. 時刻の設定を戻して確認し直す】
+        $ TZ=Asia/Tokyo sdh env attest --environment linux -- go test -json ./...
+        環境の記録：.sdh/env/linux.json（環境 linux。結果を残した環境契約：ENV-0001-JST）
+        $ sdh check --today 2026-12-28
+        結果: 条件付きの合格（pass_with_boundary）
+        【2. 41 日後の日付で一覧を見る】
+        $ sdh env list --today 2027-02-07
+        ENV-0001-JST（環境 linux）：日数が過ぎた
+          理由：確認した日（2026-12-28）から 30 日を過ぎた
+      caption: "前提を確認し直した結果と、41 日後の日付で見た一覧（一部の行を省いた）"
+  - title: "毎日自動で確認する"
+    lines:
+      - { text: "環境は、コードを変えない日にも変わります。" }
+      - { text: "そこで、GitHub で毎日確認するための、設定のひな型を用意しました。", focus: "a" }
+      - { text: "毎日、環境ごとにテストを実行します。", focus: "a" }
+      - { text: "結果が変わったら、変更の提案、つまりプルリクエストを作ります。", focus: "b" }
+      - { text: "前提が成り立たなければ、その日の実行を失敗にします。", focus: "c" }
+      - { text: "人がコードを触らない日でも、環境の変化に気づけます。", focus: "c" }
+    points: ["GitHub で毎日確認する、設定のひな型があります", "前提が成り立たなければ、実行が失敗します"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.t{width:100%;border-collapse:collapse}.t th,.t td{border:1px solid #b8c4dc;padding:8px 10px;text-align:left;color:#1d2a44;background:#fff}.t th{background:#e6ecf8}code{font-family:monospace}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}.g{grid-template-columns:1fr}}.w,.g{padding:14px}pre{margin:0;white-space:pre-wrap;font-family:monospace;line-height:1.7}pre span{display:block}</style><div class='w'><div class='b ' data-k='a'><b>毎日 5 時</b>環境ごとにテストを実行する</div><div class='a'>→</div><div class='b ' data-k='b'><b>結果が変わった</b>結果のファイルのプルリクエストを作る</div><div class='a'>→</div><div class='b bad' data-k='c'><b>前提が成り立たない</b>その日の実行を失敗にする</div></div>"
+      caption: "GitHub Actions のひな型が、毎日行うこと"
+  - title: "まとめ"
+    lines:
+      - { text: "まとめます。" }
+      - { text: "前は、環境が変わって壊れても気づけず、影響する所も分かりませんでした。", focus: "a" }
+      - { text: "今は、前提が成り立っているか、崩れたか、確認していないかが分かります。", focus: "b" }
+      - { text: "崩れたときに影響する所も、すぐに調べられます。", focus: "b" }
+      - { text: "まだ出来ていないこともあります。", focus: "c" }
+      - { text: "書き忘れを見つけられるのは、Go 言語でコマンドを起動するところだけです。", focus: "c" }
+      - { text: "毎日の確認は、この PC で手順ごとに動かしました。GitHub の上では、まだ動かしていません。", focus: "c" }
+      - { text: "動かしたのは Linux だけで、Windows と macOS では、これから確認します。", focus: "c" }
+    points: ["環境の変化と、影響する所が分かるようになりました", "GitHub の上と、Windows・macOS では、まだ確認していません"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.t{width:100%;border-collapse:collapse}.t th,.t td{border:1px solid #b8c4dc;padding:8px 10px;text-align:left;color:#1d2a44;background:#fff}.t th{background:#e6ecf8}code{font-family:monospace}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}.g{grid-template-columns:1fr}}.w,.g{padding:14px}pre{margin:0;white-space:pre-wrap;font-family:monospace;line-height:1.7}pre span{display:block}</style><div class='g'><div class='b bad' data-k='a'><b>前</b>環境の変化に気づけない。影響する所も分からない</div><div class='b good' data-k='b'><b>今</b>成り立っている・崩れた・確認していない、が環境ごとに分かる</div><div class='b ' data-k='c'><b>これから</b>Go 言語以外の書き忘れ。GitHub の上、Windows・macOS での確認</div></div>"
+      caption: "前と今と、これから確認すること"
