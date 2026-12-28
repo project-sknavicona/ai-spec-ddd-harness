@@ -2,7 +2,7 @@
 format: sdh/decision@1
 id: ADR-0003-JUDGE-INPUT
 title: 判定が受け取る入力の型は verdict が決め、confirmation の 1 か所で値を集める
-relates_to: [ADR-0001-ONE-WAY, ADR-0004-ENVIRONMENT-CONTRACT, verdict, confirmation, gate, showcase, POL-0502-INPUT-FROM-LATER, POL-0601-ONE-COLLECTOR]
+relates_to: [ADR-0001-ONE-WAY, ADR-0004-ENVIRONMENT-CONTRACT, verdict, confirmation, gate, showcase, POL-0502-INPUT-FROM-LATER, POL-0510-PLANNED-NAME, POL-0601-ONE-COLLECTOR]
 rejected:
   - { option: 審査・承認の状態を問い合わせるインターフェースを verdict に置き、confirmation が実装する, reason: 判定の途中でファイルや git を読めるようになり、同じ入力なら同じ結果になることを、判定だけのテストで確認できない }
   - { option: コマンドごとに値を集める, reason: check・explain・status・フックで集め方が分かれ、同じ仕様でも画面とコマンドの判定が食い違う }
@@ -21,14 +21,14 @@ verdict の domain に、判定の入力の型を置く。型が持つのは値�
 
 | 入力 | どこから来るか | 内容 | 使う判定 |
 |---|---|---|---|
-| 仕様 | specification | 読み込んだ仕様と形の誤り。YAML のコメント、未観測にするファイル、外部のコピーごとのハッシュ値（読めないことを含む）と公開するイベント、コピーを更新するワークフローの有無を含む | すべての法則（EXTERNAL-* を含む）、検査範囲と戦略設計の要判断事項 |
+| 仕様 | specification | 読み込んだ仕様と形の誤り（まだ無い値オブジェクトを指すものかの区別を含む）。YAML のコメント、未観測にするファイル、外部のコピーごとのハッシュ値（読めないことを含む）と公開するイベント、コピーを更新するワークフローの有無を含む | すべての法則（EXTERNAL-* を含む）、検査範囲と戦略設計の要判断事項 |
 | 基点の仕様 | specification | 基点を指定したときだけ、基点の仕様 | SPEC-LIVE-CHANGE、CONTRACT-VERSION |
 | 詳細 | specification | `spec/detail/` の先頭の YAML と読めない理由、もとのファイルのハッシュ値（改行を直した値と直さない値） | DETAIL-REF、DETAIL-STALE |
 | 工程成果物のファイル | specification | 工程成果物ごとの、ファイルの一覧と前の工程 | 影響範囲、要判断事項 |
 | 観測 | observation | 観測事実と未観測、テストを読むコード解析を実行したか | コードを見る法則、AC-TEST |
 | 目視の状態 | observation | 目視 1 件ごとの状態（有効・古い・誤り）・理由・出典と、目視のファイルごとの件数 | VISUAL-STALE、検査範囲の要判断事項 |
 | 受領証 | attestation | 受領証、受領証のコミット、見つからない理由、コミットしていないファイル | 実装と検証の要判断事項 |
-| 確認の状態 | confirmation | 工程成果物ごとの、確認の種類、有効・失効・まだ、理由、記録の有無とパス、変わったファイル | SIGNOFF-STALE、AC-TEST の重さ、まだ無い名前をエラーにするか（POL-0510-PLANNED-NAME）、結果の `field.examined`・`field.approved`、手本コードの要判断事項 |
+| 確認の状態 | confirmation | 工程成果物ごとの、確認の種類、有効・失効・まだ、理由、記録の有無とパス、変わったファイル | SIGNOFF-STALE、AC-TEST の重さ、まだ無い名前の指摘を保留するか（POL-0510-PLANNED-NAME）、結果の `field.examined`・`field.approved`、手本コードの要判断事項 |
 | 確認の方法 | confirmation | 工程成果物ごとの、審査か承認か | 影響範囲で示す「確認し直す工程成果物」 |
 | 受容 | confirmation | 警告の鍵・理由・期限と、記録を読めない理由 | 警告を受容済みにする処理、未観測 |
 | 残した指摘 | confirmation | AI レビューで残した指摘の内容・レビュアー・対応の区分（未対応を含む）・理由 | 実装と検証の要判断事項 |
