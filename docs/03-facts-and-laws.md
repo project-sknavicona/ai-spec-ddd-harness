@@ -155,6 +155,7 @@ Go・Java・TypeScript・Python・Rust は、型の**項目**（フィールド�
 - import の別名は、元の名前に直します。検査範囲の中の、同じ名前の別のものは除きます。テストのコードも除きます。
 - `target` は、モジュールか型から始まる元の名前です。例：`java.lang.ProcessBuilder`・`java.lang.Runtime.exec`・`child_process.spawn`（`node:` は付けない）・`Bun.spawn`・`subprocess.run`・`std::process::Command`。NetCOBOL は大文字にした `SYSTEM` などです。
 - 上の表に無い書き方（execa などのライブラリ、起動する関数を変数やリフレクションで選ぶ呼び出しなど）と、文字列に埋め込んだ式（`` `${…}` `` や f 文字列）の中の起動は、見つけません。表にある名前でも、読み込み方によっては見つけません（例：モジュール `bun` からの import、`cp?.exec`、Rust の `use super::*` を通した `Command`）。そのための未観測も出しません（NetCOBOL の変数の CALL や Java の `Class.forName` などは、下の「未観測にするもの」のとおり出ます）。
+- TypeScript で `child_process` から `spawn` などを import したファイルでは、同じ名前のメソッドの宣言・引数・変数も、起動と数えることがあります。
 - TypeScript の読み方は、JavaScript のファイル（`.js`・`.jsx`・`.mjs`・`.cjs`）を読みません。
 - NetCOBOL の名前の一覧は、製品の公式の資料とは照合していません。
 

@@ -647,6 +647,7 @@ environment_contracts:
   - 一覧（[03-facts-and-laws.md](03-facts-and-laws.md) の「プロセスの起動」）に無い書き方。例：execa などのライブラリ、Go の `os.StartProcess`、起動する関数を変数やリフレクションで選ぶ呼び出し
   - 目視で読む言語（`by: visual`）の、目視に `runs_process` と書かれていない起動（`environment_contracts` の欄があれば、`sdh check` が言語ごとに未観測に出します）
   - どのコンテキストにも対応しないコードの起動
+  - 動作（runtime）で使う環境契約が 1 つでもあるコンテキストの、ほかの起動（どのコマンドを起動するかまでは読まないため）
 
 **`out_of_field`（検査対象外）**
 
