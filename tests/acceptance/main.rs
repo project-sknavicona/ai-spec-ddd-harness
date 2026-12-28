@@ -31,3 +31,4 @@ mod feat_0024_baseline;
 mod feat_0024_command;
 mod feat_0024_compat;
 mod feat_0025_environment;
+mod feat_0026_migrate;
