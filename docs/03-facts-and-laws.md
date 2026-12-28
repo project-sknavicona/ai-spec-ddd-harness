@@ -137,6 +137,26 @@ Go・Java・TypeScript・Python・Rust は、型の**項目**（フィールド�
 - モジュールの組ごとに、最初の 1 つを出します。自分自身への依存は出しません。
 - 外のライブラリ（標準ライブラリ、node_modules、pip で入れたもの、Cargo の依存のクレートなど）への依存は、組み込みの法則が使わないので出しません。Go だけは `imports_external` として出し、「application 層は `os/exec` を import しない」のような案件の法則（`laws.yaml`）で使えます。
 
+**プロセスの起動**
+
+ほかのプロセスを起動する書き方を読みます。ENV-DECLARED と、案件の法則で使います。
+
+| 言語 | 観測事実 | 見つける書き方 |
+|---|---|---|
+| Go | `imports_external` の `os/exec` | `os/exec` の import（使っていなくても数える） |
+| Java | `runs_process` | `ProcessBuilder`、`Runtime` の `exec` |
+| TypeScript | `runs_process` | `child_process` の `exec`・`execFile`・`execFileSync`・`execSync`・`fork`・`spawn`・`spawnSync`、`Bun.spawn`・`Bun.spawnSync`、`Deno.Command`・`Deno.run` |
+| Python | `runs_process` | `subprocess` の `run`・`call`・`check_call`・`check_output`・`Popen`・`getoutput`・`getstatusoutput`、`os` の `system`・`popen`・`startfile`・`posix_spawn`・`posix_spawnp` と `exec`・`spawn` で始まる関数、`asyncio` の `create_subprocess_exec`・`create_subprocess_shell`、`pty.spawn` |
+| NetCOBOL | `runs_process` | 定数で書いた CALL の `SYSTEM`・`POPEN`・`EXECL`・`EXECLE`・`EXECLP`・`EXECV`・`EXECVE`・`EXECVP`・`POSIX_SPAWN`・`POSIX_SPAWNP`・`WINEXEC`・`CREATEPROCESSA`／`W`・`SHELLEXECUTEA`／`W`・`SHELLEXECUTEEXA`／`W`（大文字と小文字を区別しない） |
+| Rust | `runs_process` | `std::process::Command`・`tokio::process::Command` |
+| 目視で読む言語 | 目視の `runs_process` | AI が読んで書いたもの |
+
+- Go 以外は、import しただけでは数えず、使っている所を数えます。モジュールと名前の組ごとに、初めの 1 件を出します。
+- import の別名は、元の名前に直します。検査範囲の中の、同じ名前の別のものは除きます。テストのコードも除きます。
+- 上の表に無い書き方（execa などのライブラリ、起動する関数を変数やリフレクションで選ぶ呼び出しなど）は見つけず、未観測にも出しません。
+- TypeScript の読み方は、JavaScript のファイル（`.js`・`.jsx`・`.mjs`・`.cjs`）を読みません。
+- NetCOBOL の名前の一覧は、製品の公式の資料とは照合していません。
+
 **Rust の依存**
 
 - `use` のうち、`crate::`・`self::`・`super::` で始まるもの、同じモジュールで宣言したモジュールの名前で始まるもの、`src/main.rs` から自分のパッケージの名前で書いたものを読みます。
@@ -205,6 +225,7 @@ law(facts, field) → [ { law, degree, facts: [観測事実の ID…], message, 
 | FLOW-PAIR・FLOW-UNTRANSLATED | 規約の違う項目の数 |
 | SIGNOFF-STALE | 確認した後に変わったファイルの数 |
 | EXTERNAL-REFRESH・EXTERNAL-ACL-FIELDS、AC-TEST の「1 つも読めていない」警告 | 該当するものの件数 |
+| ENV-DECLARED | 根拠にした観測事実の、出典のファイルの数 |
 | ほかの法則（LAYER-DIRECTION・CONTEXT-BOUNDARY は、違反した依存 1 つごとに指摘を 1 件出す） | いつも 1 |
 
 ### 組み込みの法則（初版）
@@ -241,7 +262,7 @@ law(facts, field) → [ { law, degree, facts: [観測事実の ID…], message, 
 | 法則 ID | 検査すること |
 |---|---|
 | ENV-ASSUMPTION | 環境契約の前提が、確認した環境で崩れていないか（環境の記録に fail が残っていないか）。結果が無い・古いなど、成り立つと言えないものは未観測にする |
-| ENV-DECLARED | Go のコードが `os/exec` でプロセスを起動するコンテキストに、動作（runtime）で使う環境契約があるか。警告。テストのファイルは見ない。`environment_contracts` の欄がある案件では、`readers` に書いた Go 以外の言語（cedar を除く）を、言語ごとに未観測にする |
+| ENV-DECLARED | プロセスを起動するコンテキストに（言語によらない。上の「プロセスの起動」）、動作（runtime）で使う環境契約があるか。警告。コンテキストごとに 1 件。テストのコードは見ない。根拠が目視だけなら、目視止まりにする。`environment_contracts` の欄がある案件では、目視で読む言語（cedar を除く）について、目視に書かれた起動だけを検査していることを、言語ごとに未観測にする |
 
 **部品内のずれを見る法則**
 
