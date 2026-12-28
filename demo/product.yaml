@@ -35,6 +35,11 @@ readings:
   - { word: date, say: デイト }
   - { word: Go 言語, say: ゴー言語 }
   - { word: OS, say: オーエス }
+  - { word: COBOL, say: コボル }
+  - { word: Rust, say: ラスト }
+  - { word: Python, say: パイソン }
+  - { word: Java, say: ジャバ }
+  - { word: TypeScript, say: タイプスクリプト }
   - { word: AI, say: エーアイ }
 chapters:
   - story: STORY-0001
@@ -78,6 +83,7 @@ scenes:
   - from: { story: STORY-0002-ENVCONTRACT, scene: 7 }
   - from: { story: STORY-0002-ENVCONTRACT, scene: 8 }
   - from: { story: STORY-0002-ENVCONTRACT, scene: 9 }
+  - from: { story: STORY-0002-ENVCONTRACT, scene: 10 }
   - title: "まとめ"
     lines:
       - { text: "最後に、ここまでの内容をまとめます。" }

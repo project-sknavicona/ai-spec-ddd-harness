@@ -35,6 +35,11 @@ readings:
   - { word: date, say: デイト }
   - { word: Go 言語, say: ゴー言語 }
   - { word: OS, say: オーエス }
+  - { word: COBOL, say: コボル }
+  - { word: Rust, say: ラスト }
+  - { word: Python, say: パイソン }
+  - { word: Java, say: ジャバ }
+  - { word: TypeScript, say: タイプスクリプト }
   - { word: AI, say: エーアイ }
 scenes:
   - title: "sdh とは"
@@ -83,20 +88,46 @@ scenes:
       - { text: "日報のツールは、OS の date というコマンドを起動しています。", focus: "3-4" }
       - { text: "それなのに、起動するコマンドについての前提が書かれていない、という警告です。", focus: "5-6" }
       - { text: "続けて、前提を仕様に書くかを聞いています。", focus: "7-8" }
-      - { text: "見つけられるのは、Go 言語のコードが、ほかのコマンドを起動するところだけです。" }
-    points: ["コマンドを起動するコードに前提が無ければ、警告します", "見つけられるのは、Go 言語のコードだけです"]
+      - { text: "起動するコマンドの動きが変わると、日報も変わるので、前提を書いておきます。", focus: "6" }
+    points: ["コマンドを起動するコードに前提が無ければ、警告します", "起動しているファイルの場所も分かります"]
     screen:
       kind: terminal
       body: |-
         $ sdh check
         結果: 条件付きの合格（pass_with_boundary）
         [警告] ENV-DECLARED src/report/domain/daily.go:4
-          コンテキスト report の Go のコードが os/exec でプロセスを起動しますが、
+          コンテキスト report のコードがプロセスを起動しますが（os/exec）、
           動作で使う環境契約がありません。
           起動するコマンドの挙動が変わっても気づけません
           問い: 起動するコマンドの、前提にしている挙動を、
           spec/field.yaml の environment_contracts に書きますか
       caption: "前提を書く前の日報のツールを、sdh check で調べた結果（長い行は折り返した）"
+  - title: "どの言語の書き忘れも見つける"
+    lines:
+      - { text: "今の日報のツールは、Go 言語で書いたものでした。" }
+      - { text: "ほかの言語で書いたコードの書き忘れも、同じように見つけます。" }
+      - { text: "例として、5 つの言語で書いた、小さなシステムを調べました。", focus: "1-2" }
+      - { text: "上から順に、Rust、COBOL、Python、Java、TypeScript のコードです。", focus: "3-12" }
+      - { text: "かっこの中には、コマンドの起動に使っている命令が出ます。", focus: "4" }
+      - { text: "どの言語で作っていても、書き忘れた前提に気づけます。", focus: "3-12" }
+      - { text: "ただし、見つけるのは、各言語でよく使う、決まった書き方だけです。" }
+    points: ["Go・Java・TypeScript・Python・COBOL・Rust のコードを調べます", "見つけるのは、決まった書き方の起動だけです"]
+    screen:
+      kind: terminal
+      body: |-
+        $ sdh check
+        結果: 合格（pass）
+        [警告] ENV-DECLARED src/image/domain/resize.rs:2
+          コンテキスト image のコードがプロセスを起動しますが（std::process::Command）、…
+        [警告] ENV-DECLARED src/ledger/domain/CLOSE.cbl:4
+          コンテキスト ledger のコードがプロセスを起動しますが（SYSTEM）、…
+        [警告] ENV-DECLARED src/mail/domain/send.py:2
+          コンテキスト mail のコードがプロセスを起動しますが（subprocess.run）、…
+        [警告] ENV-DECLARED src/order/domain/Print.java:3
+          コンテキスト order のコードがプロセスを起動しますが（java.lang.ProcessBuilder）、…
+        [警告] ENV-DECLARED src/stock/domain/count.ts:2
+          コンテキスト stock のコードがプロセスを起動しますが（child_process.execFile）、…
+      caption: "5 つの言語で書いた例を、sdh check で調べた結果（警告の続きと、問いの行を省いた）"
   - title: "本物の環境で確認する"
     lines:
       - { text: "前提を書いたら、本物の環境で確認します。" }
@@ -214,11 +245,11 @@ scenes:
       - { text: "今は、前提が成り立っているか、崩れたか、確認していないかが分かります。", focus: "b" }
       - { text: "崩れたときに影響する所も、すぐに調べられます。", focus: "b" }
       - { text: "まだ出来ていないこともあります。", focus: "c" }
-      - { text: "書き忘れを見つけられるのは、Go 言語でコマンドを起動するところだけです。", focus: "c" }
+      - { text: "書き忘れを見つけられるのは、決まった書き方で、コマンドを起動するところだけです。", focus: "c" }
       - { text: "毎日の確認は、この PC で手順ごとに動かしました。GitHub の上では、まだ動かしていません。", focus: "c" }
       - { text: "動かしたのは Linux だけで、Windows と macOS では、これから確認します。", focus: "c" }
     points: ["環境の変化と、影響する所が分かるようになりました", "GitHub の上と、Windows・macOS では、まだ確認していません"]
     screen:
       kind: html
-      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.t{width:100%;border-collapse:collapse}.t th,.t td{border:1px solid #b8c4dc;padding:8px 10px;text-align:left;color:#1d2a44;background:#fff}.t th{background:#e6ecf8}code{font-family:monospace}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}.g{grid-template-columns:1fr}}.w,.g{padding:14px}pre{margin:0;white-space:pre-wrap;font-family:monospace;line-height:1.7}pre span{display:block}</style><div class='g'><div class='b bad' data-k='a'><b>前</b>環境の変化に気づけない。影響する所も分からない</div><div class='b good' data-k='b'><b>今</b>成り立っている・崩れた・確認していない、が環境ごとに分かる</div><div class='b ' data-k='c'><b>これから</b>Go 言語以外の書き忘れ。GitHub の上、Windows・macOS での確認</div></div>"
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.t{width:100%;border-collapse:collapse}.t th,.t td{border:1px solid #b8c4dc;padding:8px 10px;text-align:left;color:#1d2a44;background:#fff}.t th{background:#e6ecf8}code{font-family:monospace}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}.g{grid-template-columns:1fr}}.w,.g{padding:14px}pre{margin:0;white-space:pre-wrap;font-family:monospace;line-height:1.7}pre span{display:block}</style><div class='g'><div class='b bad' data-k='a'><b>前</b>環境の変化に気づけない。影響する所も分からない</div><div class='b good' data-k='b'><b>今</b>成り立っている・崩れた・確認していない、が環境ごとに分かる</div><div class='b ' data-k='c'><b>これから</b>決まった書き方のほかの書き忘れ。GitHub の上、Windows・macOS での確認</div></div>"
       caption: "前と今と、これから確認すること"
