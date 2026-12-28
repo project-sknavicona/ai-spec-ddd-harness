@@ -58,7 +58,7 @@ runs_process の target は、次の名前にする。import の別名で書い�
 | Java | java.lang.ProcessBuilder | 型の名前 ProcessBuilder を、宣言（import）のほかで使っている。同じ名前の型を、ほかのパッケージから import しているか、同じパッケージで宣言していれば除く。`java.lang.ProcessBuilder` と完全な名前で書いたものは除かない |
 | Java | java.lang.Runtime.exec | `Runtime.getRuntime().exec` か、型が Runtime の変数・引数・項目か、`Runtime.getRuntime()` を代入した変数の `.exec`。Runtime を除く条件は ProcessBuilder と同じ |
 | TypeScript | child_process.<exec・execFile・execFileSync・execSync・fork・spawn・spawnSync> | `child_process` か `node:child_process` を import・require した名前から使っている（別名・名前空間・既定の import・`import x = require(…)`・分割代入・`await import(…)`・`require(…).exec` を含む）。`import type` は除く |
-| TypeScript | Bun.spawn・Bun.spawnSync・Deno.Command・Deno.run | 組み込みの名前。ファイルの中で Bun・Deno という名前を import か宣言していれば除く |
+| TypeScript | Bun.spawn・Bun.spawnSync・Deno.Command・Deno.run | 組み込みの名前。ファイルの中で Bun・Deno という名前を import か宣言していれば除く（型だけの `declare const` などは宣言に数えない。`declare global { … }` の中の宣言は数える） |
 | Python | subprocess.<run・call・check_call・check_output・Popen・getoutput・getstatusoutput> | モジュールか、`from … import` した名前（別名と `*` を含む） |
 | Python | os.<system・popen・startfile・posix_spawn・posix_spawnp・exec と spawn の系列の 16 個> | 同上 |
 | Python | asyncio.<create_subprocess_exec・create_subprocess_shell>・pty.spawn | 同上 |

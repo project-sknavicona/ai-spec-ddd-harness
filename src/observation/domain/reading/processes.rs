@@ -150,6 +150,8 @@ fn own_names(code: &[Token]) -> BTreeSet<&str> {
         }
         // 名前の並びの終わりと、別名を付ける語
         let (end, renames) = match code_at(code, i) {
+            // `import.meta` は、import の文ではない
+            "import" if code_at(code, i + 1) == "." => continue,
             "import" => ((i + 1..code.len()).find(|&n| code[n].kind == TokenKind::String || matches!(code_at(code, n), "from" | "(" | "=")), "as"),
             "const" | "let" | "var" if code_at(code, i + 1) == "{" => ((i + 1..code.len()).find(|&n| code_at(code, n) == "}"), ":"),
             "const" | "let" | "var" | "class" | "function" => (Some(i + 2), ""),

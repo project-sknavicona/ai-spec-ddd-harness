@@ -78,9 +78,12 @@ fn ac_0003_65_ts_process() {
         ("src/a/infra/h1.ts", "import { a, Deno } from './shim'\nnew Deno.Command('ls')\n"),
         ("src/a/infra/h2.ts", "const { x: Bun } = own()\nBun.spawn(['ls'])\n"),
         ("src/a/infra/h3.ts", "import { Bun as B } from './shim'\ndeclare const Deno: any\nBun.spawn(['ls'])\nDeno.run({})\n"),
+        ("src/a/infra/h4.ts", "if (import.meta.main) {\n  Bun.spawn(['ls'])\n}\n"),
+        ("src/a/infra/h5.ts", "const dir = import.meta.dir\nnew Deno.Command('ls')\n"),
         ("src/a/infra/shim.ts", "export const a = 1\n"),
     ];
-    see("typescript", &files).expect("runs_process", "source target", &["src/a/infra/h3.ts:3 Bun.spawn", "src/a/infra/h3.ts:4 Deno.run"]);
+    let want = ["h3.ts:3 Bun.spawn", "h3.ts:4 Deno.run", "h4.ts:2 Bun.spawn", "h5.ts:2 Deno.Command"].map(|w| format!("src/a/infra/{w}"));
+    see("typescript", &files).expect("runs_process", "source target", &want.iter().map(String::as_str).collect::<Vec<_>>());
 }
 
 #[test]
