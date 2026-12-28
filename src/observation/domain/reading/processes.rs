@@ -5,7 +5,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::rust_items::PathUse;
+use super::rust_items::{PathUse, RustFile};
 use super::token::{Token, TokenKind, code_at, dotted_name, is_identifier_at, text_at};
 
 /// 起動に使っている所。
@@ -113,8 +113,7 @@ const TS_BUILT_IN: [(&str, &str); 4] = [("Bun", "spawn"), ("Bun", "spawnSync"), 
 pub fn typescript(code: &[Token]) -> Vec<ProcessStart> {
     let mut out = vec![];
     let mut bound = Bindings::default();
-    // Bun・Deno という名前を、このファイルで決めているか
-    let is_own = |name: &str| code.windows(2).any(|w| w[1].text == name && ["import", "as", "const", "let", "var", "class", "function"].contains(&w[0].code_text()));
+    let own = own_names(code);
     for (i, t) in code.iter().enumerate() {
         if t.kind == TokenKind::String && t.text.strip_prefix("node:").unwrap_or(&t.text) == NODE {
             node_import(code, i, &mut bound, &mut out);
@@ -135,11 +134,31 @@ pub fn typescript(code: &[Token]) -> Vec<ProcessStart> {
                 }
             }
             Some(full) => out.push(ProcessStart::new(full, t.line)),
-            None if TS_BUILT_IN.contains(&(t.text.as_str(), member)) && !is_own(&t.text) => out.push(ProcessStart::new(format!("{}.{member}", t.text), t.line)),
+            None if TS_BUILT_IN.contains(&(t.text.as_str(), member)) && !own.contains(t.text.as_str()) => out.push(ProcessStart::new(format!("{}.{member}", t.text), t.line)),
             None => {}
         }
     }
     in_line_order(out)
+}
+
+/// このファイルが import か宣言をしている名前。型だけの `declare` は、組み込みのものを指すので除く。
+fn own_names(code: &[Token]) -> BTreeSet<&str> {
+    let mut out = BTreeSet::new();
+    for i in 0..code.len() {
+        if i > 0 && matches!(code_at(code, i - 1), "." | "declare") {
+            continue;
+        }
+        // 名前の並びの終わりと、別名を付ける語
+        let (end, renames) = match code_at(code, i) {
+            "import" => ((i + 1..code.len()).find(|&n| code[n].kind == TokenKind::String || matches!(code_at(code, n), "from" | "(" | "=")), "as"),
+            "const" | "let" | "var" if code_at(code, i + 1) == "{" => ((i + 1..code.len()).find(|&n| code_at(code, n) == "}"), ":"),
+            "const" | "let" | "var" | "class" | "function" => (Some(i + 2), ""),
+            _ => continue,
+        };
+        let names = i + 1..end.unwrap_or(i + 1).min(code.len());
+        out.extend(names.filter(|&n| is_identifier_at(code, n) && (renames.is_empty() || code_at(code, n + 1) != renames)).map(|n| text_at(code, n)));
+    }
+    out
 }
 
 /// at の `'child_process'` を読み込む文から、このファイルでの名前を集める。
@@ -311,12 +330,13 @@ pub fn cobol(program: &str, line: usize) -> Option<ProcessStart> {
 
 const RUST: [&str; 2] = ["std", "tokio"];
 
-/// Rust の std::process::Command と tokio::process::Command。is_external は、モジュールとパスから、検査範囲の外のものか。
-pub fn rust(paths: &[PathUse], is_external: impl Fn(&[String], &[String]) -> bool) -> Vec<ProcessStart> {
-    let uses: Vec<&PathUse> = paths.iter().filter(|p| p.via == "use").collect();
+/// Rust の std::process::Command と tokio::process::Command。関数の中の use は、同じモジュールの use として扱う。
+/// is_external は、モジュールとパスから、検査範囲の外のものか。
+pub fn rust(items: &RustFile, is_external: impl Fn(&[String], &[String]) -> bool) -> Vec<ProcessStart> {
+    let uses: Vec<&PathUse> = items.local_uses.iter().chain(items.paths.iter().filter(|p| p.via == "use")).collect();
     let plain = |segments: &[String]| segments.iter().skip_while(|s| *s == "::").cloned().collect::<Vec<String>>();
     let mut out = vec![];
-    for path in paths.iter().filter(|p| p.via == "path" && !p.is_test) {
+    for path in items.paths.iter().filter(|p| !p.is_in_use && !p.is_test) {
         let written = plain(&path.segments);
         let Some(first) = written.first() else { continue };
         let mut candidates = vec![];

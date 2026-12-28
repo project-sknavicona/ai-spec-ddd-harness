@@ -102,16 +102,24 @@ fn name_of_process(fact: &Fact) -> &str {
     if target.is_empty() { fact.source().file() } else { target }
 }
 
+/// 仕様にあるコンテキストの名前。
+fn known_contexts(input: &JudgeInput) -> BTreeSet<&str> {
+    input.spec.context_map.iter().flat_map(|map| &map.value.contexts).map(|c| c.name.as_str()).collect()
+}
+
+/// 起動しているコードのコンテキスト。分からなければ空。目視の種類は、relation とは限らない。
+fn context_of(fact: &Fact) -> &str {
+    if fact.kind() == FactKind::Relation { fact.text("from_context") } else { fact.text("context") }
+}
+
 /// コンテキストごとの、プロセスを起動している所。テストのコードは、観測が読まない。
 /// コード解析の根拠があれば、それだけにする。目視は、ほかに根拠が無いときだけ使う。
 fn starting_processes(input: &JudgeInput) -> BTreeMap<&str, Vec<&Fact>> {
-    let known: BTreeSet<&str> = input.spec.context_map.iter().flat_map(|map| &map.value.contexts).map(|c| c.name.as_str()).collect();
+    let known = known_contexts(input);
     let mut found: BTreeMap<&str, Vec<&Fact>> = BTreeMap::new();
     for fact in input.observed.facts.iter().filter(|fact| starts_process(fact)) {
-        // 目視の種類は、relation とは限らない
-        let context = if fact.kind() == FactKind::Relation { fact.text("from_context") } else { fact.text("context") };
-        if known.contains(context) {
-            found.entry(context).or_default().push(fact);
+        if known.contains(context_of(fact)) {
+            found.entry(context_of(fact)).or_default().push(fact);
         }
     }
     for starts in found.values_mut().filter(|starts| !starts.iter().all(|fact| is_visual(fact))) {
@@ -132,8 +140,15 @@ fn unread_processes(input: &JudgeInput) -> Vec<Unobserved> {
     }
     let reason = "目視で読む言語なので、環境契約の書き漏れは、目視に runs_process と書かれた起動だけを検査している";
     let langs = langs.into_iter().map(|lang| Unobserved::new(format!("{lang} のコードのプロセスの起動（ENV-DECLARED）"), reason));
-    let is_unplaced = |fact: &&Fact| fact.predicate() == RUNS_PROCESS && !matches!(fact.value(), JsonValue::Object(_));
-    let reason = "値が { \"target\": … } の形でなく、コンテキストが分からないので、環境契約の書き漏れを検査していない";
-    let unplaced = input.observed.facts.iter().filter(is_unplaced);
-    langs.chain(unplaced.map(|fact| Unobserved::new(format!("{} の目視の runs_process（ENV-DECLARED）", fact.source()), reason))).collect()
+    // コード解析は、対応の無いファイルを自分で未観測に出す
+    let known = known_contexts(input);
+    let is_unplaced = |fact: &&Fact| is_visual(fact) && fact.predicate() == RUNS_PROCESS && !known.contains(context_of(fact));
+    let unplaced = input.observed.facts.iter().filter(is_unplaced).map(|fact| {
+        let reason = match fact.value() {
+            JsonValue::Object(_) => "出典のファイルに対応するコンテキストが無いので、環境契約の書き漏れを検査していない",
+            _ => "値が { \"target\": … } の形でなく、コンテキストが分からないので、環境契約の書き漏れを検査していない",
+        };
+        Unobserved::new(format!("{} の目視の runs_process（ENV-DECLARED）", fact.source()), reason)
+    });
+    langs.chain(unplaced).collect()
 }

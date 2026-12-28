@@ -317,7 +317,7 @@ fn ac_0025_72_visual() {
         println!("実際: 結果={} 警告={:?}", text(&checked.json, "verdict"), checked.messages("ENV-DECLARED"));
         assert_eq!((checked.code, found.len(), text(found[0], "strength")), (0, 1, "visual"));
         assert_eq!(text(&checked.json, "verdict"), "pass_with_boundary");
-        assert!(text(found[0], "message").contains(&format!("起動しますが（{name}）、")));
+        assert!(text(found[0], "message").starts_with(&format!("コンテキスト a のコードがプロセスを起動しますが（{name}）、")));
     }
     let both = seen("relation", start, CS).with("src/a/domain/a.rs", STARTS[4].2);
     let checked = check(&both.on_disk(), &[]);
@@ -330,7 +330,12 @@ fn ac_0025_72_visual() {
     let checked = check(&seen("relation", "\"Process.Start\"", CS).on_disk(), &[]);
     println!("実際: 未観測={:?}", checked.unobserved());
     assert!(checked.of("ENV-DECLARED").is_empty());
-    assert!(checked.unobserved().iter().any(|(what, _)| *what == format!("{CS}:1 の目視の runs_process（ENV-DECLARED）")));
+    let why = "値が { \"target\": … } の形でなく、コンテキストが分からないので、環境契約の書き漏れを検査していない";
+    assert!(checked.unobserved().contains(&(format!("{CS}:1 の目視の runs_process（ENV-DECLARED）").as_str(), why)));
     let unknown = seen("relation", r#"{"target":"Process.Start","from_context":"zzz"}"#, "src/other/X.cs");
-    assert!(check(&unknown.on_disk(), &[]).of("ENV-DECLARED").is_empty());
+    let checked = check(&unknown.on_disk(), &[]);
+    println!("実際: 未観測={:?}", checked.unobserved());
+    assert!(checked.of("ENV-DECLARED").is_empty());
+    let why = "出典のファイルに対応するコンテキストが無いので、環境契約の書き漏れを検査していない";
+    assert!(checked.unobserved().contains(&("src/other/X.cs:1 の目視の runs_process（ENV-DECLARED）", why)));
 }

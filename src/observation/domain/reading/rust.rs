@@ -90,7 +90,7 @@ fn dependencies(out: &mut FactCollector, source: &RustSource, files: &BTreeSet<&
         }
     }
     let is_external = |module: &[String], path: &[String]| matches!(place.resolve(files, items, module, path), Resolved::External);
-    out.runs_processes(&file.path, file, processes::rust(&items.paths, is_external));
+    out.runs_processes(&file.path, file, processes::rust(items, is_external));
     if has_unknown_crate {
         out.unobserved(format!("{} の crate:: のパス", file.path), "Cargo.toml が無く、クレートの根を特定できない");
     }

@@ -72,6 +72,15 @@ fn ac_0003_65_ts_process() {
     ];
     let want = ["src/a/infra/g1.ts:2 child_process.exec", "src/a/infra/g2.ts:1 child_process.spawn", "src/a/infra/g4.ts:2 child_process.exec"];
     see("typescript", &files).expect("runs_process", "source target", &want);
+
+    // 自分で決めた Bun・Deno は除く。型だけの declare は除かない
+    let files = [
+        ("src/a/infra/h1.ts", "import { a, Deno } from './shim'\nnew Deno.Command('ls')\n"),
+        ("src/a/infra/h2.ts", "const { x: Bun } = own()\nBun.spawn(['ls'])\n"),
+        ("src/a/infra/h3.ts", "import { Bun as B } from './shim'\ndeclare const Deno: any\nBun.spawn(['ls'])\nDeno.run({})\n"),
+        ("src/a/infra/shim.ts", "export const a = 1\n"),
+    ];
+    see("typescript", &files).expect("runs_process", "source target", &["src/a/infra/h3.ts:3 Bun.spawn", "src/a/infra/h3.ts:4 Deno.run"]);
 }
 
 #[test]
@@ -134,6 +143,17 @@ fn ac_0003_68_rs_process() {
     // `*` と、入れ子のモジュール（親の use は効かない）
     let source = "use std::process::*;\nfn f() { Command::new(\"ls\"); }\nmod inner {\n    fn g() { Command::new(\"x\"); }\n}\n";
     see("rust", &[("src/a/infra/g.rs", source)]).expect("runs_process", "source target", &["src/a/infra/g.rs:2 std::process::Command"]);
+
+    // 関数の中の use と、`=>` の後の `::`
+    let files = [
+        ("src/a/infra/h1.rs", "fn f() {\n    use std::process::{Command, Stdio};\n    Command::new(\"ls\");\n}\n"),
+        ("src/a/infra/h2.rs", "fn f() {\n    use std::process::*;\n    Command::new(\"ls\");\n}\n"),
+        ("src/a/infra/h3.rs", "fn f() {\n    use std::process::Command;\n}\n"),
+        ("src/a/infra/h4.rs", "fn f(x: u8) {\n    match x {\n        _ => ::std::process::Command::new(\"ls\"),\n    };\n}\n"),
+        ("src/a/infra/h5.rs", "fn f() {\n    use std::process::Command as Cmd;\n    Cmd::new(\"ls\");\n}\n"),
+    ];
+    let want = ["h1.rs:3", "h2.rs:3", "h4.rs:3", "h5.rs:3"].map(|at| format!("src/a/infra/{at} std::process::Command"));
+    see("rust", &files).expect("runs_process", "source target", &want.iter().map(String::as_str).collect::<Vec<_>>());
 }
 
 #[test]

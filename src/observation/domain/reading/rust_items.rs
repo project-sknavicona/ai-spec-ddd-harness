@@ -15,6 +15,8 @@ pub struct RustFile {
     /// 宣言したモジュール（`mod x;` と `mod x { … }`）：入れ子のパスと名前
     pub declared_modules: BTreeSet<(Vec<String>, String)>,
     pub paths: Vec<PathUse>,
+    /// 関数や impl の中の use。依存は paths の path で表すので、ここは起動の判定にだけ使う
+    pub local_uses: Vec<PathUse>,
     /// テストのコードの外の型
     pub types: Vec<NameAt>,
     pub tests: Vec<TestFunction>,
@@ -44,6 +46,8 @@ pub struct PathUse {
     pub line: usize,
     /// `use` か `path`
     pub via: &'static str,
+    /// 関数や impl の中の use の文の一部か
+    pub is_in_use: bool,
     pub is_test: bool,
 }
 
@@ -67,6 +71,7 @@ pub fn read_items(tokens: &[Token]) -> RustFile {
         blocks: vec![],
         before: BeforeItem::default(),
         boundary_line: 0,
+        local_use_end: 0,
         out: RustFile::default(),
     };
     while reader.at < code.len() {
@@ -164,6 +169,8 @@ struct ItemReader<'a> {
     before: BeforeItem,
     /// 前の項目が終わった行。その行の残りのコメントは、次の項目のものではない
     boundary_line: usize,
+    /// 読んでいる、関数や impl の中の use の文の終わり
+    local_use_end: usize,
     out: RustFile,
 }
 
@@ -174,6 +181,9 @@ impl ItemReader<'_> {
         self.comments_before(at_module_level);
         if self.attribute(at_module_level) || self.block_or_end(t, at_module_level) {
             return;
+        }
+        if !at_module_level && t.is_identifier() && t.text == "use" {
+            self.local_use();
         }
         if !(at_module_level && self.item(t)) && !self.path(t) {
             self.at += 1;
@@ -329,9 +339,10 @@ impl ItemReader<'_> {
         self.out.tests.push(TestFunction { module: self.module(), name, line, texts });
     }
 
-    fn use_statement(&mut self) {
+    /// 今の use の文が読み込むものと、use の木の次の位置。
+    fn uses(&self) -> (Vec<PathUse>, usize) {
         let mut leaves = vec![];
-        let mut end = use_tree(self.code, self.at + 1, vec![], &mut leaves);
+        let end = use_tree(self.code, self.at + 1, vec![], &mut leaves);
         let (module, is_test) = (self.module(), self.is_test());
         let uses = leaves.into_iter().map(|leaf| PathUse {
             module: module.clone(),
@@ -340,8 +351,21 @@ impl ItemReader<'_> {
             is_glob: leaf.is_glob,
             line: leaf.line,
             via: "use",
+            is_in_use: true,
             is_test,
         });
+        (uses.collect(), end)
+    }
+
+    /// 関数や impl の中の use。位置は進めず、中のパスは今までどおり path が読む。
+    fn local_use(&mut self) {
+        let (uses, end) = self.uses();
+        self.out.local_uses.extend(uses);
+        self.local_use_end = end;
+    }
+
+    fn use_statement(&mut self) {
+        let (uses, mut end) = self.uses();
         self.out.paths.extend(uses);
         while end < self.code.code.len() && !matches!(self.code.text(end), ";" | "}") {
             end += 1;
@@ -356,7 +380,8 @@ impl ItemReader<'_> {
         let before = |n: usize| self.at.checked_sub(n).map_or("", |i| code.text(i));
         let is_visibility = before(1) == "in" && before(2) == "(";
         // `::std::process::Command` の先頭の `::`。`<T as X>::y` や `a::b` の続きではない
-        let follows_name = before(2) == ">" || (self.at >= 2 && code.name(self.at - 2).is_some() && before(2) != "return");
+        let is_arrow = before(2) == ">" && matches!(before(3), "=" | "-");
+        let follows_name = (before(2) == ">" && !is_arrow) || (self.at >= 2 && code.name(self.at - 2).is_some() && before(2) != "return");
         let is_absolute = before(1) == "::" && !follows_name;
         let is_continued = before(1) == "." || (before(1) == "::" && !is_absolute);
         if !t.is_identifier() || code.text(self.at + 1) != "::" || is_continued || is_visibility {
@@ -373,7 +398,16 @@ impl ItemReader<'_> {
             line = name.line;
             next += 2;
         }
-        self.out.paths.push(PathUse { module: self.module(), segments, alias: None, is_glob: false, line, via: "path", is_test: self.is_test() });
+        self.out.paths.push(PathUse {
+            module: self.module(),
+            segments,
+            alias: None,
+            is_glob: false,
+            line,
+            via: "path",
+            is_in_use: self.at < self.local_use_end,
+            is_test: self.is_test(),
+        });
         self.comments_from = code.index(next - 1) + 1;
         self.at = next;
         true

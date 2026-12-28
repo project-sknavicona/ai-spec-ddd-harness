@@ -67,6 +67,9 @@ runs_process の target は、次の名前にする。import の別名で書い�
 
 - Go は runs_process を出さず、今までどおり、os/exec の imports_external で表す。Go の `os.StartProcess`・`syscall.Exec` は見つけない。
 - 次の起動も見つけない：Bun の `$` と、モジュール `bun` から import した `spawn`・`spawnSync`、Python の `asyncio.subprocess.` から始まる名前と、イベントループの `subprocess_exec`・`subprocess_shell`、Java の `java.lang` の型を継承や static import で使うもの、変数に入れ直した関数やモジュールを通した呼び出し。
+- 文字列に埋め込んだ式（TypeScript のテンプレートリテラルの `${…}`、Python の f 文字列）の中の起動も見つけない。字句解析が文字列として読むため。
+- TypeScript の `import('child_process').then(…)`・`(await import('child_process')).exec`・`cp?.exec`・`globalThis.Bun` と、Rust の `use super::*` を通した `Command` も見つけない。
+- Rust の関数や impl の中の use は、同じモジュールの use として扱う（ブロックの範囲までは見ない）。use の文だけなら数えない。
 - Java・NetCOBOL の、変数で名前を渡す呼び出しについての今までの未観測は変えない。
 
 ## AI が決めたこと

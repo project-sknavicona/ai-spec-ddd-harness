@@ -645,7 +645,7 @@ environment_contracts:
 - 書き漏れを sdh コマンドが見つけるのは、コードがほかのプロセスを起動しているときだけです（ENV-DECLARED）。言語によらず、コンテキストごとに 1 件の警告にまとめます。**警告が無くても、書き漏れが無いとは限りません。** 次のものは見つけません。
   - 通信・ファイルシステムなど、プロセスの起動ではない前提
   - 一覧（[03-facts-and-laws.md](03-facts-and-laws.md) の「プロセスの起動」）に無い書き方。例：execa などのライブラリ、Go の `os.StartProcess`、起動する関数を変数やリフレクションで選ぶ呼び出し
-  - 目視で読む言語（`by: visual`）の、目視に `runs_process` と書かれていない起動（`sdh check` が、言語ごとに未観測に出します）
+  - 目視で読む言語（`by: visual`）の、目視に `runs_process` と書かれていない起動（`environment_contracts` の欄があれば、`sdh check` が言語ごとに未観測に出します）
   - どのコンテキストにも対応しないコードの起動
 
 **`out_of_field`（検査対象外）**
@@ -683,7 +683,7 @@ laws:
 - **`predicate` に使える主なもの**：
   - `depends_on`：リポジトリの中への依存。
   - `imports_external`：Go の、標準ライブラリ・外のモジュールへの import。
-  - `runs_process`：Go 以外の言語の、プロセスの起動。`target` は起動に使う名前（例：`subprocess.run`）。Go は `imports_external` の `os/exec` で選びます。
+  - `runs_process`：Go 以外の言語の、プロセスの起動。`target` は起動に使う名前（例：`subprocess.run`。言語ごとの名前は [03-facts-and-laws.md](03-facts-and-laws.md) の「プロセスの起動」）。Go は `imports_external` の `os/exec` で選びます。
   - `uses_type`：Go の、別のパッケージの型の参照。`target` は `<フォルダー>.<型名>`。
   - 目視の観測事実の述語も選べます（`runs_process` は、コード解析と目視の両方に当たります）。ただし、目視が無い・古い部分は判定しません。
 - 法則は、仕様の観測事実とコードの観測事実の両方に当てはめます。上の LAW-0001 は、`context-map.yaml` に精算から注文への依存を宣言しても、精算のコードが注文のコードを import しても、違反になります。
@@ -700,6 +700,8 @@ laws:
       object: { target: os/exec }
     rationale: 外部への接続（プロセス・HTTP・ファイル）は infrastructure 層にまとめ、application 層は手順だけを持つため
 ```
+
+この例は Go 用です。ほかの言語では、`predicate: runs_process` の法則を別に書きます（`object` を省くと、すべての起動が対象です）。
 
 **SSA の法則のひな型**：SSA（constitution の Stellar System Architecture）を採る案件のために、恒星・衛星の原則を法則にした `laws.yaml` のひな型（`templates/ssa-laws.yaml`）を配っています。sdh コマンドには組み込まず、案件がコピーしたときだけ検査します。`role` を書かない案件、ひな型を使わない案件には影響しません。ひな型にあるのは ORBIT-NO-REVERSE（衛星が、恒星のドメイン層に直接依存しない）だけです。この書き方で表せない 3 つの原則は、AI レビュアー（domain-reviewer）が見ます（[06-open-questions.md](06-open-questions.md) の Q7・Q10）。
 
