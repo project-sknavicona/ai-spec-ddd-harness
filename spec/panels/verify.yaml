@@ -1,14 +1,14 @@
 format: sdh/panel@1
 bundle: verify
 story: STORY-0002-ENVCONTRACT
-delegation: "2026-12-27T15:51:26Z"
+delegation: "2026-12-28T04:08:36Z"
 round: 1
 result: approved
-at: "2026-12-28T02:30:27Z"
-tool_version: 0.10.0
+at: "2026-12-28T05:35:29Z"
+tool_version: 0.11.0
 files:
     - path: spec/contexts/attestation/model.yaml
-      blob: f488f6eff0596da015af48c805aa9cbe6a3d15d5
+      blob: 40b489b2cfabd21291aee75e7c71a4a6f9db5b1c
     - path: spec/contexts/confirmation/model.yaml
       blob: 898ea02ab01908b81667b02a2a8f43018e587c1c
     - path: spec/contexts/foundation/model.yaml
@@ -16,7 +16,7 @@ files:
     - path: spec/contexts/gate/model.yaml
       blob: d585400f7530b63591da8ce31df05559b1ab718d
     - path: spec/contexts/observation/model.yaml
-      blob: 46e129d0e78b761fe804dcda3ca8e04f422ff13c
+      blob: 6bbb4fcb3a58b25fd02ecec16d51d055afae4f40
     - path: spec/contexts/procedure/model.yaml
       blob: 935e3132e2555a1c23cbe936e1cfadbc8d806374
     - path: spec/contexts/showcase/model.yaml
@@ -24,7 +24,7 @@ files:
     - path: spec/contexts/specification/model.yaml
       blob: 5e877614023551841b7269835943d4d0ba263ce4
     - path: spec/contexts/verdict/model.yaml
-      blob: 1d4308473b8731f1778624474d959e6507654202
+      blob: 1fca1d4eab115127916fe2bfb421a1d6865371cc
     - path: spec/decisions/ADR-0001-ONE-WAY.md
       blob: 4f3d775837995d2fff5e72d9e198b483f4af6f77
     - path: spec/decisions/ADR-0003-JUDGE-INPUT.md
@@ -34,13 +34,13 @@ files:
     - path: spec/features/FEAT-0002-TEMPLATE.yaml
       blob: 33879d6ec4c09a24584ef3daf9f779fb3cb1dc17
     - path: spec/features/FEAT-0003-OBSERVE.yaml
-      blob: 74617f58ae798f4f6cada845c732d7a1e3f57b8d
+      blob: 4c2ea9a3b847e12099d5f8ed8a5a854e3e56cf38
     - path: spec/features/FEAT-0004-VISUAL.yaml
       blob: 1408020d1fb17ffb27c05a23ea5ccf4f628d45a3
     - path: spec/features/FEAT-0005-JUDGE.yaml
       blob: 98269451fec896179d368a0debeb94c290df3926
     - path: spec/features/FEAT-0006-LAW.yaml
-      blob: 4cc385ea5d35f9cabd94bc0de68bed83ed65fc8a
+      blob: 16a48f886d4f058f3208f86e7a1004ac036a70cc
     - path: spec/features/FEAT-0007-FLOW.yaml
       blob: 46688bd2a0e2ea99a8abe179dbcb495f483d2ff6
     - path: spec/features/FEAT-0008-IMPACT.yaml
@@ -58,7 +58,7 @@ files:
     - path: spec/features/FEAT-0014-REWORK.yaml
       blob: 811a36e71c996e36b68cfcbf3894e70ddb7acdec
     - path: spec/features/FEAT-0015-DECISION.yaml
-      blob: 957313d3b859842a73262ac43997661193571d57
+      blob: 0fd0501381a7fb2c041d7c63d3eb84b4109ec315
     - path: spec/features/FEAT-0016-CIRECORD.yaml
       blob: db62fd5cb389a1aa00d0bdfbee74e8b1efa2a1da
     - path: spec/features/FEAT-0017-GATE.yaml
@@ -78,7 +78,7 @@ files:
     - path: spec/features/FEAT-0024-COMPAT.yaml
       blob: 515bda610ef40566427712a0bed32b8e6e69ca79
     - path: spec/features/FEAT-0025-ENVIRONMENT.yaml
-      blob: d01946f737e71aa0ea097226c689bd298d448ab6
+      blob: 3dd16b06c99bf7750e37331e7041b4f0b4a4dff2
     - path: spec/flows/FLOW-0001-CONTENT-DIGEST.yaml
       blob: 9d303643cccfe352ac2c009d92671a626067692f
     - path: spec/flows/FLOW-0002-ACCEPTANCE-RESULT.yaml
@@ -105,48 +105,52 @@ votes:
     - panelist: advocate-1
       stance: advocate
       vote: approve
-      reason: STORY-0002 の「今も成り立っているか、崩れたか、確かめていないかを知りたい」に対し、環境ごとの状態の判定・sdh env list・sdh impact・毎日の CI がそろい、受領証に fail と not_run は見当たらない。人の答え（既定 30 日と個別の変更、環境ごとの表示、崩れた結果は確認し直すまで消さない、前提の文を書き直したら未観測）とも、読んだコードは合っている。4 回目のレビューの後の修正も、読んだ範囲では fail を残す向きに働き、REQ-0025-06-KEEP に沿う。
+      reason: ストーリーの答え「Go だけでなく、すべての言語で動くようにする」に対し、Java・TypeScript・Python・NetCOBOL・Rust はコード解析、ほかの言語は目視の runs_process で起動を見つけ、コンテキストごとに 1 件の ENV-DECLARED を出す形で応えている。AC-0003-64〜69・AC-0006-67・AC-0025-40〜42・70〜72 は、受領証（コミット 7d7bce3、dirty なし）ですべて pass で、テストの中身も受入基準の場面と合っている。見つけない書き方は docs/02・docs/03・詳細に書かれ、目視で読む言語とコンテキストの分からない目視は未観測に出るので、「確かめていないかを知りたい」にも背かない。
       concerns:
-          - 4 回目のレビューの指摘 6 件への対応は、レビュアーに見せ直していない。実装を読んだ範囲では詳細の文と一致し、直すべき誤りは見つからなかった。
-          - go のサブテストが実行中に skip になったときと、スクリプトの中か XML だけで絞ったときは、確認し直していない fail が pass に変わることがある。docs/04-tool.md に限界と避け方があるので今は止めないが、次の改善の候補にする。
-          - 記録を読み直してから保存するまでの間に、別の端末が書いた結果は失われる。時間が短く、詳細に書いてあるので、今はこのままでよい。
-          - 方針 POL-0406-ENV-KEEP の「時刻によらず」の文は、記録も fail のときを除いていない。どちらでも fail は残る。次に戦術設計を変えるときに直す。
-          - sdh 自身の spec/field.yaml に環境契約が無く、このリポジトリではまだ環境の変化に気づけない。0.11.0 を使えるようになったら書く。
+          - 一覧に無い書き方（execa などのライブラリ、JavaScript のファイル、f 文字列の中など）は、警告も未観測も出ない。「すべての言語」を「すべての書き方」と受け取られないよう、完了の報告で限界をはっきり伝えること
+          - NetCOBOL の名前の一覧は、公式の資料と照合していない。完了の報告で人に伝えること
+          - sdh 自身の attestation・foundation・showcase に ENV-DECLARED の警告が 3 件残る。誤検出ではないので、0.11.0 を配った後に environment_contracts を書く作業を、忘れずに残すこと
+          - 対応するコンテキストの無い目視の起動を未観測に出す動きが、REQ-0025-10 と AC-0025-72 の文に無い。詳細・docs/03・テストにはあるので今は困らないが、次に機能仕様を変えるときに足すこと
+          - SIGNOFF-STALE（verify の承認の失効）は、この確認の後に承認を記録し直して解消すること
     - panelist: advocate-2
       stance: advocate
       vote: approve
-      reason: STORY-0002 の「今も成り立っているか、崩れたか、確かめていないかを知りたい」には sdh check・sdh env list・定期実行の CI で、「どこに影響するかも分からない」には sdh impact で応えている。人の答え（既定 30 日、環境ごとに出す、崩れた結果は確認し直すまで消さない、文を書き直したら未観測）とも合っている。4 回目のレビュー後の修正は fail を残す方向のもので、コードを読んで妥当と判断した。
+      reason: 人の答え「Go だけでなく、すべての言語で動くようにする」のとおり、Java・TypeScript・Python・NetCOBOL・Rust はコード解析、ほかの言語は目視の runs_process で、環境契約の無いコンテキストが警告に出る。差分のテストは受入基準の値と合い、受領証でも今回の AC-0003-64〜69、AC-0006-67、AC-0025-40〜42・70〜72 はすべて pass である。見つけられない書き方は docs/02・docs/03 と未観測に示してあり、ストーリーの「気づけない」を黙って残していない。
       concerns:
-          - 4 回目の指摘への修正はレビュアーに見せ直していない。判定の時刻を記録の読み直しの後に取る修正には、その短い間を再現するテストも無い。コードの順序は正しいので、止める理由にはしない。
-          - go のサブテストが実行中に skip になったときや、スクリプトの中でサブテストを絞ったときは、確認し直していない fail が pass に変わり得る。docs/04-tool.md に条件と避け方が書いてある。次の改善の候補にする。
-          - 記録を読み直してから保存するまでの間に、別の端末が書いた結果は失われ得る。間は短く、限界として書いてある。
-          - 方針 POL-0406-ENV-KEEP の「時刻によらず記録に入れる」が、記録も fail のときを除いていない。どちらでも fail は残るので、次に戦術設計を直すときに文を合わせる。
-          - sdh 自身の spec/field.yaml に環境契約がまだ無い。0.11.0 で検査できるようになったら書く。
+          - execa などのライブラリ、JavaScript のファイル、cp?.exec や (await import('child_process')).exec などの書き方は見つけず、そのための未観測も出ない。docs/03 に書いてあるので止めないが、完了の報告で「警告が無くても書き漏れが無いとは限らない」と必ず伝える
+          - NetCOBOL の名前の一覧は、公式の資料と照合していない。完了の報告で伝える
+          - sdh 自身の attestation・foundation・showcase に ENV-DECLARED の警告が 3 件残る。誤検出ではないので、0.11.0 を配った後に spec/field.yaml へ環境契約を書く作業を、忘れない形で残す
+          - 対応するコンテキストの無い目視の起動を未観測に出す動きは、詳細・docs/03・テストにはあるが、REQ-0025-10 と AC-0025-72 の文に無い。次に機能仕様を変えるときに足す
+          - SIGNOFF-STALE の警告は、仕様を変えたことによる verify の承認の失効で、今回の確認を記録すれば解消する見込み。記録した後に消えたことを確かめる
     - panelist: neutral-1
       stance: neutral
       vote: approve
-      reason: STORY-0002 の「今も成り立っているか、崩れたか、確かめていないかを知りたい」と「どこに影響するかも分からない」に、状態の判定・環境の記録・sdh impact・定期実行の CI で応えており、人の答えとも一致する。見せ直していない修正も実物のコードで確かめ、受領証では全受入基準と回帰テストが pass である。残る限界は条件が限られ、文書に書いてあるので、次へ進めてよい。
+      reason: ストーリーの答え「Go だけでなく、すべての言語で動くようにする」に対し、コード解析の 5 言語と目視の言語のどれでも、プロセスの起動から環境契約の書き漏れを警告でき、関係する受入基準 13 件は受領証ですべて pass になっている。見つけない書き方は docs/02・docs/03 に書いてあり、「気づけない」という困りごとを、警告が無いことへの過信で残さない形になっている。
       concerns:
-          - go のサブテストが実行中に skip になると、親の pass で、確認し直していない fail が消えることがある。サブテストの skip を読んで警告する改善を次の課題にするとよい
-          - 記録を読み直してから保存するまでの間に、別の端末が書いた fail は失われる。排他か保存の直前の再確認を次に検討するとよい
-          - 方針 POL-0406-ENV-KEEP の文が、記録も fail のときを除いていない。次に戦術設計を変えるときに必ず直す
-          - sdh 自身の spec/field.yaml に環境契約が無い。新しい項目を読めるバージョンで検査できるようになったら書くとよい
+          - 表に無い書き方（execa などのライブラリ、変数を通した呼び出し、cp?.exec など）は見つからず、未観測にも出ない。文書を読まない人は気づけないので、完了の報告で限界として必ず伝える
+          - TypeScript の読み方は JavaScript のファイル（.js・.jsx・.mjs・.cjs）を読まない。「すべての言語」という答えから人が期待しそうな所なので、完了の報告で名指しして伝える
+          - NetCOBOL の名前の一覧は公式の資料と照合していない。実際の案件で使う前に確かめるよう伝える
+          - sdh 自身の attestation・foundation・showcase に ENV-DECLARED の警告が 3 件残る。0.11.0 を配った後に spec/field.yaml へ環境契約を書く作業を、忘れないように残す
+          - 対応するコンテキストの無い目視の起動を未観測に出す動きが、REQ-0025-10 と AC-0025-72 の文に無い。詳細・docs/03・テストにはあるので今は困らないが、次に機能仕様を変えるときに足す
     - panelist: skeptic-1
       stance: skeptic
       vote: approve
-      reason: ストーリーの「成り立っているか、崩れたか、確かめていないか」と「どこに影響するか」は、状態の判定・sdh env list・sdh impact・CI のひな型で実現し、人の答えともコードが合っている。見せ直していない 6 件の修正に、新しく fail が消える経路は見つからなかった。
+      reason: STORY-0002 の人の答え「Go だけでなく、すべての言語で動くようにする」に対し、コード解析が読む Go・Java・TypeScript・Python・NetCOBOL・Rust と、目視で読む言語のすべてで、環境契約の書き漏れが、コンテキストごとに 1 件の警告として出る実装になっている。AC-0003-64〜69・AC-0006-67・AC-0025-40〜42・70〜72 は受領証ですべて pass で、テストは出る場合と出ない場合（別名・同名の別物・import だけ・テストのコード・言語の混在・目視の値の形）を値まで比べている。検査のエラーは 0 件で、差し戻すほどの欠けは見つからなかった。
       concerns:
-          - go のサブテストの実行中の skip などでは、確認し直していない fail が pass に変わりうる（文書に限界として記載済み）。次の改善で検出を検討してほしい。
-          - newer_fails で前の fail を残したとき、残したことを示す警告が出ない。
-          - 記録を読み直した後の時刻で判定する修正に、その短い間を再現するテストが無い。
-          - 方針 POL-0406-ENV-KEEP の文を、次に戦術設計を変えるときに直す。
-          - sdh 自身の spec/field.yaml に環境契約が無い。検査に 0.11.0 を使うようになったら書く。
+          - 動作で使う環境契約がそのコンテキストに 1 つでもあれば、ほかの起動についての書き漏れは警告されない（POL-0508 で決めたとおり）。docs/02 の「見つけません」の一覧にはこれが無い。次に文書を直すときに足し、完了の報告でも伝えること。
+          - 「すべての言語」は、一覧にある標準の書き方に限られる。JavaScript のファイル（.js・.jsx・.mjs・.cjs）、execa などのライブラリ、文字列に埋め込んだ式の中の起動、変数を通した呼び出しは見つけず、そのための未観測も出ない。docs/02・03 に書いてあるが、人が誤解しないよう、完了の報告でも必ず伝えること。
+          - 案件の法則が runs_process を禁じている案件は、版を上げただけで不合格になることがある。目視だけを根拠にした警告では、合格が条件付きの合格に変わる。どちらも、資料のとおり人に伝えること。
+          - NetCOBOL の起動の名前は、公式の資料と照合していない。テストが確かめているのは、一覧の名前を読めることだけで、一覧が正しいことではない。
+          - sdh 自身の attestation・foundation・showcase に ENV-DECLARED の警告が 3 件残る。0.11.0 を配った後に、spec/field.yaml へ環境契約（git・cargo など、起動するコマンドの挙動）を書く作業を、忘れない形で残すこと。
+          - 対応するコンテキストの無い目視の起動を未観測に出すことが、REQ-0025-10・AC-0025-72・POL-0508 の文に無い（詳細・docs/03・テストにはある）。次に機能仕様と戦術設計を変えるときに足すこと。
+          - 確認した範囲：差分、ストーリー、関係する要求と受入基準、受領証の該当部分、AI レビューの記録、検査の結果を読んだ。コマンドは実行しておらず、動きはコードとテストを読んで判断した。未観測 28 件と仮定 1 件は、件数だけを見た。関係する記述を検索したとき、前の工程（機能仕様・戦術設計）の合議の記録も目に入ったが、今回の verify の票は見ていない。
     - panelist: skeptic-2
       stance: skeptic
       vote: approve
-      reason: ストーリーの「今も成り立っているか、崩れたか、確かめていないかを知りたい」と、人の答え「確認し直して成り立つと分かるまで消さない」に照らし、見せ直していない 6 件の対応（5 件はコードかテストの修正、1 件は限界の文書化）をコードで追ったが、確認し直していない fail が消える新しい経路は見つからなかった。受領証は ce40670 で dirty なし、AC-0025-63〜69 を含めて pass である。
+      reason: ストーリーの答え「Go だけでなく、すべての言語で動くようにする」に対し、コード解析で読む Java・TypeScript・Python・NetCOBOL・Rust は runs_process、目視の言語は目視の runs_process で起動を拾い、コンテキストごとに 1 件の ENV-DECLARED の警告になることを、コードとテストで確かめた。言語ごとの見落としと誤検出をコードを読んで探したが（実行はしていない）、見つけたものは docs/03 と詳細に限界として書いてあるか、まれな書き方に限られ、不合格にもならない警告なので、差し戻すほどではない。「警告が無くても、書き漏れが無いとは限りません」も docs/02 に書いてある。
       concerns:
-          - 方針 POL-0406-ENV-KEEP の「fail は時刻によらず入れる」は、記録も fail のときを除いていない。REQ-0025-06-KEEP・AC-0025-67・実装はそろっていて、どちらでも fail は残るので差し戻さないが、次に戦術設計を変えるときに直す
-          - go のサブテストが実行中に skip になったときと、スクリプトの中や XML だけでサブテストを絞ったときは、確認し直していない fail が pass に変わりうる。docs/04-tool.md の注意書きを残し、後の改善の候補にする
-          - 記録を読み直してから保存するまでの間に別の端末が書いた結果は失われる。短い間で、詳細に限界として書いてあるので差し戻さない
-          - sdh 自身の spec/field.yaml に環境契約がまだ無い。0.11.0 で検査できるようになったら書き足す
+          - 'TypeScript の誤検出（まれ、文書に無い）：child_process から spawn などを import したファイルで、同じ名前のクラスのメソッドの宣言、; で区切った interface の項目（spawn: …）、同じ名前の引数や変数を使うと、起動と数える。processes.rs の typescript が除くのは、直前が . ・function・class のものと、{ か , に続くキーだけのため。import しただけで使っていないファイルが警告になりうるが、起動の関数を読み込んでいるファイルに限られる。限界に 1 行足すとよい'
+          - TypeScript の案件に .js・.mjs のファイルがあっても、そこでの起動は検査されず、sdh check の未観測にも出ない。docs/03 には書いてあるが、利用者が実行の結果だけを見ると気づけない。完了の報告で人に伝え、次の改善の候補にするとよい
+          - NetCOBOL の名前の一覧は、公式の資料と照合していない。docs/03 に明記してあるので進めてよいが、完了の報告で必ず伝える
+          - 対応するコンテキストの無い目視の起動を未観測に出す動きが、REQ-0025-10 と AC-0025-72 の文に無い。矛盾はしていない。次に機能仕様を変えるときに足す
+          - sdh 自身に ENV-DECLARED の警告が 3 件残る。検出は正しく、0.11.0 を配った後に spec/field.yaml へ environment_contracts を書く作業を、忘れないように課題などに残す
