@@ -241,8 +241,11 @@ fn ac_0026_18_not_hidden() {
 
 #[test]
 fn ac_0026_23_env() {
-    has_all("「手順」", &section("手順"), &["今のコードと、ビルド・テスト・リリースの手順が、実際に頼っているものだけを書きます"]);
+    // 受入基準より広く見る：検証するテストを書く手順と、停止する指示が、それぞれの所にあること
+    has_all("「手順」", &section("手順"), &["環境契約を検証するテスト", "sdh env attest", "今のコードと、ビルド・テスト・リリースの手順が、実際に頼っているものだけを書きます"]);
     has_all("「コードが法則に合わないとき」", &section("コードが法則に合わないとき"), &["ENV-ASSUMPTION", "書き換えて合格にせず", "確認し直す"]);
+    let row = section("コードが法則に合わないとき").lines().find(|l| l.starts_with("| ENV-ASSUMPTION")).map(str::to_string);
+    has_all("ENV-ASSUMPTION の行", &row.expect("ENV-ASSUMPTION の行がありません"), &["停止する"]);
     has_all("コードの書式のコマンド", &commands().join("\n"), &["sdh env attest"]);
 }
 

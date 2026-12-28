@@ -63,7 +63,7 @@
 | sdh-visual | `sdh visual plan` が示した部分ごとに、目視する AI を起動し、結果を検査する | visual plan, visual verify |
 | sdh-repair | 違反を直す。突き合わせ（[03-facts-and-laws.md](03-facts-and-laws.md)）を行い、修復案を作る AI には違反の一覧を渡さない。観測記録のうち、仕様は正しくコードが誤っているものも、ここで直す | check --base, why, attest |
 | sdh-verify | テストを実行して受領証を作り、AI レビュアーを起動し、結果と問いを人に示す | attest, check |
-| sdh-observe | 障害・問い合わせ・計測の結果を、出典と関わる仕様の ID と一緒に観測記録にし、直すか仕様を変えるかを切り分ける（下の「直すか、仕様を変えるか」）。不備の訂正が集中している所も、観測記録にまとめる | new observation, check, status, attest |
+| sdh-observe | 障害・問い合わせ・計測の結果を、出典と関わる仕様の ID と一緒に観測記録にし、直すか仕様を変えるかを切り分ける（下の「直すか、仕様を変えるか」）。不備の訂正が集中している所も、観測記録にまとめる。既存プロジェクトの移行で残した観測記録の切り分けにも使う | new observation, check, status, attest |
 | sdh-change | 観測記録か課題を出典に、原因の種類を付けた変更要求を書き、影響範囲・見直し始める工程・再実行するテストを示す。承認の前に、影響する受入基準のテストを実行し直して受領証を作る | new change, impact, attest |
 | sdh-explain | 資料とデモを 1 つの zip に書き出す。koya の中なら、宅配ボックス（nagaya-box）で利用者に送る。図の読み上げの読み違いも直す。資料は sdh が仕様から作るので、AI が書くものは無い | explain --export, explain --kana |
 | sdh-panel | 任されている間、工程成果物を 5 体の合議にかけ、票を記録する。3 回続けて通らなければ、人に確認を頼む | panel, status, resolve |
