@@ -182,6 +182,25 @@ impl ConfirmedProject<'_> {
         record.by == PANEL_BY && record.via.is_empty() && is_own_place && self.panel_record_problems(&record, None).is_empty()
     }
 
+    /// path の記録を sdh panel が書いたか確かめるときに、YAML として読めない記録があれば、そのパスと理由。
+    /// 記録そのもの、根拠の合議の記録、委任の順に調べる。読めた人の記録では、根拠を調べない。
+    pub fn unreadable_record(&self, path: &str) -> Option<String> {
+        let unreadable_delegations = || self.records.delegations().err();
+        if path.starts_with(&format!("{PANELS_DIR}/")) {
+            return self.records.panel_at(path).err().or_else(unreadable_delegations);
+        }
+        if ![EXAMINATIONS_DIR, APPROVALS_DIR].iter().any(|dir| path.starts_with(&format!("{dir}/"))) {
+            return None;
+        }
+        match self.records.signoff_at(path) {
+            Err(reason) => Some(reason),
+            Ok(Some(record)) if record.by == PANEL_BY => {
+                self.records.panel_at(&named_file(PANELS_DIR, &record.bundle)).err().or_else(unreadable_delegations)
+            }
+            Ok(_) => None,
+        }
+    }
+
     /// path にある合議の記録が、任されている間に書いたものか。
     fn is_delegated_panel(&self, path: &str, panel: &Panel) -> bool {
         let is_ground = |d: &Delegation| d.at == panel.delegation && d.story == panel.story && d.is_active_at(&panel.at);

@@ -42,7 +42,10 @@ fn violations(project: &HookProject, start: &BashStart) -> Option<Vec<String>> {
     let written = candidates.into_iter().filter(|path| changes.is_written_after(path, start.at) && !changes.is_same_as_commit(path));
     reasons.extend(written.filter_map(|path| match record_guard::write_refusal(&path) {
         Some(_) if record_guard::is_written_by_ai_command(&path) || project.inputs.is_panel_record(loaded, &path) => None,
-        Some(reason) => Some(reason),
+        Some(reason) => Some(match project.inputs.unreadable_record(loaded, &path) {
+            Some(unreadable) => format!("{reason}（{unreadable}）"),
+            None => reason,
+        }),
         None => project.stage_refusal(&path),
     }));
     Some(reasons)

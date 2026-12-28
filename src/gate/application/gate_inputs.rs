@@ -15,6 +15,9 @@ pub trait GateInputs {
     /// 合議の記録と、合議で通った審査・承認の記録が対象。人の記録は偽にする。
     fn is_panel_record(&self, loaded: &LoadedSpec, path: &str) -> bool;
 
+    /// path の記録が [`GateInputs::is_panel_record`] かを、YAML として読めない記録があって確かめられなければ、そのパスと理由。
+    fn unreadable_record(&self, loaded: &LoadedSpec, path: &str) -> Option<String>;
+
     /// 今の内容を判定した指摘のうち、最後のコミットに無かったもの（警告を含む）。
     /// git が無いか、コミットが無くて比べられなければ None。
     fn new_findings(&self, root: &Path) -> Option<Vec<Finding>>;

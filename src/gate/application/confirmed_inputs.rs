@@ -45,6 +45,10 @@ impl GateInputs for OneCollector {
         ConfirmedProject::new(loaded).is_panel_record(path)
     }
 
+    fn unreadable_record(&self, loaded: &LoadedSpec, path: &str) -> Option<String> {
+        ConfirmedProject::new(loaded).unreadable_record(path)
+    }
+
     fn new_findings(&self, root: &Path) -> Option<Vec<Finding>> {
         let base = self.judged_baseline(root, LAST_COMMIT, None).ok()?;
         Some(self.compared(&load(root).ok()?, None, base).new_only().findings)

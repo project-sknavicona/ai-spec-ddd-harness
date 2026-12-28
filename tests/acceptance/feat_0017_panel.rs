@@ -10,6 +10,7 @@ use super::support::{Output, enter};
 
 const PANEL: &str = "spec/panels/field.yaml";
 const RECORD: &str = "spec/examinations/field.yaml";
+const DELEGATIONS: &str = "spec/delegations.yaml";
 const DELEGATED: &str = "2026-12-21T10:00:00+09:00";
 const VOTED: &str = "2026-12-21T11:00:00+09:00";
 
@@ -88,4 +89,59 @@ fn ac_0017_47_panel_same_time() {
     assert_eq!(written_by_bash(&delegated(VOTED, ""), &records(VOTED)).stdout, "");
     let revoked_later = delegated(DELEGATED, "2026-12-21T11:01:00+09:00");
     assert_eq!(written_by_bash(&revoked_later, &records(DELEGATED)).stdout, "");
+}
+
+/// 合議の記録の、concerns の 2 行目をインデントせずに書いた、YAML として読めない形。
+fn broken(panel: &str) -> String {
+    let broken = panel.replacen("      reason: 票の理由0\n", "      reason: 票の理由0\n      concerns:\n          - a を直す\nb も直す\n", 1);
+    assert_ne!(broken, panel);
+    broken
+}
+
+fn protected(file: &str) -> String {
+    format!("{file} は sdh コマンドだけが書く記録です。AI は書き換えません")
+}
+
+#[test]
+fn ac_0017_50_panel_unreadable() {
+    let [panel, record] = records(DELEGATED);
+    let output = written_by_bash(&delegated(DELEGATED, ""), &[broken(&panel), record]);
+    for file in [PANEL, RECORD] {
+        assert!(output.stdout.contains(&format!("{}（{PANEL} を読めません: line ", protected(file))), "{file}");
+    }
+}
+
+#[test]
+fn ac_0017_51_readable() {
+    let [panel, record] = records(DELEGATED);
+    let by_person = record.replace("by: ai-panel", "by: h@x");
+    let output = written_by_bash(&delegated(DELEGATED, ""), &[panel.clone(), by_person.clone()]);
+    assert!(refused(&output) == [false, true] && !output.stdout.contains("読めません"));
+
+    let c = with_broken_delegations();
+    let output = written_by_bash(&c, &[panel, by_person]);
+    let own = output.stdout.split('／').find(|reason| reason.contains(&protected(RECORD))).unwrap();
+    println!("実際: 審査の記録の理由={own}");
+    assert!(!own.contains("読めません"));
+}
+
+/// 委任の記録が YAML として読めない状態でコミットしてある案件。
+fn with_broken_delegations() -> Confirming {
+    let c = delegated(DELEGATED, "");
+    c.0.write(DELEGATIONS, "delegations:\n    - story: 'a\nb\n");
+    c.commit_as(AUTHOR);
+    c
+}
+
+#[test]
+fn ac_0017_52_signoff_unreadable() {
+    let [panel, record] = records(DELEGATED);
+    let output = written_by_bash(&delegated(DELEGATED, ""), &[panel.clone(), format!("{record}b\n")]);
+    assert_eq!(refused(&output), [false, true]);
+    assert!(output.stdout.contains(&format!("（{RECORD} を読めません: ")));
+
+    let output = written_by_bash(&with_broken_delegations(), &[panel, record]);
+    for file in [PANEL, RECORD] {
+        assert!(output.stdout.contains(&format!("{}（{DELEGATIONS} を読めません: ", protected(file))), "{file}");
+    }
 }

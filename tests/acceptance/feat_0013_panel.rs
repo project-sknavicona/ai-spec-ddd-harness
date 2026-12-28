@@ -7,6 +7,7 @@ use sdh::verdict::domain::confirmed::SignoffKind;
 use super::feat_0012_signoff::receipt::with_untraceable_change;
 use super::feat_0012_signoff::solo::SOLO;
 use super::support::confirming::*;
+use super::support::run_sdh;
 use super::support::spec_project::{HARNESS, SpecProject};
 
 const FIELD: &str = "spec/field.yaml";
@@ -492,4 +493,53 @@ fn ac_0013_39_guard() {
     let refused = c.panel(failing, &c.votes(failing, 5));
     assert!(refused.code == 1 && refused.stdout.contains("受領証で通っていないものがあります"));
     assert_eq!(c.records(), before);
+}
+
+const BROKEN_CONCERNS: &str = "      concerns:\n          - 'a を直す\nb: c'\n";
+
+#[test]
+fn ac_0013_41_multiline() {
+    let c = entrusted(&with_out_of_field());
+    let first = votes(5).replace("reason: 票の理由0", r#"reason: "直す点が 2 つある\nどちらも軽い", concerns: ["a を直す\nb: c", "d を直す\n"]"#);
+    let input = first + "items:\n  - { key: \"F6:field-out\", reason: \"外でよい\\n次に見直す\" }\n";
+    let base = c.0.git(&["rev-parse", "HEAD"]);
+    c.commit_as(AUTHOR);
+    assert_eq!(c.panel("field", &input).code, 0);
+    c.commit_as(AUTHOR);
+    let vote = &vote_record(&c, "field").votes[0];
+    let note = &c.files().resolutions(&bundle("field")).unwrap().entries[0].note;
+    println!("実際: 理由={:?} concerns={:?} 対処の理由={note:?}", vote.reason, vote.concerns);
+    assert_eq!(vote.reason, "直す点が 2 つある\nどちらも軽い");
+    assert_eq!(vote.concerns, ["a を直す\nb: c", "d を直す\n"]);
+    assert_eq!(note, "外でよい\n次に見直す");
+    let ci = run_sdh(c.0.path(), &["ci", "signoffs", "--base", &base], &[("GITHUB_ACTIONS", ""), ("GITHUB_EVENT_PATH", "")]);
+    println!("実際: sdh ci signoffs={ci:?}");
+    assert_eq!(ci.code, 0);
+}
+
+#[test]
+fn ac_0013_42_multiline_stop() {
+    let c = entrusted(&full_project());
+    let input = votes(2).replace("reason: 票の理由4", r#"reason: 票の理由4, concerns: ["a を直す\nb: c"]"#);
+    for round in 1..=3 {
+        assert_eq!(c.panel("field", &input).code, 1);
+        assert_eq!(vote_record(&c, "field").round, round);
+    }
+    let before = c.records();
+    let output = c.panel("field", &input);
+    assert!(output.code == 1 && output.stdout.contains(STOPPED));
+    assert_eq!(c.records(), before);
+}
+
+#[test]
+fn ac_0013_43_old_unreadable() {
+    let c = entrusted(&full_project());
+    rejected(&c, 2);
+    let written = c.0.read("spec/panels/field.yaml");
+    let broken = written.replacen("      reason: 票の理由0\n", &format!("      reason: 票の理由0\n{BROKEN_CONCERNS}"), 1);
+    assert_ne!(broken, written);
+    c.0.write("spec/panels/field.yaml", broken);
+    println!("実際: 前の合議の記録={:?}", c.files().panel(&bundle("field")));
+    assert!(c.files().panel(&bundle("field")).is_err());
+    rejected(&c, 1);
 }

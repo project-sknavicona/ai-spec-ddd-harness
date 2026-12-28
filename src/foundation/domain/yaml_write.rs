@@ -1,8 +1,7 @@
 //! YAML の書き出し。引用符の付け方とインデントを、0.9.19 と同じバイト列にする（POL-0102-SAME-BYTES）。
 //!
-//! 次の文字列は、0.9.19 と同じ書き方をするが、読み直すと元の文字列に戻らない。記録に入れる側で避けること。
-//! - 一覧の要素にした、改行を含む文字列
-//! - 空白か改行で始まる複数行の文字列、改行が 2 つ以上続いて終わる文字列、CR を含む複数行の文字列
+//! 改行を含む文字列のうち、0.9.19 の書き方では読み直しても元に戻らないものだけは、二重引用符で囲んで 1 行に書く。
+//! 0.9.19 は、一覧の要素の 2 行目以降をインデントせずに書き、記録を読めなくしていた。
 
 use super::yaml_scalar::{resolve_bool, resolve_float, resolve_int};
 
@@ -122,7 +121,7 @@ fn write_map_value(out: &mut String, x: &YamlValue, indent: usize) {
         return;
     }
     if let YamlValue::Str(s) = x
-        && s.contains('\n')
+        && reads_back_as_block(s)
     {
         out.push_str(if s.ends_with('\n') { " |\n" } else { " |-\n" });
         for line in s.trim_end_matches('\n').split('\n') {
@@ -139,6 +138,12 @@ fn write_map_value(out: &mut String, x: &YamlValue, indent: usize) {
     out.push('\n');
 }
 
+/// 複数行の形（`|` か `|-`）で書いて、読み直すと元に戻る文字列か。
+fn reads_back_as_block(s: &str) -> bool {
+    let is_indent_kept = !s.trim_start_matches('\n').starts_with(' ');
+    s.contains('\n') && s != "\n" && is_indent_kept && !s.ends_with("\n\n") && !s.contains('\r')
+}
+
 fn one_line(v: &YamlValue) -> String {
     match v {
         YamlValue::Str(s) => scalar(s),
@@ -150,9 +155,9 @@ fn one_line(v: &YamlValue) -> String {
 }
 
 /// 文字列 1 つを、必要なら引用符を付けて書く。
-/// 数・真偽値・日付に読める文字列と制御文字を含む文字列は二重引用符、記号のために引用が要る文字列は単引用符で囲む。
+/// 数・真偽値・日付に読める文字列と、改行などの制御文字を含む文字列は二重引用符、記号のために引用が要る文字列は単引用符で囲む。
 pub fn scalar(s: &str) -> String {
-    if reads_as_other_type(s) || s.chars().any(|c| c.is_control() && c != '\n') {
+    if reads_as_other_type(s) || s.chars().any(char::is_control) {
         double_quoted(s)
     } else if needs_single_quotes(s) {
         format!("'{}'", s.replace('\'', "''"))

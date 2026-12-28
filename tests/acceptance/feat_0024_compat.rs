@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 
 use sdh::attestation::domain::receipt::Receipt;
 use sdh::attestation::infrastructure::receipt_files;
+use sdh::confirmation::domain::waiver::{Waiver, WaiverRecords};
 use sdh::foundation::domain::args::{CommandOptions, ParsedArgs};
 use sdh::foundation::domain::json::{self, JsonValue, ToJson};
 use sdh::foundation::domain::path::match_path;
@@ -14,11 +15,14 @@ use sdh::foundation::domain::yaml_write::{YamlValue, emit, scalar};
 use sdh::foundation::domain::json_read;
 use sdh::foundation::infrastructure::files;
 use sdh::specification::application::load::load;
+use sdh::specification::domain::bundle::BundleName;
+use sdh::specification::domain::content_digest::ContentDigest;
 use sdh::{json_map, yaml_fields};
 
 use crate::support::judging::{input_on_disk, judged, messages};
 use crate::support::rust_source::{Reference, Source, product_files, rust_files};
 use crate::support::spec_project::{SpecProject, command, lines, raw_command};
+use crate::support::yaml_write_0_9_19;
 use crate::support::{Workspace, enter, repo_file, repo_root, strings};
 
 // ---- REQ-0024-01-JSON
@@ -143,6 +147,100 @@ fn ac_0024_07_multiline() {
         println!("実際: 書き方={got:?} 読み直した値={read:?}");
         assert_eq!((got.as_str(), read.as_str()), (want, value));
     }
+}
+
+/// 文字列を、項目の値・一覧の要素・一覧の中の項目の値にした YAML の値。
+fn placed(s: &str) -> [YamlValue; 3] {
+    let value = |v| YamlValue::map([("k", v), ("z", "t".into())]);
+    [value(s.into()), value(YamlValue::strs(&[s])), value(YamlValue::Seq(vec![YamlValue::map([("p", s.into())])]))]
+}
+
+/// [`placed`] を書いた YAML から、文字列を読み直す。YAML として読めなければ None。
+fn read_back(written: &str) -> Option<String> {
+    let top = yaml_node::parse(written).ok()??;
+    let mut node = top.get("k")?;
+    while let Some(last) = node.content.last() {
+        node = last;
+    }
+    (top.get("z")?.value == "t").then(|| node.value.clone())
+}
+
+#[test]
+fn ac_0024_39_list_multiline() {
+    let cases = [
+        ("あ\nい", r#""あ\nい""#),
+        ("あ\n", r#""あ\n""#),
+        ("a を直す\nb: c", r#""a を直す\nb: c""#),
+        ("\"a\" と \\\nい", r#""\"a\" と \\\nい""#),
+    ];
+    for (value, want) in cases {
+        let got = emit(&placed(value)[1]);
+        let read = read_back(&got);
+        println!("実際: 書き方={got:?} 読み直した値={read:?}");
+        assert_eq!(got, format!("k:\n    - {want}\nz: t\n"));
+        assert_eq!(read.as_deref(), Some(value));
+    }
+}
+
+#[test]
+fn ac_0024_40_edge_multiline() {
+    let cases = [("\n", r"\n"), (" あ\nい", r" あ\nい"), ("\n あ", r"\n あ"), ("あ\n\n", r"あ\n\n"), ("あ\r\nい", r"あ\x0D\nい")];
+    for (value, want) in cases {
+        let got = emit(&placed(value)[0]);
+        let read = read_back(&got);
+        println!("実際: 書き方={got:?} 読み直した値={read:?}");
+        assert_eq!(got, format!("k: \"{want}\"\nz: t\n"));
+        assert_eq!(read.as_deref(), Some(value));
+    }
+}
+
+/// 部品を 1〜4 個つないだ、すべての組み合わせで比べる。
+#[test]
+fn ac_0024_41_keep_multiline() {
+    let parts = ["\n", "\r", " ", "a", "あ", ":", "#", "-", "\"", "'", "\\", "\t", "\u{1}"];
+    let mut texts = vec![String::new()];
+    let mut from = 0;
+    for _ in 0..4 {
+        let until = texts.len();
+        for i in from..until {
+            texts.extend(parts.map(|part| format!("{}{part}", texts[i])));
+        }
+        from = until;
+    }
+    let (mut kept, mut changed) = (0, 0);
+    for text in &texts {
+        for value in placed(text) {
+            let (now, before) = (emit(&value), yaml_write_0_9_19::emit(&value));
+            assert_eq!(read_back(&now).as_ref(), Some(text), "{now:?}");
+            if read_back(&before).as_ref() == Some(text) {
+                assert_eq!(now, before);
+                kept += 1;
+            } else {
+                assert!(text.contains(['\n', '\r']), "{text:?}");
+                changed += 1;
+            }
+        }
+    }
+    println!("実際: 文字列={} 個 0.9.19 と同じ={kept} 件 書き方を変えた={changed} 件", texts.len());
+    assert!(texts.len() >= 10_000 && kept > 0 && changed > 0);
+}
+
+/// 理由が reason の受容の、受容のハッシュ値と、0.9.19 の書き方から求めた値。
+fn waiver_digests(reason: &str) -> [String; 2] {
+    let waiver = Waiver { law: "L".into(), bundle: "field".into(), reason: reason.into(), ..Waiver::default() };
+    let records = WaiverRecords { format: "sdh/acceptances@1".into(), waivers: vec![waiver] };
+    let YamlValue::Map(items) = records.to_yaml() else { panic!("表ではない") };
+    let before = yaml_write_0_9_19::emit(&items[1].1);
+    let now = records.digest_for(&BundleName::parse("field").unwrap()).unwrap().blob;
+    [now, ContentDigest::of(before.as_bytes(), false).to_string()]
+}
+
+#[test]
+fn ac_0024_42_waiver_digest() {
+    let [kept, changed] = ["あ\nい", " あ\nい"].map(waiver_digests);
+    println!("実際: 元に戻る理由（今・0.9.19）={kept:?} 元に戻らない理由={changed:?}");
+    assert_eq!(kept[0], kept[1]);
+    assert_ne!(changed[0], changed[1]);
 }
 
 // ---- REQ-0024-03-YAML-READ
