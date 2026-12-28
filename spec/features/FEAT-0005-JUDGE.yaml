@@ -2,7 +2,7 @@ format: sdh/feature@1
 id: FEAT-0005-JUDGE
 title: "判定と報告"
 purpose: "sdh を開発・保守する人が、変更によって別の所の動きが変わり、違反が増えたことに気づけるようにする。仕様とコードを検査した結果を、合否・指摘・検査していない範囲に分けて出し、基点から新しく増えた指摘を見分けられるようにする"
-stories: [STORY-0001]
+stories: [STORY-0001, STORY-0005-PLANNEDNAME]
 requirements:
   - id: REQ-0005-01-VERDICT
     ears: "sdh check を実行したとき、システムは指摘・未観測・仮定から合否を 3 つのどれかに決め、合否に対応する終了コードを返さなければならない"
@@ -32,11 +32,11 @@ requirements:
       elements: [Report, INV-0504-WAIVER-UNTIL, POL-0501-PURE, WaiverKey]
       flows: [FLOW-0005-WAIVER-KEY]
   - id: REQ-0005-05-BASE
-    ears: "--base で基点を指定されたとき、システムは基点と今の両方を同じ法則と同じ日付で検査し、指摘を解消・新規・継続に分けて出さなければならない"
-    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。変更で増えた違反と、前からある違反を見分けられない"
+    ears: "--base で基点を指定されたとき、システムは基点と今の両方を同じ法則と同じ日付で検査し、指摘を解消・新規・継続に分けて出さなければならない。基点で保留していて今はエラーの指摘は継続とし、今は保留している基点のエラーは解消に数えてはならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。変更で増えた違反と、前からある違反を見分けられない。保留した指摘は、ストーリー STORY-0005-PLANNEDNAME から：確認の状態が変わっただけで、前からある名前が新しい違反に見えないようにする"
     touches:
       context: verdict
-      elements: [Report, POL-0504-NEW-ONLY, POL-0501-PURE]
+      elements: [Report, POL-0504-NEW-ONLY, POL-0501-PURE, POL-0510-PLANNED-NAME]
       contracts: ["git コマンド", "sdh コマンド（AI と CI が使うもの）"]
   - id: REQ-0005-06-AUTOCRLF
     ears: "core.autocrlf が true の環境で基点と比較するとき、システムは基点の審査・承認の状態を、取り出したファイルと、取り出した一時フォルダーから見える git の設定で決めなければならない"
@@ -47,11 +47,11 @@ requirements:
       flows: [FLOW-0001-CONTENT-DIGEST]
       contracts: ["git コマンド"]
   - id: REQ-0005-07-NEW-ONLY
-    ears: "--new-only を指定されたとき、システムは基点に無い指摘だけを結果に残し、合否をその指摘だけから計算し直さなければならない"
-    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。前からある違反で今の変更が不合格になり、作業の終了時の検査が使えなくなる"
+    ears: "--new-only を指定されたとき、システムは基点に無い指摘だけを結果に残し、合否をその指摘だけから計算し直さなければならない。基点で保留していた指摘は、基点にあったものとみなさなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。前からある違反で今の変更が不合格になり、作業の終了時の検査が使えなくなる。保留した指摘は、ストーリー STORY-0005-PLANNEDNAME から：確認が有効になっただけで、今の変更が不合格にならないようにする"
     touches:
       context: verdict
-      elements: [Report, POL-0504-NEW-ONLY]
+      elements: [Report, POL-0504-NEW-ONLY, POL-0510-PLANNED-NAME]
       contracts: ["git コマンド", "sdh コマンド（AI と CI が使うもの）"]
   - id: REQ-0005-08-INTERFERE
     ears: "基点との比較で、解消した違反と、別の法則の新しい違反が、同じ観測事実を根拠に含むとき、システムはその組を干渉の候補として出さなければならない"
@@ -338,3 +338,13 @@ acceptance:
     given: "コンテキスト a と b を通る FLOW-0001 に反例のある FLOW-THROUGH の指摘が 1 件あり、位置は spec/flows/FLOW-0001.yaml:2 と :9 である。relates_to が [FLOW-THROUGH] の ADR-0001 がある"
     when: "sdh why --law FLOW-THROUGH を、--at 無しと --at spec/flows/FLOW-0001.yaml:9 で実行する"
     then: "--at 無しでは、見出しの次の行が「  反例：map[a:200 b:201 lines:[100.0001 100.4999]]」の形（項目は名前の文字の順）、その次の行が「  設計判断 ADR-0001」で始まり、続いて観測事実の行が出る。--at に 2 つ目の位置を渡すと「その法則と位置の指摘はありません」と出て、終了コードは 1 である"
+  - id: AC-0005-48-PLANNED-BASE
+    requirement: REQ-0005-05-BASE
+    given: "コンテキストのコードに型 Order がある。コードに無い集約 Coupon の指摘が、基点と今で、保留とエラー・エラーと保留・保留と指摘無し・指摘無しと保留の 4 通りである"
+    when: "sdh check --base <基点> --format json を実行する"
+    then: "MODEL-CODE-NAME の指摘は、1 通り目では continued に 1 件だけで、残りの 3 通りでは、new・resolved・continued のどれにも無い。interference はどれも 0 件である"
+  - id: AC-0005-49-PLANNED-NEW
+    requirement: REQ-0005-07-NEW-ONLY
+    given: "どちらの案件も、コンテキストのコードに型 Order があり、今は機能仕様の承認が有効である。前の案件は、基点で保留していた集約 Coupon がコードに無い。後の案件は、基点でも承認が有効で Coupon の型があり、今はその型を消している"
+    when: "sdh check --new-only --base <基点> を実行する"
+    then: "前の案件は、MODEL-CODE-NAME の指摘が 0 件で不合格にならない。後の案件は、MODEL-CODE-NAME のエラーが 1 件で、終了コード 1 である"

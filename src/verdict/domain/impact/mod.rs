@@ -12,6 +12,7 @@ use reconfirmation::Reconfirmation;
 use relation_map::{Node, RelationMap};
 
 use super::confirmed::SignoffMethod;
+use super::deferred::DeferredFinding;
 use crate::attestation::domain::acceptance_id::AcceptanceId;
 use crate::observation::domain::fact::{Fact, FactKind};
 use crate::observation::domain::unobserved::Unobserved;
@@ -33,6 +34,8 @@ pub struct ImpactSources<'a> {
     pub facts: &'a [Fact],
     /// 判定の結果の未観測
     pub unobserved: &'a [Unobserved],
+    /// 判定の結果の、保留した指摘
+    pub deferred: &'a [DeferredFinding],
     pub bundles: &'a [Bundle],
     pub signoff_methods: &'a [SignoffMethod],
 }
@@ -175,9 +178,11 @@ fn unlinked(spec: &Spec, contract: &EnvironmentContract) -> Option<String> {
 }
 
 /// たどれない部分：検査対象外、着いたコンテキストの未観測、たどる規則の無い起点、たどる先を書いていない環境契約。
+/// 保留した指摘の未観測は、関係をたどれないのではなく、名前がまだ無いと分かっているので入れない。
 fn untraceable(sources: &ImpactSources, contexts: &[&str], loose: &[String], origin: &[String]) -> Vec<String> {
     let out_of_field = sources.spec.field.iter().flat_map(|f| &f.value.out_of_field).map(|o| format!("{}（検査対象外）", o.item));
-    let unobserved = sources.unobserved.iter().filter(|u| contexts.iter().any(|context| u.what.contains(context)));
+    let deferred: Vec<Unobserved> = sources.deferred.iter().map(DeferredFinding::unobserved).collect();
+    let unobserved = sources.unobserved.iter().filter(|u| contexts.iter().any(|context| u.what.contains(context)) && !deferred.contains(u));
     let unobserved = unobserved.map(|u| format!("{}（{}）", u.what, u.reason));
     let loose = loose.iter().map(|element| format!("{element}（関連をたどる規則が無い要素）"));
     let unlinked = environments(sources, origin).filter_map(|c| unlinked(sources.spec, c));

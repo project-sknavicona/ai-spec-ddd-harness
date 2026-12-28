@@ -8,6 +8,7 @@
 //! | 確認（confirmation）から受け取る値：確認の状態と方法・受容・残した指摘 | [`confirmed`] |
 //! | 判定の結果（集約 Report）・合否・指摘の並び | [`report::Report`]・[`report::Verdict`]・[`report::FieldInfo`] |
 //! | 指摘 1 件 | [`finding::Finding`] |
+//! | まだ無い名前の、保留した指摘 | [`deferred::DeferredFinding`] |
 //! | 受容した警告かを見分ける鍵、基点にもあった指摘かを見分ける鍵 | [`finding::WaiverKey`]・[`finding::ComparisonKey`] |
 //! | 基点の結果との比較（解消・新規・継続・干渉の候補） | [`comparison::Comparison`]・[`comparison::Interference`] |
 //! | 法則の一覧と実行する順、必ず実行する法則 | [`law::run_laws`]・[`law::ALWAYS_ON`] |
@@ -26,6 +27,7 @@ pub mod confirmed;
 pub mod correction;
 pub mod decision_link;
 pub mod decision_point;
+pub mod deferred;
 pub mod environment_state;
 pub mod finding;
 pub mod flow_calc;

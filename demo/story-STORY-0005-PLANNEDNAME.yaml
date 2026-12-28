@@ -1,0 +1,120 @@
+format: sdh/demo@1
+kind: story
+story: STORY-0005-PLANNEDNAME
+title: これから作るものの名前を先に書く
+summary: "既にコードがあるソフトウェアに機能を足すとき、これから作るものの名前を仕様に書くと、コードにまだ無いのでエラーになり、作業が止まっていました。今は、コードを書く番になるまで、エラーにせずに待ちます。"
+readings:
+  - { word: "sdh", say: エスディーエイチ }
+  - { word: AI, say: エーアイ }
+scenes:
+  - title: "sdh とは"
+    lines:
+      - { text: "sdh は、AI と一緒にソフトウェアを作る開発者のためのツールです。" }
+      - { text: "何を作るかを、先に仕様に書きます。", focus: "a" }
+      - { text: "書いた仕様を確認してから、コードを書きます。", focus: "b" }
+      - { text: "sdh は、仕様に書いた名前がコードにあるかも調べます。", focus: "c" }
+      - { text: "仕様とコードで名前が違うと、後で読む人が迷うためです。", focus: "c" }
+    points: ["仕様を書いて確認してから、コードを書きます", "仕様の名前がコードにあるかを、sdh が調べます"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}code{font-family:monospace;overflow-wrap:anywhere}pre{font-family:monospace;white-space:pre-wrap;margin:6px 0 0;color:#1d2a44}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}}</style><div class=\"w\"><div class=\"b \" data-k=\"a\"><b>仕様を書く</b>何を作るかを決める</div><div class=\"a\">→</div><div class=\"b \" data-k=\"b\"><b>確認する</b>人か、AI の多数決で</div><div class=\"a\">→</div><div class=\"b good\" data-k=\"c\"><b>コードを書く</b>仕様と同じ名前で</div></div>"
+      caption: "sdh を使った作業の順"
+  - title: "名前を先に書けない困りごと"
+    lines:
+      - { text: "困っていたのは、既にコードがあるソフトウェアに、機能を足す人です。" }
+      - { text: "例えば、注文の仕組みに、クーポンを足すとします。", focus: "a" }
+      - { text: "仕様に「クーポン」と書くと、コードにはまだ無いので、エラーになりました。", focus: "b" }
+      - { text: "エラーがあると、仕様の確認を受けられません。", focus: "c" }
+      - { text: "ところが、コードは、仕様の確認が済むまで書けません。", focus: "c" }
+      - { text: "どちらも先に進められず、作業が止まっていました。" }
+    points: ["まだ無い名前を仕様に書くと、エラーになりました", "仕様の確認もコードも、先へ進めませんでした"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}code{font-family:monospace;overflow-wrap:anywhere}pre{font-family:monospace;white-space:pre-wrap;margin:6px 0 0;color:#1d2a44}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}}</style><div class=\"w\"><div class=\"b \" data-k=\"a\"><b>仕様に書く</b>これから作る Coupon</div><div class=\"a\">→</div><div class=\"b bad\" data-k=\"b\"><b>エラーになる</b>Coupon がコードに無い</div><div class=\"a\">→</div><div class=\"b bad\" data-k=\"c\"><b>止まる</b>確認を受けられず、コードも書けない</div></div>"
+      caption: "前の sdh で、これから作る名前を書いたとき"
+  - title: "まだ無い名前の扱い"
+    lines:
+      - { text: "では、今の sdh で、同じように仕様に書いてみます。" }
+      - { text: "設計を確認するコマンドを実行します。", focus: "1-2" }
+      - { text: "クーポンの名前は、エラーではなく、「未観測」という一覧に出ます。", focus: "4-5" }
+      - { text: "未観測は、まだ判定を決めていないもの、という意味です。", focus: "4" }
+      - { text: "理由に「まだ無い名前なので保留した」と出ます。", focus: "5" }
+      - { text: "確認はそのまま通り、次へ進めます。", focus: "7" }
+    points: ["まだ無い名前は、エラーにせず、一覧に出します", "確認は、そのまま通ります"]
+    screen:
+      kind: terminal
+      body: |
+        【1. 設計を確認するコマンド】
+        $ sdh approve model
+        【結果（まだ無い名前の所の抜粋）】
+        ■ 未観測（sdh コマンドが検査していないか、判定をまだ決めていないもの）
+          - spec/contexts/ordering/model.yaml:5 集約 Coupon に当たる型（またはプログラム）が、ordering のコードにありません（MODEL-CODE-NAME）：まだ無い名前なので保留した（機能仕様の確認が有効になると、エラーになる）。これから作る名前か、書き間違いか、消したり変えたりした名前かは区別できない
+        【終了コード】
+        0
+      caption: "設計を確認するコマンドの出力。Coupon は、まだコードに無い"
+  - title: "エラーに戻る時点"
+    lines:
+      - { text: "保留は、ずっと続くわけではありません。" }
+      - { text: "設計と、機能の仕様を書く間は、保留します。", focus: "a" }
+      - { text: "機能の仕様の確認が済むと、いよいよコードを書く番です。", focus: "b" }
+      - { text: "ここからは、まだ無い名前をエラーに戻します。", focus: "b" }
+      - { text: "コードに同じ名前の型を書くと、エラーは消えます。", focus: "c" }
+      - { text: "書き忘れた名前が、そのまま残ることはありません。", focus: "c" }
+    points: ["コードを書く番になると、エラーに戻ります", "コードを書くと、エラーは消えます"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}code{font-family:monospace;overflow-wrap:anywhere}pre{font-family:monospace;white-space:pre-wrap;margin:6px 0 0;color:#1d2a44}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}}</style><div class=\"w\"><div class=\"b \" data-k=\"a\"><b>仕様を書く間</b>保留して、一覧に出す</div><div class=\"a\">→</div><div class=\"b bad\" data-k=\"b\"><b>コードを書く間</b>エラーに戻す</div><div class=\"a\">→</div><div class=\"b good\" data-k=\"c\"><b>コードを書いた後</b>名前がそろい、エラーが消える</div></div>"
+      caption: "保留からエラーに戻り、エラーが消えるまで"
+  - title: "コードを書く間の確認"
+    lines:
+      - { text: "コードを書いている途中は、まだ書いていない名前が、エラーとして残ります。" }
+      - { text: "検査のコマンドは、不合格と出します。", focus: "2-5" }
+      - { text: "書いている間は、新しく増えたエラーだけを見る指定を付けます。", focus: "7" }
+      - { text: "すると、合格と出ます。", focus: "9" }
+      - { text: "クーポンのエラーは、前からあったものとして、「継続」に数えます。", focus: "10" }
+      - { text: "自分が今増やしたエラーだけに、集中できます。" }
+    points: ["書き終えるまでは、不合格と出ます", "新しく増えたエラーだけを見る指定があります"]
+    screen:
+      kind: terminal
+      body: |
+        【1. すべてのエラーを調べるコマンド】
+        $ sdh check
+        【結果】
+        結果: 不合格（fail）
+        [エラー] MODEL-CODE-NAME spec/contexts/ordering/model.yaml:5  集約 Coupon に当たる型（またはプログラム）が、ordering のコードにありません
+        【2. 新しく増えたエラーだけを調べるコマンド】
+        $ sdh check --new-only
+        【結果】
+        結果: 合格（pass）
+        基点 HEAD と比較して：解消 0 件、新規 0 件、継続 1 件
+      caption: "コードを書いている途中の、2 つの検査の出力"
+  - title: "書き忘れた名前の検出"
+    lines:
+      - { text: "名前を書き忘れたまま、最後の確認に進んだらどうなるでしょうか。" }
+      - { text: "最後の確認のコマンドを実行します。", focus: "1-2" }
+      - { text: "クーポンがコードに無いと出て、確認を受け付けません。", focus: "4-5" }
+      - { text: "前の仕様を直して、保留に戻っているときも、最後の確認では必ず止めます。", focus: "4-5" }
+      - { text: "足りない名前が分かるので、コードを書き足せます。", focus: "5" }
+    points: ["名前が足りないと、最後の確認を受け付けません"]
+    screen:
+      kind: terminal
+      body: |
+        【1. 最後の確認のコマンド】
+        $ sdh approve verify
+        【結果】
+        verify に関わるエラーが 1 件あります。直してから確認してください
+          [エラー] MODEL-CODE-NAME spec/contexts/ordering/model.yaml:5 集約 Coupon に当たる型（またはプログラム）が、ordering のコードにありません
+      caption: "Coupon をコードに書き忘れたときの、最後の確認の出力"
+  - title: "まとめ"
+    lines:
+      - { text: "最後に、前と後を並べます。" }
+      - { text: "前は、これから作る名前を仕様に書くと、作業が止まっていました。", focus: "a" }
+      - { text: "今は、名前を先に書いても、コードを書く番まで進めます。", focus: "b" }
+      - { text: "書き間違いか、これから作る名前かは、sdh には見分けられません。", focus: "c" }
+      - { text: "仕様を書く間は、一覧の名前を、自分で見直してください。", focus: "c" }
+      - { text: "検査範囲をまだ確認していない案件では、今も初めからエラーになります。", focus: "c" }
+    points: ["これから作る名前を、仕様に先に書けます", "書き間違いは、一覧を見て確かめます"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}code{font-family:monospace;overflow-wrap:anywhere}pre{font-family:monospace;white-space:pre-wrap;margin:6px 0 0;color:#1d2a44}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}}</style><div class=\"w\"><div class=\"b bad\" data-k=\"a\"><b>前</b>まだ無い名前で、作業が止まる</div><div class=\"a\">→</div><div class=\"b good\" data-k=\"b\"><b>今</b>コードを書く番まで進める</div><div class=\"a\">→</div><div class=\"b \" data-k=\"c\"><b>残ること</b>書き間違いかどうかは、一覧を見て確かめる</div></div>"
+      caption: "前と後と、自分で確かめること"

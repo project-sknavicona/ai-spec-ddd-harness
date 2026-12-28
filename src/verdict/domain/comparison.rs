@@ -2,6 +2,7 @@
 
 use std::collections::BTreeSet;
 
+use super::deferred::DeferredFinding;
 use super::finding::{ComparisonKey, Finding};
 
 /// 観測が付けた ID。解消した違反と新しい違反が、同じ観測事実を根拠にしたかを調べる。
@@ -32,10 +33,14 @@ pub struct Interference {
 }
 
 impl Comparison {
-    /// 基点の指摘 before と、今の指摘 now を比べる。同じ指摘かは [`ComparisonKey`] で見分ける。
-    pub fn of(base: &str, before: &[Finding], now: &[Finding]) -> Comparison {
-        let keys = |findings: &[Finding]| findings.iter().map(ComparisonKey::of).collect::<BTreeSet<_>>();
+    /// 基点の指摘 before と、今の指摘 now を比べる。どちらも、指摘と、保留した指摘の組。同じ指摘かは [`ComparisonKey`] で見分ける。
+    /// 保留した指摘は、同じ指摘があったものとみなすのに使うだけで、結果には入れない（POL-0510-PLANNED-NAME）。
+    pub fn of(base: &str, before: (&[Finding], &[DeferredFinding]), now: (&[Finding], &[DeferredFinding])) -> Comparison {
+        let keys = |(findings, deferred): (&[Finding], &[DeferredFinding])| {
+            findings.iter().chain(deferred.iter().map(|d| &d.finding)).map(ComparisonKey::of).collect::<BTreeSet<_>>()
+        };
         let (keys_before, keys_now) = (keys(before), keys(now));
+        let (before, now) = (before.0, now.0);
         let (continued, new): (Vec<Finding>, Vec<Finding>) = now.iter().cloned().partition(|f| keys_before.contains(&ComparisonKey::of(f)));
         let resolved: Vec<Finding> = before.iter().filter(|f| !keys_now.contains(&ComparisonKey::of(f))).cloned().collect();
         let interference = resolved.iter().flat_map(|gone| new.iter().filter_map(|found| Interference::between(gone, found))).collect();

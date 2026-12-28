@@ -1,5 +1,6 @@
 //! 法則の一覧と、法則を実行する仕組み。法則は入力を読んで結果を返すだけで、観測事実を作らない。
 
+use super::deferred::DeferredFinding;
 use super::finding::Finding;
 use super::input::JudgeInput;
 use super::laws::{
@@ -16,6 +17,8 @@ pub struct LawOutcome {
     pub unobserved: Vec<Unobserved>,
     /// 判定の前提にしたこと
     pub assumptions: Vec<String>,
+    /// 保留した指摘。未観測にも、同じものが 1 件ずつある
+    pub deferred: Vec<DeferredFinding>,
 }
 
 impl LawOutcome {
@@ -23,6 +26,7 @@ impl LawOutcome {
         self.findings.extend(other.findings);
         self.unobserved.extend(other.unobserved);
         self.assumptions.extend(other.assumptions);
+        self.deferred.extend(other.deferred);
     }
 
     /// 仮定を、まだ無ければ足す。

@@ -11,7 +11,7 @@ terms:
   - term: 未観測
     code_name: Unobserved
     meanings:
-      - { context: observation, definition: 検査していない、または検査できなかったこと。安全ともエラーとも判定せず、理由と一緒に出す }
+      - { context: observation, definition: 検査していない、検査できなかった、または、判定をまだ決めないこと。安全ともエラーとも判定せず、理由と一緒に出す }
   - term: 法則
     code_name: Law
     meanings:
@@ -21,6 +21,13 @@ terms:
     meanings:
       - { context: verdict, definition: 法則が見つけた違反 1 件。重大さ（エラー・警告）・位置・問いを持つ }
       - { context: procedure, definition: 手順の文書に書いたコマンド・ファイル・skill の名前が、実物と違う所 1 件 }
+  - term: まだ無い名前
+    meanings:
+      - { context: verdict, definition: 仕様に書いたが、値オブジェクトならどのモデルにも、型（またはプログラム）ならコードに無い名前。これから作る名前のほか、書き間違いと、モデルかコードから消えた（名前が変わった）ものも含む。区別はできない }
+  - term: 保留した指摘
+    meanings:
+      - { context: verdict, definition: まだ無い名前の指摘のうち、それを書く工程の前の工程の確認がまだ有効でないので、エラーにせず、未観測として出すもの。その確認が有効になるとエラーになる。検査範囲の審査の記録がある案件だけで使う }
+      - { context: confirmation, definition: 書く工程か、その後の工程を確認するときに、エラーとして扱うもの }
   - term: AI レビューの指摘
     code_name: ReviewFinding
     meanings:

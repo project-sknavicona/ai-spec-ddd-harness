@@ -185,7 +185,7 @@ relations:
     upstream: verdict
     downstream: confirmation
     pattern: customer-supplier
-    rationale: "AI が決めた：検査の結果・要判断事項・影響範囲の受入基準を受け取り、受容・対処・審査・承認を記録する。判定が使う確認の状態は、判定が決めた入力の形に、審査・承認が合わせて渡す（ADR-0001-ONE-WAY）。環境契約の前提の状態も受け取り、sdh env list で出す"
+    rationale: "AI が決めた：検査の結果（保留した指摘を含む）・要判断事項・影響範囲の受入基準を受け取り、受容・対処・審査・承認を記録する。判定が使う確認の状態は、判定が決めた入力の形に、審査・承認が合わせて渡す（ADR-0001-ONE-WAY）。環境契約の前提の状態も受け取り、sdh env list で出す"
     carries: [WaiverKey, ResolutionKey, AcceptanceId]
   - id: REL-0024-VERDICT-GATE
     upstream: verdict
@@ -202,7 +202,7 @@ relations:
     upstream: confirmation
     downstream: gate
     pattern: customer-supplier
-    rationale: "AI が決めた：審査・承認が有効か、確認した回数、任せ方、一人で通した工程成果物とその不備の訂正を受け取り、先の工程の成果物を書いてよいかを決める。作業の終わりの検査は、審査・承認を通して判定を呼ぶ"
+    rationale: "AI が決めた：審査・承認が有効か、確認した回数、任せ方、一人で通した工程成果物とその不備の訂正を受け取り、先の工程の成果物を書いてよいかを決める。Bash で書かれた合議の記録と審査・承認の記録については、sdh panel が書いたものかを確かめ直した結果と、読めない記録のパスと理由を受け取り、書き込みを取り消させるかと、その理由に使う。作業の終わりの検査は、審査・承認を通して判定を呼ぶ"
     carries: [BundleName]
   - id: REL-0027-CONFIRM-SHOWCASE
     upstream: confirmation

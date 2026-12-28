@@ -1,11 +1,11 @@
-//! 未観測：検査していない、または検査できなかったこと。
+//! 未観測：検査していない、検査できなかった、または、判定をまだ決めないこと。
 
 use crate::foundation::domain::json::{JsonValue, ToJson};
 
 /// 未観測 1 件。安全とも違反とも判定せず、理由と一緒に出す（POL-0301-NEVER-SILENT）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Unobserved {
-    /// 検査できなかったもの
+    /// 検査していないか、判定をまだ決めないもの
     pub what: String,
     pub reason: String,
 }

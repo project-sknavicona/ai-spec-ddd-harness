@@ -1,6 +1,7 @@
 //! FEAT-0012-SIGNOFF の受入テスト。このファイルには工程成果物の名前と入るファイルを置き、ほかは下のモジュールに分ける。
 
 mod confirm;
+mod planned;
 pub mod receipt;
 mod record;
 mod review;

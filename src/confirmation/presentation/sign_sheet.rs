@@ -43,7 +43,7 @@ impl SignSheet<'_> {
         }
         text += &section("仮定（sdh コマンドはこれを前提に判定しています）", self.report.assumptions.iter().cloned());
         let unobserved = self.report.unobserved.iter().map(|u| format!("{}：{}", u.what, u.reason));
-        text += &section("未観測（sdh コマンドが検査していない範囲）", unobserved);
+        text += &section("未観測（sdh コマンドが検査していないか、判定をまだ決めていないもの）", unobserved);
         text += &section("受領証で検査していないこと", self.receipt_unchecked.map(str::to_string));
         if self.signing.is_solo {
             text += "\n■ 一人で通す（書いた人以外の承認の代わりに、あなたの審査で確認します）\n";
