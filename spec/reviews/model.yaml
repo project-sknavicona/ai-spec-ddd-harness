@@ -1,11 +1,11 @@
 format: sdh/review@1
 bundle: model
 round: 1
-at: "2026-12-27T19:19:09Z"
+at: "2026-12-28T03:55:41Z"
 tool_version: 0.10.0
 files:
     - path: spec/contexts/attestation/model.yaml
-      blob: 45660a234d338f2029a72976cc36249e61f3d6fc
+      blob: 40b489b2cfabd21291aee75e7c71a4a6f9db5b1c
     - path: spec/contexts/confirmation/model.yaml
       blob: 898ea02ab01908b81667b02a2a8f43018e587c1c
     - path: spec/contexts/foundation/model.yaml
@@ -13,15 +13,15 @@ files:
     - path: spec/contexts/gate/model.yaml
       blob: d585400f7530b63591da8ce31df05559b1ab718d
     - path: spec/contexts/observation/model.yaml
-      blob: 88c3e0c2c6575691b86c047c4a593189a511a506
+      blob: 6bbb4fcb3a58b25fd02ecec16d51d055afae4f40
     - path: spec/contexts/procedure/model.yaml
-      blob: 56362415fbc01bb4265859d7fe3710f11b3bb189
+      blob: 935e3132e2555a1c23cbe936e1cfadbc8d806374
     - path: spec/contexts/showcase/model.yaml
       blob: 1681db9661861fdd67484db0b0c39bd455677099
     - path: spec/contexts/specification/model.yaml
-      blob: 4ad504c42157fb8e9934814ace7fc89ab6b08ae5
+      blob: 5e877614023551841b7269835943d4d0ba263ce4
     - path: spec/contexts/verdict/model.yaml
-      blob: 13cee312feeab966909c1d4b408f4da9bd049eca
+      blob: 1fca1d4eab115127916fe2bfb421a1d6865371cc
     - path: spec/field.yaml
       blob: 0c79f9de73646a778b7dc3e551b632f1baf60895
     - path: spec/flows/FLOW-0001-CONTENT-DIGEST.yaml
@@ -47,21 +47,29 @@ files:
     - path: spec/flows/FLOW-0011-DETAIL-DIGEST.yaml
       blob: 0124130c6d754cad66623964a9a205e149f0b1e4
     - path: spec/strategic/context-map.yaml
-      blob: deee2d248c1fdb44c126b88cce74b85f492f0df8
+      blob: 01143d2cd6eae78a5a0a4c13060044878bef9868
     - path: spec/strategic/glossary.yaml
-      blob: c4e5b0d576853c90911f9c23822fc5b4efdd81af
+      blob: 20961728ec341df6818e8b7bb74dabca2060cb7d
 reviews:
     - reviewer: spec-reviewer
       findings:
-          - summary: showcase の INV-0802-CREDIT は、理由に声の利用規約を挙げているのに、根拠（basis）が無い（前の作業から残っている指摘）
+          - summary: showcase の INV-0802-CREDIT は、理由に声の利用規約を挙げているのに、根拠（basis）が無い
             at: spec/contexts/showcase/model.yaml
             resolution: declined
-            reason: 人が規約の文書と箇所を答えていないので、推測で書かない。今回の差分に含まれない
-          - summary: 不具合に見える所を、止めずに記録して最後に知らせる進め方は、人がまだ答えていない（人が決める）
-            at: spec/contexts/procedure/model.yaml
+            reason: 前回のレビューから残る指摘（今回は変えていない）。人が規約の文書と箇所を答えていないので、推測で書かない。規約の説明は NOTICE.md にある
+          - summary: POL-0404 の「go test と cargo test のほかのコマンド」は、「go と cargo の、別のコマンド」とも読める（任意。語句）
+            at: spec/contexts/attestation/model.yaml
             resolution: declined
-            reason: 「頼むだけで」と「動作は変えない」に沿う勧める案を採り、理由に「AI が決めた」と書いた。お披露目で人に伝え、覆せるようにする
+            reason: 前回のレビューから残る指摘（今回は変えていない）。前の文が go test と cargo test のコマンドの話なので、それ以外のコマンドと読める
     - reviewer: domain-reviewer
-      findings: []
+      findings:
+          - summary: review.solo の記載を元に戻したとき、stale から valid に戻る遷移が restoreSoloValid に無い（任意）
+            at: spec/contexts/confirmation/model.yaml
+            resolution: declined
+            reason: 前回のレビューから残る指摘（今回は変えていない）。stale から valid への遷移は restoreContent にあり、状態の決め方は INV-0601 の文で分かるので、誤った実装にはならない
     - reviewer: flow-reviewer
-      findings: []
+      findings:
+          - summary: 観測事実で古い受領証の結び付きを補う経路が、REL-0017・REL-0019 の carries と変換に出ていない（任意）
+            at: spec/strategic/context-map.yaml
+            resolution: declined
+            reason: 前回のレビューから残る指摘。番号から仕様の ID への変換は attestation の 1 か所だけが行うので、値のずれは起きない。REL-0019 の理由には、結び付きを補うために使うことを書いてある

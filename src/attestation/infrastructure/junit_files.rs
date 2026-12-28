@@ -25,6 +25,24 @@ pub fn read_since(root: &Path, patterns: &[String], since: SystemTime) -> Result
     Ok((report, read))
 }
 
+/// パターンに当てはまる XML をすべて、書かれた時刻と一緒に読む。古い結果かは、呼び出し元が時刻で決める。
+pub fn read_all(root: &Path, patterns: &[String]) -> Result<Vec<(TestReport, SystemTime)>, String> {
+    let mut reports = vec![];
+    for path in patterns.iter().flat_map(|pattern| files::glob(root, pattern.trim_start_matches('/'))) {
+        let file = files::join(root, &path);
+        let unreadable = |e: String| format!("JUnit の XML を読めません（{}）: {e}", shown(root, &path));
+        let metadata = std::fs::metadata(&file).map_err(|e| unreadable(e.to_string()))?;
+        if metadata.is_dir() {
+            continue;
+        }
+        let written = metadata.modified().map_err(|e| unreadable(e.to_string()))?;
+        let mut report = TestReport::default();
+        junit::read(&std::fs::read(&file).map_err(|e| unreadable(e.to_string()))?, &mut report).map_err(unreadable)?;
+        reports.push((report, written));
+    }
+    Ok(reports)
+}
+
 /// メッセージに書くパス。ルートが今のフォルダーなら、相対パスのまま書く。
 fn shown(root: &Path, path: &str) -> String {
     match root.to_string_lossy().as_ref() {

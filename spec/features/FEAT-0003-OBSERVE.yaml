@@ -99,6 +99,12 @@ requirements:
       elements: [CodeDigest]
       flows: [FLOW-0006-CODE-DIGEST]
       contracts: [git コマンド]
+  - id: REQ-0003-16-PROCESS
+    ears: "Java・TypeScript・Python・NetCOBOL・Rust のテストではないコードが、決めた一覧にある、プロセスを起動する関数・型・プログラムを使っているとき、システムは、モジュールと名前の組ごとに 1 件の runs_process を、起動に使う名前・言語・コンテキスト・層と一緒に返さなければならない"
+    rationale: "ストーリー STORY-0002 から：人は「Go だけでなく、すべての言語で動くようにする」と答えた。起動を観測しない言語では、書き漏れた前提に気づけない"
+    touches:
+      context: observation
+      elements: [Fact, POL-0305-PROCESS-READ, POL-0301-NEVER-SILENT]
 acceptance:
   - id: AC-0003-01-GLOB
     requirement: REQ-0003-01-SCOPE
@@ -415,3 +421,33 @@ acceptance:
     given: "Cargo.toml（package の name は shop-app）と src/lib.rs がある。どの対応にも一致しない tools/x.rs に、直前のコメントが AC-0001-01 の #[test] fn t がある"
     when: "sdh observe --origin telescope と sdh check --format json を実行する"
     then: "file=tools/x.rs・test=t の tested_by（主語は AC-0001-01）が出て、未観測に what「tools の rust のコード（1 ファイル）」、reason「コンテキストの対応が無い（field.yaml の code.contexts）」も出る"
+  - id: AC-0003-64-JAVA-PROCESS
+    requirement: REQ-0003-16-PROCESS
+    given: "field.yaml の code.contexts は、src/a/domain/** が a の domain 層、src/a/infra/** が a の infrastructure 層、src/b/domain/** が b の domain 層である。src/a/infra/A.java が、5 行目と 6 行目で new ProcessBuilder(…)、7 行目で Runtime.getRuntime().exec(…)、8 行目で Runtime rt = Runtime.getRuntime();、9 行目で rt.exec(…) と書く。src/b/domain/B.java は、com.example.ProcessBuilder を import して new ProcessBuilder() と書き、Runtime ではない変数 db で db.exec(…) と書き、Runtime.getRuntime().availableProcessors() を呼ぶ"
+    when: "sdh observe --origin telescope を実行する"
+    then: "主語 src/a/infra の runs_process が、target=java.lang.ProcessBuilder（source の行は 5）と target=java.lang.Runtime.exec（source の行は 7）の 2 件だけ出る。どちらも lang=java・from_context=a・from_layer=infrastructure である"
+  - id: AC-0003-65-TS-PROCESS
+    requirement: REQ-0003-16-PROCESS
+    given: "field.yaml の code.contexts は、src/a/domain/** が a の domain 層、src/a/infra/** が a の infrastructure 層、src/b/domain/** が b の domain 層である。src/a/infra の 7 つのファイルが、import { spawn as run } from 'node:child_process' と run(…)、import * as cp from 'child_process' と cp.execFile(…)、const { execSync } = require('child_process') と execSync(…)、import { exec } from 'child_process' だけ（使わない）、Bun.spawn(…) と new Deno.Command(…)、import cp from 'child_process' と cp.fork(…)、const { spawnSync: go } = await import('child_process') と go(…)、とそれぞれ書く。src/b/domain/b.ts は、/x/.exec(s) と、./own から import した spawn(…) と、const Bun = own() の後の Bun.spawn(…) を書く"
+    when: "sdh observe --origin telescope を実行する"
+    then: "初めの 3 つのファイルから child_process.spawn・child_process.execFile・child_process.execSync が 1 件ずつ、5 つ目のファイルから Bun.spawn と Deno.Command が 1 件ずつ、6 つ目と 7 つ目から child_process.fork と child_process.spawnSync が 1 件ずつ、runs_process の target として出る。import だけのファイルと src/b/domain/b.ts からは出ない"
+  - id: AC-0003-66-PY-PROCESS
+    requirement: REQ-0003-16-PROCESS
+    given: "field.yaml の code.contexts は、src/a/domain/** が a の domain 層、src/a/infra/** が a の infrastructure 層、src/b/domain/** が b の domain 層である。src/a/infra の 5 つのファイルが、import subprocess as sp と sp.run(…) と sp.Popen(…)、from subprocess import check_output as out と out(…)、import os と os.system(…) と os.path.join(…)、import subprocess だけ（使わない）、from subprocess import * と call(…)、とそれぞれ書く。src/b/domain/b.py は、検査範囲の中の src/b/domain/subprocess.py を from . import subprocess で読み込んで subprocess.run(…) と書き、self.system(…) も書く"
+    when: "sdh observe --origin telescope を実行する"
+    then: "subprocess.run・subprocess.Popen・subprocess.check_output・os.system・subprocess.call の 5 件だけが、runs_process の target として出る。import だけのファイルと src/b/domain/b.py からは出ない"
+  - id: AC-0003-67-COB-PROCESS
+    requirement: REQ-0003-16-PROCESS
+    given: "field.yaml の code.contexts は、src/a/domain/** が a の domain 層、src/a/infra/** が a の infrastructure 層、src/b/domain/** が b の domain 層である。src/a/domain/A.cbl が、5 行目で CALL 'system'、6 行目で CALL \"SYSTEM\"、7 行目で CALL 'OUTER'、8 行目で CALL WS-P と書く。src/b/domain/C.cbl は、CALL 'WinExec' と 1 行目に書いた登録集 src/copy/RUN.cpy を、5 行目の COPY RUN で取り込む。src/b/domain/B.cbl は CALL 'POPEN' と書き、検査範囲の中に PROGRAM-ID が POPEN のプログラムがある"
+    when: "sdh observe --origin telescope と sdh check --format json を実行する"
+    then: "runs_process は、主語 src/a/domain/A.cbl・target=SYSTEM・source の行が 5 のものと、主語 src/b/domain/C.cbl・target=WINEXEC・source が src/copy/RUN.cpy:1 のものの 2 件だけ出る。CALL WS-P は、今までと同じ「呼び出す先を変数で渡していて、ソースから決まらない」という未観測に出る。CALL 'POPEN' は、検査範囲の中のプログラムへの depends_on になる"
+  - id: AC-0003-68-RS-PROCESS
+    requirement: REQ-0003-16-PROCESS
+    given: "field.yaml の code.contexts は、src/a/domain/** が a の domain 層、src/a/infra/** が a の infrastructure 層、src/b/domain/** が b の domain 層である。src/a/infra の 5 つのファイルが、use std::process::Command と Command::new(…)、use std::process::{self, Command as Cmd} と Cmd::new(…)、tokio::process::Command::new(…)、use std::process::Command だけ（使わない）、use std::process と process::Command::new(…)、とそれぞれ書く。src/b/domain/b.rs は、use clap::Command と Command::new(…)、std::process::exit(1) を書く"
+    when: "sdh observe --origin telescope を実行する"
+    then: "初めの 2 つと 5 つ目のファイルから std::process::Command が 1 件ずつ、3 つ目から tokio::process::Command が 1 件、runs_process の target として出る。import だけのファイルと src/b/domain/b.rs からは出ない"
+  - id: AC-0003-69-PROCESS-NOT-TEST
+    requirement: REQ-0003-16-PROCESS
+    given: "field.yaml の code.contexts は、src/a/domain/** が a の domain 層、src/a/infra/** が a の infrastructure 層、src/b/domain/** が b の domain 層である。Java の src/test の下のファイル、TypeScript の a.test.ts、Python の test_a.py、Rust の #[cfg(test)] の mod の中だけで、プロセスを起動している。Go のコードは os/exec を import している"
+    when: "sdh observe --origin telescope を実行する"
+    then: "runs_process は 1 件も出ない。Go の os/exec は、今までと同じ imports_external の 1 件だけで出る"

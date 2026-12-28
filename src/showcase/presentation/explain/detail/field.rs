@@ -1,6 +1,7 @@
 //! 検査範囲の全文。
 
 use super::contracts::ContractSide;
+use super::environment;
 use crate::showcase::domain::materials::Materials;
 use crate::showcase::presentation::explain::escape::{code, codes, esc, num};
 use crate::showcase::presentation::explain::figure::scope::{distinct, scope_svg};
@@ -54,6 +55,7 @@ pub fn field(page: &mut PageWriter, given: &Materials, file: &NotedFile) {
     }
 
     ContractSide::Used.section(page, given);
+    environment::section(page, given);
     out_of_field(page, file, f);
 }
 

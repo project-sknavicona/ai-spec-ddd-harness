@@ -12,10 +12,10 @@ use super::rust_crates::{CratePlace, Crates, Resolved};
 use super::rust_items::{RustFile, TestFunction, read_items};
 use super::rust_lexer::lex;
 use super::token::{Token, without_comments};
-use super::{CodeReading, ReadingInput, members};
+use super::{CodeReading, ReadingInput, members, processes};
 use crate::foundation::domain::json::JsonValue;
 use crate::foundation::domain::path::base;
-use crate::observation::domain::acceptance_id::{AcceptanceId, ids_in_texts};
+use crate::observation::domain::acceptance_id::TestedIds;
 use crate::observation::domain::code_scope::CodePlace;
 
 struct RustSource {
@@ -89,6 +89,8 @@ fn dependencies(out: &mut FactCollector, source: &RustSource, files: &BTreeSet<&
             Resolved::UnknownCrate => has_unknown_crate = true,
         }
     }
+    let is_external = |module: &[String], path: &[String]| matches!(place.resolve(files, items, module, path), Resolved::External);
+    out.runs_processes(&file.path, file, processes::rust(items, is_external));
     if has_unknown_crate {
         out.unobserved(format!("{} の crate:: のパス", file.path), "Cargo.toml が無く、クレートの根を特定できない");
     }
@@ -96,8 +98,7 @@ fn dependencies(out: &mut FactCollector, source: &RustSource, files: &BTreeSet<&
 
 /// テストの名前は、cargo test が出す名前（モジュールのパスと関数の名前）にする。
 fn test(out: &mut FactCollector, source: &RustSource, t: &TestFunction) {
-    let mut ids = ids_in_texts(&t.texts);
-    ids.extend(AcceptanceId::in_name(&t.name));
+    let ids = TestedIds::in_texts(&t.texts).with_name(&t.name);
     let name = [&source.place.module[..], &t.module, std::slice::from_ref(&t.name)].concat().join("::");
-    out.tested(ids, &name, &source.file, t.line);
+    out.tested(&ids, &name, &source.file, t.line);
 }

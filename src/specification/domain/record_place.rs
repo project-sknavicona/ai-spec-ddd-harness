@@ -25,6 +25,8 @@ pub const RESTARTS_FILE: &str = "spec/restarts.yaml";
 pub const DELEGATIONS_FILE: &str = "spec/delegations.yaml";
 /// テストの受領証のフォルダー。
 pub const RECEIPTS_DIR: &str = ".sdh/attest";
+/// 環境の記録（環境契約を確認した結果）のフォルダー。
+pub const ENVIRONMENTS_DIR: &str = ".sdh/env";
 /// 確認の資料のフォルダー。
 pub const EXPLAIN_DIR: &str = ".sdh/explain";
 /// デモのフォルダー。
@@ -38,11 +40,13 @@ const RECORD_DIRS: [&str; 5] = [EXAMINATIONS_DIR, APPROVALS_DIR, REVIEWS_DIR, RE
 const RECORD_FILES: [&str; 3] = [ACCEPTANCES_FILE, RESTARTS_FILE, DELEGATIONS_FILE];
 
 /// AI の書き込みを拒否する場所。
-const WRITE_PROTECTED_DIRS: [&str; 6] = [EXAMINATIONS_DIR, APPROVALS_DIR, REVIEWS_DIR, RESOLUTIONS_DIR, PANELS_DIR, RECEIPTS_DIR];
+const WRITE_PROTECTED_DIRS: [&str; 7] =
+    [EXAMINATIONS_DIR, APPROVALS_DIR, REVIEWS_DIR, RESOLUTIONS_DIR, PANELS_DIR, RECEIPTS_DIR, ENVIRONMENTS_DIR];
 const WRITE_PROTECTED_FILES: [&str; 3] = [ACCEPTANCES_FILE, RESTARTS_FILE, DELEGATIONS_FILE];
 
 /// 変わっても、受領証を引き継げる場所。
-const RECEIPT_KEEPING_DIRS: [&str; 7] = [RECEIPTS_DIR, APPROVALS_DIR, EXAMINATIONS_DIR, REVIEWS_DIR, RESOLUTIONS_DIR, EXPLAIN_DIR, PANELS_DIR];
+const RECEIPT_KEEPING_DIRS: [&str; 8] =
+    [RECEIPTS_DIR, APPROVALS_DIR, EXAMINATIONS_DIR, REVIEWS_DIR, RESOLUTIONS_DIR, EXPLAIN_DIR, PANELS_DIR, ENVIRONMENTS_DIR];
 const RECEIPT_KEEPING_FILES: [&str; 3] = [ACCEPTANCES_FILE, RESTARTS_FILE, DELEGATIONS_FILE];
 
 /// デモの画像の拡張子。
@@ -91,6 +95,7 @@ mod tests {
             ("spec/approvals/model.yaml", true, true),
             ("spec/acceptances.yaml", true, true),
             (".sdh/attest/0a.json", true, true),
+            (".sdh/env/linux.json", true, true),
             (".sdh/explain/index.html", false, true),
             ("demo/product.yaml", false, true),
             ("demo/story-x/main.yaml", false, false),

@@ -2,7 +2,7 @@
 format: sdh/decision@1
 id: ADR-0003-JUDGE-INPUT
 title: 判定が受け取る入力の型は verdict が決め、confirmation の 1 か所で値を集める
-relates_to: [ADR-0001-ONE-WAY, verdict, confirmation, gate, showcase, POL-0502-INPUT-FROM-LATER, POL-0601-ONE-COLLECTOR]
+relates_to: [ADR-0001-ONE-WAY, ADR-0004-ENVIRONMENT-CONTRACT, verdict, confirmation, gate, showcase, POL-0502-INPUT-FROM-LATER, POL-0601-ONE-COLLECTOR]
 rejected:
   - { option: 審査・承認の状態を問い合わせるインターフェースを verdict に置き、confirmation が実装する, reason: 判定の途中でファイルや git を読めるようになり、同じ入力なら同じ結果になることを、判定だけのテストで確認できない }
   - { option: コマンドごとに値を集める, reason: check・explain・status・フックで集め方が分かれ、同じ仕様でも画面とコマンドの判定が食い違う }

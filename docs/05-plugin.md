@@ -6,7 +6,7 @@
   - **skill**：AI が従う手順書。
   - **サブエージェント**：別の文脈で動く AI。目視・レビュー・合議を担当する。
   - **フック**：AI の操作の前後に自動で動く検査。
-- 人が呼ぶ skill は、**sdh-run**（作業の依頼はすべてここから）・**sdh-migrate**（既存のプロジェクトを sdh の管理に移すとき）・**sdh-status**（今の工程を見るだけ）・**sdh-setup**（導入のときに 1 回）・**sdh-issue**（sdh 自身の不具合の起票）の 5 つです。ほかは AI だけが使う手順で、人の一覧には出しません（`user-invocable: false`）。人が工程の順番を覚えなくてよいようにするためです。
+- 人が呼ぶ skill は、**sdh-run**（作業の依頼はすべてここから）・**sdh-status**（今の工程を見るだけ）・**sdh-setup**（導入のときに 1 回）・**sdh-issue**（sdh 自身の不具合の起票）の 4 つです。ほかは AI だけが使う手順で、人の一覧には出しません（`user-invocable: false`）。人が工程の順番を覚えなくてよいようにするためです。
 - 作業の始めに、AI は人からストーリー（誰として・何をしたい・なぜなら）を聞きます。人に問うのは、求めているものをはっきりさせる問いだけです。業務の分け方やコードの作りは、AI が決めて理由を書きます。技術的な前提（どう使うものか・どこで動くか・言語など）は、人が確認したいと答えたときだけ問います。
 - 工程は 5 つで、すべての工程の終わりに人が確認します（constitution の P-AI-03「人間の承認なしに次の工程へ進まない」）。人が任せた作業では、AI の合議が人の代わりに確認します。
 - 検証が済んだら、AI が、出来上がったものを説明するデモを作ります。
@@ -50,7 +50,6 @@
 | skill | すること | 主に使う `sdh` のコマンド |
 |---|---|---|
 | sdh-run | 人が最初に呼ぶ。作る・機能を追加する・直す・仕様を変える・続きをする・資料を zip にする、のすべてを受ける。`sdh status` で今の工程を見て、下の手順を順に使い、人の確認が要るところで止まる | status |
-| sdh-migrate | 人が呼ぶ。sdh-run も、仕様が無くコードがあるときと、移行の途中のときに使う。既存のプロジェクトの今の動作から、検査範囲・設計・全部の機能の仕様を書き起こし、既存のテストを受入基準に結び付け、足りないテストを追加する。製品のコードは変えない。どこまで進んだかは `spec/detail/migration.md` に残す。仕様の形式を移す `sdh migrate` コマンドとは別のもの | status, check, new observation |
 | sdh-status | 人が呼ぶ。今の工程と、次にすることを示す。作業は進めない | status |
 | sdh-setup | 人が呼ぶ。人が端末で `sdh` を実行できるよう、シェルの設定ファイル（Windows ではユーザーの環境変数も）に PATH を追加する。追加する内容を示し、了承を得てから書く | version |
 | sdh-issue | 人も AI も呼ぶ。sdh 自身の不具合を再現させ、同じ issue が無いかを調べ、sdh の GitHub リポジトリに起票する。公開のリポジトリなので案件の情報は書かず、題と本文を人に見せて了承を得てから起票する（AI に任されていても、人に聞く） | version |
@@ -113,7 +112,7 @@ skill の中では、決まった判断を AI にさせません（constitution 
 | 時点 | すること |
 |---|---|
 | ツールの実行前（ファイルの書き込み） | 工程の順に反する書き込みを拒否する（下の表） |
-| ツールの実行前（ファイルの書き込み） | sdh だけが書く記録の書き換えを拒否する。対象は `spec/examinations/`・`spec/approvals/`・`spec/reviews/`・`spec/resolutions/`・`spec/acceptances.yaml`・`spec/restarts.yaml`・`spec/delegations.yaml`・`spec/panels/`・`.sdh/attest/` |
+| ツールの実行前（ファイルの書き込み） | sdh だけが書く記録の書き換えを拒否する。対象は `spec/examinations/`・`spec/approvals/`・`spec/reviews/`・`spec/resolutions/`・`spec/acceptances.yaml`・`spec/restarts.yaml`・`spec/delegations.yaml`・`spec/panels/`・`.sdh/attest/`・`.sdh/env/` |
 | ツールの実行前（ファイルの書き込み） | 拒否しないとき、検査範囲のコードなら、そのファイルの約束を AI に渡す（04 の「ファイルごとの約束」） |
 | ツールの実行前（コマンド） | `sdh examine`・`sdh approve`・`sdh accept`・`sdh restart`・`sdh undo`・`sdh delegate` の実行を拒否する。コマンドの書き込み先にも、ファイルの書き込みと同じ規則を当てはめる |
 | ツールの実行後（コマンド） | 実行の間に更新・削除されたファイルを調べ、規則に反するものがあれば、元に戻すよう AI に返す |
@@ -135,7 +134,7 @@ skill の中では、決まった判断を AI にさせません（constitution 
 
 - コマンドはシェルの字句に分けて調べます。リダイレクトの先と、`tee`・`sed -i`・`cp`・`mv`・`rm` などの引数を、書き込み先として読みます。相対パスは AI の作業フォルダーから求め、コマンドの中の `cd` も追います。
 - 実行後の検査では、内容が最後のコミットと同じファイルは対象にしません。
-- `sdh attest`・`sdh review`・`sdh resolve`・`sdh panel` が書いた記録も、規則に反する書き込みとしては扱いません。`sdh panel` の記録は、委任と票から正しさを確認できるものに限ります。
+- `sdh attest`・`sdh env attest`・`sdh review`・`sdh resolve`・`sdh panel` が書いた記録も、規則に反する書き込みとしては扱いません。`sdh panel` の記録は、委任と票から正しさを確認できるものに限ります。
 
 **作業の終了時の検査**
 
@@ -160,7 +159,6 @@ skill などを直したときは、工程を通して動かし、結果を測�
   plugin.json               プラグインの名前とバージョン
 skills/                     手順書。1 つの skill に 1 つのフォルダー
   sdh-run/SKILL.md          人が最初に呼ぶ
-  sdh-migrate/SKILL.md      人が呼ぶ。sdh-run も使う
   sdh-status/SKILL.md       人が呼ぶ
   sdh-setup/SKILL.md        人が呼ぶ
   sdh-issue/SKILL.md        人も AI も呼ぶ

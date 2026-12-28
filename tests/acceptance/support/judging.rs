@@ -5,6 +5,7 @@ use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::path::Path;
 
+use sdh::attestation::application::environments::environment_records;
 use sdh::foundation::domain::json::JsonValue;
 use sdh::foundation::domain::json_read;
 use sdh::observation::application::observe::observe;
@@ -35,7 +36,8 @@ pub fn input_on_disk(root: &Path) -> JudgeInput {
     let seen = observe(&loaded, version);
     let observed = Observed { facts: seen.facts, unobserved: seen.unobserved, tests_read: seen.tests_read, visual: seen.visual, visual_files: vec![] };
     let details = details::details(&loaded);
-    JudgeInput { details, observed, ..JudgeInput::of_spec(loaded.spec.clone(), loaded.all_problems(version), version) }
+    let environments = environment_records(root, &loaded.spec);
+    JudgeInput { details, observed, environments, ..JudgeInput::of_spec(loaded.spec.clone(), loaded.all_problems(version), version) }
 }
 
 /// 案件を判定し、結果の指摘と未観測・仮定を表示する。

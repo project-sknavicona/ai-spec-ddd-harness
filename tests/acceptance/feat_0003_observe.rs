@@ -8,6 +8,7 @@ mod java;
 mod members;
 mod observing;
 mod output;
+mod processes;
 mod python;
 mod rust_code;
 mod scope;

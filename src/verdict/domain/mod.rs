@@ -13,6 +13,7 @@
 //! | 法則の一覧と実行する順、必ず実行する法則 | [`law::run_laws`]・[`law::ALWAYS_ON`] |
 //! | 法則 1 つずつの判定 | [`laws`] |
 //! | 金額の端数処理・規約・経路の計算・反例の探索で試す入力 | [`flow_calc`] |
+//! | 環境契約の、環境ごとの状態 | [`environment_state::environment_states`] |
 //! | 影響範囲（集約 Impact）・確認し直す工程成果物 | [`impact::Impact`]・[`impact::reconfirmation`] |
 //! | 仕様を書く工程（1〜4）を、要素やファイルから決める | [`step::Step`] |
 //! | 要判断事項（集約 DecisionPoint）とその鍵 | [`decision_point::DecisionPoint`]・[`decision_point::resolution_key::ResolutionKey`] |
@@ -25,6 +26,7 @@ pub mod confirmed;
 pub mod correction;
 pub mod decision_link;
 pub mod decision_point;
+pub mod environment_state;
 pub mod finding;
 pub mod flow_calc;
 pub mod impact;

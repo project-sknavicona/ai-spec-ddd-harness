@@ -102,6 +102,10 @@ Go・Java・TypeScript・Python・NetCOBOL・Rust の 6 言語と、Cedar（認�
 - 関数の名前には `-` を使えないので、`_` で区切って書きます（Go：`TestAC_0012_01_…`、Java：`ac_0012_01_rounds`、Python：`test_ac_0012_01`、Rust：`ac_0012_01_rounds`）。Java・Python・Rust では、大文字と小文字を区別しません。Go では大文字の `AC` だけを読みます。
 - TypeScript は、テストの名前が文字列なので、`-` 区切りの ID だけを読みます。`_` 区切りの ID は読みません。
 
+**環境契約の ID の書き方**
+
+前提を検証するテストには、環境契約の ID（02 の「`environment_contracts`」）を、受入基準の ID と同じ所に、同じ形で書きます（例：コメントに `ENV-0001-HARDLINK`、名前に `TestENV_0001_…`）。種類は受入基準と同じ `trace` で、述語は `confirmed_by` です。
+
 **テストのファイル**
 
 テストのファイルは、コンテキストに属さない場所（例：`test/`）に置いてもかまいません。受入基準との結び付きだけを読み、テストのファイルの依存は数えません。見分け方は次のとおりです。
@@ -132,6 +136,28 @@ Go・Java・TypeScript・Python・Rust は、型の**項目**（フィールド�
 
 - モジュールの組ごとに、最初の 1 つを出します。自分自身への依存は出しません。
 - 外のライブラリ（標準ライブラリ、node_modules、pip で入れたもの、Cargo の依存のクレートなど）への依存は、組み込みの法則が使わないので出しません。Go だけは `imports_external` として出し、「application 層は `os/exec` を import しない」のような案件の法則（`laws.yaml`）で使えます。
+
+**プロセスの起動**
+
+ほかのプロセスを起動する書き方を読みます。ENV-DECLARED と、案件の法則で使います。
+
+| 言語 | 観測事実 | 見つける書き方 |
+|---|---|---|
+| Go | `imports_external` の `os/exec` | `os/exec` の import（使っていなくても数える） |
+| Java | `runs_process` | `ProcessBuilder`、`Runtime` の `exec` |
+| TypeScript | `runs_process` | `child_process` の `exec`・`execFile`・`execFileSync`・`execSync`・`fork`・`spawn`・`spawnSync`、`Bun.spawn`・`Bun.spawnSync`、`Deno.Command`・`Deno.run` |
+| Python | `runs_process` | `subprocess` の `run`・`call`・`check_call`・`check_output`・`Popen`・`getoutput`・`getstatusoutput`、`os` の `system`・`popen`・`startfile`・`posix_spawn`・`posix_spawnp` と `exec`・`spawn` で始まる関数、`asyncio` の `create_subprocess_exec`・`create_subprocess_shell`、`pty.spawn` |
+| NetCOBOL | `runs_process` | 定数で書いた CALL の `SYSTEM`・`POPEN`・`EXECL`・`EXECLE`・`EXECLP`・`EXECV`・`EXECVE`・`EXECVP`・`POSIX_SPAWN`・`POSIX_SPAWNP`・`WINEXEC`・`CREATEPROCESSA`／`W`・`SHELLEXECUTEA`／`W`・`SHELLEXECUTEEXA`／`W`（大文字と小文字を区別しない） |
+| Rust | `runs_process` | `std::process::Command`・`tokio::process::Command` |
+| 目視で読む言語 | 目視の `runs_process` | AI が読んで書いたもの |
+
+- Go 以外は、import しただけでは数えず、使っている所を数えます。モジュールと名前の組ごとに、初めの 1 件を出します。
+- import の別名は、元の名前に直します。検査範囲の中の、同じ名前の別のものは除きます。テストのコードも除きます。
+- `target` は、モジュールか型から始まる元の名前です。例：`java.lang.ProcessBuilder`・`java.lang.Runtime.exec`・`child_process.spawn`（`node:` は付けない）・`Bun.spawn`・`subprocess.run`・`std::process::Command`。NetCOBOL は大文字にした `SYSTEM` などです。
+- 上の表に無い書き方（execa などのライブラリ、起動する関数を変数やリフレクションで選ぶ呼び出しなど）と、文字列に埋め込んだ式（`` `${…}` `` や f 文字列）の中の起動は、見つけません。表にある名前でも、読み込み方によっては見つけません（例：モジュール `bun` からの import、`cp?.exec`、Rust の `use super::*` を通した `Command`）。そのための未観測も出しません（NetCOBOL の変数の CALL や Java の `Class.forName` などは、下の「未観測にするもの」のとおり出ます）。
+- TypeScript で `child_process` から `spawn` などを import したファイルでは、同じ名前のメソッドの宣言・引数・変数も、起動と数えることがあります。
+- TypeScript の読み方は、JavaScript のファイル（`.js`・`.jsx`・`.mjs`・`.cjs`）を読みません。
+- NetCOBOL の名前の一覧は、製品の公式の資料とは照合していません。
 
 **Rust の依存**
 
@@ -201,11 +227,12 @@ law(facts, field) → [ { law, degree, facts: [観測事実の ID…], message, 
 | FLOW-PAIR・FLOW-UNTRANSLATED | 規約の違う項目の数 |
 | SIGNOFF-STALE | 確認した後に変わったファイルの数 |
 | EXTERNAL-REFRESH・EXTERNAL-ACL-FIELDS、AC-TEST の「1 つも読めていない」警告 | 該当するものの件数 |
+| ENV-DECLARED | 根拠にした観測事実の、出典のファイルの数 |
 | ほかの法則（LAYER-DIRECTION・CONTEXT-BOUNDARY は、違反した依存 1 つごとに指摘を 1 件出す） | いつも 1 |
 
 ### 組み込みの法則（初版）
 
-30 個あります。「主張しないこと」や案件の法則とは別に、sdh コマンドがいつも持っているものです。
+32 個あります。「主張しないこと」や案件の法則とは別に、sdh コマンドがいつも持っているものです。
 
 **仕様の形と変更を見る法則**
 
@@ -231,6 +258,13 @@ law(facts, field) → [ { law, degree, facts: [観測事実の ID…], message, 
 | EXTERNAL-ACL-FIELDS | 約束の項目（`uses` の `fields`）を、翻訳する層の型（`uses` の `type`）が持っているか |
 | EXTERNAL-PUBLISHED | コピーがほかの案件の `model.yaml` のとき、`uses` が、相手の公開するイベントと合っているか |
 | EXTERNAL-REFRESH | コピーを取得し直す手段があるか。警告 |
+
+**前提にしている環境を見る法則**（くわしくは 04 の「[環境契約を確認する](04-tool.md#環境契約を確認するenv)」）
+
+| 法則 ID | 検査すること |
+|---|---|
+| ENV-ASSUMPTION | 環境契約の前提が、確認した環境で崩れていないか（環境の記録に fail が残っていないか）。結果が無い・古いなど、成り立つと言えないものは未観測にする |
+| ENV-DECLARED | プロセスを起動するコンテキストに（言語によらない。上の「プロセスの起動」）、動作（runtime）で使う環境契約があるか。警告。コンテキストごとに 1 件。テストのコードは見ない。根拠が目視だけなら、目視止まりにする。`environment_contracts` の欄がある案件では、目視で読む言語（cedar を除く）について、目視に書かれた起動だけを検査していることを、言語ごとに未観測にする。コンテキストの分からない目視の起動（値が `{ }` の形でないか、出典のファイルに対応するコンテキストが無い）も、1 件ずつ未観測にする |
 
 **部品内のずれを見る法則**
 

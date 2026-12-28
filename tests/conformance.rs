@@ -7,6 +7,10 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+#[allow(dead_code)]
+#[path = "acceptance/support/since_baseline.rs"]
+mod since_baseline;
+
 fn cases() -> Vec<PathBuf> {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("conformance/testdata/cases");
     let mut out: Vec<PathBuf> = std::fs::read_dir(&dir).expect("例がありません").filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.is_dir()).collect();
@@ -68,6 +72,7 @@ fn cases_match_expected() {
             continue;
         }
         let b = std::fs::read_to_string(&want).unwrap().replace("\r\n", "\n");
+        let b = since_baseline::json(dir.file_name().unwrap().to_str().unwrap(), &b);
         if b != got {
             failed.push(format!("{}\n--- 期待\n{b}\n--- 結果\n{got}", dir.display()));
         }

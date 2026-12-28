@@ -1,0 +1,481 @@
+format: sdh/feature@1
+id: FEAT-0025-ENVIRONMENT
+title: "環境契約：前提にしている環境の挙動の確認"
+purpose: "sdh を使って案件を開発・保守する人のため。コードも仕様も変えていないのに、OS・コマンド・通信・ビルドのツールの変化で動かなくなると、気づけず、どこに影響するかも分からない。前提にしている挙動を仕様に書き、本物の環境で確認した結果と照合して、成り立っているか、崩れたか、確認していないかを示す。"
+stories: [STORY-0002-ENVCONTRACT]
+requirements:
+  - id: REQ-0025-01-FORM
+    ears: "spec/field.yaml に environment_contracts が書かれたとき、システムは、ID・前提の文・使う場面・環境の名前・崩れたときに起きること・検証の手段の形を検査し、値の誤り・環境の名前の重複・書き漏れを SPEC-SCHEMA、ID の形・番号の重複・無いコンテキストを SPEC-ID のエラーにしなければならない"
+    rationale: "ストーリー STORY-0002 から：環境の名前や使うコンテキストを書き漏らすと、確認していないことも、影響する所も示せない"
+    touches:
+      context: specification
+      elements: [Spec, POL-0206-ENV-FORM, INV-0202-UNKNOWN-KEY, INV-0203-UNIQUE-NUMBER]
+  - id: REQ-0025-02-DAYS
+    ears: "確認した結果を古いとみなす日数を決めるとき、システムは、環境契約の max_age_days、案件全体の environment_max_age_days、30 の順に、最初に書かれているものを使わなければならない"
+    rationale: "人から聞いた（STORY-0002 の問い）：既定は 30 日で、案件全体と環境契約ごとに変えられるようにする"
+    touches:
+      context: specification
+      elements: [Spec, POL-0207-ENV-DAYS]
+  - id: REQ-0025-03-REFER
+    ears: "要求の touches の contracts か、変更要求の affects に、環境契約の ID が書かれたとき、システムは、その ID を公開契約の名前と同じく参照先として受け付けなければならない"
+    rationale: "ストーリー STORY-0002 から：前提が崩れたときに、どの要求に影響するかを調べられるようにする"
+    touches:
+      context: specification
+      elements: [Spec, POL-0206-ENV-FORM]
+  - id: REQ-0025-04-READ
+    ears: "テストに環境契約の ID が書かれているとき、システムは、受入基準の ID と同じ場所と書き方で読み、番号の部分だけを主語にした confirmed_by を観測事実として返さなければならない"
+    rationale: "ストーリー STORY-0002 から：どのテストがどの前提を確認するかを、コードから読む。受入基準の tested_by と分けないと、受入基準の検査の結果が変わる"
+    touches:
+      context: observation
+      elements: [POL-0304-ENV-READ]
+  - id: REQ-0025-05-ATTEST
+    ears: "sdh env attest に環境の名前と、テストのコマンド・JUnit の XML・手作業の結果・バージョンのどれかが渡されたとき、システムは、結果を .sdh/env/<環境の名前>.json に残し、崩れている前提があっても記録を書き、終了コード 1 を返さなければならない"
+    rationale: "ストーリー STORY-0002 から：本物の環境で確認した結果を、コードのコミットとは別に、環境ごとに残す。残っている fail も終了コードに含めるのは AI が決めた：同じ記録に対する sdh check の ENV-ASSUMPTION と同じ結果にするため"
+    touches:
+      context: attestation
+      elements: [POL-0405-ENV-RECORD]
+      contracts: ["sdh コマンド（AI と CI が使うもの）"]
+  - id: REQ-0025-06-KEEP
+    ears: "環境の記録がすでにあるとき、システムは、この実行で pass か fail が出たテストの結果だけを書き換え、確認し直していない fail と、渡された結果より新しい結果を残さなければならない。ただし、記録の時刻がこの実行の結果を書く時刻より後なら、この実行を始めた時刻とみなして比較し、pass の記録には、渡された fail をその時刻によらず入れなければならない。また、go のサブテストを絞った実行の pass は、確認し直した結果とみなさず、記録に入れてはならない"
+    rationale: "人から聞いた（STORY-0002 の問い）：崩れた結果は、確認し直して成り立つと分かるまで消さない"
+    touches:
+      context: attestation
+      elements: [POL-0406-ENV-KEEP, POL-0405-ENV-RECORD]
+  - id: REQ-0025-07-ACCEPT
+    ears: "仕様に合わない環境の名前か結果が渡されたとき、システムは、それを記録に入れず、理由を標準エラーに出さなければならない"
+    rationale: "ストーリー STORY-0002 から：綴りを間違えた環境や番号の結果が記録に入ると、確認していない前提を、確認したと読む"
+    touches:
+      context: attestation
+      elements: [POL-0407-ENV-ACCEPT]
+      contracts: ["sdh コマンド（AI と CI が使うもの）"]
+  - id: REQ-0025-08-STATE
+    ears: "環境契約があるとき、システムは、環境契約と環境の組ごとに、確認していない・前提が書き換わった・崩れている・日数が過ぎた・バージョンが違う・成り立っているの順に調べて状態を 1 つに決め、崩れているだけを ENV-ASSUMPTION のエラーにし、成り立っている以外の残りを未観測に出さなければならない"
+    rationale: "人から聞いた（STORY-0002 の問い）：環境ごとに出し、1 つでも崩れていれば失敗とする。古い結果は失敗にせず未観測にする"
+    touches:
+      context: verdict
+      elements: [POL-0506-ENV-STATE, POL-0503-ALWAYS-ON, POL-0501-PURE]
+  - id: REQ-0025-09-METHOD
+    ears: "記録の検証の手段が、仕様に書いた今の手段と違うとき、システムは、fail だけを使って崩れているのままにし、直し方を指摘に出さなければならない"
+    rationale: "人から聞いた（STORY-0002 の問い）：崩れた結果は、確認し直して成り立つと分かるまで消さない。検証の手段を書き換えるだけで失敗が消えるのを防ぐ"
+    touches:
+      context: verdict
+      elements: [POL-0507-ENV-METHOD]
+  - id: REQ-0025-10-DECLARED
+    ears: "検査範囲の laws が ENV-DECLARED を選んでいるとき、システムは、コードがほかのプロセスを起動しているのに、動作で使う環境契約が 1 つも無いコンテキストを、言語によらず、起動に使う名前と一緒に警告として出さなければならない。環境契約の欄がある案件では、目視で読む言語について、目視に書かれた起動だけを検査していることと、値がオブジェクトでなくコンテキストが分からない目視の起動を検査していないことを、未観測に出さなければならない"
+    rationale: "ストーリー STORY-0002 から：書き漏れた前提は、崩れても気づけない。人は「Go だけでなく、すべての言語で動くようにする」と答えた"
+    touches:
+      context: verdict
+      elements: [POL-0508-ENV-DECLARED]
+  - id: REQ-0025-11-LIST
+    ears: "sdh env list を実行したとき、システムは、環境契約と環境の組をすべて、状態・確認した時刻・バージョン・古さを確認したかと一緒に出し、状態に関係なく終了コード 0 で終わらなければならない"
+    rationale: "ストーリー STORY-0002 から：今も成り立っているか、崩れたか、確認していないかを、1 つの一覧で知る"
+    touches:
+      context: confirmation
+      elements: [POL-0601-ONE-COLLECTOR, POL-0506-ENV-STATE]
+      contracts: ["sdh コマンド（AI と CI が使うもの）"]
+  - id: REQ-0025-12-IMPACT
+    ears: "sdh impact に環境契約の ID が渡されたとき、システムは、それに依存する要求・受入基準・テストと、使うコンテキストのコードに加えて、使う場面と崩れたときに起きることを出さなければならない"
+    rationale: "ストーリー STORY-0002 から：環境の変化で動かなくなったとき、どこに影響するかを知る。ビルドの前提のように、たどれるコードが無いものでも、何が起きるかを示す"
+    touches:
+      context: verdict
+      elements: [Impact, POL-0509-ENV-IMPACT, INV-0507-UNTRACED]
+      contracts: ["sdh コマンド（AI と CI が使うもの）"]
+  - id: REQ-0025-13-DECISION
+    ears: "環境契約の欄が無いか、検証の手段が書かれていないか、動作で使う環境契約をどの要求も指していないとき、システムは、それを要判断事項として出さなければならない"
+    rationale: "ストーリー STORY-0002 から：確認できない前提を、人が知らないまま進めるのを防ぐ"
+    touches:
+      context: verdict
+      elements: [DecisionPoint, INV-0505-KEY, INV-0506-NOT-DECIDED, ResolutionKey]
+      flows: [FLOW-0003-RESOLUTION-KEY]
+  - id: REQ-0025-14-SHOW
+    ears: "検査範囲の資料を表示するとき、システムは、環境契約ごとに、前提の文・使う場面・検証の手段・崩れたときに起きることと、判定から受け取った環境ごとの状態を出さなければならない"
+    rationale: "ストーリー STORY-0002 から：審査・承認する人が、何を前提にしているかと、今の状態を読めるようにする"
+    touches:
+      context: showcase
+      elements: [POL-0506-ENV-STATE]
+  - id: REQ-0025-15-CI
+    ears: "案件が templates/github/sdh-environment.yml をコピーしたとき、システムは、環境ごとの確認を定期的に実行し、崩れた前提があるときも含めて、変わった記録をプルリクエストにし、開いているプルリクエストがあれば、その記録と main の記録を合わせたものに続けて結果を書き、崩れた前提があればワークフローを失敗にしなければならない"
+    rationale: "ストーリー STORY-0002 から：コードを変えない間も環境は変わるので、push とプルリクエストの検査だけでは気づけない。開いているプルリクエストと main の両方の記録から続けないと、マージする前の fail か、main に後から入った fail が、確認し直さずに消える"
+    touches:
+      context: procedure
+      elements: [ProcedureDocument]
+      contracts: ["GitHub Actions と GitHub の操作"]
+  - id: REQ-0025-16-PLACE
+    ears: "AI が環境の記録のファイルに直接書き込むか削除しようとしたとき、システムは、受領証と同じく拒否し、sdh env attest が書いた記録は受け入れなければならない"
+    rationale: "ストーリー STORY-0002 から：記録のファイルを書き換えて、テストも手順も実行せずに成り立っていることにするのを防ぐ。手作業の結果は AI も sdh env attest で残せるので、手作業であることを一覧と資料に出す"
+    touches:
+      context: specification
+      elements: [POL-0203-RECORD-PLACE]
+  - id: REQ-0025-17-RECEIPT
+    ears: "コミットの間で環境の記録のファイルだけが変わったとき、システムは、受領証を引き継がなければならない"
+    rationale: "ストーリー STORY-0002 から：引き継げないと、環境の記録をコミットするたびに受領証を再作成することになる。環境の記録は、テストの結果を変えない"
+    touches:
+      context: specification
+      elements: [POL-0203-RECORD-PLACE]
+  - id: REQ-0025-18-TOLD
+    ears: "sdh env attest に渡された結果を記録に入れなかったとき、システムは、前の記録を変えず、入れなかったことだけを理由に終了コードを変えてはならない"
+    rationale: "AI が決めた：1 つの実行で複数の環境契約の結果を渡すので、1 つを受け付けなくても、ほかの結果は残す。前の fail が、手段の違う結果で消えるのを防ぐ"
+    touches:
+      context: attestation
+      elements: [POL-0407-ENV-ACCEPT, POL-0406-ENV-KEEP]
+acceptance:
+  - id: AC-0025-01-VALID
+    requirement: REQ-0025-01-FORM
+    given: "id が ENV-0001-HARDLINK、statement・breaks・used_in [runtime, build]・contexts [a]・environments [linux, windows]・verify { by: test } を持つ環境契約と、使う場面が build だけで contexts と verify の無い環境契約 ENV-0002 がある"
+    when: "sdh check --format json を実行する"
+    then: "SPEC-SCHEMA も SPEC-ID も出ない。environment_contracts が [] のとき、または欄が無いときも出ない"
+  - id: AC-0025-02-MISSING
+    requirement: REQ-0025-01-FORM
+    given: "id・statement・breaks・used_in・environments のうち 1 つが無い環境契約が 1 つずつと、used_in が []、environments が [] の環境契約、使う場面に runtime があるのに contexts が無い環境契約がある"
+    when: "sdh check --format json を実行する"
+    then: "すべて SPEC-SCHEMA のエラーになる。初めの 5 つは「必須の項目 \"<項目>\" がありません」、空の 2 つは「環境契約 <ID> の used_in が空です」「環境契約 <ID> の environments が空です」、最後は「環境契約 <ID> は動作（runtime）で使うので、使うコンテキスト（contexts）が必要です」である"
+  - id: AC-0025-03-VALUES
+    requirement: REQ-0025-01-FORM
+    given: "id が ENV-01 の環境契約、used_in が deploy の環境契約、verify の by が guess の環境契約、環境の名前が Linux・linux_x64・空の文字列・-linux の環境契約がある"
+    when: "sdh check --format json を実行する"
+    then: "ENV-01 は「ID \"ENV-01\" の形が違います」で始まる SPEC-ID のエラー、残りは SPEC-SCHEMA のエラーになる。使う場面は runtime・build・test・release、検証の手段は test・manual・runtime・version・none が使えると出る。環境の名前は「環境の名前 \"<名前>\" は使えません（英小文字か数字で始め、英小文字・数字・ハイフンで書きます）」になる"
+  - id: AC-0025-04-VERIFY
+    requirement: REQ-0025-01-FORM
+    given: "verify の by が manual で procedure が無い、runtime で notice が無い、none で reason が無い、version で環境契約の version が無い、の 4 つの環境契約がある"
+    when: "sdh check --format json を実行する"
+    then: "順に、手順（procedure）・通知の方法（notice）・理由（reason）・前提のバージョン（version）が必要だという SPEC-SCHEMA のエラーが 1 件ずつ出る。それぞれの項目を書けば出ない"
+  - id: AC-0025-05-UNIQUE
+    requirement: REQ-0025-01-FORM
+    given: "ENV-0001-A と ENV-0001-B の 2 つの環境契約と、contexts に context-map.yaml に無い名前 zzz を書いた環境契約、environments に linux を 2 回書いた環境契約がある"
+    when: "sdh check --format json を実行する"
+    then: "番号の重複と、「コンテキスト \"zzz\" は context-map.yaml にありません」が SPEC-ID のエラーで、環境の名前の重複が SPEC-SCHEMA のエラーで、1 件ずつ出る"
+  - id: AC-0025-06-DAYS
+    requirement: REQ-0025-02-DAYS
+    given: "max_age_days が 7 の環境契約と、max_age_days の無い環境契約がある。案件全体の environment_max_age_days は 14 の場合と、書いていない場合がある"
+    when: "sdh env list --format json を実行する"
+    then: "max_age_days は、14 を書いた場合は 7 と 14、書いていない場合は 7 と 30 になる"
+  - id: AC-0025-07-DAYS-RANGE
+    requirement: REQ-0025-02-DAYS
+    given: "環境契約の max_age_days と、案件全体の environment_max_age_days が、0・-1・1 の 3 通りである"
+    when: "sdh check --format json を実行する"
+    then: "0 と -1 では、どちらの項目も「1 以上の整数」と書いた SPEC-SCHEMA のエラーになり、1 ではならない"
+  - id: AC-0025-08-REFER
+    requirement: REQ-0025-03-REFER
+    given: "環境契約 ENV-0001-HARDLINK がある。要求の touches の contracts に ENV-0001-HARDLINK を書いたもの、番号だけの ENV-0001 を書いたもの、無い ENV-0009-NONE を書いたものがある。変更要求の affects に、ENV-0001-HARDLINK を書いたものと、ENV-0009-NONE を書いたものもある"
+    when: "sdh check --format json を実行する"
+    then: "ENV-0001-HARDLINK を書いたものは、contracts でも affects でも SPEC-ID が出ない。残りの 3 つは「環境契約 \"<書いた値>\" はありません」で始まる SPEC-ID のエラーになる"
+  - id: AC-0025-09-CONFIRMED
+    requirement: REQ-0025-04-READ
+    given: "Go の TestLink のすぐ上のコメントに ENV-0001-HARDLINK と AC-0001-01、Go の TestENV_0002_Fork の名前、Rust・Java・Python・TypeScript のテスト 1 つずつに ENV-0003 が書いてある"
+    when: "sdh observe を実行する"
+    then: "confirmed_by は、主語 ENV-0001 が test=TestLink、ENV-0002 が test=TestENV_0002_Fork、ENV-0003 が 4 つの言語のテストで 1 件ずつ出る。kind は trace、axis は test で、value の項目は tested_by と同じ file・lang・test である。tested_by は AC-0001-01 の 1 件だけで、ENV の番号は入らない"
+  - id: AC-0025-10-RECORD
+    requirement: REQ-0025-05-ATTEST
+    given: "環境 linux で確認する、検証の手段が test の ENV-0001-A と ENV-0002-B がある。ENV-0001 を指すテストは TestX と TestY、ENV-0002 を指すテストは TestZ で、3 つとも pass になる"
+    when: "sdh env attest --environment linux -- <go test -json の出力を出すコマンド> を実行する"
+    then: ".sdh/env/linux.json ができ、format は sdh/environment@1、environment は linux である。contracts は ID の順で、それぞれに仕様に書いた ID（キーワードを含む）・statement・version・results がある。ENV-0001-A の results は 2 件で、method が test、test・file・outcome・at・commit がある。at は秒までのローカルの時刻である。終了コードは 0 である"
+  - id: AC-0025-11-FAIL
+    requirement: REQ-0025-05-ATTEST
+    given: "環境 linux で確認する ENV-0001 を指すテストが TestX（pass）と TestY（fail）である。2 つ目の案件では、コマンドがテストの結果を出さずに終了コード 3 で終わる。3 つ目の案件では、ENV-0001 のテストは pass で、環境契約を指さないテストが fail になり、コマンドが終了コード 1 で終わる"
+    when: "それぞれで sdh env attest --environment linux -- <コマンド> を実行する"
+    then: "3 つとも終了コード 1 である。1 つ目は記録を書き、標準出力に ENV-0001 と TestY の名前が出る。2 つ目は記録を作らない。3 つ目は ENV-0001 の pass を記録に書く"
+  - id: AC-0025-12-OLD-FAIL
+    requirement: REQ-0025-05-ATTEST
+    given: "linux.json に ENV-0001 の TestY の fail が残っている。今回は ENV-0002 の TestZ だけを実行し、pass になる"
+    when: "sdh env attest --environment linux -- <コマンド> を実行する"
+    then: "ENV-0002 の結果が書かれ、ENV-0001 の fail は時刻も変わらずに残る。終了コードは 1 で、標準出力に ENV-0001 が崩れていると出る"
+  - id: AC-0025-13-MANUAL
+    requirement: REQ-0025-05-ATTEST
+    given: "環境 linux で確認する、検証の手段が manual の ENV-0003-M がある"
+    when: "sdh env attest --environment linux --manual ENV-0003-M=fail、次に --manual ENV-0003=pass を、コマンドなしで実行する"
+    then: "1 回目は終了コード 1 で、method が manual、outcome が fail の結果が 1 件残る。2 回目は終了コード 0 で、その 1 件が pass と新しい時刻に置き換わる。番号だけの ID も受け付け、記録には ENV-0003-M と残す"
+  - id: AC-0025-14-VERSION
+    requirement: REQ-0025-05-ATTEST
+    given: "環境 linux で確認する、検証の手段が version の ENV-0004-V と、test の ENV-0001-A がある"
+    when: "sdh env attest --environment linux --version ENV-0004-V=2.43.0 をコマンドなしで、次に --version ENV-0001-A=5.2 を、ENV-0001 のテストが pass になるコマンドと一緒に、最後に --version ENV-0001-A=9 をコマンドなしで実行する"
+    then: "1 回目は、ENV-0004-V の version が 2.43.0 で、method が version の時刻だけの結果が残る。2 回目は、ENV-0001-A の version が 5.2 になり、結果はテストの pass である。3 回目は、ENV-0001-A の記録が変わらず、テストの結果と一緒に渡すようにという警告が標準エラーに出る。3 回とも終了コード 0 である"
+  - id: AC-0025-15-PARTIAL
+    requirement: REQ-0025-06-KEEP
+    given: "linux.json に、ENV-0001 の TestX の pass と TestY の fail が残っている。今回の実行は、TestX だけを実行して pass になるもの、TestX が pass で TestY が skip になるもの、TestY が pass になるもの、の 3 通りである"
+    when: "それぞれで sdh env attest を実行し、sdh check --format json を実行する"
+    then: "初めの 2 つは、TestY の fail が時刻も変わらずに残り、ENV-ASSUMPTION のエラーが出る。3 つ目だけは TestY が pass に変わり、エラーが出ない"
+  - id: AC-0025-16-UNLINKED
+    requirement: REQ-0025-06-KEEP
+    given: "linux.json に ENV-0001 の TestOld の fail が残っている。今のコードでは TestOld が無く、TestNew が ENV-0001 を指している"
+    when: "TestNew が skip になる実行と、pass になる実行で、sdh env attest を続けて行う"
+    then: "1 回目は TestOld の fail が残り、終了コード 1 になる。2 回目は TestOld の結果が削除され、標準エラーに、環境 linux・ENV-0001 の ID・TestOld の名前と、前の結果が fail だったことが出る"
+  - id: AC-0025-17-REWRITTEN
+    requirement: REQ-0025-06-KEEP
+    given: "linux.json の ENV-0001 に TestX と TestY の fail が残っている。仕様の前提の文は、意味の違う文に書き直したものと、「前提の文」を「前提の」と「文」の間で改行して YAML に書いたように、改行の位置と空白だけを変えたものの 2 通りである"
+    when: "TestX だけが pass になる実行で、sdh env attest を行う"
+    then: "書き直した文では、前の結果がすべて削除されて TestX の pass だけが残り、statement が新しい文になる。空白と改行だけの違いでは、TestY の fail が残る"
+  - id: AC-0025-18-METHOD-SWITCH
+    requirement: REQ-0025-06-KEEP
+    given: "linux.json に、検証の手段が test だった ENV-0001 の fail が残っている。仕様の手段を version に変えて --version を記録し、次に manual に変えて --manual ENV-0001=pass を記録する"
+    when: "それぞれの記録の後に sdh check --format json を実行する"
+    then: "version を記録した後は、fail が残っていて ENV-ASSUMPTION のエラーが出る。manual の pass を記録した後は、前のテストの結果が削除され、エラーが出ない"
+  - id: AC-0025-19-REWRITE-VERSION
+    requirement: REQ-0025-06-KEEP
+    given: "linux.json に ENV-0001 の fail が残っている。仕様の手段を version に変え、前提の文も意味の違う文に書き直した"
+    when: "sdh env attest --environment linux --version ENV-0001=2 を実行する"
+    then: "前の fail は削除され、バージョンの記録だけが残る。前提の文を書き直していなければ、fail は残る"
+  - id: AC-0025-20-KEYWORD
+    requirement: REQ-0025-06-KEEP
+    given: "linux.json に ENV-0001-A の fail が残っていて、仕様の ID を ENV-0001-B に変えた"
+    when: "sdh check --format json を実行し、次に別の環境契約の結果を sdh env attest で書く"
+    then: "check は ENV-0001-B の崩れているとして出す。書いた後の記録では、ID が ENV-0001-B に直り、fail が残る"
+  - id: AC-0025-21-BROKEN-FILE
+    requirement: REQ-0025-06-KEEP
+    given: ".sdh/env/linux.json が JSON として読めないもの、format が sdh/environment@1 でないもの、environment が windows のものがある"
+    when: "それぞれで sdh env attest --environment linux -- <pass になるコマンド> を実行する"
+    then: "3 つとも終了コード 2 で、コマンドは実行されず、ファイルの内容は 1 バイトも変わらない。標準エラーにファイルのパスと理由が出る"
+  - id: AC-0025-22-REFUSE-NAME
+    requirement: REQ-0025-07-ACCEPT
+    given: "環境契約の environments に出てくる名前は linux と windows だけである"
+    when: "sdh env attest を、--environment linx、--environment Linux、--environment の無い、の 3 通りで、コマンドを付けて実行する"
+    then: "3 つとも終了コード 2 で、コマンドは実行されず、.sdh/env/ にファイルはできない。初めの 2 つの標準エラーに、仕様にある名前 linux・windows が出る"
+  - id: AC-0025-23-WARN
+    requirement: REQ-0025-07-ACCEPT
+    given: "テストは、仕様に無い ENV-0099、環境が windows だけの ENV-0005、検証の手段が manual の ENV-0003、検証の手段を書いていない ENV-0006、正しい ENV-0001 を指し、すべて pass になる"
+    when: "sdh env attest --environment linux -- <コマンド> を実行する"
+    then: "記録に入るのは ENV-0001 だけである。残りの 4 つは、ID と理由が標準エラーに 1 行ずつ出る。終了コードは 0 である"
+  - id: AC-0025-24-ARGUMENTS
+    requirement: REQ-0025-07-ACCEPT
+    given: "検証の手段が manual の ENV-0003 がある"
+    when: "sdh env attest --environment linux に、--manual ENV-0003、--manual ENV-0003=ok、--manual ENV-0099=pass、--version ENV-0003=（値が空）、結果もコマンドも無い、の 5 通りを渡して実行する。サブコマンドの無い sdh env も実行する"
+    then: "すべて終了コード 2 で、標準エラーに理由か使い方が出て、記録は変わらない"
+  - id: AC-0025-25-NO-RESULT
+    requirement: REQ-0025-05-ATTEST
+    given: "環境 linux で確認する、検証の手段が test の ENV-0001 があり、今回の実行では ENV-0001 を指すテストの結果が 1 つも出ず、コマンドは終了コード 0 で終わる。記録はまだ無い"
+    when: "sdh env attest --environment linux -- <コマンド> を実行する"
+    then: "記録のファイルはできず、終了コードは 0 である。標準エラーに、ENV-0001 の結果が出なかったことが出る"
+  - id: AC-0025-26-BROKEN
+    requirement: REQ-0025-08-STATE
+    given: "ENV-0001 の環境が linux と windows で、linux の結果が pass、windows の結果が fail である"
+    when: "sdh check --today <確認した日> --format json を実行する"
+    then: "ENV-ASSUMPTION のエラーが 1 件だけ出て、終了コードは 1 である。メッセージに windows・ENV-0001 の ID・前提の文・使う場面・崩れたときに起きることが入り、確認した時刻は入らない。問いに sdh impact <ID> が入る。位置は field.yaml の環境契約の行と .sdh/env/windows.json である。linux については何も出ない"
+  - id: AC-0025-27-ALWAYS
+    requirement: REQ-0025-08-STATE
+    given: "検査範囲の laws が [LAYER-DIRECTION] だけで、崩れている前提が 1 つある"
+    when: "sdh check を実行する"
+    then: "ENV-ASSUMPTION のエラーが出て、終了コードは 1 である"
+  - id: AC-0025-28-NOT-CONFIRMED
+    requirement: REQ-0025-08-STATE
+    given: "ENV-0001 の環境が linux と windows で、linux.json にだけ pass がある。windows の記録は無い"
+    when: "sdh check --today <確認した日> --format json を実行する"
+    then: "エラーは出ず、未観測に、what が「前提 <ID>（環境 windows）」、reason が「確認した結果が無い」で始まる 1 件が出る。linux の結果は windows に使わない"
+  - id: AC-0025-29-CHANGED
+    requirement: REQ-0025-08-STATE
+    given: "記録に pass がある環境契約と fail がある環境契約の前提の文を、どちらも意味の違う文に書き直した。別の環境契約は、文の途中の改行の位置を変え、前後に空白を加えただけである"
+    when: "sdh check --today <確認した日> --format json を実行する"
+    then: "初めの 2 つは、前提の文が書き換わったという未観測になり、エラーは出ない。空白と改行だけを変えたものは、記録の結果がそのまま使われる"
+  - id: AC-0025-30-EXPIRED
+    requirement: REQ-0025-08-STATE
+    given: "日数が 30 で、確認した時刻が 2026-01-01T23:59:59+09:00 の pass と、同じ時刻の fail がある"
+    when: "--today を 2026-01-31 と 2026-02-01 にして sdh check --format json を実行する"
+    then: "pass は、2026-01-31（30 日目）では何も出ず、2026-02-01（31 日目）では日数が過ぎたという未観測になる。fail は、どちらの日でも ENV-ASSUMPTION のエラーのままである"
+  - id: AC-0025-31-OLDEST
+    requirement: REQ-0025-08-STATE
+    given: "ENV-0001 を指すテストが 2 つあり、TestX の pass は 40 日前、TestY の pass は今日である。別の環境契約では、手段を test から version に変えていて、40 日前のテストの pass と、今日のバージョンの記録が残っている"
+    when: "sdh check --today <今日> --format json を実行する"
+    then: "ENV-0001 は日数が過ぎたという未観測になる。別の環境契約は、使わないテストの結果の時刻を数えないので、日数が過ぎたにならない"
+  - id: AC-0025-32-FUTURE
+    requirement: REQ-0025-08-STATE
+    given: "確認した日が 2026-01-10 の pass と fail がある"
+    when: "--today を 2026-01-09 と 2026-01-08 にして sdh check --format json を実行する"
+    then: "pass は、2026-01-09（1 日先）では何も出ず、2026-01-08（2 日先）では、記録の日付が今日より先であるという理由の未観測になる。fail は、どちらの日でもエラーのままである"
+  - id: AC-0025-33-NO-TODAY
+    requirement: REQ-0025-08-STATE
+    given: "成り立っている前提が 1 つ、バージョンが違う前提が 1 つ、崩れている前提が 1 つある"
+    when: "--today を付けずに sdh check --format json を実行する"
+    then: "未観測に、what が「前提の古さ（2 件）」で、今日の日付（--today）が渡されていないという理由の 1 件が出る。バージョンが違う前提の未観測と、崩れている前提のエラーも出る"
+  - id: AC-0025-34-VERSION-DIFF
+    requirement: REQ-0025-08-STATE
+    given: "検証の手段が version で、前提のバージョンが 2.43 の環境契約がある。記録のバージョンは 2.43 と 2.43.0 の 2 通りである。検証の手段が test で、前提のバージョンと記録のバージョンが違い、結果が pass の環境契約もある"
+    when: "sdh check --today <確認した日> --format json を実行する"
+    then: "2.43 では何も出ず、2.43.0 では、両方のバージョンを書いた未観測になる。どちらもエラーにはならない。検証の手段が test の環境契約には何も出ない"
+  - id: AC-0025-35-NO-METHOD
+    requirement: REQ-0025-08-STATE
+    given: "検証の手段が runtime（notice あり）、none（reason あり）、書いていない、の 3 つの環境契約があり、記録は無い"
+    when: "sdh check --today <今日> --format json を実行する"
+    then: "3 つとも環境ごとの未観測になる。理由には順に、notice の文、reason の文、検証の手段が書かれていないことが入る"
+  - id: AC-0025-36-UNREADABLE
+    requirement: REQ-0025-08-STATE
+    given: "ENV-0001 の環境が linux と windows で、linux.json は途中で切れた JSON、windows.json は正しい pass である"
+    when: "sdh check --today <確認した日> --format json を実行する"
+    then: "linux だけが未観測になり、理由に .sdh/env/linux.json と、読めない理由と、前に崩れていると分かった結果が隠れているおそれがあることが入る。windows については何も出ない"
+  - id: AC-0025-37-REMOVED
+    requirement: REQ-0025-08-STATE
+    given: "windows.json に ENV-0001 の fail がある。ENV-0001 の environments から windows を削除した場合と、ENV-0001 ごと削除した場合と、windows を元に戻した場合がある"
+    when: "sdh check --format json を実行する。初めの 2 つの場合は、その前に、windows で別の環境契約の pass を sdh env attest で書く"
+    then: "初めの 2 つの場合は、sdh env attest の終了コードが 0 で、ENV-0001 の windows についてエラーも未観測も出ず、記録には fail が残る。元に戻すと、ENV-ASSUMPTION のエラーがまた出る"
+  - id: AC-0025-38-NEW-ONLY
+    requirement: REQ-0025-08-STATE
+    given: "HEAD のコミットに、崩れている前提の記録がすでにある"
+    when: "sdh check と sdh check --new-only を実行する"
+    then: "sdh check は ENV-ASSUMPTION のエラーで終了コード 1 になる。--new-only は、基点にもある指摘なので出さず、終了コード 0 になる。記録を fail に変えてまだコミットしていないときは、--new-only でもエラーになる"
+  - id: AC-0025-39-METHOD-CHANGED
+    requirement: REQ-0025-09-METHOD
+    given: "記録にテストの fail がある環境契約と、テストの pass がある環境契約がある。仕様の手段は、manual・runtime・none・version・書いていない、の 5 通りに変える"
+    when: "sdh check --today <確認した日> --format json を実行する"
+    then: "fail は 5 通りとも ENV-ASSUMPTION のエラーのままで、問いに、検証の手段をテストか手作業にして確認し直すか、前提の文を書き直すことが入る（manual では、手作業で確認し直すことだけが入る）。pass は 5 通りとも使われず、確認していないという未観測になる"
+  - id: AC-0025-40-UNDECLARED
+    requirement: REQ-0025-10-DECLARED
+    given: "Go のコードが、コンテキスト a では 2 つのファイル、b では 1 つのファイルで os/exec を import している。c ではテストのファイル（_test.go）だけが import している。b には使う場面が runtime の環境契約、a には build だけの環境契約がある"
+    when: "laws を [builtin/*] にして sdh check --format json を実行する"
+    then: "ENV-DECLARED の警告が、a について 1 件だけ出る。a の contexts を持つ使う場面が runtime の環境契約を書くと出ない。laws が [LAYER-DIRECTION] だけなら出ない"
+  - id: AC-0025-41-NO-FIELD
+    requirement: REQ-0025-10-DECLARED
+    given: "environment_contracts の欄が無い案件で、Go のコンテキスト a が os/exec を import している。欄が無く、os/exec を使わない Go・Rust・Python の案件もある"
+    when: "laws を [builtin/*] にして sdh check --format json を実行する"
+    then: "初めの案件は、ENV-DECLARED の警告が 1 件出て、終了コードは 0 である。2 つ目の案件は、環境契約についての指摘も未観測も 1 件も出ない"
+  - id: AC-0025-42-OTHER-LANGUAGE
+    requirement: REQ-0025-10-DECLARED
+    given: "environment_contracts の欄があり、readers が go・rust・python・cedar（どれも telescope）と、csharp・java（どちらも visual）である。同じ readers で、欄が無い案件もある"
+    when: "laws を [builtin/*] にして sdh check --format json を実行する"
+    then: "欄がある案件では、csharp と java について、目視に書かれたプロセスの起動だけを検査しているという未観測が 1 件ずつ出る。go・rust・python と、プログラムではない cedar については出ない。欄が無い案件では、どの言語についても出ない"
+  - id: AC-0025-43-LIST-JSON
+    requirement: REQ-0025-11-LIST
+    given: "成り立っている・崩れている・日数が過ぎた・前提が書き換わった・バージョンが違う・確認していない、の 6 つの状態の環境契約があり、1 つは環境が 2 つある"
+    when: "sdh env list --today <今日> --format json を実行する"
+    then: "environment_states に、環境契約を書いた順、環境を書いた順に 7 件が出て、state は held・broken・expired・changed・version_differs・unconfirmed のどれかである。項目は id・statement・environment・used_in・contexts・breaks・method・state・reason・failed・checked_at・version・expected_version・max_age_days・age_unchecked の順で、failed は fail のテストの名前の一覧、結果が無ければ checked_at は空の文字列である。終了コードは 0 である"
+  - id: AC-0025-44-LIST-AGE
+    requirement: REQ-0025-11-LIST
+    given: "日数を過ぎた pass が 1 つ、fail が 1 つ、結果の無い環境契約が 1 つある"
+    when: "--today を付けずに、sdh env list を text と json で実行する"
+    then: "pass は state が held、age_unchecked が true で（バージョンが違うものも true になる）、text では状態の右に「古さは確認していない」と出る。fail と結果の無いものは age_unchecked が false である。--today を付けると、すべて false になる"
+  - id: AC-0025-45-LIST-TEXT
+    requirement: REQ-0025-11-LIST
+    given: "崩れている前提がある案件と、環境契約が無い案件がある"
+    when: "sdh env list を実行する"
+    then: "初めの案件は「<ID>（環境 <名前>）：崩れている」で始まり、前提・使う場面・崩れたときに起きること・検証の手段・確認した時刻・失敗したテストの行が続く。2 つ目は「環境契約はありません（field.yaml の environment_contracts に書いていない）」を出す。どちらも終了コード 0 である。json では environment_states が空の配列になる"
+  - id: AC-0025-46-LIST-USAGE
+    requirement: REQ-0025-11-LIST
+    given: "検査できる仕様がある"
+    when: "sdh env list に、--format xml、--today 2026-02-30、余分な引数 x を付けて 1 回ずつ実行する"
+    then: "3 つとも標準出力は空で、標準エラーに理由か使い方が出て、終了コードは 2 である"
+  - id: AC-0025-47-IMPACT
+    requirement: REQ-0025-12-IMPACT
+    given: "使う場面が runtime と test、contexts が [b] の ENV-0001-A があり、FEAT-0002 の要求の contracts が [ENV-0001-A] である。b のコード、FEAT-0002 の受入基準のテスト TestAC、ENV-0001 を指すテスト TestEnv がある"
+    when: "sdh impact ENV-0001-A を、text と json で実行する"
+    then: "影響ありの仕様に FEAT-0002・その要求と受入基準・コンテキスト b・ENV-0001-A、コードに b のコード、テストに TestAC と TestEnv のファイルが出る。text には「起点：」の行の次に「環境契約（使う場面と、崩れたときに起きること）」の節があり、json では basis の次の environment_contracts に、id・used_in・breaks・tests がある"
+  - id: AC-0025-48-IMPACT-BUILD
+    requirement: REQ-0025-12-IMPACT
+    given: "使う場面が build だけで、contexts が無く、どの要求にもテストにも書かれていない ENV-0002-B がある"
+    when: "sdh impact ENV-0002-B を実行する"
+    then: "終了コードは 0 で、環境契約の節に、使う場面「ビルド」と崩れたときに起きることが出る。たどれない部分に、ENV-0002-B に依存する要求も使うコンテキストも書かれていないことが出る"
+  - id: AC-0025-49-IMPACT-OTHER
+    requirement: REQ-0025-12-IMPACT
+    given: "環境契約がある案件で、起点が集約 Order である。別の変更要求 CHG-0001 の affects は [ENV-0001-A] である"
+    when: "sdh impact --format json を、Order と CHG-0001 で実行する"
+    then: "Order では environment_contracts の項目が無く、項目の並びは環境契約の無い案件と同じである。CHG-0001 では ENV-0001-A の環境契約の内容が出る"
+  - id: AC-0025-50-DECISION-FIELD
+    requirement: REQ-0025-13-DECISION
+    given: "environment_contracts の欄が無い案件、[] の案件、検証の手段を書いていない環境契約が 2 つある案件がある"
+    when: "sdh resolve field で要判断事項を求める"
+    then: "1 つ目は F10:field-environment が出る。2 つ目はどちらも出ない。3 つ目は F11:field-environment が 1 件出て、2 つの環境契約の ID が項目に入る"
+  - id: AC-0025-51-DECISION-FEATURE
+    requirement: REQ-0025-13-DECISION
+    given: "使う場面が runtime の環境契約 ENV-0001-A と、build だけの ENV-0002-B があり、どの要求の contracts にも書かれていない"
+    when: "sdh resolve feature で要判断事項を求める"
+    then: "R11 が 1 件出て、項目は ENV-0001-A だけである。要求の contracts に ENV-0001-A を書くと出ない。廃止した機能仕様の要求にだけ書いても出たままである"
+  - id: AC-0025-52-SHOW
+    requirement: REQ-0025-14-SHOW
+    given: "環境が linux（pass）と windows（fail）の環境契約がある案件と、欄が無い案件がある"
+    when: "検査範囲の資料のページを作る"
+    then: "初めの案件は、環境契約の節に、ID・前提の文・使う場面・検証の手段・崩れたときに起きることと、linux の成り立っている、windows の崩れているが出る。今日の日付を渡していないときは、linux に「古さは確認していない」と並ぶ。欄が無い案件は「書かれていません。」と出る"
+  - id: AC-0025-53-CI-SCHEDULE
+    requirement: REQ-0025-15-CI
+    given: "templates/github/sdh-environment.yml がある"
+    when: "YAML として読み、起動の条件・権限・ジョブを取り出し、sdh の呼び出しをコマンドの一覧と比較する"
+    then: "起動の条件は、1 日 1 回の schedule と workflow_dispatch で、権限は contents と pull-requests が write である。環境ごとのジョブは matrix で並列に動き、1 つが失敗しても残りを止めない。sdh env attest の呼び出しがあり、インストールする sdh のタグは plugin.json のバージョンと同じである"
+  - id: AC-0025-54-CI-PULL-REQUEST
+    requirement: REQ-0025-15-CI
+    given: "sdh env attest が .sdh/env/linux.json を書いて終了コード 1 で終わった案件、終了コード 0 で終わった案件、終了コード 2 で記録が変わらなかった案件、push 先のローカルのリポジトリ、引数を記録する gh をまねるコマンドがある"
+    when: "確認するスクリプトと、プルリクエストを作るスクリプト、結果を返すスクリプトを、この順に実行する"
+    then: "初めの 2 つは、push 先にブランチ sdh-environment/linux ができ、コミットの変更は .sdh/env/linux.json だけで、gh pr create が 1 回呼ばれ、本文に環境の名前と sdh env list の出力が入る。最後のスクリプトの終了コードは、順に 1・0・2 である。3 つ目はプルリクエストを作らない"
+  - id: AC-0025-55-PROTECT
+    requirement: REQ-0025-16-PLACE
+    given: "審査・承認の記録が無い案件がある"
+    when: ".sdh/env/linux.json を、Write・Edit・MultiEdit の file_path と、NotebookEdit の notebook_path に指定してフックに渡す"
+    then: "4 つとも拒否し、理由に sdh コマンドだけが書く記録であることが入る。templates/github/CODEOWNERS では /.sdh/env/ にも所有者が付いている"
+  - id: AC-0025-56-RECEIPT
+    requirement: REQ-0025-17-RECEIPT
+    given: "受領証のあるコミットの後に、.sdh/env/linux.json だけを変えたコミットがある"
+    when: "受領証の状態を求める"
+    then: "受領証が見つかる。コミットしていない変更が .sdh/env/linux.json だけのときも、sdh attest の受領証は dirty にならない"
+  - id: AC-0025-57-SAME-PULL-REQUEST
+    requirement: REQ-0025-15-CI
+    given: "ブランチ sdh-environment/linux が push 先にあり、そのプルリクエストが開いている。別の場合では、ブランチはあるがプルリクエストは閉じている"
+    when: "記録が変わった状態で、プルリクエストを作るスクリプトを実行する"
+    then: "どちらも、ブランチは新しいコミット 1 つに置き換わる。開いているときは gh pr create を呼ばずに gh pr edit で本文を更新し、閉じているときは gh pr create を 1 回呼ぶ"
+  - id: AC-0025-58-BASH
+    requirement: REQ-0025-16-PLACE
+    given: "コミットした .sdh/env/linux.json がある案件で、.sdh/env/linux.json へのリダイレクトを含む Bash のコマンド、sdh env attest --environment linux の実行、Bash の実行の間に .sdh/env/linux.json を削除した場合がある"
+    when: "1 つ目と 2 つ目は sdh hook pre-tool-use、2 つ目で記録が書かれた後と 3 つ目は sdh hook post-tool-use に渡す"
+    then: "1 つ目は拒否する。2 つ目は、実行の前も後も標準出力が空である。3 つ目は、理由に .sdh/env/linux.json が入る"
+  - id: AC-0025-59-MISMATCH
+    requirement: REQ-0025-18-TOLD
+    given: "linux.json に、検証の手段が test の ENV-0001 の fail が残っている。別の案件には、fail の無い ENV-0001、環境が windows だけで手段が manual の ENV-0005、手段を書いていない ENV-0006 がある"
+    when: "1 つ目の案件で --manual ENV-0001=pass、2 つ目の案件で --manual ENV-0001=pass、--manual ENV-0005=pass、--manual ENV-0006=pass、--version ENV-0006=1 を、--environment linux と一緒に 1 回ずつ、コマンドなしで sdh env attest に渡す"
+    then: "どれも記録は変わらず、標準エラーに ID と理由が 1 行出る。終了コードは、fail が残っている 1 つ目が 1、ほかは 0 である"
+  - id: AC-0025-60-EXIT-SCOPE
+    requirement: REQ-0025-05-ATTEST
+    given: "linux.json に ENV-0001 の fail が残っていて、仕様の ENV-0001 の前提の文を、意味の違う文に書き直した。ENV-0002 のテストは pass になる"
+    when: "ENV-0002 のテストだけを実行するコマンドで sdh env attest --environment linux を行い、続けて sdh check を実行する"
+    then: "どちらも終了コード 0 である。ENV-0001 は、前提の文が書き換わったという未観測になる"
+  - id: AC-0025-61-JUNIT
+    requirement: REQ-0025-05-ATTEST
+    given: "環境 linux で確認する ENV-0001 を指す Java のテストがあり、その結果が pass の JUnit の XML がある"
+    when: "sdh env attest --environment linux --junit <XML のパス> を、コマンドなしと、テストの結果を出さずに終了コード 0 で終わるコマンド付きで実行する。XML のファイルの更新時刻は 40 日前である"
+    then: "どちらも終了コード 0 で、ENV-0001 の pass が 1 件残り、確認した時刻は XML のファイルの更新時刻である"
+  - id: AC-0025-62-UNMERGED-FAIL
+    requirement: REQ-0025-15-CI
+    given: "main の linux.json では TestY が pass で、開いているプルリクエストのブランチ sdh-environment/linux の linux.json では TestY が fail である。そのブランチができた後に、main の linux.json に、手作業で確認した ENV-0003 の fail が入った。今回の実行では TestY が skip になる。別の場合では、同じブランチのプルリクエストが閉じている"
+    when: "前の記録を用意するスクリプト、確認するスクリプト、プルリクエストを作るスクリプト、結果を返すスクリプトを、この順に実行する"
+    then: "開いているときは、ブランチの新しい記録に TestY の fail と ENV-0003 の fail の両方が残り、最後のスクリプトの終了コードは 1 である。閉じているときは main の記録だけから始まり、TestY は pass、ENV-0003 は fail のままで、終了コードは 1 である"
+  - id: AC-0025-63-OLDER-RESULT
+    requirement: REQ-0025-06-KEEP
+    given: "更新時刻が 40 日前の JUnit の XML に、ENV-0001 を指す TestX の pass がある。linux.json は、TestX の今日の fail があるもの、TestX の今日の pass があるもの、ENV-0001 を指さなくなった TestOld の今日の fail があるもの、手段が manual だったときの ENV-0001 の今日の fail があるもの、の 4 通りである"
+    when: "それぞれで sdh env attest --environment linux --junit <XML のパス> を実行する"
+    then: "4 つとも記録は変わらず、渡した結果が記録より古いという警告が、ENV-0001 の ID と TestX の名前と一緒に標準エラーに出る。終了コードは、fail が残る 3 つが 1、今日の pass があるものが 0 である"
+  - id: AC-0025-64-OTHER-PLACE
+    requirement: REQ-0025-06-KEEP
+    given: "linux.json に、ENV-0001 を指す Go のテスト a/link_test.go の TestX の fail が残っている。b/link_test.go にも、環境契約を指さない同じ名前の TestX がある"
+    when: "パッケージ b の TestX だけが pass になる実行と、a と b の TestX が両方 pass になる実行で、sdh env attest を続けて行う"
+    then: "1 回目は、a の TestX の fail が時刻も変わらずに残り、終了コード 1 で、使わなかった結果の名前と a/link_test.go が標準エラーに出る。2 回目は、a の TestX が pass に変わり、終了コード 0 で、使わなかった結果の警告は出ない"
+  - id: AC-0025-65-BEFORE-COMMAND
+    requirement: REQ-0025-05-ATTEST
+    given: "ENV-0001 を指す Go の TestX の pass が書かれた JUnit の XML があり、更新時刻はコマンドを始める前である。記録はまだ無い"
+    when: "TestX が fail になる go test -json の出力を出すコマンドと、--junit <XML のパス> で、sdh env attest を実行する"
+    then: "記録に残る TestX の結果は fail で、終了コードは 1 である。標準エラーに、コマンドを始める前の結果なので使わなかったことが、TestX の名前と一緒に出る"
+  - id: AC-0025-66-KEPT-OLD
+    requirement: REQ-0025-06-KEEP
+    given: "ENV-0001 の日数は 30 日で、ENV-0001 を指す Python のテスト test_x に引数 a と b がある。linux.json の test_x[a] の結果が、前の日の fail のもの、実行する日の 31 日前の pass のもの、30 日前の pass のもの、2 日後の日付の pass のもの、の 4 通りである"
+    when: "test_x[b] の pass だけが書かれた、今日の JUnit の XML で、sdh env attest を実行する"
+    then: "4 つとも test_x[a] の結果が時刻も変わらずに残り、test_x[b] の pass が加わる。test_x[a] の前の結果を残したという警告は、30 日前の pass のものだけは出ず、ほかの 3 つでは標準エラーに出る。終了コードは、fail が残るものが 1、残りの 3 つが 0 である"
+  - id: AC-0025-67-FUTURE-RECORD
+    requirement: REQ-0025-06-KEEP
+    given: "linux.json の ENV-0001 の TestX の結果の時刻が、実行する時刻より 10 日後である。結果は fail のものと pass のものの 2 通りである。更新時刻が 40 日前の JUnit の XML に、TestX の pass が書かれたものと、fail が書かれたものがある"
+    when: "fail が残る記録に、pass の XML だけを渡す実行、fail の XML だけを渡す実行、TestX が pass になるコマンドの実行を続けて行う。別に、fail が残る記録で、TestX が fail になるコマンドの実行を行う。pass が残る記録には、fail の XML だけを渡す実行と、TestX が fail になるコマンドの実行を別々に行う"
+    then: "fail の記録に XML だけを渡すと、どちらの XML でも、前の fail が時刻も変わらずに残り、終了コード 1 で、渡した結果が記録より古いという警告が標準エラーに出る。続けて pass になるコマンドで実行すると、pass と今回の時刻に置き換わり、終了コードは 0 である。fail になるコマンドでは、今回の時刻の fail に置き換わり、終了コードは 1 である。pass の記録は、どちらの実行でも fail に置き換わり、終了コードは 1 である"
+  - id: AC-0025-68-SUBTEST
+    requirement: REQ-0025-06-KEEP
+    given: "ENV-0001 を指す Go のテスト TestX がある。linux.json は、TestX の fail が残っているもの、ENV-0001 を指さなくなった TestOld の fail が残っているもの、まだ無いもの、の 3 通りである"
+    when: "TestX/b と TestX の pass を go test -json の出力と JUnit の XML の両方に出すコマンドを、引数に -run TestX/b を付けて sdh env attest で実行する。TestX の fail が残っているものは、続けて -run TestX を付けて実行する"
+    then: "-run TestX/b では、3 つとも、サブテストを絞った実行なので TestX の pass を記録に入れなかったという警告が、ENV-0001 の ID と一緒に標準エラーに出る。初めの 2 つは fail が時刻も変わらずに残って終了コード 1、記録が無いものはファイルができずに終了コード 0 である。-run TestX では、TestX が pass に変わり、終了コードは 0 である"
+  - id: AC-0025-69-WHILE-RUNNING
+    requirement: REQ-0025-06-KEEP
+    given: "sdh env attest が実行するコマンドの間に、ENV-0001 を指す TestX の pass の JUnit の XML が書かれ、その後に、別の端末の sdh env attest が、linux.json に TestX の fail を書く。fail の時刻は、XML の更新時刻より 1 秒以上後である。コマンドは、TestX の結果を出力しない"
+    when: "その XML を --junit で渡して sdh env attest を実行し、コマンドが終わる"
+    then: "別の端末が書いた TestX の fail が、時刻も変わらずに残り、終了コードは 1 である。渡した結果が記録より古いという警告が標準エラーに出る"
+  - id: AC-0025-70-EVERY-LANGUAGE
+    requirement: REQ-0025-10-DECLARED
+    given: "Java・TypeScript・Python・NetCOBOL・Rust の案件が 1 つずつあり、どれもコンテキスト a のコードがプロセスを起動している。環境契約は無い。それぞれに、a が使う場面 runtime の環境契約を足した案件もある"
+    when: "laws を [builtin/*] にして sdh check --format json を実行する"
+    then: "環境契約の無い案件では、5 つとも、a についての ENV-DECLARED の警告が 1 件だけ出て、メッセージに起動に使う名前（java.lang.ProcessBuilder・child_process.spawn・subprocess.run・SYSTEM・std::process::Command）が入り、終了コードは 0 である。環境契約を足した案件では 1 件も出ない"
+  - id: AC-0025-71-MIXED
+    requirement: REQ-0025-10-DECLARED
+    given: "コンテキスト a で、Go の 1 つのファイルが os/exec を import し、Python の 2 つのファイルが subprocess.run を使っている。環境契約は無い"
+    when: "laws を [builtin/*] にして sdh check --format json を実行する"
+    then: "ENV-DECLARED の警告は a について 1 件だけで、メッセージに os/exec と subprocess.run が 1 回ずつ入り、degree は 3（ファイルの数）である"
+  - id: AC-0025-72-VISUAL
+    requirement: REQ-0025-10-DECLARED
+    given: "C# を目視で読む案件で、コンテキスト a のファイルの目視に runs_process があり、環境契約は無い。目視は、種類が relation で target が Process.Start のもの、種類が effect のもの、値が {} で target が無いもの、の 3 通りである。別に、値が文字列の runs_process の目視がある案件と、どのコンテキストにも対応しないファイルの目視の値に、仕様に無いコンテキスト zzz を書いた案件がある（どちらも環境契約の欄は []）。また、同じコンテキスト a で、Rust のコードも std::process::Command を使っている案件がある"
+    when: "laws を [builtin/*] にして sdh check --format json を実行する"
+    then: "目視だけの案件では、3 通りとも a についての警告が 1 件出て、主張の強さは visual、結果は pass_with_boundary である。target が無いものは、メッセージの名前の所に、出典のファイルのパスが入る。Rust のコードもある案件では、警告は 1 件で、根拠の観測事実は Rust のものだけ、主張の強さは verified、メッセージの名前は std::process::Command だけである。値が文字列の案件と、zzz の案件では警告が出ず、値が文字列のものは、コンテキストが分からないので検査していないという未観測に、出典と一緒に出る"

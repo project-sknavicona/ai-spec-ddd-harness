@@ -10,7 +10,7 @@ use super::collector::{FactCollector, SourceFile, TypeDeclaration};
 use super::token::{Token, TokenKind, is_identifier_at, text_at, without_comments};
 use super::typescript_modules::{EXTENSIONS, ModuleResolver, Resolved, TsConfig};
 use super::typescript_tests::{self, is_test_file};
-use super::{CodeReading, ReadingInput, members};
+use super::{CodeReading, ReadingInput, members, processes};
 use crate::foundation::domain::path::base;
 use crate::observation::domain::code_scope::CodePlace;
 
@@ -93,6 +93,7 @@ impl ModuleReading<'_, '_> {
                 _ => {}
             }
         }
+        self.out.runs_processes(&self.file.path, self.file, processes::typescript(code));
     }
 
     fn type_declaration(&mut self, name_at: usize, place: &CodePlace) {

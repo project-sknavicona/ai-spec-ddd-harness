@@ -1,7 +1,7 @@
 ---
 format: sdh/detail@1
 derives_from:
-  - { id: FEAT-0023-DISTRIBUTE, blob: cede4ca4ec7f74f5be527c8e598da0ce108a2132 }
+  - { id: FEAT-0023-DISTRIBUTE, blob: 8a63d34fe19b0c4a6ed1f30613b61e253f735718 }
 ---
 # FEAT-0023-DISTRIBUTE の詳細
 
@@ -20,5 +20,5 @@ derives_from:
 
 - ワークフローの判定は、build-dist.yml の `run` の内容を取り出し、gh をまねるコマンドを PATH の先頭に置いて実行するテストで確認する。
 - 外部への接続はテストで行わない。SDH_RELEASE_URL にローカルの取得元を指定する。GitHub リリースからの実際の取得は、リリースを作った時点で確認する。
-- **0.9.19 から変える点**：templates/github/ の sdh.yml と sdh-external.yml がインストールする sdh のタグを、配布するバージョン（plugin.json の version）に合わせる（AC-0023-32-TEMPLATE-TAG）。0.9.19 のひな型は v0.1.0 と v0.7.1 を指していて、v0.1.0 のタグはリポジトリに無い（2026-12-24 に git ls-remote で確認した）。
-- **バージョンを上げるときに変える場所**：.claude-plugin/plugin.json・Cargo.toml・Cargo.lock・templates/github/sdh.yml・templates/github/sdh-external.yml の 5 つのファイル。CLAUDE.md の手順は 3 か所のままなので、実装の工程で直す。
+- **0.9.19 から変える点**：templates/github/ の sdh.yml と sdh-external.yml と sdh-environment.yml がインストールする sdh のタグを、配布するバージョン（plugin.json の version）に合わせる（AC-0023-32-TEMPLATE-TAG）。0.9.19 のひな型は v0.1.0 と v0.7.1 を指していて、v0.1.0 のタグはリポジトリに無い（2026-12-24 に git ls-remote で確認した）。
+- **バージョンを上げるときに変える場所**：.claude-plugin/plugin.json・Cargo.toml・Cargo.lock・templates/github/sdh.yml・templates/github/sdh-external.yml・templates/github/sdh-environment.yml の 6 つのファイル。CLAUDE.md の手順は 3 か所のままなので、実装の工程で直す。

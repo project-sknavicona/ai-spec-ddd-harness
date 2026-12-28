@@ -3,7 +3,7 @@
 use super::finding::Finding;
 use super::input::JudgeInput;
 use super::laws::{
-    ac_test, blur, code_dependency, code_name, contract_version, detail, external, external_fields, flow_matching, flow_through, form_problem, live_change,
+    ac_test, blur, code_dependency, code_name, contract_version, detail, environment, external, external_fields, flow_matching, flow_through, form_problem, live_change,
     polestar, project_law, route_consistent, stale, state, threshold,
 };
 use crate::observation::domain::unobserved::Unobserved;
@@ -45,7 +45,7 @@ const fn law(id: &'static str, check: fn(&JudgeInput) -> LawOutcome) -> Law {
 
 /// 組み込みの法則と、その判定。実行する順に並べる。未観測と仮定は、この順に結果に出る。
 /// 短い説明は [`builtin_law`](crate::specification::domain::builtin_law) にある。
-const LAWS: [Law; 29] = [
+const LAWS: [Law; 31] = [
     law("SPEC-SCHEMA", form_problem::schema),
     law("SPEC-ID", form_problem::id),
     law("SPEC-RATIONALE", form_problem::rationale),
@@ -69,6 +69,8 @@ const LAWS: [Law; 29] = [
     law("EXTERNAL-ACL-FIELDS", external_fields::check),
     law("EXTERNAL-PUBLISHED", external::published),
     law("EXTERNAL-REFRESH", external::refresh),
+    law("ENV-ASSUMPTION", environment::assumption),
+    law("ENV-DECLARED", environment::declared),
     law("STATE-UNDECLARED", state::undeclared),
     law("STATE-UNREACHABLE", state::unreachable),
     law("STATE-DEAD-END", state::dead_end),
@@ -81,7 +83,7 @@ const LAWS: [Law; 29] = [
 const POLESTAR_CLEAN: &str = "POLESTAR-CLEAN";
 
 /// 検査範囲が選んでいなくても、必ず実行する法則（POL-0503-ALWAYS-ON）。
-pub const ALWAYS_ON: [&str; 8] = [
+pub const ALWAYS_ON: [&str; 9] = [
     "SPEC-SCHEMA",
     "SPEC-ID",
     "SPEC-RATIONALE",
@@ -90,6 +92,7 @@ pub const ALWAYS_ON: [&str; 8] = [
     "EXTERNAL-ACL-FIELDS",
     "EXTERNAL-PUBLISHED",
     "EXTERNAL-REFRESH",
+    "ENV-ASSUMPTION",
 ];
 
 /// 検査範囲が選んだ法則と、必ず実行する法則を実行する。組み込みの法則、案件の法則、POLESTAR-CLEAN の順。

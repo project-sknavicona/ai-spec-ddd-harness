@@ -18,6 +18,7 @@
 //! | コマンドの引数を読む | [`args::CommandOptions`]・[`args::ParsedArgs`] |
 //! | 日付と日時の形を調べる | [`date::is_date`]・[`date::parse_rfc3339`]・[`date::floor_to_second`] |
 //! | git を差し替えられる形で受け取る | [`git::GitCommand`]。リポジトリの最上位からのパスを直すのは [`git::under`] |
+//! | go.mod の module を読む | [`go_mod::module_path`] |
 //! | GitHub Actions のイベントと注記 | [`github::CommitRange`]・[`github::parse_event`]・[`github::annotation`] |
 //!
 //! ファイル・git の実行・時刻は、[`crate::foundation::infrastructure`] にある。
@@ -27,6 +28,7 @@ pub mod date;
 pub mod digest;
 pub mod git;
 pub mod github;
+pub mod go_mod;
 pub mod json;
 pub mod json_read;
 pub mod path;

@@ -286,7 +286,7 @@ pub fn full_project() -> SpecProject {
     SpecProject::new()
         .with(
             "spec/field.yaml",
-            "format: sdh/field@1\ncontexts: [main]\nlaws: [builtin/*, project/*]\nexternal_contracts: []\ncode:\n  include: [src/**]\n  readers:\n    - { lang: go, by: telescope }\n  contexts:\n    - { match: \"src/main/domain/**\", context: main, layer: domain }\n",
+            "format: sdh/field@1\ncontexts: [main]\nlaws: [builtin/*, project/*]\nexternal_contracts: []\ncode:\n  include: [src/**]\n  readers:\n    - { lang: go, by: telescope }\n  contexts:\n    - { match: \"src/main/domain/**\", context: main, layer: domain }\nenvironment_contracts: []\n",
         )
         .with("spec/flows/FLOW-0001.yaml", "format: sdh/flow@1\nid: FLOW-0001\ntitle: t\ncarries: Money\nsteps: [{ context: main }]\n")
         .with(MODEL, "format: sdh/model@1\ncontext: main\naggregates:\n  - { name: Loan }\nvalue_objects:\n  - { name: Money }\n")

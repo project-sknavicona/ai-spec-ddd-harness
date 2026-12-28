@@ -7,6 +7,8 @@ background: |
   1 か所の変更がどこまで影響するかを、コードの構造から判断できない。
   もう 1 つのきっかけは、sdh が使えることを示したいこと。sdh 自身を sdh で書き直せれば、その実例になる。
   書き直さなければ、変更のたびに別の所を直す状態が続き、sdh で作れることを示す実例も無いままになる。
+  sdh を使って案件を開発・保守する人は、コードも仕様も変えていないのに、OS・コマンド・通信・ビルドのツールの変化で壊れたとき、気づけず、影響する場所も分からないことに困っている（STORY-0002）。
+  対応しなければ、前提が崩れたことを、利用者の環境で動かなくなってから知ることになる。
 contexts:
   - name: foundation
     title: 共通基盤
@@ -50,7 +52,7 @@ relations:
     upstream: foundation
     downstream: attestation
     pattern: conformist
-    rationale: "AI が決めた：コミットの確認と、受領証の JSON の読み書きに使う"
+    rationale: "AI が決めた：コミットの確認、受領証と環境の記録の JSON の読み書き、go.mod の読み取りに使う"
   - id: REL-0004-BASE-VERDICT
     upstream: foundation
     downstream: verdict
@@ -80,7 +82,7 @@ relations:
     upstream: specification
     downstream: observation
     pattern: customer-supplier
-    rationale: "AI が決めた：検査範囲（読む場所・読み方・コンテキストの対応）と受入基準の ID の形を受け取り、仕様からも観測事実を作る"
+    rationale: "AI が決めた：検査範囲（読む場所・読み方・コンテキストの対応）と受入基準の ID の形を受け取り、仕様からも観測事実を作る。環境契約の ID の形も受け取り、テストに書かれた ID を番号の部分で読む"
     carries: [AcceptanceId]
     translations:
       - id: TR-0001-DROP-KEYWORD
@@ -93,13 +95,13 @@ relations:
     upstream: specification
     downstream: attestation
     pattern: customer-supplier
-    rationale: "AI が決めた：受入基準の ID と、テストの結果を変えないファイル（記録とデモ）の保存先を受け取り、テストの結果を受入基準ごとにまとめる"
+    rationale: "AI が決めた：受入基準の ID と、テストの結果を変えないファイル（記録とデモ）の保存先を受け取り、テストの結果を受入基準ごとにまとめる。環境契約の ID・前提の文・環境の名前と、環境の記録の保存先も受け取り、本物の環境で確認した結果を環境ごとに残す。結果を古いとみなす日数も受け取り、日数を過ぎた前の結果が残ったことを警告に出す。前提の状態は決めない（決めるのは判定）"
     carries: [AcceptanceId]
   - id: REL-0011-SPEC-VERDICT
     upstream: specification
     downstream: verdict
     pattern: customer-supplier
-    rationale: "AI が決めた：仕様の要素・法則の選択・案件の法則・詳細（spec/detail/）と、工程成果物の一覧・入るファイル・前の工程を受け取り、判定と影響範囲の計算をする"
+    rationale: "AI が決めた：仕様の要素・法則の選択・案件の法則・詳細（spec/detail/）と、工程成果物の一覧・入るファイル・前の工程を受け取り、判定と影響範囲の計算をする。環境契約と、結果を古いとみなす日数も受け取る"
     carries: [AcceptanceId, ContentDigest, BundleName, SnapshotDigest]
   - id: REL-0012-SPEC-CONFIRM
     upstream: specification
@@ -117,13 +119,13 @@ relations:
     upstream: specification
     downstream: showcase
     pattern: customer-supplier
-    rationale: "AI が決めた：設計資料・ストーリー・デモに見せる仕様を受け取る"
+    rationale: "AI が決めた：設計資料・ストーリー・デモに見せる仕様を受け取る。環境契約も、使っている外部の公開契約と並べて見せる"
     carries: [BundleName, AcceptanceId]
   - id: REL-0015-OBSERVE-ATTEST
     upstream: observation
     downstream: attestation
     pattern: customer-supplier
-    rationale: "AI が決めた：テストと受入基準の結び付きを受け取り、受領証に残す"
+    rationale: "AI が決めた：テストと受入基準の結び付きを受け取り、受領証に残す。テストと環境契約の結び付きも番号の部分だけの ID で受け取り、番号が同じ仕様の ID に直して、環境の記録に残す。仕様に無い番号は記録に入れず、sdh env attest が警告として出す"
     carries: [AcceptanceId]
     translations:
       - id: TR-0002-RESTORE-KEYWORD
@@ -136,7 +138,7 @@ relations:
     upstream: observation
     downstream: verdict
     pattern: customer-supplier
-    rationale: "AI が決めた：観測事実・未観測・AI の目視の状態を受け取って法則を適用する。テストと受入基準の結び付きは、番号の部分だけの ID で受け取る"
+    rationale: "AI が決めた：観測事実・未観測・AI の目視の状態を受け取って法則を適用する。テストと受入基準・環境契約の結び付きは、番号の部分だけの ID で受け取る"
     carries: [FactId, AcceptanceId]
     translations:
       - id: TR-0003-MATCH-NUMBER
@@ -165,13 +167,13 @@ relations:
     upstream: attestation
     downstream: verdict
     pattern: customer-supplier
-    rationale: "AI が決めた：受領証の結果を受け取り、実装と検証の要判断事項を作る"
+    rationale: "AI が決めた：受領証の結果を受け取り、実装と検証の要判断事項を作る。環境の記録も受け取り、環境契約と環境の組ごとに、前提の状態を決める"
     carries: [AcceptanceId]
   - id: REL-0021-ATTEST-CONFIRM
     upstream: attestation
     downstream: confirmation
     pattern: customer-supplier
-    rationale: "AI が決めた：受入基準ごとのテストの結果を受け取り、実装と検証・変更要求を通してよいかを決める。判定に渡す受領証も受け取り、受入基準との結び付きの無い古い受領証には、結び付きを補う"
+    rationale: "AI が決めた：受入基準ごとのテストの結果を受け取り、実装と検証・変更要求を通してよいかを決める。判定に渡す受領証も受け取り、受入基準との結び付きの無い古い受領証には、結び付きを補う。判定に渡す環境の記録も受け取る"
     carries: [AcceptanceId]
   - id: REL-0022-ATTEST-SHOWCASE
     upstream: attestation
@@ -183,7 +185,7 @@ relations:
     upstream: verdict
     downstream: confirmation
     pattern: customer-supplier
-    rationale: "AI が決めた：検査の結果・要判断事項・影響範囲の受入基準を受け取り、受容・対処・審査・承認を記録する。判定が使う確認の状態は、判定が決めた入力の形に、審査・承認が合わせて渡す（ADR-0001-ONE-WAY）"
+    rationale: "AI が決めた：検査の結果・要判断事項・影響範囲の受入基準を受け取り、受容・対処・審査・承認を記録する。判定が使う確認の状態は、判定が決めた入力の形に、審査・承認が合わせて渡す（ADR-0001-ONE-WAY）。環境契約の前提の状態も受け取り、sdh env list で出す"
     carries: [WaiverKey, ResolutionKey, AcceptanceId]
   - id: REL-0024-VERDICT-GATE
     upstream: verdict
@@ -194,7 +196,7 @@ relations:
     upstream: verdict
     downstream: showcase
     pattern: customer-supplier
-    rationale: "AI が決めた：要判断事項を受け取って見せる。コンテキストの表示名と、文の区切り方も、判定と同じものを使う。要判断事項の場所の名前は判定が決め、画面はそれを HTML の id と URL に使う"
+    rationale: "AI が決めた：要判断事項を受け取って見せる。コンテキストの表示名と、文の区切り方も、判定と同じものを使う。要判断事項の場所の名前は判定が決め、画面はそれを HTML の id と URL に使う。環境契約の前提の状態と、その理由・確認した時刻なども、判定が決めたものを受け取って見せる"
     carries: [ResolutionKey, AcceptanceId, BundleName]
   - id: REL-0026-CONFIRM-GATE
     upstream: confirmation
@@ -242,7 +244,7 @@ public_contracts:
     items:
       - name: "終了コード"
         description: "検査や記録の結果を、呼び出した側に返す"
-        data: "整数。0 は合格と条件付きの合格、1 は不合格、2 は使い方の誤りか検査できないこと。例外：hook は拒否するときも入力を読めないときも 0、external list と wording は見つけたものがあっても 0、recheck は受領証が無ければ 1、bin/sdh は実行ファイルを取得できなければ 1"
+        data: "整数。0 は合格と条件付きの合格、1 は不合格、2 は使い方の誤りか検査できないこと。例外：hook は拒否するときも入力を読めないときも 0、external list・env list・wording は見つけたものがあっても 0、recheck は受領証が無ければ 1、bin/sdh は実行ファイルを取得できなければ 1"
         change_risk: "条件付きの合格を 0 以外にすると、今まで通っていた CI がすべて失敗する。不合格を 0 にすると、違反があっても CI が通る。hook が 0 以外を返すと、フックの故障で AI の作業が停止する"
       - name: "sdh check"
         description: "仕様とコードを検査する"
@@ -268,6 +270,10 @@ public_contracts:
         description: "テストを実行して受領証を残し、CI で一部を再実行して照合する"
         data: "-- の後ろにテストのコマンド、--junit・--coverage・--lint のファイル、--n（整数、既定 10）。.sdh/attest/<コミット>.json を書く"
         change_risk: "テストの名前の持ち方を変えると、受入基準にテストが結び付かず、合格したテストが「実行していない」になる。選ぶテストを決める方法を変えると、同じコミットでも照合の結果が変わる"
+      - name: "sdh env list・sdh env attest"
+        description: "環境契約の前提を本物の環境で確認した結果を残し、環境ごとの状態を出す"
+        data: "attest は --environment（環境の名前）と、-- の後ろにテストのコマンド、--junit、--manual（ENV-…=pass か fail）、--version（ENV-…=バージョン）。.sdh/env/<環境の名前>.json を書き、fail があれば、書いた後に終了コード 1 を返す。list は --format（text・json）・--today で、環境契約の ID・環境・状態（held・broken・expired・changed・version_differs・unconfirmed）・確認した時刻・バージョンを出す"
+        change_risk: "環境の名前の扱いを変えると、定期実行が残した結果が仕様の環境と一致せず、成り立っている前提がすべて「確認していない」になり、未観測に出る。状態の値を変えると、JSON を読む CI が崩れた前提を見落とす"
       - name: "sdh ci signoffs"
         description: "CI で、範囲の中の審査・承認の記録を検査する"
         data: "--base・--head（git のコミット）。--base が無ければ、GitHub Actions ではイベントのファイルから読み、それ以外では全履歴を調べる。誤りは、GitHub Actions では ::error の注記、それ以外では [エラー] の行で出し、終了コード 1 を返す"
@@ -305,6 +311,10 @@ public_contracts:
         description: "テストの結果を残す"
         data: "JSON。format・commit・dirty・command・exit_code・results（受入基準の ID ごとの pass・fail・not_run）・tests・links・evidence・sources・coverage・lint・env"
         change_risk: "dirty の意味を変えると、コミットしていない変更の上で実行した結果が、承認の証拠に使われる"
+      - name: ".sdh/env/ の環境の記録"
+        description: "環境契約の前提を、本物の環境で確認した結果を環境ごとに残す"
+        data: "JSON（sdh/environment@1）。環境の名前と、環境契約の ID ごとの結果（pass・fail。バージョンの比較では書かない）・確認した時刻・検証の手段・そのときの前提の文・テスト・バージョン・コミット"
+        change_risk: "確認した時刻の形を変えると、古い結果を成り立っているものとして扱う。前提の文の持ち方を変えると、前提を書き直した後も前の結果が使われる"
       - name: ".sdh/visual/ の AI の目視"
         description: "AI が読んだ観測事実を残す"
         data: "1 行に 1 つの JSON。kind・axis・subject・predicate・content（value と、evidence の origin・source（パス:行）・digest（sha256: で始まるソースのハッシュ値））"
@@ -322,10 +332,10 @@ public_contracts:
         description: "プラグインの導入と更新に使う"
         data: "JSON。プラグインの名前 sdh、マーケットプレイスの名前 ai-spec-ddd-harness、version（X.Y.Z の文字列）"
         change_risk: "名前を変えると、導入済みの人に更新が反映されず、/sdh: で始まる skill も呼べなくなる。version と GitHub リリースのタグが違うと、bin/sdh が実行ファイルを取得できない"
-      - name: "/sdh:sdh-run・/sdh:sdh-migrate・/sdh:sdh-status・/sdh:sdh-setup・/sdh:sdh-issue"
-        description: "人が Claude Code で実行する skill。sdh-migrate は既存プロジェクトの移行で、形式の移行をする sdh migrate コマンドとは別のもの"
+      - name: "/sdh:sdh-run・/sdh:sdh-status・/sdh:sdh-setup・/sdh:sdh-issue"
+        description: "人が Claude Code で実行する skill"
         data: "skill の名前と、人が書く頼みごとの文"
-        change_risk: "名前を変えると、覚えている名前で呼んだ人が使えなくなる。sdh-migrate と sdh migrate の役割を混ぜると、仕様の形式だけを移したい人が、プロジェクト全体の仕様の書き起こしを始めてしまう"
+        change_risk: "名前を変えると、覚えている名前で呼んだ人が使えなくなる"
       - name: "人の一覧に出ない skill とエージェント"
         description: "AI が工程ごとに読み込む手順と、レビュー・合議・目視などの役"
         data: "sdh:sdh-<工程> と sdh:<役> の名前。skill から名前で呼び合う"
@@ -353,7 +363,7 @@ public_contracts:
         change_risk: "場所を変えると、設定済みの PATH から sdh が見つからなくなる"
       - name: "templates/github/ と templates/ssa-laws.yaml"
         description: "案件にコピーして使う CI・CODEOWNERS・法則のひな型"
-        data: "GitHub Actions のワークフロー（sdh.yml・sdh-external.yml）、CODEOWNERS、sdh/laws@1 の YAML"
+        data: "GitHub Actions のワークフロー（sdh.yml・sdh-external.yml・sdh-environment.yml）、CODEOWNERS、sdh/laws@1 の YAML"
         change_risk: "コピーした案件には変更が反映されないので、ひな型が呼ぶコマンドの引数を sdh から削除すると、その案件の CI だけが失敗する"
       - name: "Cargo のパッケージ sdh"
         description: "CI が cargo install --git でインストールする"

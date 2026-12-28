@@ -7,6 +7,7 @@ use std::path::Path;
 
 use super::judging::Judging;
 use super::project::ConfirmedProject;
+use crate::attestation::application::environments::environment_records;
 use crate::attestation::application::old_links::OldLinks;
 use crate::attestation::application::receipts::{acceptance_ids, current_receipt};
 use crate::attestation::domain::current_receipt::ReceiptState;
@@ -20,6 +21,7 @@ use crate::specification::domain::bundle::{BundleName, bundle_names};
 use crate::verdict::application::judge::judge;
 use crate::verdict::application::{decision_points, impact};
 use crate::verdict::domain::decision_point::DecisionPoint;
+use crate::verdict::domain::environment_state::{EnvironmentState, environment_states};
 use crate::verdict::domain::finding::Finding;
 use crate::verdict::domain::impact::Impact;
 use crate::verdict::domain::impact::origin::ImpactOrigin;
@@ -91,6 +93,11 @@ impl OneCollector {
         impact::impact_in_spec(&loaded.spec, ImpactOrigin::Element(element)).map(|impact| impact.spec.into_iter().collect())
     }
 
+    /// 環境契約と環境の組ごとの状態。コードは調べない。
+    pub fn environment_states(&self, loaded: &LoadedSpec, today: Option<&str>) -> Vec<EnvironmentState> {
+        environment_states(&loaded.spec, &environment_records(&loaded.root, &loaded.spec), today)
+    }
+
     /// ADR-0003-JUDGE-INPUT の表の値を集める。
     fn collect(&self, loaded: &LoadedSpec, today: Option<&str>, base: Option<Baseline>) -> JudgeInput {
         let project = ConfirmedProject::new(loaded);
@@ -104,6 +111,7 @@ impl OneCollector {
             bundles: bundle_names(&loaded.spec).iter().filter_map(|name| bundles::collect(loaded, name).ok()).collect(),
             observed: Observed { facts: seen.facts, unobserved: seen.unobserved, tests_read: seen.tests_read, visual: seen.visual, visual_files },
             receipt: Some(current_receipt(&loaded.root)),
+            environments: environment_records(&loaded.root, &loaded.spec),
             signoffs: project.signoff_states(),
             signoff_methods: project.signoff_methods(),
             waivers: project.waiver_entries(),

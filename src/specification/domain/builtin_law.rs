@@ -5,7 +5,7 @@ use super::project_law::Laws;
 use crate::foundation::domain::path::match_glob;
 
 /// 組み込みの法則の ID と短い説明。並びは、法則を実行する順の基になる。
-const BUILTIN: [(&str, &str); 30] = [
+const BUILTIN: [(&str, &str); 32] = [
     ("SPEC-SCHEMA", "仕様の形が形式どおりか"),
     ("SPEC-ID", "ID の形・重複・再利用と、参照先があるか"),
     ("SPEC-RATIONALE", "要求・不変条件・方針・変換に理由があるか"),
@@ -22,6 +22,8 @@ const BUILTIN: [(&str, &str); 30] = [
     ("EXTERNAL-ACL-FIELDS", "外部のシステムの約束の項目を、翻訳する層の型が持っているか"),
     ("EXTERNAL-PUBLISHED", "外部のシステムの約束（uses）が、ほかの案件の model.yaml の公開するイベントと合っているか"),
     ("EXTERNAL-REFRESH", "外部のコピーを取り直す手立て（取得元と、取り直すワークフロー）があるか"),
+    ("ENV-ASSUMPTION", "前提にしている環境の挙動（環境契約）が、確認した結果で崩れていないか"),
+    ("ENV-DECLARED", "プロセスを起動するコンテキストに、動作で使う環境契約があるか"),
     ("STATE-UNDECLARED", "遷移と終端の状態が、宣言した状態だけを指しているか"),
     ("STATE-UNREACHABLE", "最初の状態から到達できない状態が無いか"),
     ("STATE-DEAD-END", "終端でないのに、出る遷移の無い状態が無いか"),
@@ -74,8 +76,8 @@ mod tests {
 
     #[test]
     fn selects_by_pattern() {
-        assert_eq!(builtin_ids().count(), 30);
-        assert_eq!(laws_matching("builtin/*", None).len(), 30);
+        assert_eq!(builtin_ids().count(), 32);
+        assert_eq!(laws_matching("builtin/*", None).len(), 32);
         assert_eq!(laws_matching("DETAIL-*", None), ["DETAIL-REF", "DETAIL-STALE"]);
         assert!(laws_matching("project/*", None).is_empty());
         assert_eq!(builtin_title("AC-TEST"), Some("受入基準ごとに、それを名前に持つテストがあるか"));

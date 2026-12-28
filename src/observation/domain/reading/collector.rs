@@ -3,12 +3,13 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use super::processes::ProcessStart;
 use super::members::Member;
 use super::{CodeReading, ReadingInput};
 use crate::foundation::domain::json::JsonValue;
 use crate::foundation::domain::path::dir;
 use crate::json_map;
-use crate::observation::domain::acceptance_id::AcceptanceId;
+use crate::observation::domain::acceptance_id::TestedIds;
 use crate::observation::domain::code_scope::{CodePlace, CodeScope};
 use crate::observation::domain::encoding::decode;
 use crate::observation::domain::fact::{Evidence, Fact, FactKind, Origin, SourceLocation, sort_facts};
@@ -49,6 +50,8 @@ pub struct FactCollector<'a> {
     /// どのコンテキストにも対応しないフォルダー → ファイルの数
     unmapped: BTreeMap<String, usize>,
     dependencies: Vec<Dependency>,
+    /// 起動を加えた、モジュールと名前の組
+    processes: BTreeSet<(String, String)>,
 }
 
 impl<'a> FactCollector<'a> {
@@ -62,6 +65,7 @@ impl<'a> FactCollector<'a> {
             modules: BTreeMap::new(),
             unmapped: BTreeMap::new(),
             dependencies: vec![],
+            processes: BTreeSet::new(),
         }
     }
 
@@ -205,12 +209,26 @@ impl<'a> FactCollector<'a> {
         self.dependencies.push(Dependency { from: from.to_string(), target: target.to_string(), evidence, extra });
     }
 
-    /// テストと受入基準の結び付きを加える。
-    pub fn tested(&mut self, ids: impl IntoIterator<Item = AcceptanceId>, test: &str, file: &SourceFile, line: usize) {
-        for id in ids {
+    /// プロセスを起動する書き方を加える。モジュールと名前の組ごとに、初めの 1 件だけを残す。
+    pub fn runs_processes(&mut self, module: &str, file: &SourceFile, starts: Vec<ProcessStart>) {
+        for start in starts {
+            if !self.processes.insert((module.to_string(), start.name.clone())) {
+                continue;
+            }
+            let mut items = self.dependency_items(module, &start.name, None);
+            items.push(("lang", JsonValue::str(self.lang)));
+            let evidence = self.evidence(file, start.line);
+            self.add((FactKind::Relation, "dependency"), module, "runs_process", JsonValue::sorted_object(items), evidence);
+        }
+    }
+
+    /// テストと、受入基準（tested_by）・環境契約（confirmed_by）の結び付きを加える。
+    pub fn tested(&mut self, ids: &TestedIds, test: &str, file: &SourceFile, line: usize) {
+        let acceptance = ids.acceptance.iter().map(|id| (id.as_str(), "tested_by"));
+        for (id, predicate) in acceptance.chain(ids.environment.iter().map(|id| (id.as_str(), "confirmed_by"))) {
             let value = json_map! {"test" => test, "file" => file.path, "lang" => self.lang};
             let evidence = self.evidence(file, line);
-            self.add((FactKind::Trace, "test"), id.as_str(), "tested_by", value, evidence);
+            self.add((FactKind::Trace, "test"), id, predicate, value, evidence);
         }
     }
 

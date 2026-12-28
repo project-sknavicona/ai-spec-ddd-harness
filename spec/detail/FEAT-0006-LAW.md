@@ -1,7 +1,7 @@
 ---
 format: sdh/detail@1
 derives_from:
-  - { id: FEAT-0006-LAW, blob: 4cc385ea5d35f9cabd94bc0de68bed83ed65fc8a }
+  - { id: FEAT-0006-LAW, blob: 16a48f886d4f058f3208f86e7a1004ac036a70cc }
 ---
 # FEAT-0006-LAW の詳細
 

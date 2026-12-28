@@ -1,5 +1,6 @@
 //! spec/field.yaml：検査範囲（検査するコンテキスト・コード・法則と、検査しないもの）。
 
+use super::environment::EnvironmentContract;
 use super::flow::FlowSearch;
 
 /// spec/field.yaml の全体。
@@ -12,12 +13,15 @@ pub struct Field {
     pub code: Option<FieldCode>,
     pub out_of_field: Vec<OutOfField>,
     pub external_contracts: Option<Vec<ExternalContract>>,
+    /// 環境契約の結果を古いとみなす日数の、案件全体の値
+    pub environment_max_age_days: Option<i64>,
+    pub environment_contracts: Option<Vec<EnvironmentContract>>,
     pub search: Option<FlowSearch>,
 }
 
 spec_form!(Field "field" {
     format: Required, contexts: Required, laws: Optional, flows: Optional, code: Optional, out_of_field: Optional,
-    external_contracts: Optional, search: Optional,
+    external_contracts: Optional, environment_max_age_days: Optional, environment_contracts: Optional, search: Optional,
 });
 
 /// 検査するコードの範囲と、読み方。

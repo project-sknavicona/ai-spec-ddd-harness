@@ -19,6 +19,7 @@ use crate::specification::application::load::LoadedSpec;
 use crate::specification::domain::bundle::{BundleName, Stage, bundle_names};
 use crate::specification::domain::content_digest::ContentDigest;
 use crate::verdict::domain::decision_point::DecisionPoint;
+use crate::verdict::domain::environment_state::EnvironmentState;
 
 /// 1 回の要求で使う、判定の結果。
 pub struct JudgedInputs {
@@ -44,6 +45,10 @@ impl Confirmations for JudgedInputs {
     fn signoffs(&self, loaded: &LoadedSpec) -> Vec<Signoff> {
         let project = ConfirmedProject::new(loaded);
         bundle_names(&loaded.spec).iter().map(|name| signoff(&project, name)).collect()
+    }
+
+    fn environment_states(&self, loaded: &LoadedSpec) -> Vec<EnvironmentState> {
+        self.collector.environment_states(loaded, None)
     }
 
     fn is_delegated(&self, loaded: &LoadedSpec) -> bool {

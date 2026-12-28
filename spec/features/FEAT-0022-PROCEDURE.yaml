@@ -2,11 +2,11 @@ format: sdh/feature@1
 id: FEAT-0022-PROCEDURE
 title: "手順と文書の実在の検査"
 purpose: "sdh を開発・保守する人が、コマンドや skill の名前を変えたときに、手順と文書の修正漏れをテストで見つけられるようにする。書き直した手順が、実在しないコマンドやファイルのところで進めなくなるのを防ぐ"
-stories: [STORY-0001, STORY-0003-MIGRATE]
+stories: [STORY-0001]
 requirements:
   - id: REQ-0022-01-SKILLS
-    ears: "プラグインを配布するとき、システムは、0.9.19 と同じ名前の 18 件と、既存プロジェクトの移行の sdh-migrate の、合わせて 19 件の skill を skills/<名前>/SKILL.md にすべて置かなければならない"
-    rationale: "ストーリー STORY-0001 から：人は「手順と文書も全部」書き直すと答えた。名前が欠けるか変わると、人が覚えている呼び方と、手順の途中の呼び出しが使えなくなる。sdh-migrate は、ストーリー STORY-0003-MIGRATE で人が名前を決めた"
+    ears: "プラグインを配布するとき、システムは、0.9.19 と同じ名前の 18 件の skill を skills/<名前>/SKILL.md にすべて置かなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「手順と文書も全部」書き直すと答えた。名前が欠けるか変わると、人が覚えている呼び方と、手順の途中の呼び出しが使えなくなる"
     touches:
       context: procedure
       elements: [ProcedureDocument, INV-0902-REAL-FILE]
@@ -19,7 +19,7 @@ requirements:
       elements: [ProcedureDocument, INV-0902-REAL-FILE]
       contracts: ["Claude Code のプラグインとフック"]
   - id: REQ-0022-03-DOCS
-    ears: "sdh の書き直しを終えるとき、システムは、README と docs/ の 11 件の文書をすべて置き、0.9.19 にあった skill 18 件とエージェント 11 件を合わせた 40 件のすべてを 0.9.19 と違う内容にしなければならない"
+    ears: "sdh の書き直しを終えるとき、システムは、README と docs/ の 11 件の文書をすべて置き、skill とエージェントを合わせた 40 件のすべてを 0.9.19 と違う内容にしなければならない"
     rationale: "ストーリー STORY-0001 から：人は「手順と文書も全部」書き直すと答えた。書き直しから漏れた文書があると、古い手順が残っていることに気づけない"
     touches:
       context: procedure
@@ -72,17 +72,17 @@ acceptance:
     requirement: REQ-0022-01-SKILLS
     given: "配布するリポジトリがある"
     when: "skills/ の下のフォルダーと SKILL.md の一覧を取り出す"
-    then: "フォルダーは sdh-change・sdh-demo・sdh-explain・sdh-feature・sdh-field・sdh-implement・sdh-issue・sdh-migrate・sdh-model・sdh-observe・sdh-panel・sdh-repair・sdh-run・sdh-setup・sdh-status・sdh-story・sdh-strategy・sdh-verify・sdh-visual の 19 件と過不足なく一致し、それぞれに SKILL.md がある"
+    then: "フォルダーは sdh-change・sdh-demo・sdh-explain・sdh-feature・sdh-field・sdh-implement・sdh-issue・sdh-model・sdh-observe・sdh-panel・sdh-repair・sdh-run・sdh-setup・sdh-status・sdh-story・sdh-strategy・sdh-verify・sdh-visual の 18 件と過不足なく一致し、それぞれに SKILL.md がある"
   - id: AC-0022-02-SKILL-HEADER
     requirement: REQ-0022-01-SKILLS
-    given: "19 件の SKILL.md がある"
+    given: "18 件の SKILL.md がある"
     when: "先頭の YAML（--- で囲んだ部分）を読む"
     then: "どれも YAML として読めて、name はフォルダー名と同じ、description は空でない"
   - id: AC-0022-03-SKILL-AUDIENCE
     requirement: REQ-0022-01-SKILLS
-    given: "19 件の SKILL.md の先頭の YAML がある"
+    given: "18 件の SKILL.md の先頭の YAML がある"
     when: "user-invocable の値を調べる"
-    then: "sdh-run・sdh-migrate・sdh-status・sdh-setup・sdh-issue の 5 件には user-invocable: false が無く、残りの 14 件にはある"
+    then: "sdh-run・sdh-status・sdh-setup・sdh-issue の 4 件には user-invocable: false が無く、残りの 14 件にはある"
   - id: AC-0022-04-AGENT-SET
     requirement: REQ-0022-02-AGENTS
     given: "配布するリポジトリがある"
@@ -101,12 +101,12 @@ acceptance:
   - id: AC-0022-07-REWRITTEN
     requirement: REQ-0022-03-DOCS
     given: "0.9.19 の skill 18 件・エージェント 11 件・README と docs/ の文書 11 件の、パスと git のブロブ ID の一覧（FEAT-0022 の詳細に書いたもの）がある"
-    when: "一覧にある 40 件の今のブロブ ID を求めて、同じパスの値と比較する"
+    when: "今の 40 件のブロブ ID を求めて、同じパスの値と比較する"
     then: "40 件とも、0.9.19 の値と違う"
   - id: AC-0022-08-REAL-COMMANDS
     requirement: REQ-0022-04-COMMANDS
-    given: "配布する 41 件の文書と、sdh の実際のコマンドの一覧がある"
-    when: "41 件を検査する"
+    given: "書き直した 40 件の文書と、sdh の実際のコマンドの一覧がある"
+    when: "40 件を検査する"
     then: "指摘は 0 件になる"
   - id: AC-0022-09-WRONG-COMMAND
     requirement: REQ-0022-04-COMMANDS
@@ -120,8 +120,8 @@ acceptance:
     then: "コマンドの指摘は 0 件になる"
   - id: AC-0022-11-REAL-OPTIONS
     requirement: REQ-0022-05-OPTIONS
-    given: "配布する 41 件の文書と、sdh の実際のコマンドごとのオプションの一覧がある"
-    when: "41 件を検査する"
+    given: "書き直した 40 件の文書と、sdh の実際のコマンドごとのオプションの一覧がある"
+    when: "40 件を検査する"
     then: "指摘は 0 件になる"
   - id: AC-0022-12-WRONG-OPTION
     requirement: REQ-0022-05-OPTIONS
@@ -135,8 +135,8 @@ acceptance:
     then: "-- より右の引数、$( ) の中の引数、| より右のコマンドの引数は調べず、指摘は 0 件になる"
   - id: AC-0022-14-REAL-FILES
     requirement: REQ-0022-06-FILES
-    given: "配布する 41 件の文書と、プラグインのファイルの一覧がある"
-    when: "41 件を検査する"
+    given: "書き直した 40 件の文書と、プラグインのファイルの一覧がある"
+    when: "40 件を検査する"
     then: "指摘は 0 件になる"
   - id: AC-0022-15-BROKEN-LINK
     requirement: REQ-0022-06-FILES
@@ -150,8 +150,8 @@ acceptance:
     then: "案件の側のファイルと Web のリンクは調べず、指摘は 0 件になる"
   - id: AC-0022-17-REAL-NAMES
     requirement: REQ-0022-07-NAMES
-    given: "配布する 41 件の文書と、19 件の skill・11 件のエージェントの名前がある"
-    when: "41 件を検査する"
+    given: "書き直した 40 件の文書と、18 件の skill・11 件のエージェントの名前がある"
+    when: "40 件を検査する"
     then: "指摘は 0 件になる"
   - id: AC-0022-18-WRONG-NAME
     requirement: REQ-0022-07-NAMES
@@ -160,9 +160,9 @@ acceptance:
     then: "3 件とも指摘として返す。3 件目は、人が / で呼び出せない skill を指しているためである"
   - id: AC-0022-19-REACHABLE
     requirement: REQ-0022-07-NAMES
-    given: "配布する 19 件の skill と 11 件のエージェントがある"
+    given: "書き直した 18 件の skill と 11 件のエージェントがある"
     when: "自分以外の skill の本文から sdh:<名前> で呼ばれている名前を集める"
-    then: "user-invocable: false の skill 14 件と、エージェント 11 件が、すべて 1 回以上呼ばれている。sdh-issue を除く 18 件の skill の本文には sdh:sdh-issue がある"
+    then: "user-invocable: false の skill 14 件と、エージェント 11 件が、すべて 1 回以上呼ばれている。sdh-issue を除く 17 件の skill の本文には sdh:sdh-issue がある"
   - id: AC-0022-20-COMMAND-CATALOG
     requirement: REQ-0022-08-CATALOG
     given: "docs/04-tool.md と、sdh help が出すコマンドの一覧がある"
@@ -172,7 +172,7 @@ acceptance:
     requirement: REQ-0022-08-CATALOG
     given: "docs/05-plugin.md と README.md がある"
     when: "docs/05-plugin.md の「skill」と「サブエージェント」の節の表にある名前と、README.md の「人が使うもの」の節の表にある /sdh: の名前を集める"
-    then: "docs/05-plugin.md の表は skill 19 件とエージェント 11 件に、README.md の表は sdh-run・sdh-migrate・sdh-status・sdh-setup・sdh-issue の 5 件に、過不足なく一致する"
+    then: "docs/05-plugin.md の表は skill 18 件とエージェント 11 件に、README.md の表は sdh-run・sdh-status・sdh-setup・sdh-issue の 4 件に、過不足なく一致する"
   - id: AC-0022-22-SOURCE-TREE
     requirement: REQ-0022-08-CATALOG
     given: "docs/04-tool.md と docs/05-plugin.md に、フォルダーの構成を示すコードブロックがある"
@@ -196,5 +196,5 @@ acceptance:
   - id: AC-0022-26-LIST-SOURCE
     requirement: REQ-0022-10-GIVEN-LIST
     given: "sdh の実際のコマンドの一覧（文書の検査に渡すもの）がある"
-    when: "hook・version・help を除くコマンドごとに -h だけを付けて sdh を実行し、標準エラー出力の「  -<名前>」で始まる行からオプションの名前を集める。story・visual・external・ci・new は、サブコマンドごとに、サブコマンドの右に -h を付ける。続けて sdh help を実行する"
+    when: "hook・version・help を除くコマンドごとに -h だけを付けて sdh を実行し、標準エラー出力の「  -<名前>」で始まる行からオプションの名前を集める。story・visual・external・env・ci・new は、サブコマンドごとに、サブコマンドの右に -h を付ける。続けて sdh help を実行する"
     then: "-h の実行はどれも終了コード 2 ですぐに終わり、「不明なコマンドです」は出ず、ファイルは作られない。集めたオプションは、一覧のオプションと過不足なく一致する。ただし delegate の y と yes は、使えるが -h には出ないので、一覧にだけある。hook・version・help のオプションは、一覧では空である。sdh help に出るコマンドは、すべて一覧にある"

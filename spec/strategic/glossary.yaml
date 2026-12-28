@@ -97,7 +97,7 @@ terms:
   - term: 観測記録
     code_name: Observation
     meanings:
-      - { context: specification, definition: 運用や、既存プロジェクトの移行の調査で分かったこと（障害・問い合わせ・計測・不具合に見える動作）を人と AI が書いたファイル。コードを読んで得る観測事実とは別のもの }
+      - { context: specification, definition: 運用で分かったこと（障害・問い合わせ・計測）を人と AI が書いたファイル。コードを読んで得る観測事実とは別のもの }
   - term: 公開契約
     code_name: PublicContract
     meanings:
@@ -157,9 +157,19 @@ terms:
     code_name: DemoScript
     meanings:
       - { context: showcase, definition: デモのセリフとスライドを書いたファイル }
-  - term: 既存プロジェクトの移行
+  - term: 環境契約
     meanings:
-      - { context: procedure, definition: 仕様の無いまま動いているプロジェクトのコードを読み、今の動作から検査範囲・設計・全機能の仕様を書き起こし、受入基準に既存のテストを結び付け、足りないテストを追加して、sdh の工程で確認した状態にすること。製品のコードと、実行に使う設定・依存・スクリプトは変えない。sdh migrate が行う形式の移行とは別のもの }
-  - term: 形式の移行
+      - { context: specification, definition: 案件が前提にしている環境（OS・コマンド・通信・ビルドのツールなど）の挙動 1 つと、使う場面・確認が必要な環境の名前・検証の手段（無ければ、無いこと）・崩れたときに起きることを書いたもの。提供元が公開する操作を書く、使っている外部の公開契約とは別のもの }
+  - term: 環境契約の ID
     meanings:
-      - { context: specification, definition: 仕様のファイルの形式を、新しいバージョンの書き方に直すこと。sdh migrate が行う }
+      - { context: specification, definition: 環境契約を指す識別子。番号の部分とキーワードから成る。テストは番号の部分だけで指せる }
+      - { context: observation, definition: テストに書かれた環境契約の ID の、番号の部分だけの形 }
+  - term: 環境の記録
+    meanings:
+      - { context: attestation, definition: 1 つの環境で、環境契約の前提を確認した結果の記録。コミットごとの受領証と違い、確認した時刻で古さを判定する }
+  - term: 環境の名前
+    meanings:
+      - { context: specification, definition: 前提を確認する環境を指す、案件が付けた名前（例：linux・windows）。環境契約・sdh env attest の引数・記録のファイル名で同じものを使い、完全に一致するかで比較する。受領証に残す、テストを実行したコンピューターの情報とは別のもの }
+  - term: 前提の状態
+    meanings:
+      - { context: verdict, definition: 環境契約と環境の組ごとの判定。確認していない・前提が書き換わった・崩れている・日数が過ぎた・バージョンが違う・成り立っている の 6 つで、この順に調べて 1 つに決める。崩れているはエラー、成り立っているは何も出さず、残りは未観測に出す。日数が過ぎたことは、内容が変わって無効になる失効とは別のもの }
