@@ -1,14 +1,14 @@
 format: sdh/panel@1
 bundle: feature
-story: STORY-0001
-delegation: "2026-12-24T15:40:24Z"
+story: STORY-0002-ENVCONTRACT
+delegation: "2026-12-28T04:08:36Z"
 round: 1
 result: approved
-at: "2026-12-24T22:55:48Z"
-tool_version: 0.9.19
+at: "2026-12-28T04:22:24Z"
+tool_version: 0.11.0
 files:
     - path: spec/contexts/attestation/model.yaml
-      blob: 45660a234d338f2029a72976cc36249e61f3d6fc
+      blob: 40b489b2cfabd21291aee75e7c71a4a6f9db5b1c
     - path: spec/contexts/confirmation/model.yaml
       blob: 898ea02ab01908b81667b02a2a8f43018e587c1c
     - path: spec/contexts/foundation/model.yaml
@@ -16,31 +16,31 @@ files:
     - path: spec/contexts/gate/model.yaml
       blob: d585400f7530b63591da8ce31df05559b1ab718d
     - path: spec/contexts/observation/model.yaml
-      blob: 88c3e0c2c6575691b86c047c4a593189a511a506
+      blob: 6bbb4fcb3a58b25fd02ecec16d51d055afae4f40
     - path: spec/contexts/procedure/model.yaml
       blob: 935e3132e2555a1c23cbe936e1cfadbc8d806374
     - path: spec/contexts/showcase/model.yaml
       blob: 1681db9661861fdd67484db0b0c39bd455677099
     - path: spec/contexts/specification/model.yaml
-      blob: 4ad504c42157fb8e9934814ace7fc89ab6b08ae5
+      blob: 5e877614023551841b7269835943d4d0ba263ce4
     - path: spec/contexts/verdict/model.yaml
-      blob: 13cee312feeab966909c1d4b408f4da9bd049eca
+      blob: 1fca1d4eab115127916fe2bfb421a1d6865371cc
     - path: spec/decisions/ADR-0001-ONE-WAY.md
       blob: 4f3d775837995d2fff5e72d9e198b483f4af6f77
     - path: spec/decisions/ADR-0003-JUDGE-INPUT.md
-      blob: 804e1e1c13073f2aef202516f72714effba271ad
+      blob: ce0440f93256127ed4fc5c4c2e5350addea489ee
     - path: spec/features/FEAT-0001-SPECFORM.yaml
       blob: f7bbf5c774e27e225aeb004a4f28d8fb25579aa0
     - path: spec/features/FEAT-0002-TEMPLATE.yaml
       blob: 33879d6ec4c09a24584ef3daf9f779fb3cb1dc17
     - path: spec/features/FEAT-0003-OBSERVE.yaml
-      blob: 74617f58ae798f4f6cada845c732d7a1e3f57b8d
+      blob: 4c2ea9a3b847e12099d5f8ed8a5a854e3e56cf38
     - path: spec/features/FEAT-0004-VISUAL.yaml
       blob: 1408020d1fb17ffb27c05a23ea5ccf4f628d45a3
     - path: spec/features/FEAT-0005-JUDGE.yaml
-      blob: b64dbd27d6974f9925782a46a3abcac3e66cf749
+      blob: 98269451fec896179d368a0debeb94c290df3926
     - path: spec/features/FEAT-0006-LAW.yaml
-      blob: 4cc385ea5d35f9cabd94bc0de68bed83ed65fc8a
+      blob: 16a48f886d4f058f3208f86e7a1004ac036a70cc
     - path: spec/features/FEAT-0007-FLOW.yaml
       blob: 46688bd2a0e2ea99a8abe179dbcb495f483d2ff6
     - path: spec/features/FEAT-0008-IMPACT.yaml
@@ -58,7 +58,7 @@ files:
     - path: spec/features/FEAT-0014-REWORK.yaml
       blob: 811a36e71c996e36b68cfcbf3894e70ddb7acdec
     - path: spec/features/FEAT-0015-DECISION.yaml
-      blob: d09bc90c10911943d9ef15c6e7a4a733ed935ba2
+      blob: 0fd0501381a7fb2c041d7c63d3eb84b4109ec315
     - path: spec/features/FEAT-0016-CIRECORD.yaml
       blob: db62fd5cb389a1aa00d0bdfbee74e8b1efa2a1da
     - path: spec/features/FEAT-0017-GATE.yaml
@@ -72,11 +72,13 @@ files:
     - path: spec/features/FEAT-0021-WORDING.yaml
       blob: c91d402f2c07dd8e313c8d773fcf7984505f153a
     - path: spec/features/FEAT-0022-PROCEDURE.yaml
-      blob: af215fd658dcba1feff4d4257029a7aeca164d95
+      blob: c94b758c1fc66feec1157202cab3a943c8f0589b
     - path: spec/features/FEAT-0023-DISTRIBUTE.yaml
-      blob: cede4ca4ec7f74f5be527c8e598da0ce108a2132
+      blob: 8a63d34fe19b0c4a6ed1f30613b61e253f735718
     - path: spec/features/FEAT-0024-COMPAT.yaml
-      blob: 7f2826765aefe7a3203f7b0c1047e0ff1072e1ac
+      blob: 515bda610ef40566427712a0bed32b8e6e69ca79
+    - path: spec/features/FEAT-0025-ENVIRONMENT.yaml
+      blob: 3dd16b06c99bf7750e37331e7041b4f0b4a4dff2
     - path: spec/flows/FLOW-0001-CONTENT-DIGEST.yaml
       blob: 9d303643cccfe352ac2c009d92671a626067692f
     - path: spec/flows/FLOW-0002-ACCEPTANCE-RESULT.yaml
@@ -103,48 +105,56 @@ votes:
     - panelist: advocate-1
       stance: advocate
       vote: approve
-      reason: 変わったのは ADR-0001 の説明と、REQ-0010-07・REQ-0024-02 の理由だけで、要求の文と受入基準は同じである。人の答え『同じに動かす』に沿ったまま、0.9.19 から引き継いだ例外を隠さず書いており、ADR-0001 の基点の取り出しと変換処理の置き場所もコードと一致する。
+      reason: STORY-0002 の問いへの答え「Go だけでなく、すべての言語で動くようにする」に、コード解析の 5 言語（Java・TypeScript・Python・NetCOBOL・Rust）の runs_process、今までの Go の os/exec、目視で読む言語の「目視止まり」の警告で応えている。検査しきれない範囲は、目視の言語では未観測に出し、一覧に無い起動は使い方の説明に書くと決めてあるので、「なぜなら」の「気づけない」を減らす形になっている。対象の名前・見分け方・メッセージ・受入基準が具体的で、実装の工程が迷わず進める。
       concerns:
-          - REQ-0024-02 の例外『改行などを含む一部の文字列』は、詳細の表（一覧の要素に改行を含む文字列）より広く読める。正しい範囲は詳細にあるので、次に機能仕様を直すときに狭める
-          - REQ-0010-07 の例外では、失敗したテストのある受入基準が合格になることがある。0.9.19 と同じ動きで詳細に明記されているが、直してよいかの人の返事はまだ無い
-          - 案件の外を指すシンボリックリンクの中身が LAN と zip に出ること、フックの返事が特定の文字で壊れることも人の返事待ち。0.9.19 と同じ動きで詳細に記録済みだが、情報の漏れと工程の制御に関わるので、完了の報告で必ず人に伝える
-          - FEAT-0024-COMPAT の詳細の AC-0020-45 の行が、context-map.yaml のもう無い文『声のクレジットを必ず表示する』を引用している。人の返事に合わせて一緒に直す
+          - 資料の「変えたこと」に無い差分がある。REQ-0025-06-KEEP に「go のサブテストを絞った実行の pass は記録に入れてはならない」が加わっている。戦術設計の POL-0406-ENV-KEEP の理由と、サブテストを絞った実行（-run TestX/b）の既存の受入基準に合い、「確認し直すまで消さない」という人の答えにも沿うので、反対の理由にはしない。人への報告には加えてほしい。
+          - NetCOBOL の起動の名前は AI の知識によるもので、公式の資料で確かめていない。実装の工程で確かめるか、確かめていないことを使い方の説明に書いてほしい。
+          - Go の os.StartProcess・syscall.Exec と、コード解析の言語で一覧に無いライブラリ（execa など）による起動は、sdh check の出力には何も出ない。警告が無くても書き漏れが無いとは限らないことを、詳細で決めたとおり docs/02 に必ず書いてほしい。
+          - 案件の法則が runs_process を禁じている案件では、更新後に不合格になることがある。FEAT-0024 の詳細の表に記載済みだが、作業の終わりに人へ必ず伝えてほしい。
+          - POL-0508-ENV-DECLARED に、値がオブジェクトでない目視を未観測に出すことが書かれていない。要求・受入基準・詳細にはあるので実装は誤らない。次に戦術設計を変えるときに足せばよい。
     - panelist: advocate-2
       stance: advocate
       vote: approve
-      reason: 差分は ADR-0001 の本文と要求 2 件の理由だけで、要求の文と受入基準は変わっていない。基点の取り出しと、結果の形を直す処理の置き場所は、confirmation の one_collector.rs と、showcase・gate の application 層の実装に合う。 要求 2 件に足した例外は、0.9.19 と同じ動きの限界を隠さず書いたもので、STORY-0001 の「今の sdh と同じに動かす」という答えに沿うので、進めてよい。
+      reason: 人の答え「Go だけでなく、すべての言語で動くようにする」に対し、コード解析が読む 6 言語（Go・Java・TypeScript・Python・NetCOBOL・Rust。src/observation/domain/reading/mod.rs の一覧と一致）のすべてで起動を観測し、目視の言語も、書かれた起動を検査して残りを未観測に出すので、STORY-0002 の「崩れても気づけない」に応えている。言語ごとの一覧・除く条件・メッセージ・件数が AC-0003-64〜69 と AC-0025-70〜72 で具体的に決まっていて、実装は迷わず進められる。エラーは 0 件で、警告は確認し直しを求める SIGNOFF-STALE の 2 件だけである。
       concerns:
-          - REQ-0024-02-YAML-WRITE は、要求の文では読み直した値が元と一致することを求め、理由で例外を認めている。例外の「改行などを含む一部の文字列」は、詳細の表（一覧の要素に改行を含む文字列）より広く読めるので、次に直すときに狭めること。
-          - REQ-0010-07-LINK の例外は、詳細の 2 つの場合の片方しか指さない。参照先に両方あるので止めないが、次に直すときにそろえること。
-          - spec/detail/FEAT-0024-COMPAT.md の AC-0020-45 の行が、context-map.yaml にもう無い「声のクレジットを必ず表示する」を引用している。クレジットについての人の返事に合わせて直すこと。
-          - 人の返事を待つ 3 件のうち、案件の外を指すシンボリックリンクは、同じ LAN の端末や zip に案件の外のファイルが出るおそれがあり、影響が大きい。0.9.19 と同じ動きで詳細にも明記されているので今は止めないが、最後の報告で優先して人に伝え、直すと決まれば受入基準から直すこと。
-          - 確かめ方の限界：コマンドとテストは実行していない。受入基準 1,049 件の合格と 0.9.19 との一致は、材料の記述による。
+          - execa などの一覧に無いライブラリや、変数を通した起動は見つからず、コード解析の言語では未観測にも出ない。警告が無くても書き漏れが無いとは限らないことを、docs/02 に必ず書き、完了の報告でも人に伝えること。
+          - 案件の法則が runs_process を禁じている案件では、0.9.19 で出なかった違反が出て不合格になることがある。FEAT-0024 の詳細の表に書いてあるが、完了の報告で人に伝えること。
+          - 目視だけを根拠にした警告で、合格が条件付きの合格に変わる。これも 0.9.19 との違いなので、一緒に人へ伝えること。
+          - NetCOBOL の起動の名前は AI の知識によるもので、公式の資料では確かめていない。実装の工程で確かめるか、未確認であることを人に伝えること。
+          - 差分には、REQ-0025-06-KEEP への「go のサブテストを絞った実行の pass は記録に入れない」の追記もあるが、資料の「変えたこと」に載っていない。既にある受入基準・詳細・方針と合い、前の合議の指摘を補うものなので反対しないが、報告には書くこと。
+          - AC-0025-70-EVERY-LANGUAGE は、言語ごとに代表の名前 1 つだけを確かめる。詳細の一覧にあって AC-0003-64〜68 に出ない名前（os の exec と spawn の系列、Windows の API など）も、実装のテストで全件確かめるとよい。
     - panelist: neutral-1
       stance: neutral
       vote: approve
-      reason: 要求の文と受入基準は変わらず、REQ-0010-07 と REQ-0024-02 の理由に実際の例外が書かれ、ADR-0001 の基点の取り出しと変換の置き場所はコードと一致した。依存を一方向にしてストーリーの困りごとを解く決定も、人の答え「同じに動かす」も保たれている。
+      reason: STORY-0002 の「崩れても気づけない」という困りごとと、人の答え「Go だけでなく、すべての言語で動くようにする」に、REQ-0003-16-PROCESS（5 言語の起動の観測）と REQ-0025-10-DECLARED（言語によらない警告）が応えている。AC-0003-64〜69 と AC-0025-70〜72 は、除外する場合・件数・主張の強さまで具体的で、target の一覧も詳細にあるので、次の工程は迷わず進める。エラーは 0 件で、警告は確認のやり直しを求める SIGNOFF-STALE の 2 件だけである。
       concerns:
-          - REQ-0024-02 の例外「改行などを含む一部の文字列」は、詳細の表（一覧の要素に改行を含む文字列）より広く読める。参照先に正しい範囲があるので止めないが、次に直すときに狭める
-          - 詳細 FEAT-0024-COMPAT の AC-0020-45 の行が、context-map.yaml のもう無い文を引用している。NOTICE.md の「常に出します」との違いは残っているので、人の返事に合わせて一緒に直す
-          - 返事の無い 3 件（クレジット、案件の外を指すシンボリックリンク、フックの返事）は 0.9.19 と同じ動きだが、外のファイルが LAN から見えること、拒否が AI に渡らないおそれがあることは影響が大きい。完了の報告の目立つ所に書き、直すと決まれば受入基準から確認し直す
-          - 形式をまたぐ同名のテストで失敗が合格に見える動き（AC-0010-39・50）も、上の 3 件と並べて人に伝える
+          - 案件の法則が runs_process を禁じている案件では、コード解析の分も当たるようになり、不合格になることがある（AC-0006-67-RUNS-PROCESS。FEAT-0024 の詳細の表に記載）。AI が決めた 0.9.19 との違いなので、完了の報告で必ず人に伝えること。
+          - 「すべての言語」は、一覧にある標準の起動の書き方に限られる。execa などのライブラリ、Bun の $、Go の os.StartProcess・syscall.Exec、変数に入れ直した関数での起動は見つけず、未観測にも出ない（変数で名前を渡す CALL などの今までの未観測は残る）。目視で読む言語は、目視に書かれた起動だけを検査する。警告が無くても書き漏れが無いとは限らないことを、詳細の約束どおり docs/02 に書き、人への報告でも伝えること。
+          - NetCOBOL の起動の名前は AI の知識によるもので、公式の資料で確かめていない。実装の工程で確かめるか、未確認であることを使い方の説明に書くこと。
+          - 受入基準が例に挙げる名前は、一覧の一部である。Python の posix_spawn・asyncio・pty、NetCOBOL の EXEC 系、Deno.run、Java の同じパッケージの同名の型の除外などは、実装のテストで一覧の全件を確かめるとよい。
+          - 差分には、資料の「変えたこと」に無い変更がある。REQ-0025-06-KEEP に「go のサブテストを絞った実行の pass は記録に入れない」が足された。前の合議で求められた補足で、POL-0406・詳細・AC-0025-68-SUBTEST と合うので問題は無いが、人への報告に含めること。
+          - POL-0508-ENV-DECLARED に、値がオブジェクトでない目視を未観測に出すことが書かれていない。要求・受入基準・詳細にはあるので実装は迷わない。次に戦術設計を変えるときに足すこと。
     - panelist: skeptic-1
       stance: skeptic
       vote: approve
-      reason: STORY-0001 の「同じに動かす」に対し、要求の文と受入基準は変わらず、0.9.19 でも成り立たない例外を理由に正直に書き足した修正である。ADR-0001 の基点の取り出しと verdict の層の説明も、実際のコードと一致する。
+      reason: STORY-0002 の人の答え「Go だけでなく、すべての言語で動くようにする」に対し、コード解析が読む Go・Java・TypeScript・Python・NetCOBOL・Rust のすべてで起動を見つけ、目視の言語は目視の記録で検査して未観測に限界を出す形になっている。AC-0003-64〜69 と AC-0025-42・70〜72 は、出る場合と出ない場合（同じ名前の別物・import だけ・テスト・混在・値の形の違い）を具体的に決めている。検査のエラーは 0 件で、次の工程が迷う食い違いは見つからなかった。
       concerns:
-          - ADR-0001-ONE-WAY の『verdict に infrastructure 層は置かない』と、context-map.yaml の layers と field.yaml の対応に残る verdict の infrastructure が食い違う。コードは ADR のとおりなので止めないが、次に直すときにそろえる
-          - REQ-0024-02 の要求の文は例外なしに『読み直した値が元の値と一致』と書き、例外は理由にだけある。理由の範囲も詳細の表（一覧の要素に改行を含む文字列）より広く読めるので、次に直すときに範囲を狭めて要求の文にも反映する
-          - REQ-0010-07 の例外は『同じ名前のテスト』だけを挙げるが、詳細の表には go のパッケージと JUnit の classname が重なる場合もある。次に直すときに両方を指す文にする
-          - 詳細 FEAT-0024-COMPAT の AC-0020-45 の行が、context-map.yaml にもう無い文『声のクレジットを必ず表示する』を引用している。クレジットの人の返事に合わせて直す
-          - 人の返事待ちの 3 件（声のクレジット、案件の外を指すシンボリックリンク、フックの返事の文字）は 0.9.19 と同じ動きなので止めない。シンボリックリンクは案件の外のファイルが LAN と zip に出るので、返事を先に得るとよい
+          - TypeScript の読み方が読む拡張子は .ts・.tsx・.mts・.cts だけ（src/observation/domain/reading/typescript_modules.rs の EXTENSIONS）。.js・.jsx・.mjs・.cjs の起動は警告にならないが、FEAT-0003 の詳細の「見つけない」の列挙に無い。「すべての言語」と聞いた人が誤解しないよう、使い方の説明と完了の報告に書くこと。
+          - 一覧に無いライブラリ（execa など）、Go の os.StartProcess・syscall.Exec、変数を通した起動は、未観測にも出ない。警告が無いことが書き漏れの無いことを意味しないと、docs/02 と完了の報告に必ず書くこと。
+          - 案件の法則が runs_process を禁じている案件は、版を上げただけで不合格になりうる。FEAT-0024 の詳細の表にあるが、人が決めたことではなく AI が決めたことなので、作業の終わりに人へ明示して伝えること。
+          - NetCOBOL の起動の名前は AI の知識によるもので、公式の資料で確かめていない。未確認であることを人への報告に含めること。
+          - 合議の資料の「変えたこと」に、REQ-0025-06-KEEP へサブテストを絞った実行の pass を入れない文を足したことが載っていない。前の合議の指摘に沿い、AC-0025-68-SUBTEST とも合うので内容に問題は無いが、変更の一覧に加えること。
+          - 詳細の一覧のうち、受入基準の例に無い書き方（Java の Runtime 型の引数と項目、TypeScript の import x = require と import type の除外、Python の asyncio と pty など）は、実装の工程でテストを足して確かめること。
     - panelist: skeptic-2
       stance: skeptic
       vote: approve
-      reason: 差分は ADR-0001 の置き場所の説明と、2 つの要求の理由に例外を書き足しただけで、要求の文と受入基準は変わっていない。 ADR の新しい文は src/ と一致し（基点は confirmation の one_collector が取り出し、verdict に infrastructure 層は無く、資料とフックの形への変換は受け取る側の application 層にある）、例外の記述も INV-0402 と AC-0010-39・50 に合う。 STORY-0001 の「同じに動かす」に沿い、限界を隠さず書く方向の修正なので、進めてよい。
+      reason: STORY-0002 の答え「Go だけでなく、すべての言語で動くようにする」に、コード解析が読む 6 言語と目視で読む言語の両方で応えている。起動とみなす書き方の全件、除く条件、見つけられない範囲が詳細に書いてあり、言語ごとに見つける例と見つけない例の受入基準もあるので、次の工程は迷わず進められる。書き漏れに気づけないという困りごとを減らし、人の答えとの食い違いも、差し戻すほどの欠けも見つからなかった。
       concerns:
-          - REQ-0024-02 の理由の例外『改行などを含む一部の文字列』は広すぎる。AC-0024-07 は改行を含む値が元に戻ることを求めており、実際の例外は詳細の表にある『一覧の要素に改行を含む文字列』である。受入基準と詳細で正しい範囲が分かるので止めないが、次に直すときに狭める
-          - REQ-0010-07 の理由の例外は『同じ名前のテスト』だけを挙げ、AC-0010-49 の括弧にある、名前が違っても JUnit の 1 件に絞られて go の fail が入らない場合を含まない。詳細の表には両方あるので、次に直すときに合わせる
-          - ADR-0001 の『基点のファイルは confirmation が取り出す』は判定用の基点の話で、資料用の基点は showcase の explain_base.rs が取り出す。用語集で基点の意味を分けたので、ADR も『判定に渡す基点』と書くと誤解が無い
-          - FEAT-0024-COMPAT の詳細の AC-0020-45 の行は、context-map.yaml にもう無い『必ず表示する』を引用している。人の返事に合わせて NOTICE.md と一緒に直す
-          - 返事の無い 3 件（狭い画面のクレジット、案件の外を指すシンボリックリンク、フックの返事が壊れる文字）は、この賛成で了承したことにはならない。特にリンクは案件の外のファイルが LAN から見えるので、完了の報告の目立つ所に書く
+          - 資料の「変えたこと」に無い変更が差分にある。REQ-0025-06-KEEP に「go のサブテストを絞った実行の pass は記録に入れてはならない」が加わり、詳細 FEAT-0025 から POL-0406 の読み方の説明が消えている。追記は AC-0025-68-SUBTEST・POL-0406 の理由・詳細と合い、人の答え「確認し直すまで消さない」にも沿うので反対はしないが、変更の説明と記録に加えること。
+          - 一覧にあるのに受入基準に例が無い書き方がある。Java の完全な名前（java.lang.ProcessBuilder）・同じパッケージで宣言した同名の型・Runtime 型の引数と項目、TypeScript の import type・import x = require(…)・Bun.spawnSync・Deno.run、Python の asyncio・pty・os の exec と spawn の系列、NetCOBOL の SYSTEM・WINEXEC・POPEN 以外の名前、Rust の別名の * である。実装のテストは、一覧の名前と除く条件を全件通すこと。
+          - NetCOBOL の名前は AI の知識によるもので、公式の資料で確かめていない。漏れや誤りがありうることを、使い方の説明か完了の報告で人に伝えること。
+          - execa などの広く使われるライブラリ、Bun の $、Go の os.StartProcess・syscall.Exec での起動は、警告も未観測も出ない。docs に「警告が無くても書き漏れが無いとは限らない」を必ず書き、skills/sdh-field にも全言語の文で書くこと。
+          - Go は os/exec を import しただけで警告になり、ほかの言語は使った所だけが対象になる。この違いも docs に書くこと。
+          - runs_process を禁じる案件の法則がある案件は、新しく不合格になることがある。FEAT-0024 の表には書いてあるので、完了の報告でも必ず人に伝えること。
+          - POL-0508 に、コンテキストが分からない目視を未観測に出すことが無い。REQ-0025-10・AC-0025-72・詳細で決まっているので残してよいが、次に戦術設計を変えるときに足すこと。
+          - 確認した範囲：差分、ストーリー、AI レビューの記録、検査の結果、POL-0305・POL-0508、FEAT-0025 の関係する要求と受入基準を読んだ。POL-0406 は理由の文だけを見た。関係する記述を検索したとき、前の工程と前回の合議の記録も目に入ったが、今回の差分の合議の票は見ていない。コードとは照合していない。未観測 28 件と仮定 1 件は件数だけを見た。R4・R6・R8 の要求の一覧は資料に無く、1 件ずつは読んでいない。

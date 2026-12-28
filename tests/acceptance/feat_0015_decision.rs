@@ -118,7 +118,7 @@ fn resolve(c: &Confirming, bundle: &str) -> Output {
 
 #[test]
 fn ac_0015_01_key() {
-    let project = clean_field().replacing(FIELD_FILE, "external_contracts: []\nout_of_field: []\n", "out_of_field: [{ item: 決済, reason: r }]\n");
+    let project = clean_field().replacing(FIELD_FILE, "external_contracts: []\nenvironment_contracts: []\nout_of_field: []\n", "environment_contracts: []\nout_of_field: [{ item: 決済, reason: r }]\n");
     let c = Confirming::new(&project);
     let before = c.0.files();
     let first = resolve(&c, "field");
@@ -147,10 +147,10 @@ fn rules(points: &[DecisionPoint]) -> String {
 
 #[test]
 fn ac_0015_03_key() {
-    assert_eq!(rules(&points(&every_field_rule(), "field")), "F1・F2・F3・F4・F5・F6・F7・F8");
+    assert_eq!(rules(&points(&every_field_rule(), "field")), "F1・F2・F3・F4・F5・F6・F7・F8・F10");
     let contract = "laws: [project/*]\nexternal_contracts: [{ name: x, kind: api, provider: p }]\n";
     let unused = every_field_rule().replacing(FIELD_FILE, "laws: [project/*]\n", contract);
-    assert_eq!(rules(&points(&unused, "field")), "F1・F2・F3・F4・F5・F6・F7・F9");
+    assert_eq!(rules(&points(&unused, "field")), "F1・F2・F3・F4・F5・F6・F7・F9・F10");
     assert_eq!(rules(&points(&every_strategy_rule(), "strategy")), "S2・S3・S4・S5・S6・S8・S9・S7");
     let unrelated = every_strategy_rule().with(MAP_FILE, "format: sdh/context-map@1\ncontexts:\n  - { name: a }\n  - { name: b }\n");
     assert_eq!(rules(&points(&unrelated, "strategy")), "S1・S4・S5・S6・S8・S9・S7");
@@ -247,6 +247,7 @@ fn ac_0015_78_text_of_field_and_strategy() {
             ("F6:field-out", 0, &["2"]),
             ("F7:field-out-2", 0, &["2", "201"]),
             ("F8:field-uses", 0, &[]),
+            ("F10:field-environment", 0, &[]),
         ],
     );
     let unlisted = clean_field()

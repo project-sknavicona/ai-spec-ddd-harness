@@ -7,7 +7,7 @@ use crate::foundation::infrastructure::{files, git};
 use crate::observation::domain::code_scope::is_in_scope;
 use crate::observation::domain::source_files::is_skipped_folder;
 use crate::specification::domain::field::FieldCode;
-use crate::specification::domain::record_place::{RECEIPTS_DIR, is_write_protected};
+use crate::specification::domain::record_place::{ENVIRONMENTS_DIR, RECEIPTS_DIR, is_write_protected};
 
 /// 案件のルートの下のファイル。パスは、ルートからの相対パス。
 pub struct ProjectChanges<'a> {
@@ -40,7 +40,8 @@ impl ProjectChanges<'_> {
 
     /// 最後のコミットにあって、今は無い記録。git が無ければ空。
     pub fn deleted_records(&self) -> Vec<String> {
-        let command = ["diff", "--name-only", "--no-renames", "--relative", "-z", "--diff-filter=D", "HEAD", "--", "spec", RECEIPTS_DIR];
+        let options = ["diff", "--name-only", "--no-renames", "--relative", "-z", "--diff-filter=D", "HEAD", "--"];
+        let command = [&options[..], &["spec", RECEIPTS_DIR, ENVIRONMENTS_DIR]].concat();
         let listed = git::run(self.root, &command).unwrap_or_default();
         listed.split('\0').filter(|path| is_write_protected(path)).map(str::to_string).collect()
     }

@@ -48,7 +48,8 @@ tools: Read, Grep, Glob, Write, Edit
 | relation | depends_on | `{"target": "<依存先のファイル>"}` | 目視で読む言語の依存（コード解析の無い言語） |
 | component | declares_type | `{"name": "Order"}` | 目視で読む言語の型・クラス |
 | convention | has_convention | `{"rounding": "floor", "applied_at": "per_total", "scale": 0}` | コードの中の端数処理（語彙は docs/02-spec-format.md の「閉じた語彙」と同じ） |
-| effect | writes / sends / calls | `{"target": "ORDERS"}` | DB への書き込み、送信、外の呼び出し |
+| relation | runs_process | `{"target": "Process.Start"}`（起動に使う名前） | ほかのプロセス（コマンド）の起動。値は必ず `{ }` の形で書く。テストのコードは書かない |
+| effect | writes / sends / calls | `{"target": "ORDERS"}` | DB への書き込み、送信、外の呼び出し（プロセスの起動は `runs_process` にする） |
 | contract | is_idempotent / requires | `{"operation": "Save"}` | 冪等性、事前条件など |
 
 ## 返すもの

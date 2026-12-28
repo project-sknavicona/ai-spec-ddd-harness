@@ -112,7 +112,7 @@ skill の中では、決まった判断を AI にさせません（constitution 
 | 時点 | すること |
 |---|---|
 | ツールの実行前（ファイルの書き込み） | 工程の順に反する書き込みを拒否する（下の表） |
-| ツールの実行前（ファイルの書き込み） | sdh だけが書く記録の書き換えを拒否する。対象は `spec/examinations/`・`spec/approvals/`・`spec/reviews/`・`spec/resolutions/`・`spec/acceptances.yaml`・`spec/restarts.yaml`・`spec/delegations.yaml`・`spec/panels/`・`.sdh/attest/` |
+| ツールの実行前（ファイルの書き込み） | sdh だけが書く記録の書き換えを拒否する。対象は `spec/examinations/`・`spec/approvals/`・`spec/reviews/`・`spec/resolutions/`・`spec/acceptances.yaml`・`spec/restarts.yaml`・`spec/delegations.yaml`・`spec/panels/`・`.sdh/attest/`・`.sdh/env/` |
 | ツールの実行前（ファイルの書き込み） | 拒否しないとき、検査範囲のコードなら、そのファイルの約束を AI に渡す（04 の「ファイルごとの約束」） |
 | ツールの実行前（コマンド） | `sdh examine`・`sdh approve`・`sdh accept`・`sdh restart`・`sdh undo`・`sdh delegate` の実行を拒否する。コマンドの書き込み先にも、ファイルの書き込みと同じ規則を当てはめる |
 | ツールの実行後（コマンド） | 実行の間に更新・削除されたファイルを調べ、規則に反するものがあれば、元に戻すよう AI に返す |
@@ -134,7 +134,7 @@ skill の中では、決まった判断を AI にさせません（constitution 
 
 - コマンドはシェルの字句に分けて調べます。リダイレクトの先と、`tee`・`sed -i`・`cp`・`mv`・`rm` などの引数を、書き込み先として読みます。相対パスは AI の作業フォルダーから求め、コマンドの中の `cd` も追います。
 - 実行後の検査では、内容が最後のコミットと同じファイルは対象にしません。
-- `sdh attest`・`sdh review`・`sdh resolve`・`sdh panel` が書いた記録も、規則に反する書き込みとしては扱いません。`sdh panel` の記録は、委任と票から正しさを確認できるものに限ります。
+- `sdh attest`・`sdh env attest`・`sdh review`・`sdh resolve`・`sdh panel` が書いた記録も、規則に反する書き込みとしては扱いません。`sdh panel` の記録は、委任と票から正しさを確認できるものに限ります。
 
 **作業の終了時の検査**
 

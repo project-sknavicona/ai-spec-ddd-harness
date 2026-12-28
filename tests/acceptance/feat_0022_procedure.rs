@@ -47,6 +47,8 @@ pub fn actual_commands() -> CommandList {
         .subcommand("visual", "plan", &["root", "format"])
         .command("impact", &["root", "format", "basis"])
         .subcommand("external", "list", &["root", "format"])
+        .subcommand("env", "attest", &["root", "environment", "junit", "manual", "version"])
+        .subcommand("env", "list", &["root", "format", "today"])
         .command("status", &["root"])
         .command("explain", &["root", "port", "no-open", "url", "runtime", "wait", "kana", "stop", "export", "no-voice", "out"])
         .command("examine", &["root", "today", "y", "yes"])

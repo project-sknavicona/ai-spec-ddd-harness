@@ -55,6 +55,8 @@ pub struct RelationMap {
     labels: BTreeMap<Node, String>,
     /// 受入基準の番号の部分 → 仕様の ID。テストは番号の部分で受入基準を指す
     acceptance: BTreeMap<String, String>,
+    /// 環境契約の番号の部分 → 仕様の ID
+    environments: BTreeMap<String, String>,
 }
 
 impl RelationMap {
@@ -72,6 +74,7 @@ impl RelationMap {
             map.add_node(&contract);
             contexts.into_iter().for_each(|context| map.add(&contract, Node::Context(context.to_string())));
         }
+        map.add_environments(spec);
         spec.features.iter().for_each(|f| map.add_feature(spec, &f.value));
         map.add_goals(spec);
         facts.iter().for_each(|fact| map.add_fact(fact));
@@ -122,7 +125,17 @@ impl RelationMap {
         model.policies.iter().for_each(|policy| self.add(&Node::Id(policy.id.clone()), context.clone()));
     }
 
-    /// 流れ・要素・公開契約を変えると、それに触れる機能仕様に及ぶ。逆向きにはたどらない。
+    /// 前提が崩れると、使うコンテキストに及ぶ。
+    fn add_environments(&mut self, spec: &Spec) {
+        for contract in spec.environment_contracts() {
+            let node = Node::Id(contract.id.clone());
+            self.add_node(&node);
+            contract.contexts.iter().for_each(|context| self.add(&node, Node::Context(context.clone())));
+            self.environments.insert(contract.number().to_string(), contract.id.clone());
+        }
+    }
+
+    /// 流れ・要素・公開契約・環境契約を変えると、それに触れる機能仕様に及ぶ。逆向きにはたどらない。
     fn add_feature(&mut self, spec: &Spec, feature: &Feature) {
         for requirement in &feature.requirements {
             self.add_ids(&feature.id, &requirement.id);
@@ -132,7 +145,10 @@ impl RelationMap {
             }
             let feature = Node::Id(feature.id.clone());
             touches.flows.iter().for_each(|flow| self.add(&Node::Id(flow.clone()), feature.clone()));
-            touches.contracts.iter().for_each(|name| self.add(&Node::Contract(name.clone()), feature.clone()));
+            for name in &touches.contracts {
+                let contract = if spec.environment_contract(name).is_some() { Node::Id(name.clone()) } else { Node::Contract(name.clone()) };
+                self.add(&contract, feature.clone());
+            }
             touches.elements.iter().for_each(|element| self.add_from_element(spec, element, &feature));
         }
         for acceptance in &feature.acceptance {
@@ -182,6 +198,11 @@ impl RelationMap {
         } else if fact.kind() == FactKind::Trace && fact.predicate() == "tested_by" {
             let acceptance = Node::Id(self.acceptance_in_spec(fact.subject()).to_string());
             self.add(&acceptance, Node::Test(fact.text("file").to_string()));
+        } else if fact.kind() == FactKind::Trace && fact.predicate() == "confirmed_by" {
+            // 仕様に無い番号のテストは、どこからも着かないのでつながない
+            if let Some(id) = self.environments.get(fact.subject()).cloned() {
+                self.add(&Node::Id(id), Node::Test(fact.text("file").to_string()));
+            }
         } else if fact.origin() == Origin::Visual {
             let context = if context.is_empty() { fact.text("from_context") } else { context };
             if !context.is_empty() {

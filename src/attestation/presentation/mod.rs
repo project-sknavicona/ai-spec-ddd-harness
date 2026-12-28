@@ -5,9 +5,11 @@
 //! | コマンド | 関数 |
 //! |---|---|
 //! | `sdh attest` | [`attest::attest`]（観測事実を渡すテストは [`attest::attest_observed`]） |
+//! | `sdh env attest` | [`env_attest::attest`] |
 //! | `sdh recheck` | [`recheck::recheck`] |
 
 pub mod attest;
+pub mod env_attest;
 pub mod recheck;
 
 /// 成功。

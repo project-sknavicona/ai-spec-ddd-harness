@@ -31,7 +31,7 @@ fn resolve_all(c: &Confirming, name: &str) -> String {
 #[test]
 fn ac_0015_80_titles_of_field_strategy_and_feature() {
     let rules = |project: SpecProject, name: &str| resolve_all(&Confirming::new(&project), name);
-    assert_eq!(rules(every_field_rule(), "field"), "F1・F2・F3・F4・F5・F6・F7・F8");
+    assert_eq!(rules(every_field_rule(), "field"), "F1・F2・F3・F4・F5・F6・F7・F8・F10");
     let external = "external_contracts: [{ name: x, kind: api, provider: p }]";
     assert_eq!(rules(clean_field().replacing(FIELD_FILE, "external_contracts: []", external), "field"), "F9");
     assert_eq!(rules(every_strategy_rule(), "strategy"), "S2・S3・S4・S5・S6・S8・S9・S7");

@@ -15,7 +15,7 @@ derives_from:
 - **書き込み先として読む引数**：`>`・`>>` の行き先。tee・touch・truncate・rm・rmdir・mkdir・unlink・shred の全引数。cp・mv・install・ln・rsync の最後の引数（mv は移動元も含む）。`-i` か `--in-place` の付いた sed・perl・ruby のファイル。dd の `of=`。
 - **cd の追跡**：`cd` と `pushd` の最初の引数で作業フォルダーを変え、右側のコマンドの相対パスに使う。
 - **Bash の開始時刻**：許可した Bash のたびに `.sdh/log/bash-start` を書き直す。1 行目はナノ秒までの RFC 3339 の時刻、2 行目からは、その時点で最後のコミットにあってファイルが無い記録のパス。
-- **Bash の終了時に調べる範囲**：検査範囲のコード、`spec/` の全ファイル、`.sdh/attest/` の全ファイル。削除は `git diff --diff-filter=D HEAD` で求め、削除された受領証・AI レビュー・対処の記録も理由に入れる（対象にしないのは書き込みだけ）。
+- **Bash の終了時に調べる範囲**：検査範囲のコード、`spec/` の全ファイル、`.sdh/attest/` と `.sdh/env/` の全ファイル。削除は `git diff --diff-filter=D HEAD` で求め、削除された受領証・環境の記録・AI レビュー・対処の記録も理由に入れる（対象にしないのは書き込みだけ）。`sdh env attest` が書く `.sdh/env/` の書き込みも、`sdh attest` の受領証と同じく対象にしない（AC-0025-58-BASH）。
 - **合議の記録の確認**：合議の記録は、形式・保存先・委任の一致・日時を調べる。審査・承認の記録は、by が ai-panel で via が空のものを、`sdh ci signoffs` と同じ規則で調べる（git の履歴は見ない）。
 - **JSON の文字**：標準出力では `<`・`>`・`&` をそのまま出す。hook.ndjson では `\u003c` などの形で書く。キーはどちらも名前の順に並べる。
 

@@ -5,9 +5,9 @@ use std::collections::BTreeSet;
 use super::collector::{FactCollector, SourceFile, TypeDeclaration};
 use super::python_lexer::lex;
 use super::token::{Token, TokenKind, dotted_name, is_identifier_at, text_at, without_comments};
-use super::{CodeReading, ReadingInput, folder_of, join_path, members};
+use super::{CodeReading, ReadingInput, folder_of, join_path, members, processes};
 use crate::foundation::domain::path::base;
-use crate::observation::domain::acceptance_id::{AcceptanceId, ids_in_texts};
+use crate::observation::domain::acceptance_id::TestedIds;
 use crate::observation::domain::code_scope::CodePlace;
 
 /// 検査範囲の Python のファイルを読む。
@@ -99,6 +99,8 @@ impl ModuleReading<'_, '_> {
                 _ => {}
             }
         }
+        let starts = processes::python(code, |module| self.modules.find(&self.file.path, module).is_some());
+        self.out.runs_processes(&self.file.path, self.file, starts);
     }
 
     /// 文の終わりの位置。
@@ -205,9 +207,8 @@ fn tests(out: &mut FactCollector, file: &SourceFile, tokens: &[Token]) {
             TokenKind::Identifier if t.text == "def" && is_identifier_at(tokens, i + 1) && tokens[i + 1].text.starts_with("test") => {
                 let name = &tokens[i + 1];
                 texts.extend(docstring(tokens, i + 2));
-                let mut ids = ids_in_texts(&texts);
-                ids.extend(AcceptanceId::in_name(&name.text));
-                out.tested(ids, &name.text, file, name.line);
+                let ids = TestedIds::in_texts(&texts).with_name(&name.text);
+                out.tested(&ids, &name.text, file, name.line);
                 texts.clear();
             }
             _ => texts.clear(),

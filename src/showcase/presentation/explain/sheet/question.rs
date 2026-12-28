@@ -41,7 +41,7 @@ pub const ATTENTIONS: [Attention; 3] = [Attention::Watch, Attention::Bulk, Atten
 
 /// 直しが要りそうな所を見つける規則。
 const WATCH_RULES: &[&str] =
-    &["F7", "F8", "F9", "S5", "S8", "S9", "M1", "M5", "R1", "R2", "R3", "R5", "R7", "R8", "R9", "R10", "V2", "V5", "V6", "V7", "V8", "V10"];
+    &["F7", "F8", "F9", "F10", "F11", "S5", "S8", "S9", "M1", "M5", "R1", "R2", "R3", "R5", "R7", "R8", "R9", "R10", "R11", "V2", "V5", "V6", "V7", "V8", "V10"];
 
 impl Attention {
     pub fn of(point: &DecisionPoint) -> Attention {

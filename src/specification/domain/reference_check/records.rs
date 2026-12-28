@@ -28,7 +28,9 @@ impl ReferenceChecker<'_> {
                 }
             }
             for element in change.value.affects.iter().filter(|element| !self.spec.has_contract(element)) {
-                self.known_element(&at, element);
+                if !self.environment_reference(&at, element) {
+                    self.known_element(&at, element);
+                }
             }
         }
     }

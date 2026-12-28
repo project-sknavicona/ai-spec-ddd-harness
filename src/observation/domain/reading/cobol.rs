@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use super::cobol_text::{CobolWord, lines, replace_all, replacements, upper, words};
 use super::collector::{FactCollector, SourceFile};
-use super::{CodeReading, ReadingInput, join_path};
+use super::{CodeReading, ReadingInput, join_path, processes};
 use crate::foundation::domain::json::JsonValue;
 use crate::json_map;
 use crate::observation::domain::fact::FactKind;
@@ -111,6 +111,9 @@ impl CobolReading<'_> {
         } else if let Some(file) = self.files_by_name.get(&upper(&target.text)) {
             let extra = vec![("via", JsonValue::str("call")), ("program", JsonValue::str(&target.text))];
             self.out.depends_on(module, file, source, word.line, extra);
+        } else {
+            let start = processes::cobol(&target.text, word.line);
+            self.out.runs_processes(module, source, start.into_iter().collect());
         }
     }
 

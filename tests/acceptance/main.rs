@@ -30,3 +30,4 @@ mod feat_0023_distribute;
 mod feat_0024_baseline;
 mod feat_0024_command;
 mod feat_0024_compat;
+mod feat_0025_environment;

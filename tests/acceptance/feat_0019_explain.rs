@@ -10,7 +10,7 @@ mod export;
 mod figure_audio;
 #[cfg(unix)]
 mod kana;
-mod pages;
+pub mod pages;
 #[cfg(unix)]
 mod portal;
 mod receipts;

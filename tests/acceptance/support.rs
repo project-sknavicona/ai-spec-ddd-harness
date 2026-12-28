@@ -24,6 +24,7 @@ pub mod confirming;
 pub mod judging;
 pub mod rust_source;
 pub mod scripts;
+pub mod since_baseline;
 pub mod spec_project;
 
 use std::path::{Path, PathBuf};

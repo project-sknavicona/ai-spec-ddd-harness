@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 use super::ReferenceChecker;
 use crate::foundation::domain::path::{base, dir};
 use crate::foundation::domain::text::quote;
+use crate::specification::domain::environment::is_environment_id;
 use crate::specification::domain::feature::Touches;
 use crate::specification::domain::model::{Aggregate, Event};
 use crate::specification::domain::position::Position;
@@ -111,8 +112,18 @@ impl ReferenceChecker<'_> {
         for flow in touches.flows.iter().filter(|flow| !self.spec.flows.iter().any(|f| f.value.id == **flow)) {
             self.id(at, format!("流れ {} はありません", quote(flow)));
         }
-        touches.elements.iter().for_each(|element| self.known_element(at, element));
+        for element in &touches.elements {
+            if is_environment_id(element) {
+                // 依存として数えるのは contracts だけ
+                self.id(at, format!("環境契約 {} は、touches の contracts に書きます", quote(element)));
+            } else {
+                self.known_element(at, element);
+            }
+        }
         for contract in touches.contracts.iter().filter(|contract| !self.spec.has_contract(contract)) {
+            if self.environment_reference(at, contract) {
+                continue;
+            }
             self.id(
                 at,
                 format!(

@@ -16,6 +16,7 @@ use crate::attestation::domain::acceptance_id::AcceptanceId;
 use crate::observation::domain::fact::{Fact, FactKind};
 use crate::observation::domain::unobserved::Unobserved;
 use crate::specification::domain::bundle::Bundle;
+use crate::specification::domain::environment::EnvironmentContract;
 use crate::specification::domain::spec::Spec;
 
 /// どの影響範囲にも付ける「主張しないこと」。
@@ -43,6 +44,8 @@ pub struct Impact {
     pub origin: Vec<String>,
     /// 根拠の参照先から求めたときの、一致した根拠。ID や名前から求めたときは空
     pub basis: Vec<String>,
+    /// 起点の環境契約の、使う場面と、崩れたときに起きること。起点に環境契約が無ければ空
+    pub environments: Vec<ImpactedEnvironment>,
     /// 影響ありの仕様の要素
     pub spec: Vec<String>,
     /// 影響ありのコード。出どころ付き
@@ -61,6 +64,14 @@ pub struct Impact {
     pub reconfirmation: Reconfirmation,
     /// 主張しないこと
     pub non_claims: Vec<String>,
+}
+
+/// 起点の環境契約。たどれる要素が無くても、何が起きるかを示す（POL-0509-ENV-IMPACT）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct ImpactedEnvironment {
+    pub contract: EnvironmentContract,
+    /// 環境契約を指すテストの、名前とファイル
+    pub tests: Vec<(String, String)>,
 }
 
 /// 再実行するテスト：影響ありの受入基準に結び付いた、コードの中のテスト。
@@ -100,7 +111,8 @@ impl Impact {
             retests: retests(&map, sources.facts, &acceptance),
             acceptance: acceptance.into_iter().collect(),
             monitoring: labels(|node| matches!(node, Node::Goal(_))),
-            untraceable: untraceable(sources, &contexts, &loose),
+            untraceable: untraceable(sources, &contexts, &loose, &start.elements),
+            environments: environments(sources, &start.elements).map(|c| ImpactedEnvironment { tests: confirming_tests(sources.facts, c), contract: c.clone() }).collect(),
             reconfirmation: Reconfirmation::of(sources, &start.elements),
             origin: start.elements,
             non_claims: NON_CLAIMS.map(str::to_string).to_vec(),
@@ -139,13 +151,37 @@ fn retests(map: &RelationMap, facts: &[Fact], affected: &BTreeSet<AcceptanceId>)
     linked.filter(|retest| affected.contains(&retest.acceptance)).collect::<BTreeSet<_>>().into_iter().collect()
 }
 
-/// たどれない部分：検査対象外、着いたコンテキストの未観測、たどる規則の無い起点。
-fn untraceable(sources: &ImpactSources, contexts: &[&str], loose: &[String]) -> Vec<String> {
+/// 起点の要素のうちの環境契約。
+fn environments<'a>(sources: &'a ImpactSources, origin: &'a [String]) -> impl Iterator<Item = &'a EnvironmentContract> {
+    origin.iter().filter_map(|id| sources.spec.environment_contract(id))
+}
+
+fn confirming_tests(facts: &[Fact], contract: &EnvironmentContract) -> Vec<(String, String)> {
+    let tests = facts.iter().filter(|f| f.kind() == FactKind::Trace && f.predicate() == "confirmed_by" && f.subject() == contract.number());
+    tests.map(|f| (f.text("test").to_string(), f.text("file").to_string())).collect::<BTreeSet<_>>().into_iter().collect()
+}
+
+/// 環境契約に、影響をたどる先が書かれていないこと。
+fn unlinked(spec: &Spec, contract: &EnvironmentContract) -> Option<String> {
+    let mut touched = spec.features.iter().flat_map(|f| &f.value.requirements).filter_map(|r| r.touches.as_ref());
+    let is_depended = touched.any(|t| t.contracts.contains(&contract.id));
+    let missing = match (is_depended, contract.contexts.is_empty()) {
+        (true, false) => return None,
+        (false, true) => "依存する要求も、使うコンテキストも",
+        (false, false) => "依存する要求が",
+        (true, true) => "使うコンテキストが",
+    };
+    Some(format!("{}（{missing}書かれていない）", contract.id))
+}
+
+/// たどれない部分：検査対象外、着いたコンテキストの未観測、たどる規則の無い起点、たどる先を書いていない環境契約。
+fn untraceable(sources: &ImpactSources, contexts: &[&str], loose: &[String], origin: &[String]) -> Vec<String> {
     let out_of_field = sources.spec.field.iter().flat_map(|f| &f.value.out_of_field).map(|o| format!("{}（検査対象外）", o.item));
     let unobserved = sources.unobserved.iter().filter(|u| contexts.iter().any(|context| u.what.contains(context)));
     let unobserved = unobserved.map(|u| format!("{}（{}）", u.what, u.reason));
     let loose = loose.iter().map(|element| format!("{element}（関連をたどる規則が無い要素）"));
-    sorted(out_of_field.chain(unobserved).chain(loose))
+    let unlinked = environments(sources, origin).filter_map(|c| unlinked(sources.spec, c));
+    sorted(out_of_field.chain(unobserved).chain(loose).chain(unlinked))
 }
 
 fn sorted(items: impl Iterator<Item = String>) -> Vec<String> {

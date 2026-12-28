@@ -17,6 +17,9 @@
 //! | 静的解析の指摘 | [`lint::Lint`]・[`lint::LintFinding`] |
 //! | 再実行するテストの選び方（方針 SamePick） | [`same_pick::pick`] |
 //! | 再実行のコマンドと、結果の照合（方針 RerunFilter） | [`rerun_filter::rerunnable_tests`]・[`rerun_filter::rerun_command`]・[`rerun_filter::mismatches`] |
+//! | 環境の記録（環境契約を確認した結果）と、崩れている環境契約 | [`environment_record::EnvironmentRecord`]・[`environment_record::EnvironmentRecord::broken`] |
+//! | 環境の記録の JSON を書く・読む | [`environment_json::write`]・[`environment_json::read`] |
+//! | 環境の記録に、受け入れる結果と、残す前の結果を決める | [`environment_update::update`] |
 //! | ツールが書いたパスを、案件からの相対パスに直す | [`project_paths::ProjectPaths`] |
 //!
 //! 案件のフォルダーと git を使う入口は、[`crate::attestation::application`] にある。
@@ -25,6 +28,9 @@ pub mod acceptance_id;
 pub mod carry_over;
 pub mod coverage;
 pub mod current_receipt;
+pub mod environment_json;
+pub mod environment_record;
+pub mod environment_update;
 pub mod json_field;
 pub mod lint;
 pub mod outcome;
@@ -35,3 +41,4 @@ pub mod rerun_filter;
 pub mod same_pick;
 pub mod test_link;
 pub mod test_output;
+pub mod test_place;

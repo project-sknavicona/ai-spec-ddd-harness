@@ -380,6 +380,18 @@ fn ac_0006_55_targets_outside_of_contexts() {
 }
 
 #[test]
+fn ac_0006_67_runs_process() {
+    let law = "forbid: { kind: relation, subject: { layer: application }, predicate: runs_process, object: { target: \"subprocess.*\" } }";
+    let p = forbidding(code_project("[project/*]", &["python"], &["name: a"], &[]), &[("t", law)])
+        .with("src/a/application/s.py", "import os, subprocess\n\nsubprocess.run(['ls'])\nos.system('ls')\n")
+        .with("src/a/infrastructure/r.py", "import subprocess\nsubprocess.run(['ls'])\n");
+    let report = judged_on_disk(&p);
+    let found: Vec<(&str, &str)> = report.findings.iter().map(|f| (f.severity.name(), f.trace[0].as_str())).collect();
+    println!("実際: 指摘={found:?}");
+    assert_eq!(found, [("error", "src/a/application/s.py:3")]);
+}
+
+#[test]
 fn ac_0006_64_law_without_an_object() {
     let law = "forbid: { kind: relation, subject: { context: a }, predicate: depends_on }";
     let p = forbidding(code_project("[project/*]", &["go"], &["name: a", "name: b"], &[]), &[("t", law)])

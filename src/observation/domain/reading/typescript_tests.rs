@@ -1,12 +1,10 @@
 //! TypeScript のテスト（describe・it・test の呼び出し）と、受入基準の ID。
 
-use std::collections::BTreeSet;
-
 use super::collector::{FactCollector, SourceFile};
 use super::token::{Token, TokenKind};
 use super::typescript_modules::EXTENSIONS;
 use crate::foundation::domain::path::base;
-use crate::observation::domain::acceptance_id::{AcceptanceId, ids_in_texts};
+use crate::observation::domain::acceptance_id::TestedIds;
 
 /// 名前が `.test.ts`・`.spec.ts` などで終わるか、`__tests__` フォルダーの中のファイル。
 pub fn is_test_file(path: &str) -> bool {
@@ -16,7 +14,7 @@ pub fn is_test_file(path: &str) -> bool {
 
 /// 開いている describe。
 struct Suite {
-    ids: BTreeSet<AcceptanceId>,
+    ids: TestedIds,
     /// 呼び出しの `(` の位置
     open: usize,
 }
@@ -44,12 +42,12 @@ pub fn read(out: &mut FactCollector, file: &SourceFile, tokens: &[Token]) {
         } else if let Some(call) = test_call(tokens, i) {
             let name = &tokens[call.open + 1].text;
             comments.push(name);
-            let mut ids = ids_in_texts(&comments);
+            let mut ids = TestedIds::in_texts(&comments);
             if call.is_suite {
                 suites.push(Suite { ids, open: call.open });
             } else {
-                ids.extend(suites.iter().flat_map(|s| s.ids.iter().cloned()));
-                out.tested(ids, name, file, t.line);
+                suites.iter().for_each(|s| ids.include(&s.ids));
+                out.tested(&ids, name, file, t.line);
             }
         }
         comments.clear();

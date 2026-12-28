@@ -21,6 +21,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use regex::Regex;
 use sha2::{Digest, Sha256};
 
+use crate::support::since_baseline;
+
 // ---- 実行ファイル ----
 
 /// 確かめる対象の実行ファイル。
@@ -43,6 +45,10 @@ struct Run {
 }
 
 impl Exe {
+    fn is_baseline(&self) -> bool {
+        self.version == "0.9.19"
+    }
+
     /// 結果に関わる環境変数を除き、git の利用者の設定を読ませないコマンド。
     fn command(&self, cwd: &Path, args: &[&str]) -> Command {
         let mut c = clean(Command::new(&self.path));
@@ -332,6 +338,23 @@ fn difference(want: &[String], got: &[String]) -> Option<String> {
     Some(format!("{place}\n    記録: {}\n    今回: {}", show(want.get(i)), show(got.get(i))))
 }
 
+/// 0.9.19 の記録に、環境契約で増えた出力を加える（詳細の「置き換え」）。
+fn with_environment(target: &str, title: &str, record: &[String]) -> Vec<String> {
+    let format = |name: &str| title.contains(&format!("--format {name}"));
+    let change: fn(&str, &str) -> String = match title.strip_prefix("$ sdh ") {
+        Some(c) if c.starts_with("check ") && format("json") => since_baseline::json,
+        Some(c) if c.starts_with("check ") && format("text") => since_baseline::text,
+        Some(c) if c.starts_with("check ") && format("sarif") => since_baseline::sarif,
+        _ => return record.to_vec(),
+    };
+    let (out, rest): (Vec<&String>, Vec<&String>) = record.iter().partition(|l| l.starts_with("1|"));
+    let text: String = out.iter().map(|l| format!("{}\n", &l[2..])).collect();
+    let mut lines = vec![rest[0].clone()];
+    lines.extend(marked('1', &change(target, &text)));
+    lines.extend(rest[1..].iter().map(|l| l.to_string()));
+    lines
+}
+
 /// 違いを集める。コマンドの数も数える。
 #[derive(Default)]
 struct Differences {
@@ -347,7 +370,12 @@ impl Differences {
             let r = exe.run(&root.0, &args.iter().map(String::as_str).collect::<Vec<_>>());
             self.compared += 1;
             let want = record.get(&title(c)).unwrap_or_else(|| panic!("{target} の記録に「{}」がありません", title(c)));
-            if let Some(d) = difference(want, &result_lines(exe, root, &r)) {
+            let want = if exe.is_baseline() { want.clone() } else { with_environment(target, &title(c), want) };
+            let mut got = result_lines(exe, root, &r);
+            if title(c) == "$ sdh help" {
+                got.retain(|l| !l.starts_with("1|  env "));
+            }
+            if let Some(d) = difference(&want, &got) {
                 self.found.push(format!("[{target}] {}\n  {d}", title(c)));
             }
         }
@@ -423,6 +451,7 @@ fn cases_match(exe: &Exe) {
     for (name, case) in &all {
         let r = check_case(exe, case, &Temp::copy_of(&case.join("input")), false);
         let want = read(&case.join("expected.json")).replace("\r\n", "\n");
+        let want = if exe.is_baseline() { want } else { since_baseline::json(name, &want) };
         if let Some(d) = difference(&marked('1', &want), &marked('1', &r.out)) {
             failed.push(format!("[{name}] {d}"));
         }

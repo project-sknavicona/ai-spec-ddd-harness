@@ -13,7 +13,7 @@ const PROGRESS_LINES: [&str; 5] = ["=== ", "--- ", "PASS", "FAIL", "coverage:"];
 
 /// 出力を読む。サブテスト（`TestX/case`）は親の名前にまとめる。go は、サブテストの失敗を親の結果にも入れる。
 pub fn read(stdout: &[u8]) -> TestReport {
-    let events: Vec<JsonValue> = stdout.split(|&b| b == b'\n').filter_map(|line| json_read::parse(&String::from_utf8_lossy(line)).ok()).collect();
+    let events = events(stdout);
     let shared = names_in_two_packages(&events);
     let mut report = TestReport::default();
     let mut outputs: BTreeMap<String, String> = BTreeMap::new();
@@ -29,6 +29,37 @@ pub fn read(stdout: &[u8]) -> TestReport {
         report.keep_output(test, &output);
     }
     report
+}
+
+/// テストごとの結果。名前には、いつもパッケージを付ける（`パッケージ#名前`）。一部のパッケージだけを実行しても、どのパッケージのテストかが分かる。
+pub fn outcomes_in_packages(stdout: &[u8]) -> BTreeMap<String, TestOutcome> {
+    let mut report = TestReport::default();
+    for event in &events(stdout) {
+        if let Some((test, outcome)) = finished(event) {
+            report.record(format!("{}#{test}", text(event, "Package").unwrap_or_default()), outcome);
+        }
+    }
+    report.outcomes
+}
+
+/// コマンドが、-run か -skip の値の `/` で、サブテストを絞っているか。`sh -c` に渡した文字列の中も読む。
+pub fn narrows_subtests(command: &[String]) -> bool {
+    let whole: Vec<&str> = command.iter().map(String::as_str).collect();
+    let words: Vec<&str> = command.iter().flat_map(|argument| argument.split_whitespace()).collect();
+    [whole, words].iter().any(|arguments| {
+        arguments.iter().enumerate().any(|(i, argument)| {
+            let quotes = ['"', '\''];
+            let Some(flag) = argument.trim_matches(quotes).strip_prefix('-') else { return false };
+            let flag = flag.strip_prefix('-').unwrap_or(flag);
+            let flag = flag.strip_prefix("test.").unwrap_or(flag);
+            let (name, value) = flag.split_once('=').unwrap_or((flag, arguments.get(i + 1).copied().unwrap_or_default()));
+            matches!(name, "run" | "skip") && value.contains('/')
+        })
+    })
+}
+
+fn events(stdout: &[u8]) -> Vec<JsonValue> {
+    stdout.split(|&b| b == b'\n').filter_map(|line| json_read::parse(&String::from_utf8_lossy(line)).ok()).collect()
 }
 
 /// 終わったテストの名前と結果。サブテストは除く。
@@ -78,4 +109,28 @@ fn names_in_two_packages(events: &[JsonValue]) -> BTreeSet<String> {
 /// 受領証に残す名前。2 つ以上のパッケージにあれば「パッケージ#名前」、ほかは名前だけ。
 fn key(shared: &BTreeSet<String>, package: &str, test: &str) -> String {
     if shared.contains(test) { format!("{package}#{test}") } else { test.to_string() }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_slash_in_run_or_skip_narrows_subtests() {
+        for (command, want) in [
+            (&["go", "test", "-run", "TestX/b", "./..."][..], true),
+            (&["go", "test", "-run=TestX/b"], true),
+            (&["go", "test", "--run", "TestX/b"], true),
+            (&["go", "test", "-args", "-test.run=TestX/b"], true),
+            (&["go", "test", "-skip", "TestX/a b"], true),
+            (&["sh", "-c", "cd back && go test -json -run 'TestX/b' ./..."], true),
+            (&["sh", "-c", "go test -run='TestX/b'"], true),
+            (&["go", "test", "-run", "TestX", "./a/b"], false),
+            (&["go", "test", "./a/run/b"], false),
+            (&["sh", "-c", "go test -run TestX ./a/b"], false),
+        ] {
+            let command: Vec<String> = command.iter().map(|a| a.to_string()).collect();
+            assert_eq!(narrows_subtests(&command), want, "{command:?}");
+        }
+    }
 }

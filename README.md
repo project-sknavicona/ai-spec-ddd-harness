@@ -314,6 +314,8 @@ review:
 
 外部のシステム（他社の API など）と接続するなら、[templates/github/sdh-external.yml](templates/github/sdh-external.yml) も `.github/workflows/sdh-external.yml` にコピーします。相手の仕様書のコピーを定期的に取得し直し、変わっていればプルリクエストを作ります（[docs/04-tool.md](docs/04-tool.md) の「[外部の写しを取り直す](docs/04-tool.md#外部の写しを取り直すexternal)」）。
 
+OS・コマンド・通信などの挙動を前提にしているなら、`spec/field.yaml` に環境契約として書き、[templates/github/sdh-environment.yml](templates/github/sdh-environment.yml) も `.github/workflows/sdh-environment.yml` にコピーします。環境ごとに毎日確認し、前提が崩れたらワークフローを失敗にして、結果をプルリクエストにします（[docs/04-tool.md](docs/04-tool.md) の「[環境契約を確認する](docs/04-tool.md#環境契約を確認するenv)」）。
+
 ## 困ったとき
 
 | こうなった | どうする |
@@ -347,11 +349,11 @@ review:
 
 プラグインを使うだけの人は、読まなくてかまいません。
 
-- **バージョンを上げる**：配るもの（`src/`・`skills/` など）を変えたら、同じプルリクエストでバージョンを上げます。上げないと、利用者に更新が届きません。次の 5 つのファイルを同じバージョンにします。
+- **バージョンを上げる**：配るもの（`src/`・`skills/` など）を変えたら、同じプルリクエストでバージョンを上げます。上げないと、利用者に更新が届きません。次の 6 つのファイルを同じバージョンにします。
   - `.claude-plugin/plugin.json`
   - `Cargo.toml`
   - `Cargo.lock`（`name = "sdh"`）
-  - `templates/github/sdh.yml` と `templates/github/sdh-external.yml`（案件の CI が使う sdh のタグ）
+  - `templates/github/sdh.yml`・`templates/github/sdh-external.yml`・`templates/github/sdh-environment.yml`（案件の CI が使う sdh のタグ）
 - **配る実行ファイル**：Linux・Windows・macOS の、それぞれ x86_64 と ARM64 の 6 つです。リポジトリにはコミットせず、GitHub リリース（タグ `v<バージョン>`）に置きます。
   - バージョンを上げたプルリクエストが main に入ると、GitHub Actions（`.github/workflows/build-dist.yml`）が 6 つを作り、リリースを作ります。
   - ブランチに push したときは、6 つを作れることと、バージョンの上げ忘れが無いこと（同じバージョンのリリースが別のソースから作られていないこと）を検査します。

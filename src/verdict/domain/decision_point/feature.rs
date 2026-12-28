@@ -1,4 +1,4 @@
-//! 機能仕様の要判断事項：理由・受入基準・関わるもの・安全に関わる語（R1〜R10）。
+//! 機能仕様の要判断事項：理由・受入基準・関わるもの・安全に関わる語（R1〜R11）。
 
 use std::collections::BTreeSet;
 
@@ -28,6 +28,7 @@ pub fn feature_points(spec: &Spec) -> Vec<DecisionPoint> {
         without_acceptance(&requirements),
         untouched_flows(spec, &requirements),
         undepended_contracts(spec, &requirements),
+        undepended_environments(spec, &requirements),
         touching_nothing(&requirements),
         security_related(&requirements),
         elements.commonly_decided("R6"),
@@ -119,23 +120,42 @@ fn candidate_features(spec: &Spec, flow: &Flow) -> String {
     format!("照らす候補の機能（コンテキストに関わる要求の多い順）：{shown}{rest}")
 }
 
+/// 要求が依存すると書いた契約。廃止した機能仕様の要求は数えない。
+fn depended_contracts<'a>(requirements: &'a Requirements) -> BTreeSet<&'a str> {
+    let active = requirements.iter().filter(|(f, _)| f.status != "deprecated").filter_map(|(_, r)| r.touches.as_ref());
+    active.flat_map(|t| &t.contracts).map(String::as_str).collect()
+}
+
 /// R10：どの要求も依存を書いていない、外部の公開契約。廃止した機能仕様の要求は数えない。
 fn undepended_contracts(spec: &Spec, requirements: &Requirements) -> Option<DecisionPoint> {
     let (_, first) = requirements.first()?;
-    let active: Vec<_> = requirements.iter().filter(|(f, _)| f.status != "deprecated").copied().collect();
-    let is_depended = |name: &str| touches(&active).any(|t| t.contracts.iter().any(|c| c == name));
+    let depended = depended_contracts(requirements);
     let item = |(name, contexts): (&str, Vec<&str>)| {
         let contexts: Vec<String> = contexts.into_iter().map(|c| context_label(spec, c)).collect();
         let contexts = if contexts.is_empty() { "（書かれていない）".to_string() } else { contexts.join("・") };
         DecisionItem::new(name, format!("使うコンテキスト：{contexts}"))
     };
-    let items: Vec<DecisionItem> = spec.used_contracts().into_iter().filter(|(name, _)| !is_depended(name)).map(item).collect();
+    let items: Vec<DecisionItem> = spec.used_contracts().into_iter().filter(|(name, _)| !depended.contains(name)).map(item).collect();
     if items.is_empty() {
         return None;
     }
     let title = format!("どの機能が依存しているかを書いていない外部の公開契約が {} 件あります。書かずに進めてよいですか。", items.len());
     let advice = "その契約が使えないと満たせない要求の touches の contracts に、契約の名前を書く。どの機能も依存していないなら、このままでよい。";
     Some(DecisionPoint::new("R10", &place_of(&first.id), Unobserved, TOUCHES, title, advice).items(items))
+}
+
+/// R11：どの要求も依存を書いていない、動作で使う環境契約。
+fn undepended_environments(spec: &Spec, requirements: &Requirements) -> Option<DecisionPoint> {
+    let (_, first) = requirements.first()?;
+    let depended = depended_contracts(requirements);
+    let undepended = spec.environment_contracts().iter().filter(|c| c.is_used_at_runtime() && !depended.contains(c.id.as_str()));
+    let items: Vec<DecisionItem> = undepended.map(|c| DecisionItem::new(&c.id, format!("前提：{}", c.statement))).collect();
+    if items.is_empty() {
+        return None;
+    }
+    let title = format!("どの機能が依存しているかを書いていない、動作で使う環境契約が {} 件あります。書かずに進めてよいですか。", items.len());
+    let advice = "その前提が崩れると満たせない要求の touches の contracts に、環境契約の ID を書く。どの機能も依存していないなら、このままでよい。";
+    Some(DecisionPoint::new("R11", &place_of(&first.id), Unobserved, TOUCHES, title, advice).items(items))
 }
 
 /// R5：関わるものを書いていない要求。

@@ -6,10 +6,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use super::collector::{FactCollector, SourceFile, TypeDeclaration};
 use super::go_syntax::{GoFile, GoImport, GoReference, parse};
 use super::{CodeReading, ReadingInput, members};
+use crate::foundation::domain::go_mod::module_path;
 use crate::foundation::domain::json::JsonValue;
 use crate::foundation::domain::path::dir;
 use crate::json_map;
-use crate::observation::domain::acceptance_id::{AcceptanceId, ids_in_texts};
+use crate::observation::domain::acceptance_id::TestedIds;
 use crate::observation::domain::code_scope::CodePlace;
 use crate::observation::domain::fact::FactKind;
 use crate::observation::domain::unobserved::Unobserved;
@@ -36,24 +37,6 @@ pub fn read(input: &ReadingInput) -> CodeReading {
         reading.unobserved.push(Unobserved::new("Go の import の行き先", "go.mod が無く、リポジトリの中のパッケージを特定できない"));
     }
     reading
-}
-
-/// go.mod の module のパス。`module ( … )` の形と、行末のコメントも読む。無ければ空。
-fn module_path(go_mod: &str) -> String {
-    let unquoted = |text: &str| text.trim_matches(['"', '`']).to_string();
-    let mut in_group = false;
-    for line in go_mod.strip_prefix('\u{feff}').unwrap_or(go_mod).lines() {
-        let line = line.split("//").next().unwrap_or("").trim();
-        if in_group && !line.is_empty() {
-            return unquoted(line);
-        }
-        let Some(rest) = line.strip_prefix("module").filter(|r| r.starts_with([' ', '\t', '(', '"', '`'])) else { continue };
-        match rest.trim() {
-            "(" => in_group = true,
-            path => return unquoted(path),
-        }
-    }
-    String::new()
 }
 
 #[derive(Default)]
@@ -132,12 +115,11 @@ impl GoReading<'_> {
         }
     }
 
-    /// 名前が Test で始まる関数と、直前のコメントか名前に書かれた受入基準の ID。
+    /// 名前が Test で始まる関数と、直前のコメントか名前に書かれた、受入基準と環境契約の ID。
     fn tests(&mut self, syntax: &GoFile, file: &SourceFile) {
         for f in syntax.functions.iter().filter(|f| !f.has_receiver && f.name.starts_with("Test")) {
-            let mut ids = ids_in_texts(&[&f.doc]);
-            ids.extend(AcceptanceId::in_upper_case_name(&f.name));
-            self.out.tested(ids, &f.name, file, f.line);
+            let ids = TestedIds::in_texts(&[&f.doc]).with_upper_case_name(&f.name);
+            self.out.tested(&ids, &f.name, file, f.line);
         }
     }
 

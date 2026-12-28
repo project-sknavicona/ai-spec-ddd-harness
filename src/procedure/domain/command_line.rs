@@ -2,7 +2,7 @@
 //! シェルの書き方のほかに、使い方の表記（`[--名前 <値>]`・`[list|tree]`）も読む。
 
 /// 次の語をサブコマンドとして読むコマンド。
-const WITH_SUBCOMMAND: [&str; 6] = ["story", "visual", "external", "ci", "hook", "new"];
+const WITH_SUBCOMMAND: [&str; 7] = ["story", "visual", "external", "env", "ci", "hook", "new"];
 
 /// sdh の呼び出し 1 つ。
 #[derive(Debug, Clone, PartialEq, Eq)]

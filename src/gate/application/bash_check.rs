@@ -6,7 +6,7 @@ use crate::gate::domain::bash_start::BashStart;
 use crate::gate::domain::hook_decision::joined;
 use crate::gate::domain::record_guard;
 use crate::gate::infrastructure::project_changes::ProjectChanges;
-use crate::specification::domain::record_place::RECEIPTS_DIR;
+use crate::specification::domain::record_place::{ENVIRONMENTS_DIR, RECEIPTS_DIR};
 
 /// 実行の前に、開始時刻と、その時点で無くなっている記録を残す。残せなくても、実行は止めない。
 pub fn mark_start(project: &HookProject) {
@@ -37,7 +37,7 @@ fn violations(project: &HookProject, start: &BashStart) -> Option<Vec<String>> {
     let mut reasons: Vec<String> = deleted.map(|path| record_guard::deletion_refusal(&path)).collect();
     let code = loaded.spec.field.as_ref().and_then(|f| f.value.code.as_ref());
     let mut candidates = code.map(|code| changes.code_files(code)).unwrap_or_default();
-    candidates.extend(["spec", RECEIPTS_DIR].iter().flat_map(|dir| changes.files_under(dir)));
+    candidates.extend(["spec", RECEIPTS_DIR, ENVIRONMENTS_DIR].iter().flat_map(|dir| changes.files_under(dir)));
     // 最後のコミットと同じ内容なら、書き込みを取り消した後なので対象にしない
     let written = candidates.into_iter().filter(|path| changes.is_written_after(path, start.at) && !changes.is_same_as_commit(path));
     reasons.extend(written.filter_map(|path| match record_guard::write_refusal(&path) {
