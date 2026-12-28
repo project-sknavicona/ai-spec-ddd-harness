@@ -2,7 +2,7 @@ format: sdh/feature@1
 id: FEAT-0013-PANEL
 title: "審査と承認の委任と AI の合議"
 purpose: "人が 1 回の作業に限って審査・承認を AI に任せられるようにし、任せた範囲と票の結果を記録に残す。すべてを自分で確認できない人が、任せていない作業まで AI に進められて、別の所が壊れるのを防ぐ"
-stories: [STORY-0001]
+stories: [STORY-0001, STORY-0004-MULTILINE]
 requirements:
   - id: REQ-0013-01-DELEGATE
     ears: "sdh delegate にストーリーを指定したとき、システムは人の答えを受けて、任せる作業の種類・任せた人・日時を記録しなければならない"
@@ -42,7 +42,7 @@ requirements:
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。過半数に満たない工程成果物が先へ進むのを防げない"
     touches:
       context: confirmation
-      elements: [Panel, Signoff, INV-0612-MAJORITY]
+      elements: [Panel, Signoff, INV-0612-MAJORITY, POL-0102-SAME-BYTES]
       flows: [FLOW-0007-BUNDLE-NAME, FLOW-0001-CONTENT-DIGEST]
   - id: REQ-0013-07-ITEMS
     ears: "合議が通ったとき、システムは残っている要判断事項のすべてに理由があるときだけ記録しなければならない"
@@ -258,3 +258,13 @@ acceptance:
     given: "合議が 3 回続けて通らなかった field を、人が sdh examine field で審査し、そのあと field.yaml を変えた。委任は有効"
     when: "sdh panel --from <票> field を実行する"
     then: "「3 回続けて通りませんでした」を含む文を出し、終了コード 1。人の確認では、続けて通らなかった回数は 0 にならない"
+  - id: AC-0013-41-MULTILINE
+    requirement: REQ-0013-06-MAJORITY
+    given: "委任が有効な field。票の reason に「直す点が 2 つある<LF>どちらも軽い」、concerns に「a を直す<LF>b: c」と「d を直す<LF>」がある、賛成 5 の票"
+    when: "sdh panel を実行してコミットし、sdh ci signoffs を実行する"
+    then: "どちらも終了コード 0。spec/panels/field.yaml を読み直すと、reason と concerns は票のファイルの文と一致する"
+  - id: AC-0013-42-MULTILINE-STOP
+    requirement: REQ-0013-08-STOP
+    given: "委任が有効な field。concerns に「a を直す<LF>b: c」がある、反対多数の票"
+    when: "sdh panel を 4 回実行する"
+    then: "3 回目までの round は 1・2・3 になる。4 回目は「3 回続けて通りませんでした」を含む文を出し、終了コード 1 で、記録は変わらない"
