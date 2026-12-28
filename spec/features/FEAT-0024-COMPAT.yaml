@@ -2,7 +2,7 @@ format: sdh/feature@1
 id: FEAT-0024-COMPAT
 title: "0.9.19 との互換と、コードの構成の検査"
 purpose: "sdh を開発・保守する人と、今の sdh で作った案件を持つ人のため。書き直した sdh の出力や終了コードが少しでも変わると、今の案件の記録が失効し、CI が動かなくなる。出力を 0.9.19 と比較し、依存の循環が戻っていないことを毎回のテストで確認する。"
-stories: [STORY-0001]
+stories: [STORY-0001, STORY-0004-MULTILINE]
 requirements:
   - id: REQ-0024-01-JSON
     ears: "JSON を出力するとき、システムは項目の順・数の書き方・文字の書き方・インデント・改行を、0.9.19 と同じバイト列にしなければならない"
@@ -11,8 +11,8 @@ requirements:
       context: foundation
       elements: [POL-0102-SAME-BYTES]
   - id: REQ-0024-02-YAML-WRITE
-    ears: "記録の YAML を出力するとき、システムは読み直した値が元の値と一致し、引用符の付け方とインデントが 0.9.19 と同じバイト列になるように書かなければならない"
-    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。同じ記録を書き直したときに差分が出ず、文字列が数や日時に変わらないようにする。例外は、0.9.19 でも元の値に戻らない、改行などを含む一部の文字列（詳細 FEAT-0024-COMPAT の「同じ動きにしたもの」の表）"
+    ears: "記録の YAML を出力するとき、システムは、読み直した値が元の値と一致するように書き、0.9.19 の書き方で元の値に戻る文字列は、引用符の付け方とインデントを 0.9.19 と同じバイト列にし、戻らない文字列は POL-0102-SAME-BYTES の書き方（二重引用符で囲み、改行などをエスケープして 1 行に書く）にしなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。同じ記録を書き直したときに差分が出ず、文字列が数や日時に変わらないようにする。ストーリー STORY-0004-MULTILINE から：0.9.19 の書き方では元の値に戻らない、改行を含む文字列（一覧の要素や、空白で始まる文など）を同じ書き方にすると、書いた記録を読み直せず、気づかれないまま確認のやり直しになる。この文字列だけは書き方を変える（詳細 FEAT-0024-COMPAT の「0.9.19 と違う動き」の表）"
     touches:
       context: foundation
       elements: [POL-0102-SAME-BYTES]
@@ -53,11 +53,11 @@ requirements:
       elements: [POL-0102-SAME-BYTES]
       contracts: ["sdh コマンド（AI と CI が使うもの）"]
   - id: REQ-0024-08-OLD-RECORDS
-    ears: "0.9.19 で審査・承認まで記録した案件を読むとき、システムは spec/・記録・受領証をそのまま使い、記録の有効・失効を 0.9.19 と同じに判定しなければならない"
+    ears: "0.9.19 で審査・承認まで記録した案件を読むとき、システムは spec/・記録・受領証をそのまま使い、記録の有効・失効を、詳細 FEAT-0024-COMPAT の「0.9.19 と違う動き」の表にある違いを除いて、0.9.19 と同じに判定しなければならない"
     rationale: "ストーリー STORY-0001 から：人は「今の案件の spec/・記録・コマンド名・CI の設定を、そのまま使えるようにする」と答えた。更新しただけで失効すると、人がすべて確認し直すことになる"
     touches:
       context: confirmation
-      elements: [Signoff, INV-0601-SAME-CONTENT, ContentDigest, BundleName]
+      elements: [Signoff, INV-0601-SAME-CONTENT, ContentDigest, BundleName, POL-0102-SAME-BYTES]
       flows: [FLOW-0001-CONTENT-DIGEST, FLOW-0007-BUNDLE-NAME]
       contracts: ["案件の仕様と記録のファイル"]
   - id: REQ-0024-09-OFFLINE
@@ -289,3 +289,23 @@ acceptance:
     given: "整数のオプション --depth（既定の値は 0）と --n（既定の値は 10）、既定の値が空の文字列の --base、何回でも書ける --junit がある"
     when: "sdh story -h、sdh recheck -h、sdh check -h、sdh attest -h を実行する"
     then: "「  -depth int」と「  -base string」の説明には (default …) が付かず、「  -n int」の説明の最後には「 (default 10)」が付く。何回でも書けるオプションの型の名前は value で、「  -junit value」と出る"
+  - id: AC-0024-39-LIST-MULTILINE
+    requirement: REQ-0024-02-YAML-WRITE
+    given: "一覧の要素として「あ<LF>い」「あ<LF>」「a を直す<LF>b: c」「\"a\" と \\<LF>い」がある"
+    when: "YAML として書く"
+    then: "どれも「    - 」の右に、二重引用符で囲んで 1 行で書き、LF は \\n、\" は \\\"、\\ は \\\\ になる（1 つ目は - \"あ\\nい\"）。読み直すと元の文字列と一致する"
+  - id: AC-0024-40-EDGE-MULTILINE
+    requirement: REQ-0024-02-YAML-WRITE
+    given: "項目の値として、LF だけの文字列、空白で始まる「 あ<LF>い」、LF に空白が続いて始まる「<LF> あ」、LF が 2 つ続いて終わる「あ<LF><LF>」、CR を含む「あ<CR><LF>い」がある"
+    when: "YAML として書く"
+    then: "どれも二重引用符で囲んで 1 行で書き、LF は \\n、CR は \\x0D になる。読み直すと元の文字列と一致する"
+  - id: AC-0024-41-KEEP-MULTILINE
+    requirement: REQ-0024-02-YAML-WRITE
+    given: "LF・CR・空白・引用符・\\・記号・日本語・制御文字を組み合わせた 1 万個以上の文字列を、それぞれ項目の値・一覧の要素・一覧の中の項目の値にする"
+    when: "今の書き方と 0.9.19 の書き方のそれぞれで YAML にして読み直す"
+    then: "今の書き方では、すべて元の文字列と一致する。0.9.19 の書き方で元の文字列に戻るものは、今の書き方でもバイト列が同じである。戻らないものは、すべて LF か CR を含む"
+  - id: AC-0024-42-WAIVER-DIGEST
+    requirement: REQ-0024-08-OLD-RECORDS
+    given: "理由が「あ<LF>い」の警告の受容と、人が手で書いた、理由が「 あ<LF>い」（空白で始まる）の警告の受容がある"
+    when: "受容を含む工程成果物の、受容のハッシュ値を求める"
+    then: "前者は 0.9.19 の書き方のバイト列から求めた値と同じである。後者は、二重引用符で囲む今の書き方のバイト列から求めた値になり、0.9.19 の値と違う"

@@ -1,15 +1,15 @@
 format: sdh/review@1
 bundle: feature
 round: 1
-at: "2026-12-28T08:02:46Z"
-tool_version: 0.11.0
+at: "2026-12-28T13:16:42Z"
+tool_version: 0.10.0
 files:
     - path: spec/contexts/attestation/model.yaml
       blob: 40b489b2cfabd21291aee75e7c71a4a6f9db5b1c
     - path: spec/contexts/confirmation/model.yaml
       blob: 898ea02ab01908b81667b02a2a8f43018e587c1c
     - path: spec/contexts/foundation/model.yaml
-      blob: 96ce44f1f59bd4068c80509d4f3bd0c3473fab8f
+      blob: a5ca763849108c32494ca363ec43b003f58ba920
     - path: spec/contexts/gate/model.yaml
       blob: d585400f7530b63591da8ce31df05559b1ab718d
     - path: spec/contexts/observation/model.yaml
@@ -51,7 +51,7 @@ files:
     - path: spec/features/FEAT-0012-SIGNOFF.yaml
       blob: 6b0642e3ee6af39f03887c025c15784412d1b4ae
     - path: spec/features/FEAT-0013-PANEL.yaml
-      blob: 865420e522ef288f82987100f3c90f70404e099e
+      blob: 890eb6e4320cad82533da8cd40a57d42e4e6b3be
     - path: spec/features/FEAT-0014-REWORK.yaml
       blob: 811a36e71c996e36b68cfcbf3894e70ddb7acdec
     - path: spec/features/FEAT-0015-DECISION.yaml
@@ -59,7 +59,7 @@ files:
     - path: spec/features/FEAT-0016-CIRECORD.yaml
       blob: db62fd5cb389a1aa00d0bdfbee74e8b1efa2a1da
     - path: spec/features/FEAT-0017-GATE.yaml
-      blob: 9ba12ee03ed9874fdc2cc6fb4f9b1b524bdf8405
+      blob: a50a9ab4cd9317496a49b7ff66b3ec081199294d
     - path: spec/features/FEAT-0018-CONTRACT.yaml
       blob: d0c9cdfbefff66abbea7c44e81275bffad34e5fd
     - path: spec/features/FEAT-0019-EXPLAIN.yaml
@@ -73,7 +73,7 @@ files:
     - path: spec/features/FEAT-0023-DISTRIBUTE.yaml
       blob: 8a63d34fe19b0c4a6ed1f30613b61e253f735718
     - path: spec/features/FEAT-0024-COMPAT.yaml
-      blob: 515bda610ef40566427712a0bed32b8e6e69ca79
+      blob: 83ebc824505798545d279d88330e3264c472cf5c
     - path: spec/features/FEAT-0025-ENVIRONMENT.yaml
       blob: 3dd16b06c99bf7750e37331e7041b4f0b4a4dff2
     - path: spec/features/FEAT-0026-MIGRATE.yaml
@@ -102,16 +102,6 @@ files:
       blob: 0124130c6d754cad66623964a9a205e149f0b1e4
 reviews:
     - reviewer: spec-reviewer
-      findings:
-          - summary: 移行のほかの作業を頼まれたとき、全体の移行を始める前に了承を得るか（人が決める）
-            at: REQ-0026-01-ENTRY
-            resolution: declined
-            reason: 了承を得る案を採り、理由に「AI が決めた」と書いた。終わりに人へ伝え、覆せるようにする
-          - summary: 前の作業から残る 4 件の任意の指摘（AC-0024-36 の given、REQ-0024-02 の例外の範囲、REQ-0010-07 の例外の指し方、FEAT-0024-COMPAT の詳細の古い引用）
-            at: spec/features/FEAT-0024-COMPAT.yaml
-            resolution: declined
-            reason: 今回の差分に含まれず、前の合議で残すと決めた。動作には影響しない
-    - reviewer: domain-reviewer
       findings: []
-    - reviewer: flow-reviewer
+    - reviewer: domain-reviewer
       findings: []

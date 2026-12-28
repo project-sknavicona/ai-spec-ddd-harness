@@ -1,15 +1,15 @@
 format: sdh/review@1
 bundle: model
 round: 1
-at: "2026-12-28T08:02:13Z"
-tool_version: 0.11.0
+at: "2026-12-28T13:10:13Z"
+tool_version: 0.12.0
 files:
     - path: spec/contexts/attestation/model.yaml
       blob: 40b489b2cfabd21291aee75e7c71a4a6f9db5b1c
     - path: spec/contexts/confirmation/model.yaml
       blob: 898ea02ab01908b81667b02a2a8f43018e587c1c
     - path: spec/contexts/foundation/model.yaml
-      blob: 96ce44f1f59bd4068c80509d4f3bd0c3473fab8f
+      blob: a5ca763849108c32494ca363ec43b003f58ba920
     - path: spec/contexts/gate/model.yaml
       blob: d585400f7530b63591da8ce31df05559b1ab718d
     - path: spec/contexts/observation/model.yaml
@@ -53,14 +53,10 @@ files:
 reviews:
     - reviewer: spec-reviewer
       findings:
-          - summary: showcase の INV-0802-CREDIT は、理由に声の利用規約を挙げているのに、根拠（basis）が無い（前の作業から残っている指摘）
-            at: spec/contexts/showcase/model.yaml
+          - summary: 手で書いた受容の文が例外に当たると、受容のハッシュ値が 0.9.19 と変わる。E2E-0001-CONTENT-DIGEST と REQ-0024-08-OLD-RECORDS の「0.9.19 と同じ」と両立しない
+            at: spec/contexts/foundation/model.yaml:11
             resolution: declined
-            reason: 人が規約の文書と箇所を答えていないので、推測で書かない。今回の差分に含まれない
-          - summary: 不具合に見える所を、止めずに記録して最後に知らせる進め方は、人がまだ答えていない（人が決める）
-            at: spec/contexts/procedure/model.yaml
-            resolution: declined
-            reason: 「頼むだけで」と「動作は変えない」に沿う案を採り、理由に「AI が決めた」と書いた。終わりに人へ伝え、覆せるようにする
+            reason: 受容の記録（spec/acceptances.yaml）は sdh コマンドだけが書く。sdh が書いた受容の文は、読み直した値が 0.9.19 の書き方で元に戻るので、例外に当たらず、ハッシュ値は変わらない（流れのレビュアーもコードで確認した）。変わるのは人がファイルを手で書き換えたときだけで、起きても確認のやり直しになり、誤って通ることは無い。ハッシュ値のためだけに書き方を 2 つ残すと、書く側と求める側の違いが新しい不具合のもとになる
     - reviewer: domain-reviewer
       findings: []
     - reviewer: flow-reviewer

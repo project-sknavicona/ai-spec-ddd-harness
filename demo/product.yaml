@@ -53,6 +53,9 @@ chapters:
   - story: STORY-0003-MIGRATE
     title: 既存のプロジェクトの移行
     narration: "既に動いているプロジェクトには仕様が無く、sdh を使い始めるには、全部の機能の仕様を手で書く必要がありました。今は、AI が今のコードから書き起こします。"
+  - story: STORY-0004-MULTILINE
+    title: 改行を含む文の記録
+    narration: "確認を AI に任せる人は、票の文に改行が入ると記録が読めなくなり、確認をやり直すことに困っていました。今は、改行があっても、記録をそのまま読み直せます。"
 scenes:
   - title: "sdh とは"
     lines:
@@ -95,6 +98,9 @@ scenes:
   - from: { story: STORY-0003-MIGRATE, scene: 6 }
   - from: { story: STORY-0003-MIGRATE, scene: 7 }
   - from: { story: STORY-0003-MIGRATE, scene: 8 }
+  - from: { story: STORY-0004-MULTILINE, scene: 3 }
+  - from: { story: STORY-0004-MULTILINE, scene: 4 }
+  - from: { story: STORY-0004-MULTILINE, scene: 5 }
   - title: "まとめ"
     lines:
       - { text: "最後に、ここまでの内容をまとめます。" }

@@ -2,7 +2,7 @@ format: sdh/feature@1
 id: FEAT-0017-GATE
 title: "フックによる書き込みとコマンドの検査"
 purpose: "sdh を開発・保守する人が、AI に作業を任せても、確認していない仕様からコードが作られたり、確認の記録を AI が書き換えたりしないようにする。変更で別の所が壊れたことに、作業の終わりで気づけるようにする"
-stories: [STORY-0001]
+stories: [STORY-0001, STORY-0004-MULTILINE]
 requirements:
   - id: REQ-0017-01-RESPONSE
     ears: "Claude Code が sdh hook pre-tool-use・post-tool-use・stop のどれかを呼び出したとき、システムは標準入力の JSON を読み、判定の結果を Claude Code のフックの JSON で標準出力に返し、終了コード 0 で終わらなければならない"
@@ -105,6 +105,13 @@ requirements:
     touches:
       context: gate
       elements: [HookDecision]
+      contracts: ["Claude Code のプラグインとフック"]
+  - id: REQ-0017-15-UNREADABLE
+    ears: "Bash の実行の間に書かれた合議の記録か審査・承認の記録が、YAML として読めない記録（その記録自身か、合議による記録を確かめるために読む合議の記録・委任の記録）があるために正しいと確かめられないとき、システムは、block の理由に、読めない記録のパスと、読めない理由（文法の誤りなら行番号を含む）を書かなければならない"
+    rationale: "ストーリー STORY-0004-MULTILINE から：記録を YAML として読めないときも「sdh コマンドだけが書く記録です」としか出ないと、AI の書き換えが原因に見え、記録が読めないことに気づけない"
+    touches:
+      context: gate
+      elements: [HookDecision, INV-0701-DENY-REASON, INV-0702-RECORDS]
       contracts: ["Claude Code のプラグインとフック"]
 acceptance:
   - id: AC-0017-01-DENY-JSON
@@ -352,3 +359,18 @@ acceptance:
     given: "コミットに無い仕様のエラーが残っている案件がある"
     when: "sdh hook stop を呼んで block を返させる"
     then: ".sdh/log/hook.ndjson に 1 行が増え、event は Stop、tool は空の文字列、reason は返した理由と同じになる"
+  - id: AC-0017-50-PANEL-UNREADABLE
+    requirement: REQ-0017-15-UNREADABLE
+    given: "上の PANEL-VALID と同じ合議と審査の記録のうち、合議の記録だけを、concerns の一覧の要素の 2 行目がインデントされていない、YAML として読めない内容にする"
+    when: "Bash の実行の間に 2 つの記録を書き、sdh hook post-tool-use を呼ぶ"
+    then: "理由に「spec/panels/field.yaml は sdh コマンドだけが書く記録です。AI は書き換えません」と「spec/examinations/field.yaml は sdh コマンドだけが書く記録です。AI は書き換えません」があり、それぞれに「（spec/panels/field.yaml を読めません: line <行>: …）」が続く"
+  - id: AC-0017-51-READABLE
+    requirement: REQ-0017-15-UNREADABLE
+    given: "読める記録だが、審査の記録の by が h@x である場合（PANEL-FORGED の 1 つ目）と、審査の記録だけを by を h@x にして書き、spec/delegations.yaml が YAML として読めない場合を用意する"
+    when: "それぞれで sdh hook post-tool-use を呼ぶ"
+    then: "どちらも理由に spec/examinations/field.yaml が入り、「読めません」は入らない"
+  - id: AC-0017-52-SIGNOFF-UNREADABLE
+    requirement: REQ-0017-15-UNREADABLE
+    given: "上の PANEL-VALID と同じ合議と審査の記録のうち、審査の記録だけを YAML として読めない内容にした場合と、2 つの記録は正しく、コミット済みの spec/delegations.yaml が YAML として読めない場合を用意する"
+    when: "それぞれで Bash の実行の間に 2 つの記録を書き、sdh hook post-tool-use を呼ぶ"
+    then: "前者は、理由に「（spec/examinations/field.yaml を読めません: 」があり、spec/panels/field.yaml は入らない。後者は、合議と審査の記録の両方の理由に「（spec/delegations.yaml を読めません: 」が続く"

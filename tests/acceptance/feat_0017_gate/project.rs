@@ -97,6 +97,10 @@ impl GateInputs for Confirmed {
         false
     }
 
+    fn unreadable_record(&self, _: &LoadedSpec, _: &str) -> Option<String> {
+        None
+    }
+
     fn new_findings(&self, _: &Path) -> Option<Vec<Finding>> {
         panic!("作業の終わりの検査は、入口から呼んで確かめる")
     }

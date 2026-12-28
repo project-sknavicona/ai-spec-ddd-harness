@@ -26,6 +26,7 @@ pub mod rust_source;
 pub mod scripts;
 pub mod since_baseline;
 pub mod spec_project;
+pub mod yaml_write_0_9_19;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
