@@ -172,9 +172,9 @@ fn ac_0012_78_author() {
     assert_eq!(c.run(APPROVER, &["approve", "feature", "-y"], "").code, 0);
 }
 
-/// 流れが運ぶ値オブジェクトがモデルに無い、というエラーが strategy のファイルにある案件。
+/// 流れが通るコンテキストが無い、というエラーが strategy のファイルにある案件。
 fn with_strategy_error() -> Confirming {
-    Confirming::new(&full_project().replacing("spec/flows/FLOW-0001.yaml", "carries: Money", "carries: Nothing"))
+    Confirming::new(&full_project().replacing("spec/flows/FLOW-0001.yaml", "context: main", "context: nowhere"))
 }
 
 #[test]

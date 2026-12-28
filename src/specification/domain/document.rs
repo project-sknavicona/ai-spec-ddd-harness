@@ -41,7 +41,7 @@ impl<'a> DocumentReader<'a> {
     }
 
     pub fn add(&mut self, path: &str, line: usize, message: String) {
-        self.problems.push(Problem { law: LAW_SCHEMA, at: Position::new(path, line), message });
+        self.problems.push(Problem { law: LAW_SCHEMA, at: Position::new(path, line), message, is_missing_value_object: false });
     }
 
     /// 必ず要るファイルを読む。無ければ誤りにする。

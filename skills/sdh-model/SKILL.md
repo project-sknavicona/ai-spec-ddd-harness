@@ -18,6 +18,7 @@ strategy の審査が有効でなければ始めません（`sdh status` で確�
 
 1. コンテキストごとに `spec/contexts/<ctx>/model.yaml` を書きます。書く内容は、下の「model.yaml に書くこと」のとおりです。
 2. `sdh check` を実行し、**通しのずれ・経路のずれ（`FLOW-*`・`ROUTE-*`）と、状態の遷移（`STATE-*`）の検査に合格させます**。1 つずつは正しくても組み合わせると合わない箇所を、コードを書く前に、仕様の段階で見つけるためです。
+   - 「まだ無い名前なので保留した」という未観測（`sdh check --format json` の `unobserved`）があれば、これから作る型の名前かを確かめます。書き間違いや、消したり変えたりした名前なら直します。
 3. 必要なら、`laws.yaml`（案件の法則）と `polestars.yaml`（手本コード）を書きます。SSA を採用する案件は、`templates/ssa-laws.yaml` をコピーして使えます。
 4. AI レビュアー（`sdh:spec-reviewer`・`sdh:domain-reviewer`・`sdh:flow-reviewer`）を起動し、指摘に対応します。
 5. 下の「AI レビューの記録と回数」のとおりに、結果を記録します。

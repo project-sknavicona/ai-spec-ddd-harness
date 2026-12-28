@@ -4,6 +4,7 @@ use std::cmp::Ordering;
 use std::collections::HashSet;
 
 use super::comparison::Comparison;
+use super::deferred::DeferredFinding;
 use super::finding::{Finding, Severity, Strength};
 use super::law::LawOutcome;
 use crate::observation::domain::unobserved::Unobserved;
@@ -65,6 +66,8 @@ pub struct Report {
     pub findings: Vec<Finding>,
     pub unobserved: Vec<Unobserved>,
     pub assumptions: Vec<String>,
+    /// 保留した指摘。出力には、同じ内容の未観測だけを出す。確認（confirmation）と基点との比較が使う
+    pub deferred: Vec<DeferredFinding>,
     /// 主張しないこと。検査対象外を含む
     pub non_claims: Vec<String>,
     /// 基点との比較。基点を指定したときだけある
@@ -80,13 +83,15 @@ impl Report {
         let mut seen = HashSet::new();
         outcome.assumptions.retain(|a| seen.insert(a.clone()));
         outcome.findings.sort_by(compare);
-        let LawOutcome { findings, unobserved, assumptions } = outcome;
-        Report { verdict: Verdict::of(&findings, &unobserved, &assumptions), field, findings, unobserved, assumptions, non_claims, comparison: None }
+        let LawOutcome { findings, unobserved, assumptions, deferred } = outcome;
+        let verdict = Verdict::of(&findings, &unobserved, &assumptions);
+        Report { verdict, field, findings, unobserved, assumptions, deferred, non_claims, comparison: None }
     }
 
-    /// 基点の結果との比較を付ける。before は、同じ今日の日付で判定した基点の指摘（基点に仕様が無ければ空）、base は基点に指定したコミットの名前。
-    pub fn compared_with(self, base: &str, before: &[Finding]) -> Report {
-        Report { comparison: Some(Comparison::of(base, before, &self.findings)), ..self }
+    /// 基点の結果との比較を付ける。before と deferred_before は、同じ今日の日付で判定した基点の指摘と、保留した指摘（基点に仕様が無ければ空）、base は基点に指定したコミットの名前。
+    pub fn compared_with(self, base: &str, before: &[Finding], deferred_before: &[DeferredFinding]) -> Report {
+        let comparison = Comparison::of(base, (before, deferred_before), (&self.findings, &self.deferred));
+        Report { comparison: Some(comparison), ..self }
     }
 
     /// 基点に無い指摘だけを残し、合否を決め直す（POL-0504-NEW-ONLY）。未観測と仮定は残す。比較していなければ、そのまま返す。

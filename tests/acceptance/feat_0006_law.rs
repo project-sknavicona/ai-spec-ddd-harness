@@ -17,6 +17,7 @@ use super::support::spec_project::SpecProject;
 
 mod all_laws;
 mod code;
+mod planned;
 
 const MAP: &str = "spec/strategic/context-map.yaml";
 const MODEL: &str = "spec/contexts/a/model.yaml";

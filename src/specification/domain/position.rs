@@ -45,6 +45,8 @@ pub struct Problem {
     pub law: &'static str,
     pub at: Position,
     pub message: String,
+    /// どのモデルにも無い値オブジェクトを指しているか。これから作る名前かもしれないので、判定が保留することがある
+    pub is_missing_value_object: bool,
 }
 
 /// 名前で呼ぶ要素のうち、`touches` などから名前だけで指せる種類。調べる順に並べる。

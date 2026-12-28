@@ -1,6 +1,7 @@
 //! 仕様とコードの名前の法則：MODEL-CODE-NAME・GLOSSARY-CODE-NAME。
 //! 型の宣言が 1 つも無いコンテキストは、コードを書く前とみなし、指摘ではなく未観測にする。
 //! 指摘にすると、コードを書く前の工程（戦術設計）の承認を通せなくなる。
+//! 型の宣言があるコンテキストでも、機能仕様の確認が有効になるまでは、無い名前の指摘を保留する。
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -12,6 +13,7 @@ use crate::specification::domain::document::Document;
 use crate::specification::domain::field::NamingRule;
 use crate::specification::domain::position::Position;
 use crate::specification::domain::vocabulary::LANG_NETCOBOL;
+use crate::verdict::domain::deferred::MissingName;
 use crate::verdict::domain::finding::{Finding, Gap};
 use crate::verdict::domain::input::JudgeInput;
 use crate::verdict::domain::law::LawOutcome;
@@ -130,7 +132,7 @@ pub fn model(input: &JudgeInput) -> LawOutcome {
             let message = format!("{label} {name} に当たる型（またはプログラム）が、{context} のコードにありません");
             let question = format!("{name} はコードで別の名前になっていますか。仕様とコードのどちらの名前に一致させますか");
             let at = input.spec.position_of_name(kind, name, &document.path);
-            out.findings.push(Finding { gap: Gap::Inner, ..Finding::error(LAW, message, question).at([at]) });
+            out.add_missing_name(input, MissingName::Type, Finding { gap: Gap::Inner, ..Finding::error(LAW, message, question).at([at]) });
         }
     }
     out
@@ -168,7 +170,7 @@ pub fn glossary(input: &JudgeInput) -> LawOutcome {
         let message = format!("言葉 {term} の code_name {code_name} に当たる型（またはプログラム）が、{} のコードにありません", compared.join("・"));
         let question = format!("{code_name} はコードで別の名前になっていますか。用語集とコードのどちらの名前に一致させますか");
         let at = position_of_code_name(glossary, code_name);
-        out.findings.push(Finding { gap: Gap::Inner, ..Finding::error(LAW, message, question).at([at]) });
+        out.add_missing_name(input, MissingName::Type, Finding { gap: Gap::Inner, ..Finding::error(LAW, message, question).at([at]) });
     }
     out
 }

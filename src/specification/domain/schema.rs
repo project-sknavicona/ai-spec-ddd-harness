@@ -87,7 +87,7 @@ impl<'a> FormChecker<'a> {
     }
 
     fn add(&mut self, law: &'static str, line: usize, message: String) {
-        self.problems.push(Problem { law, at: Position::new(self.file, line), message });
+        self.problems.push(Problem { law, at: Position::new(self.file, line), message, is_missing_value_object: false });
     }
 
     /// 別名（*）なら誤りにして false を返す。

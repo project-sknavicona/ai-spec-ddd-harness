@@ -8,7 +8,9 @@ use sdh::verdict::domain::report::Report;
 
 use super::project::*;
 use crate::support::code_project::judged_against;
+use crate::support::confirming::{AUTHOR, Confirming};
 use crate::support::judging::{input_on_disk, judged};
+use crate::support::planned::{confirm_to_feature, missing, ordering, report_of, with_coupon};
 use crate::support::spec_project::{feature, real_ids};
 use crate::support::{Output, Workspace, enter};
 
@@ -133,4 +135,15 @@ fn ac_0017_49_stop_entry() {
     let entry = json_read::parse(log.trim()).unwrap();
     let text = |key: &str| entry.get(key).unwrap().as_str().unwrap().to_string();
     assert_eq!((text("event"), text("tool"), text("reason")), ("Stop".into(), String::new(), reason));
+}
+
+#[test]
+fn ac_0017_53_error_that_was_deferred() {
+    let c = Confirming::new(&with_coupon(ordering()));
+    c.confirmed(&["field"]);
+    c.commit_as(AUTHOR);
+    confirm_to_feature(&c);
+    // 今はエラーになっている
+    assert_eq!(missing(&report_of(c.0.path())).len(), 1);
+    assert_silent(&stop(&c.0, false));
 }

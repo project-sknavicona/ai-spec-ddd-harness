@@ -21,6 +21,7 @@ use crate::specification::domain::bundle::{BundleName, bundle_names};
 use crate::verdict::application::judge::judge;
 use crate::verdict::application::{decision_points, impact};
 use crate::verdict::domain::decision_point::DecisionPoint;
+use crate::verdict::domain::deferred::DeferredFinding;
 use crate::verdict::domain::environment_state::{EnvironmentState, environment_states};
 use crate::verdict::domain::finding::Finding;
 use crate::verdict::domain::impact::Impact;
@@ -48,6 +49,8 @@ pub struct JudgedBaseline {
     pub baseline: Baseline,
     /// そのコミットに仕様が無ければ空
     pub findings: Vec<Finding>,
+    /// 保留した指摘。そのコミットに仕様が無ければ空
+    pub deferred: Vec<DeferredFinding>,
 }
 
 impl OneCollector {
@@ -78,14 +81,15 @@ impl OneCollector {
             ExportError::Other(reason) => reason,
         })?;
         let judged = load(tree.path()).ok().map(|loaded| self.judged(&loaded, today));
-        let (spec, findings) = judged.map(|j| (j.input.spec, j.report.findings)).unzip();
-        Ok(JudgedBaseline { baseline: Baseline { commit: reference.to_string(), spec }, findings: findings.unwrap_or_default() })
+        let (spec, found) = judged.map(|j| (j.input.spec, (j.report.findings, j.report.deferred))).unzip();
+        let (findings, deferred) = found.unwrap_or_default();
+        Ok(JudgedBaseline { baseline: Baseline { commit: reference.to_string(), spec }, findings, deferred })
     }
 
     /// 基点の仕様も渡して案件を判定し、指摘を基点と比較する。
     pub fn compared(&self, loaded: &LoadedSpec, today: Option<&str>, base: JudgedBaseline) -> Report {
         let commit = base.baseline.commit.clone();
-        JudgedProject::of(self.collect(loaded, today, Some(base.baseline))).report.compared_with(&commit, &base.findings)
+        JudgedProject::of(self.collect(loaded, today, Some(base.baseline))).report.compared_with(&commit, &base.findings, &base.deferred)
     }
 
     /// 要素を変えたときに影響を受ける仕様の要素。コードとテストは調べない。起点が決まらなければ、その理由。

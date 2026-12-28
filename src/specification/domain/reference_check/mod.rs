@@ -58,11 +58,11 @@ struct ReferenceChecker<'a> {
 
 impl ReferenceChecker<'_> {
     fn schema(&mut self, at: &Position, message: String) {
-        self.problems.push(Problem { law: LAW_SCHEMA, at: at.clone(), message });
+        self.problems.push(Problem { law: LAW_SCHEMA, at: at.clone(), message, is_missing_value_object: false });
     }
 
     fn id(&mut self, at: &Position, message: String) {
-        self.problems.push(Problem { law: LAW_ID, at: at.clone(), message });
+        self.problems.push(Problem { law: LAW_ID, at: at.clone(), message, is_missing_value_object: false });
     }
 
     /// 使える値の決まった項目を調べる。書いていなければ何もしない。
@@ -148,7 +148,8 @@ impl ReferenceChecker<'_> {
     /// モデルが 1 つも無い間は、値オブジェクトの名前を調べない。
     fn known_value_object(&mut self, at: &Position, name: &str) {
         if !self.spec.models.is_empty() && !self.value_objects.contains(name) {
-            self.id(at, format!("値オブジェクト {} は、どのモデルにもありません", quote(name)));
+            let message = format!("値オブジェクト {} は、どのモデルにもありません", quote(name));
+            self.problems.push(Problem { law: LAW_ID, at: at.clone(), message, is_missing_value_object: true });
         }
     }
 

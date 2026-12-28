@@ -99,6 +99,11 @@ impl JudgeInput {
         self.base.as_ref()?.spec.as_ref()
     }
 
+    /// 工程の確認の記録があるか。失効した記録と、読めない記録を含む。
+    pub fn has_record(&self, stage: Stage) -> bool {
+        self.signoffs.iter().any(|s| s.bundle.stage() == stage && s.status != SignoffStatus::Missing)
+    }
+
     /// 工程の確認が有効か。
     pub fn is_confirmed(&self, stage: Stage) -> bool {
         self.signoffs.iter().any(|s| s.bundle.stage() == stage && s.status == SignoffStatus::Valid)

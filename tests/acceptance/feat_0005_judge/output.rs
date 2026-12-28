@@ -107,12 +107,12 @@ fn ac_0005_12_text_of_a_deadline() {
 fn ac_0005_26_lines_of_the_text() {
     let findings = vec![error("SPEC-ID", "e", "x.yaml:1"), Finding::warning("SPEC-BLUR", "w".into(), "q2")];
     let unobserved = ["x1", "x2", "x3"].map(|what| Unobserved::new(what, "y")).to_vec();
-    let outcome = LawOutcome { findings, unobserved, assumptions: vec!["a".into(), "b".into()] };
+    let outcome = LawOutcome { findings, unobserved, assumptions: vec!["a".into(), "b".into()], ..Default::default() };
     let head = "結果: 不合格（fail）\n\n[エラー] SPEC-ID x.yaml:1  e\n  問い: q\n\n[警告] SPEC-BLUR w\n  問い: q2\n";
     let counts = "\n未観測 3 件、仮定 2 件（内容は --format json で見られます）\n";
     let report = reported(outcome);
     assert_eq!(text(&report), format!("{head}{counts}"));
-    let compared = report.compared_with("HEAD", &[]);
+    let compared = report.compared_with("HEAD", &[], &[]);
     assert_eq!(text(&compared), format!("{head}\n基点 HEAD と比較して：解消 0 件、新規 2 件、継続 0 件\n{counts}"));
     assert!(text(&reported(LawOutcome::default())).starts_with("結果: 合格（pass）\n"));
     let boundary = reported(LawOutcome { assumptions: vec!["a".into()], ..Default::default() });
@@ -138,7 +138,7 @@ fn ac_0005_29_items_of_the_json() {
     for list in ["findings", "unobserved", "assumptions"] {
         assert_eq!(count(&without_base, list), 0, "{list}");
     }
-    assert_eq!(keys(&json(&clean().compared_with("HEAD", &[]))), [&top[..], &["comparison"]].concat());
+    assert_eq!(keys(&json(&clean().compared_with("HEAD", &[], &[]))), [&top[..], &["comparison"]].concat());
 }
 
 #[test]
@@ -227,7 +227,7 @@ fn ac_0005_44_sarif_has_no_comparison() {
     let on = |law: &str, message: &str, at: &str, fact: &super::Fact| Finding { facts: vec![fact.id().clone()], ..error(law, message, at) };
     let fact = super::dependency("a", "b");
     let before = [on("CONTEXT-BOUNDARY", "gone", "src/a.go:3", &fact), error("SPEC-ID", "kept", "x.yaml:1")];
-    let report = reported(with_findings(vec![on("LAW-0001", "added", "src/a.go:3", &fact), before[1].clone()])).compared_with("HEAD", &before);
+    let report = reported(with_findings(vec![on("LAW-0001", "added", "src/a.go:3", &fact), before[1].clone()])).compared_with("HEAD", &before, &[]);
     let comparison = report.comparison.as_ref().unwrap();
     assert_eq!((comparison.new.len(), comparison.resolved.len(), comparison.interference.len()), (1, 1, 1));
     let sarif = sarif(&report, None);

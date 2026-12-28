@@ -291,7 +291,7 @@ terms:
         definition: 会計システムに計上する額。1 円未満は切り捨て
 ```
 
-`code_name` を書くと、同じ名前の型がコードにあるかを GLOSSARY-CODE-NAME が検査します。
+`code_name` を書くと、同じ名前の型がコードにあるかを GLOSSARY-CODE-NAME が検査します。これから作る型の名前を先に書いてもかまいません（03 の「まだ無い名前」）。
 
 ### quality.yaml
 

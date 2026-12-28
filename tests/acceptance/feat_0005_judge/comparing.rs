@@ -5,10 +5,13 @@ use sdh::verdict::domain::comparison::Comparison;
 use sdh::verdict::domain::confirmed::{SignoffKind, SignoffStatus};
 use sdh::verdict::domain::finding::Finding;
 use sdh::verdict::domain::input::JudgeInput;
+use sdh::verdict::domain::report::Report;
 use sdh::verdict::presentation::{exit_code, report_json, report_text};
 
 use super::super::support::code_project::{FIELD_FILE, MAP_FILE, code_project, go, go_tests, judged_against, judged_on_disk};
+use super::super::support::confirming::{AUTHOR, Confirming};
 use super::super::support::judging::{input_of, input_on_disk, judged, of_law};
+use super::super::support::planned::{CODE, ORDERING_MODEL, confirm_to_feature, deferred, ordering, with_coupon};
 use super::super::support::spec_project::SpecProject;
 use super::super::support::{Output, Workspace};
 use super::{blurred, decision, dependency, error, field_examination, reported, with_findings};
@@ -46,7 +49,7 @@ fn ac_0005_06_project_laws() {
 fn ac_0005_15_split_of_findings() {
     let same = |at: &str| error("SPEC-ID", "same", at);
     let (a, b, c) = (error("SPEC-ID", "a", "x.yaml:1"), same("x.yaml:9"), same("y.yaml:9"));
-    let report = reported(with_findings(vec![b.clone(), c.clone()])).compared_with("HEAD", &[a.clone(), same("x.yaml:3")]);
+    let report = reported(with_findings(vec![b.clone(), c.clone()])).compared_with("HEAD", &[a.clone(), same("x.yaml:3")], &[]);
     let comparison = report.comparison.clone().unwrap();
     println!("実際: 比較={comparison:?}");
     assert_eq!(comparison, Comparison { base: "HEAD".into(), resolved: vec![a], new: vec![c.clone()], continued: vec![b.clone()], interference: vec![] });
@@ -157,8 +160,8 @@ fn ac_0005_24_shared_facts() {
 fn ac_0005_25_no_interference() {
     let (one, other) = (dependency("a", "b"), dependency("a", "c"));
     let on = |law: &str, message: &str, fact: &super::Fact| Finding { facts: vec![fact.id().clone()], ..error(law, message, "src/a.go:3") };
-    let same_law = Comparison::of("HEAD", &[on("LAW-0001", "x", &one)], &[on("LAW-0001", "y", &one)]);
-    let other_fact = Comparison::of("HEAD", &[on("LAW-0001", "x", &one)], &[on("LAW-0002", "y", &other)]);
+    let same_law = Comparison::of("HEAD", (&[on("LAW-0001", "x", &one)], &[]), (&[on("LAW-0001", "y", &one)], &[]));
+    let other_fact = Comparison::of("HEAD", (&[on("LAW-0001", "x", &one)], &[]), (&[on("LAW-0002", "y", &other)], &[]));
     for comparison in [same_law, other_fact] {
         println!("実際: 比較={comparison:?}");
         assert_eq!((comparison.resolved.len(), comparison.new.len(), comparison.interference.len()), (1, 1, 0));
@@ -257,4 +260,57 @@ fn ac_0005_47_grounds_with_a_counterexample() {
     assert_eq!(of_law(&report, "FLOW-THROUGH")[0].trace, ["spec/flows/FLOW-0001.yaml:2", "spec/flows/FLOW-0001.yaml:9"]);
     let second = sdh_why(&w, &["--law", "FLOW-THROUGH", "--at", "spec/flows/FLOW-0001.yaml:9"]);
     assert_eq!((second.code, second.stderr.trim_end()), (1, "その法則と位置の指摘はありません"));
+}
+
+/// 基点の状態にしてコミットし、今の状態に変えてから、基点と比べて判定する。
+fn planned_between(p: &SpecProject, base: &dyn Fn(&Confirming), now: &dyn Fn(&Confirming), new_only: bool) -> Report {
+    let c = Confirming::new(p);
+    base(&c);
+    c.commit_as(AUTHOR);
+    now(&c);
+    judged_against(c.0.path(), "HEAD", new_only)
+}
+
+fn to_field(c: &Confirming) {
+    c.confirmed(&["field"]);
+}
+
+const COUPON_TYPE: &str = "package domain\n\ntype Order struct{}\n\ntype Coupon struct{}\n";
+
+#[test]
+fn ac_0005_48_deferred_findings_at_the_base() {
+    let with_name = with_coupon(ordering());
+    let undo = |c: &Confirming| c.0.remove("spec/approvals/feature.yaml");
+    let write_code = |c: &Confirming| {
+        c.0.write(CODE, COUPON_TYPE);
+    };
+    let add_name = |c: &Confirming| c.replace(ORDERING_MODEL, "root: Order }\n", "root: Order }\n  - { name: Coupon, root: Coupon }\n");
+    let cases: [(&SpecProject, &dyn Fn(&Confirming), &dyn Fn(&Confirming), usize); 4] = [
+        (&with_name, &to_field, &confirm_to_feature, 1),
+        (&with_name, &confirm_to_feature, &undo, 0),
+        (&with_name, &to_field, &write_code, 0),
+        (&ordering(), &to_field, &add_name, 0),
+    ];
+    for (i, (p, base, now, continued)) in cases.into_iter().enumerate() {
+        let report = planned_between(p, base, now, false);
+        let comparison = report.comparison.as_ref().unwrap();
+        let count = |findings: &[Finding]| findings.iter().filter(|f| f.law == "MODEL-CODE-NAME").count();
+        assert_eq!((count(&comparison.new), count(&comparison.resolved), count(&comparison.continued)), (0, 0, continued), "{} 通り目", i + 1);
+        assert!(comparison.interference.is_empty());
+        // 今が保留かどうか：2 通り目と 4 通り目
+        assert_eq!(deferred(&report).len(), usize::from(i % 2 == 1), "{} 通り目", i + 1);
+    }
+}
+
+#[test]
+fn ac_0005_49_new_errors_and_deferred_findings() {
+    let known = planned_between(&with_coupon(ordering()), &to_field, &confirm_to_feature, true);
+    assert_eq!(of_law(&known, "MODEL-CODE-NAME").len(), 0);
+    assert_eq!(exit_code(known.verdict), 0);
+    let remove_type = |c: &Confirming| {
+        c.0.write(CODE, "package domain\n\ntype Order struct{}\n");
+    };
+    let removed = planned_between(&with_coupon(ordering()).with(CODE, COUPON_TYPE), &confirm_to_feature, &remove_type, true);
+    assert_eq!(of_law(&removed, "MODEL-CODE-NAME").len(), 1);
+    assert_eq!(exit_code(removed.verdict), 1);
 }

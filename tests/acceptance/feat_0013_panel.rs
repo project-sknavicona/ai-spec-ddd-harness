@@ -7,6 +7,7 @@ use sdh::verdict::domain::confirmed::SignoffKind;
 use super::feat_0012_signoff::receipt::with_untraceable_change;
 use super::feat_0012_signoff::solo::SOLO;
 use super::support::confirming::*;
+use super::support::planned::{confirm_to_feature, deferred, ordering, report_of, with_coupon, with_purchase};
 use super::support::run_sdh;
 use super::support::spec_project::{HARNESS, SpecProject};
 
@@ -542,4 +543,23 @@ fn ac_0013_43_old_unreadable() {
     println!("実際: 前の合議の記録={:?}", c.files().panel(&bundle("field")));
     assert!(c.files().panel(&bundle("field")).is_err());
     rejected(&c, 1);
+}
+
+#[test]
+fn ac_0013_44_planned() {
+    let before = entrusted(&with_purchase(ordering()));
+    before.confirmed(&["field"]);
+    assert_eq!(deferred(&report_of(before.0.path())).len(), 1);
+    assert_eq!(before.panel("strategy", &before.votes("strategy", 5)).code, 0);
+    assert!(before.is_valid("strategy"));
+
+    let after = entrusted(&with_coupon(ordering()));
+    confirm_to_feature(&after);
+    after.commit_as(AUTHOR);
+    after.receipt(&[("0001-01", "pass")], false);
+    assert_eq!(after.reviewed("verify", "").code, 0);
+    let refused = after.panel("verify", &after.votes("verify", 5));
+    assert_eq!(refused.code, 1);
+    assert!(refused.stdout.contains("verify に関わるエラーが 1 件あります") && refused.stdout.contains("MODEL-CODE-NAME") && refused.stdout.contains("Coupon"));
+    assert!(!after.exists("spec/panels/verify.yaml"));
 }
