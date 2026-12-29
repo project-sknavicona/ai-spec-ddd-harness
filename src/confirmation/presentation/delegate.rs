@@ -7,6 +7,7 @@ use crate::confirmation::application::refusal::Refusal;
 use crate::confirmation::domain::delegation::Delegation;
 use crate::foundation::domain::args::CommandOptions;
 use crate::foundation::infrastructure::clock::now_rfc3339;
+use crate::specification::domain::story::Story;
 
 const CHANGE_HELP: &str = "変更要求の作業として任せる（そのストーリーの変更要求を確認するまで）。付けなければ、実装と検証を確認するまで";
 const USAGE: &str = "使い方: sdh delegate --story <STORY-…> [--change] [-y]　／　sdh delegate --revoke [-y]";
@@ -32,9 +33,10 @@ fn run(args: &[String], console: &mut Console) -> Outcome {
         confirm_revoking(&project, yes, console)?;
         records.revoke_latest(&now_rfc3339());
     } else {
-        let (story, is_change) = (given.text("story"), given.is_on("change"));
+        let is_change = given.is_on("change");
+        let story = story_to_entrust(&project, given.text("story"), console)?;
         confirm_entrusting(&project, story, is_change, yes, console)?;
-        records.add(Delegation::new(story, is_change, &who, &now_rfc3339()));
+        records.add(Delegation::new(&story.id, is_change, &who, &now_rfc3339()));
     }
     let path = project.records.save_delegations(&records).map_err(|reason| console.unusable(reason))?;
     console.say(format_args!("記録しました：{path}（この記録をコミットしてください）"));
@@ -50,14 +52,25 @@ fn confirm_revoking(project: &ConfirmedProject, yes: bool, console: &mut Console
     if yes { Ok(()) } else { console.ask_or_stop("やめますか？", "やめませんでした") }
 }
 
-/// ストーリー id の作業を任せてよいかを確かめる。
-fn confirm_entrusting(project: &ConfirmedProject, id: &str, is_change: bool, yes: bool, console: &mut Console) -> Outcome {
+/// 任せる作業のもとになったストーリー。番号が一致するものが 2 つ以上あれば、どれかを選ばずに拒否する。
+fn story_to_entrust<'a>(project: &ConfirmedProject<'a>, id: &str, console: &mut Console) -> Result<&'a Story, Stopped> {
     if id.is_empty() {
         return Err(console.unusable(USAGE));
     }
-    let Some(story) = project.loaded.spec.stories.iter().map(|s| &s.value).find(|s| s.id == id) else {
-        return Err(console.unusable(format_args!("ストーリー {id} はありません（spec/stories/）")));
-    };
+    match project.loaded.spec.stories_of(id).as_slice() {
+        [] => Err(console.unusable(format_args!("ストーリー {id} はありません（spec/stories/）"))),
+        [story, others @ ..] if others.is_empty() || story.id == id => Ok(story),
+        several => {
+            let ids: Vec<&str> = several.iter().map(|story| story.id.as_str()).collect();
+            let ids = ids.join("・");
+            Err(console.unusable(format_args!("番号 {id} のストーリーが 2 つ以上あります（{ids}）。キーワードまで付けて指定してください")))
+        }
+    }
+}
+
+/// ストーリー story の作業を任せてよいかを確かめる。
+fn confirm_entrusting(project: &ConfirmedProject, story: &Story, is_change: bool, yes: bool, console: &mut Console) -> Outcome {
+    let id = &story.id;
     if let Some(active) = project.active_delegation() {
         let text = format!("ストーリー {} の作業を、もう AI に任せています。先に終わらせるか、sdh delegate --revoke でやめてください", active.story);
         return Err(console.refuse(Refusal::not_allowed(text)));

@@ -10,6 +10,7 @@ use super::feature::Feature;
 use super::field::Field;
 use super::flow::Flow;
 use super::harness::Harness;
+use super::identifier::{is_number_only, number_part};
 use super::model::Model;
 use super::position::{Position, Positions, Problem};
 use super::project_files::ProjectFiles;
@@ -115,6 +116,14 @@ impl Spec {
     fn read_missing_polestars(&self, files: &dyn ProjectFiles) -> BTreeSet<String> {
         let paths = self.polestars.iter().flat_map(|p| &p.value.polestars).map(|p| &p.path);
         paths.filter(|path| !path.is_empty() && !files.exists(path)).cloned().collect()
+    }
+
+    /// 渡された ID に当たるストーリー（ファイルの順）。ID の全体が一致するものを先に探し、無ければ、番号だけの ID を
+    /// 番号の部分と比べる。番号は重複しない決まりだが、重複した案件では 2 つ以上になる。
+    pub fn stories_of(&self, id: &str) -> Vec<&Story> {
+        let matching = |is_hit: &dyn Fn(&Story) -> bool| self.stories.iter().map(|s| &s.value).filter(|s| is_hit(s)).collect();
+        let exact: Vec<&Story> = matching(&|story| story.id == id);
+        if exact.is_empty() && is_number_only(id) { matching(&|story| number_part(&story.id) == id) } else { exact }
     }
 
     /// 目標（品質の目標と運用の項目）を、書いてあるファイルと一緒に、ファイル・並びの順で返す。

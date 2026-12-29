@@ -1,5 +1,6 @@
 //! sdh story：ストーリーの一覧と、ストーリーから仕様への関連の木。
 
+use std::collections::BTreeSet;
 use std::io::Write;
 
 use super::{EXIT_FAIL, EXIT_OK, EXIT_USAGE, ROOT_HELP, load_or_report};
@@ -70,10 +71,15 @@ fn requested_trees(spec: &Spec, ids: &[String]) -> Result<Vec<TreeNode>, String>
     if ids.is_empty() {
         return Ok(all_trees(spec));
     }
-    let known: Vec<&str> = spec.stories.iter().map(|s| s.value.id.as_str()).collect();
-    if let Some(unknown) = ids.iter().find(|id| !known.contains(&id.as_str())) {
-        return Err(format!("ストーリー {unknown} はありません"));
+    let mut requested = BTreeSet::new();
+    for id in ids {
+        let found = spec.stories_of(id);
+        if found.is_empty() {
+            return Err(format!("ストーリー {id} はありません"));
+        }
+        requested.extend(found.into_iter().map(|story| story.id.as_str()));
     }
     // 同じ ID のストーリーが 2 つあれば、それぞれの木を出す
-    Ok(spec.stories.iter().map(|s| &s.value).filter(|story| ids.contains(&story.id)).map(|story| story_node(spec, story)).collect())
+    let stories = spec.stories.iter().map(|s| &s.value);
+    Ok(stories.filter(|story| requested.contains(story.id.as_str())).map(|story| story_node(spec, story)).collect())
 }

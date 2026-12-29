@@ -1,7 +1,7 @@
 format: sdh/review@1
 bundle: feature
 round: 1
-at: "2026-12-28T15:12:01Z"
+at: "2026-12-29T01:31:42Z"
 tool_version: 0.12.0
 files:
     - path: spec/contexts/attestation/model.yaml
@@ -29,7 +29,7 @@ files:
     - path: spec/features/FEAT-0001-SPECFORM.yaml
       blob: 1615fba25ee203551b9846ad43d78b70d1b9d75c
     - path: spec/features/FEAT-0002-TEMPLATE.yaml
-      blob: 33879d6ec4c09a24584ef3daf9f779fb3cb1dc17
+      blob: f09d8e0f0e66473bffeafeb01f79f63ae183add6
     - path: spec/features/FEAT-0003-OBSERVE.yaml
       blob: 4c2ea9a3b847e12099d5f8ed8a5a854e3e56cf38
     - path: spec/features/FEAT-0004-VISUAL.yaml
@@ -51,7 +51,7 @@ files:
     - path: spec/features/FEAT-0012-SIGNOFF.yaml
       blob: 4ecf8e465884401aa3be7ee08e9c41bf28ea166b
     - path: spec/features/FEAT-0013-PANEL.yaml
-      blob: 451814a4e7515297beae62cf6e500270f287c2b5
+      blob: 2abe370984f0cb6bb925d6e672877517aa1c1a06
     - path: spec/features/FEAT-0014-REWORK.yaml
       blob: 811a36e71c996e36b68cfcbf3894e70ddb7acdec
     - path: spec/features/FEAT-0015-DECISION.yaml

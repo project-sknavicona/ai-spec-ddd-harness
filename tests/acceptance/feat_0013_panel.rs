@@ -563,3 +563,44 @@ fn ac_0013_44_planned() {
     assert!(refused.stdout.contains("verify に関わるエラーが 1 件あります") && refused.stdout.contains("MODEL-CODE-NAME") && refused.stdout.contains("Coupon"));
     assert!(!after.exists("spec/panels/verify.yaml"));
 }
+
+/// ストーリーの ID が ids だけの、委任していない案件。
+fn with_stories(ids: &[&str]) -> Confirming {
+    let mut project = full_project();
+    project.remove("spec/stories/STORY-0001.yaml");
+    let named = |p: SpecProject, id: &&str| {
+        let text = format!("format: sdh/story@1\nid: {id}\ntitle: 延滞\nas: 司書\nwant: 一覧で見たい\nso_that: 漏れを防げる\n");
+        p.with(&format!("spec/stories/{id}.yaml"), &text)
+    };
+    Confirming::new(&ids.iter().fold(project, named))
+}
+
+#[test]
+fn ac_0013_45_shortid() {
+    for (change, sentence) in [(&[][..], "ストーリー STORY-0001-LIST："), (&["--change"], "ストーリー STORY-0001-LIST の変更要求")] {
+        let c = with_stories(&["STORY-0001-LIST"]);
+        let output = delegate(&c, &[&["--story", "STORY-0001", "-y"], change].concat(), "");
+        assert_eq!(output.code, 0);
+        assert!(output.stdout.contains("ストーリー STORY-0001-LIST：") && output.stdout.contains(sentence));
+        let added: Vec<_> = delegations(&c).delegations.into_iter().map(|d| d.story).collect();
+        assert_eq!(added, ["STORY-0001-LIST"]);
+    }
+    let c = with_stories(&["STORY-0001-LIST"]);
+    let unknown = delegate(&c, &["--story", "STORY-0001-OTHER", "-y"], "");
+    assert!(unknown.code == 2 && unknown.stderr.contains("ストーリー STORY-0001-OTHER はありません（spec/stories/）"));
+    assert!(!c.exists(DELEGATIONS));
+}
+
+#[test]
+fn ac_0013_46_shortid_exact() {
+    let exact = with_stories(&["STORY-0001", "STORY-0001-LIST"]);
+    assert_eq!(delegate(&exact, &["--story", "STORY-0001", "-y"], "").code, 0);
+    let added: Vec<_> = delegations(&exact).delegations.into_iter().map(|d| d.story).collect();
+    assert_eq!(added, ["STORY-0001"]);
+
+    let several = with_stories(&["STORY-0001-LIST", "STORY-0001-EXPORT"]);
+    let refused = delegate(&several, &["--story", "STORY-0001", "-y"], "");
+    let reason = "番号 STORY-0001 のストーリーが 2 つ以上あります（STORY-0001-EXPORT・STORY-0001-LIST）。キーワードまで付けて指定してください";
+    assert!(refused.code == 2 && refused.stderr.contains(reason));
+    assert!(!several.exists(DELEGATIONS));
+}

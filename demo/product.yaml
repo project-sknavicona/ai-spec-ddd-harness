@@ -59,6 +59,9 @@ chapters:
   - story: STORY-0005-PLANNEDNAME
     title: これから作るものの名前を先に書く
     narration: "既にコードがあるソフトウェアに機能を足す人は、これから作るものの名前を仕様に書くとエラーになり、作業が止まることに困っていました。今は、コードを書く番になるまで、エラーにせずに待ちます。"
+  - story: STORY-0006-SHORTID
+    title: 番号だけでストーリーを選ぶ
+    narration: "確認を AI に任せる人は、案内のとおりにストーリーの番号だけを入力すると失敗し、作業を始められないことに困っていました。今は、番号だけで選べます。"
 scenes:
   - title: "sdh とは"
     lines:
@@ -108,6 +111,9 @@ scenes:
   - from: { story: STORY-0005-PLANNEDNAME, scene: 4 }
   - from: { story: STORY-0005-PLANNEDNAME, scene: 5 }
   - from: { story: STORY-0005-PLANNEDNAME, scene: 6 }
+  - from: { story: STORY-0006-SHORTID, scene: 3 }
+  - from: { story: STORY-0006-SHORTID, scene: 4 }
+  - from: { story: STORY-0006-SHORTID, scene: 5 }
   - title: "まとめ"
     lines:
       - { text: "最後に、ここまでの内容をまとめます。" }

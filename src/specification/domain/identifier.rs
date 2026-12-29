@@ -33,6 +33,11 @@ pub fn split_top(id: &str) -> Option<(&str, &str)> {
     Some((m.get(1)?.as_str(), m.get(2)?.as_str()))
 }
 
+/// 要素の ID のうち、キーワードの無い、番号だけの形か（`STORY-0001`）。
+pub fn is_number_only(id: &str) -> bool {
+    split_top(id).is_some() && keyword(id).is_empty()
+}
+
 /// 要求と受入基準の ID（`REQ-0012-01` など）の種類と、機能仕様の番号。形が違えば None。
 pub fn split_child(id: &str) -> Option<(&str, &str)> {
     let m = CHILD_ID.captures(id)?;
@@ -89,6 +94,13 @@ mod tests {
             ("X-1-", "X-1-", ""),
         ] {
             assert_eq!((number_part(id), keyword(id)), (number, word), "{id}");
+        }
+    }
+
+    #[test]
+    fn tells_an_id_without_a_keyword() {
+        for (id, want) in [("STORY-0001", true), ("STORY-0001-LIST", false), ("STORY-001", false), ("STORY", false), ("", false)] {
+            assert_eq!(is_number_only(id), want, "{id}");
         }
     }
 

@@ -1,7 +1,7 @@
 ---
 format: sdh/detail@1
 derives_from:
-  - { id: FEAT-0002-TEMPLATE, blob: 33879d6ec4c09a24584ef3daf9f779fb3cb1dc17 }
+  - { id: FEAT-0002-TEMPLATE, blob: f09d8e0f0e66473bffeafeb01f79f63ae183add6 }
 ---
 # ひな型の作成の詳細
 
@@ -9,6 +9,7 @@ derives_from:
 
 - ひな型の文章と行の並びは、0.9.19 が作るものをそのまま使う。人の答え「今の sdh と同じに動かす」に合わせるため。
 - 次の例の ID・日付（ADR）・main・Money・issue-1・STORY-0001 は、案件と引数の値で変わる。それ以外は変わらない。
+- 渡された ID に当たるストーリーの一覧を返す処理は、specification のドメイン層に 1 つだけ置き、`sdh story tree` と `sdh delegate`（confirmation）の両方が使う。2 つ以上当たったときの扱いだけを、呼ぶ側が決める（木はすべて出し、委任は拒否する）。同じ処理が 2 つあると、片方だけを直したときに、木で見たストーリーと任せたストーリーが食い違うため。
 
 ## init：spec/field.yaml
 
