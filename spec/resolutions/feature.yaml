@@ -41,3 +41,11 @@ entries:
       by: ai-panel
       at: "2026-12-28T04:22:24Z"
       via: panel
+    - key: R4:req-REQ-0002-10-SHORTID
+      rule: R4
+      title: 次の 62 件の要求は、共通の理由（ほかの 250 件の要求が使う理由）と違う理由で決めています。この理由でよいですか。
+      how: accepted
+      note: そのままでよい。62 件のうち今回足した REQ-0002-10-SHORTID と REQ-0013-09-SHORTID の理由を読み、どちらも STORY-0006-SHORTID の困りごとを根拠にし、AI が決めた点（全体一致を先に使う・重複のとき木はすべて出し委任は拒否する）を理由とともに明記していることを確かめた。今回の差分は、残りの 60 件の理由を変えていない（60 件は 1 件ずつは読み直していない。うち 47 件は、前の合議で認めた記録が spec/resolutions/feature.yaml にある）。
+      by: ai-panel
+      at: "2026-12-29T01:33:02Z"
+      via: panel
