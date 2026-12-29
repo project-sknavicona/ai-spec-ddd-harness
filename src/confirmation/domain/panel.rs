@@ -180,9 +180,19 @@ impl Panel {
         }
     }
 
+    /// この合議までに、続けて通らなかった回数。通っていれば 0。
+    pub fn failures_in_row(&self) -> i64 {
+        if self.result == REJECTED { self.round.max(1) } else { 0 }
+    }
+
     /// 次の合議が、続けて何回目か。この合議が通っていれば 1 に戻る。
     pub fn next_round(&self) -> i64 {
-        if self.result == REJECTED { self.round.max(1) + 1 } else { 1 }
+        self.failures_in_row() + 1
+    }
+
+    /// 日時 at に、name の工程成果物を通した合議か。
+    pub fn passed_at(&self, name: &str, at: &str) -> bool {
+        self.bundle == name && self.at == at && self.result == APPROVED
     }
 
     /// 今の版の形で、name の工程成果物の合議として書いたものか。

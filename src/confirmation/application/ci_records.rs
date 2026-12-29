@@ -7,12 +7,13 @@ use std::collections::BTreeSet;
 
 use super::project::ConfirmedProject;
 use crate::confirmation::domain::ci_record::{CiProblem, condition_change_problem, is_restored, is_solo, solo_problems};
-use crate::confirmation::domain::delegation::Delegation;
+use crate::confirmation::domain::delegation::{Delegation, DelegationRecords};
 use crate::confirmation::domain::panel::{PANEL_BY, Panel};
 use crate::confirmation::domain::same_person::SamePerson;
 use crate::confirmation::domain::signoff::{Signoff, Stale, kind_of_stage, signoff_dir};
 use crate::confirmation::infrastructure::record_files::named_file;
 use crate::foundation::domain::git::{GitCommand, prefix, under};
+use crate::foundation::domain::yaml_decode::from_str;
 use crate::specification::domain::bundle::{BundleName, name_in_record_file};
 use crate::specification::domain::record_place::{APPROVALS_DIR, DELEGATIONS_FILE, EXAMINATIONS_DIR, PANELS_DIR};
 use crate::verdict::domain::confirmed::SignoffKind;
@@ -131,6 +132,25 @@ impl CiRecords<'_> {
     }
 }
 
+/// 委任（ストーリーと日時が同じもの）が、委任の記録に初めて現れたコミットの作者。履歴に無ければ None。
+/// 日時の文字列だけで探すと、日時と by を写してストーリーだけを変えた委任を、人のコミットしたものとみなしてしまう。
+fn first_committer(git: &GitCommand, delegation: &Delegation) -> Result<Option<String>, String> {
+    let log = git(&["log", "--topo-order", "--reverse", "--format=%H %ae", "--", DELEGATIONS_FILE]).map_err(|e| format!("git の履歴を読めません: {e}"))?;
+    for (commit, author) in log.lines().filter_map(|line| line.trim().split_once(' ')) {
+        // そのコミットで記録が削除されていれば、読めない
+        let Ok(text) = git(&["show", &format!("{commit}:./{DELEGATIONS_FILE}")]) else { continue };
+        match from_str::<DelegationRecords>(&text) {
+            Ok(records) if records.made_for(&delegation.story, &delegation.at).is_some() => return Ok(Some(author.to_string())),
+            // 親のコミットを先に見ているので、ここで日時があるのは、このコミットが足したとき
+            Err(reason) if text.contains(&delegation.at) => {
+                return Err(format!("{commit} の {DELEGATIONS_FILE} を読めないので、委任（{}）をコミットした人を確かめられません: {reason}", delegation.at));
+            }
+            _ => {}
+        }
+    }
+    Ok(None)
+}
+
 impl ConfirmedProject<'_> {
     /// 合議で書いた審査・承認の記録を、合議の票と委任から確かめ直したときの誤り。正しければ空。
     /// git を渡すと、委任をコミットした人が、任せた人かも調べる。
@@ -149,23 +169,21 @@ impl ConfirmedProject<'_> {
                 return problems;
             }
         };
-        let Some(delegation) = delegations.made_at(&panel.delegation) else {
+        let Some(delegation) = delegations.made_for(&panel.story, &panel.delegation).or_else(|| delegations.made_at(&panel.delegation)) else {
             problems.push(format!("合議の根拠にした委任（{}）が、{DELEGATIONS_FILE} にありません", panel.delegation));
             return problems;
         };
         let confirmed_at = |bundle: &BundleName| self.latest_signoff(bundle).map(|latest| latest.at);
         problems.extend(delegation.problems_as_ground(&self.loaded.spec, &panel.story, &record.bundle, &record.at, &confirmed_at));
         // 委任を AI が書き足していないことを、最初にコミットした人で確かめる
-        match git.map(|git| git(&["log", "--format=%ae", "-S", &delegation.at, "--", DELEGATIONS_FILE])) {
+        match git.map(|git| first_committer(git, delegation)) {
             None => {}
-            Some(Err(reason)) => problems.push(format!("git の履歴を読めません: {reason}")),
-            Some(Ok(log)) => match log.lines().map(str::trim).rfind(|author| !author.is_empty()) {
-                None => problems.push(format!("委任（{}）をコミットした履歴がありません", delegation.at)),
-                Some(first) if !SamePerson::is(first, &delegation.by) => {
-                    problems.push(format!("委任（{}）の by（{}）と、委任をコミットした人（{first}）が違います", delegation.at, delegation.by));
-                }
-                Some(_) => {}
-            },
+            Some(Err(reason)) => problems.push(reason),
+            Some(Ok(None)) => problems.push(format!("委任（{}）をコミットした履歴がありません", delegation.at)),
+            Some(Ok(Some(first))) if !SamePerson::is(&first, &delegation.by) => {
+                problems.push(format!("委任（{}）の by（{}）と、委任をコミットした人（{first}）が違います", delegation.at, delegation.by));
+            }
+            Some(Ok(Some(_))) => {}
         }
         problems
     }

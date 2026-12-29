@@ -4,8 +4,9 @@ use std::path::Path;
 
 use crate::confirmation::domain::resolution::ResolutionRecords;
 use crate::confirmation::domain::undo::{UndoFile, UndoPlan, newest};
-use crate::confirmation::infrastructure::record_files::RecordFiles;
+use crate::confirmation::infrastructure::record_files::{RecordFiles, named_file};
 use crate::confirmation::infrastructure::record_history::{is_git_repository, previous_record};
+use crate::specification::domain::record_place::PANELS_DIR;
 
 /// いちばん新しい確認を取り消す計画を作る。記録が 1 つも無ければ None。
 pub fn plan_undo(root: &Path) -> Result<Option<UndoPlan>, String> {
@@ -42,5 +43,8 @@ pub fn apply_undo(root: &Path, plan: &UndoPlan) -> Result<Vec<String>, String> {
 
 /// 取り消せる人。合議で書いた記録は、AI に任せた人。分からなければ空。
 pub fn owner_of(root: &Path, plan: &UndoPlan) -> String {
-    plan.owner(RecordFiles::new(root).delegations().ok().as_ref()).to_string()
+    let records = RecordFiles::new(root);
+    let panel = |file: &UndoFile| records.panel_at(&named_file(PANELS_DIR, &file.current.bundle)).ok().flatten();
+    let panels: Vec<_> = plan.files.iter().filter_map(panel).collect();
+    plan.owner(records.delegations().ok().as_ref(), &panels).to_string()
 }

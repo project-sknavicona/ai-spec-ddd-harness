@@ -190,3 +190,40 @@ fn ac_0012_82_undo() {
     // 答えを待つので、質問の後に改行しない
     assert!(output.stdout.contains("取り消しますか？ [y/N] 取り消しました："));
 }
+
+#[test]
+fn ac_0012_88_undo_ground() {
+    let [a, b, c] = ["a@example.com", "b@example.com", "c@example.com"];
+    let on = |hour: u32| format!("2026-01-05T{hour:02}:00:00Z");
+    // 場合：合議の記録の日時・結果・指す委任の日時、先に並ぶ人 C の委任の有無、取り消せる人
+    let cases = [
+        (12, "approved", 10, false, a),
+        (13, "approved", 10, false, b),
+        (12, "rejected", 10, false, b),
+        (12, "approved", 9, false, b),
+        (12, "approved", 10, true, a),
+    ];
+    for (at, result, ground, has_other_story, owner) in cases {
+        println!("実際: 合議の日時={at} 結果={result} 根拠の委任={ground} 別のストーリーの委任={has_other_story} 取り消せる人={owner}");
+        for who in [a, b] {
+            let project = Confirming::new(&full_project());
+            project.signed(SignoffKind::Examination, "field", "ai-panel", &on(12));
+            let mut delegations = DelegationRecords::default();
+            if has_other_story {
+                delegations.add(Delegation::new("STORY-0002", false, c, &on(10)));
+            }
+            delegations.add(Delegation::new("STORY-0001", false, a, &on(10)));
+            delegations.add(Delegation::new("STORY-0001", false, b, &on(11)));
+            project.files().save_delegations(&delegations).unwrap();
+            let panel = format!(
+                "format: sdh/panel@1\nbundle: field\nstory: STORY-0001\ndelegation: \"{}\"\nround: 1\nresult: {result}\nat: \"{}\"\n",
+                on(ground),
+                on(at)
+            );
+            project.0.write("spec/panels/field.yaml", panel);
+            let is_owner = who == owner;
+            assert_eq!(project.run(who, &["undo", "-y"], "").code, if is_owner { 0 } else { 1 });
+            assert_eq!(project.exists(FIELD_RECORD), !is_owner);
+        }
+    }
+}

@@ -2,7 +2,7 @@
 //! 1 回の確認が書く記録は同じ日時を持つので、日時で 1 回の確認を見分け、いちばん新しい確認から戻す。
 
 use super::delegation::DelegationRecords;
-use super::panel::PANEL_BY;
+use super::panel::{PANEL_BY, Panel};
 use super::signoff::Signoff;
 use crate::foundation::domain::digest::same_text;
 
@@ -47,7 +47,14 @@ pub fn previous_version(versions: &[Option<Vec<u8>>], current: &[u8]) -> usize {
 
 impl UndoPlan {
     /// 取り消せる人。合議で書いた記録は、AI に任せた人。分からなければ空。
-    pub fn owner<'a>(&'a self, delegations: Option<&'a DelegationRecords>) -> &'a str {
-        if self.by == PANEL_BY { delegations.and_then(|d| d.owner_at(&self.at)).unwrap_or("") } else { &self.by }
+    /// 同じ確認の、通った合議が残っていれば、それが指す委任で決める。無ければ、日時以前でいちばん新しい委任で決める。
+    pub fn owner<'a>(&'a self, delegations: Option<&'a DelegationRecords>, panels: &[Panel]) -> &'a str {
+        if self.by != PANEL_BY {
+            return &self.by;
+        }
+        let Some(delegations) = delegations else { return "" };
+        let is_ground = |panel: &&Panel| self.files.iter().any(|file| panel.passed_at(&file.current.bundle, &self.at));
+        let ground = panels.iter().filter(is_ground).find_map(|panel| delegations.made_for(&panel.story, &panel.delegation));
+        ground.map(|d| d.by.as_str()).or_else(|| delegations.owner_at(&self.at)).unwrap_or("")
     }
 }
