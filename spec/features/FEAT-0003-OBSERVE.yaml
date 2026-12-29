@@ -2,7 +2,7 @@ format: sdh/feature@1
 id: FEAT-0003-OBSERVE
 title: "コードと仕様を読み、観測事実にする"
 purpose: "sdh を開発・保守する人の「変更すると別の所が壊れる」という困りごとに、言語ごとの読み方を受入基準として残して応える。読み方を変えたときに、どの言語の、どの書き方が読めなくなったかをテストで見つけられるようにする"
-stories: [STORY-0001]
+stories: [STORY-0001, STORY-0010-NUMBERING]
 requirements:
   - id: REQ-0003-01-SCOPE
     ears: "コードを観測するとき、システムは、field.yaml の code の include に一致し exclude に一致しないファイルだけを読み、code.contexts の最初に一致した対応でコンテキストと層を決めなければならない"
@@ -37,8 +37,8 @@ requirements:
       context: observation
       elements: [POL-0301-NEVER-SILENT, Fact]
   - id: REQ-0003-06-AC-ID
-    ears: "テストから受入基準の ID を読んだとき、システムは、キーワードを除いた番号の部分だけの ID を主語にした tested_by を返さなければならない"
-    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。番号だけで指した今の案件のテストが、受入基準と結び付かなくなる"
+    ears: "テストから受入基準の ID を読んだとき、システムは、キーワードを除き、番号の英字を大文字にした、番号の部分だけの ID を主語にした tested_by を返さなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。番号だけで指した今の案件のテストが、受入基準と結び付かなくなる。ストーリー STORY-0010-NUMBERING から：作った日時を表す 8 文字の番号には英字が入る。小文字で書いたテストの名前を大文字に直さないと、テストがあるのに受入基準と結び付かない"
     touches:
       context: observation
       elements: [POL-0303-AC-READ, AcceptanceId]
@@ -451,3 +451,13 @@ acceptance:
     given: "field.yaml の code.contexts は、src/a/domain/** が a の domain 層、src/a/infra/** が a の infrastructure 層、src/b/domain/** が b の domain 層である。Java の src/test の下のファイル、TypeScript の a.test.ts、Python の test_a.py、Rust の #[cfg(test)] の mod の中だけで、プロセスを起動している。Go のコードは os/exec を import している"
     when: "sdh observe --origin telescope を実行する"
     then: "runs_process は 1 件も出ない。Go の os/exec は、今までと同じ imports_external の 1 件だけで出る"
+  - id: AC-0003-70-TIME-NAME
+    requirement: REQ-0003-06-AC-ID
+    given: "テストの名前が、Go の TestAC_0X54G1A8_01_Show・TestAC_0x54g1a8_02_Show・TestAC_1234AB5C_03、Rust の ac_0x54g1a8_04_show・ac_1234ab5c_05、Java の AC_0X54g1a8_06_show、Python の test_ac_0x54g1a8_07 である"
+    when: "sdh observe --origin telescope を実行する"
+    then: "tested_by の主語は、AC-0X54G1A8-01・AC-1234AB5C-03・AC-0X54G1A8-04・AC-1234AB5C-05・AC-0X54G1A8-06・AC-0X54G1A8-07 の 6 件である（Go は、番号の英字も大文字だけを読む）"
+  - id: AC-0003-71-TIME-TEXT
+    requirement: REQ-0003-06-AC-ID
+    given: "Go のテスト TestA のすぐ上のコメントが「AC-0X54G1A8-01-SHOWの確認 AC-0X54G1A8-02 AC-0x54g1a8-03 XAC-0X54G1A8-04 AC-0X54G1A8B-05 AC-0001READ-06 AC-0001-07」で、TypeScript のテストの題が「AC-0X54G1A8-08 一覧」である"
+    when: "sdh observe --origin telescope を実行する"
+    then: "tested_by の主語は、AC-0X54G1A8-01・AC-0X54G1A8-02・AC-0001-07・AC-0X54G1A8-08 の 4 件だけである"

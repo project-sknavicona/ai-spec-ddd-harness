@@ -2,7 +2,7 @@ format: sdh/feature@1
 id: FEAT-0015-DECISION
 title: "要判断事項と、対処・受容の記録"
 purpose: "仕様の形から見つかる「人が決めること」を決まった規則で一覧にし、どう対処したか、どの警告を受け容れたかを理由と一緒に残す。確認する人が、検査していない部分や理由の無い決定に気づかないまま承認し、別の所が壊れるのを防ぐ"
-stories: [STORY-0001]
+stories: [STORY-0001, STORY-0010-NUMBERING]
 requirements:
   - id: REQ-0015-01-KEY
     ears: "要判断事項を求めるとき、システムは同じ仕様から同じ一覧を同じ順で作り、項目ごとに「<規則>:<場所>」の鍵を付けなければならない"
@@ -490,3 +490,13 @@ acceptance:
     given: "各工程のすべての規則に当たる仕様。同時に出ない規則（F8 と F9、F10 と F11、S1 と S2・S3、V1 と V2・V3・V6〜V10、V8 と V9）は、別の仕様に分ける"
     when: "sdh resolve --note 直した <工程成果物> <番号> を、すべての番号に実行する"
     then: "spec/resolutions/ の title が、sdh resolve <工程成果物> で出た題名と 1 文字も違わない"
+  - id: AC-0015-81-TIME
+    requirement: REQ-0015-04-MODEL
+    given: "戦術設計の 2 つの要判断事項の一覧に、どちらも INV-0X54G1A8-KEEP の項目があり、片方だけに INV-0X54G1A9-KEEP の項目がある"
+    when: "その工程成果物の要判断事項を求める"
+    then: "根拠「ほかの決定にも出る要素（合わせて判断する）」は「INV-0X54G1A8-KEEP（決めること <番号> にも出ています）」だけで、INV-0X54G1A9-KEEP は出ない"
+  - id: AC-0015-82-TIME-ADR
+    requirement: REQ-0015-04-MODEL
+    given: "3 件の要素の共通の理由に「ADR-0X54G1A8-ONE-WAY のとおり」とあり、spec/decisions/ADR-0X54G1A8-ONE-WAY.md の題は「一方向にする」である"
+    when: "その工程成果物の要判断事項を求める"
+    then: "M4:sheet-summary の根拠「挙げている設計判断」は「ADR-0X54G1A8-ONE-WAY：一方向にする（spec/decisions/ADR-0X54G1A8-ONE-WAY.md）」である"
