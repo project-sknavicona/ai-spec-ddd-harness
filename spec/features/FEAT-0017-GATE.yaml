@@ -2,7 +2,7 @@ format: sdh/feature@1
 id: FEAT-0017-GATE
 title: "フックによる書き込みとコマンドの検査"
 purpose: "sdh を開発・保守する人が、AI に作業を任せても、確認していない仕様からコードが作られたり、確認の記録を AI が書き換えたりしないようにする。変更で別の所が壊れたことに、作業の終わりで気づけるようにする"
-stories: [STORY-0001, STORY-0004-MULTILINE, STORY-0005-PLANNEDNAME, STORY-0007-HELP, STORY-0008-MERGE]
+stories: [STORY-0001, STORY-0004-MULTILINE, STORY-0005-PLANNEDNAME, STORY-0007-HELP, STORY-0008-MERGE, STORY-0009-ACCEPT]
 requirements:
   - id: REQ-0017-01-RESPONSE
     ears: "Claude Code が sdh hook pre-tool-use・post-tool-use・stop のどれかを呼び出したとき、システムは標準入力の JSON を読み、判定の結果を Claude Code のフックの JSON で標準出力に返し、終了コード 0 で終わらなければならない"
@@ -19,7 +19,7 @@ requirements:
       elements: [HookDecision, INV-0702-RECORDS]
       contracts: ["Claude Code のプラグインとフック"]
   - id: REQ-0017-03-HUMAN-ONLY
-    ears: "AI が Bash で sdh の examine・approve・accept・restart・undo・delegate のどれかを実行しようとしたとき、システムは、引数が --help か -h の 1 つだけの場合を除いて拒否し、人に端末での実行を頼むように理由で伝えなければならない。出力の向け先（2>&1・2>/dev/null など）は、引数に数えない"
+    ears: "AI が Bash で sdh の examine・approve・accept・restart・undo・delegate・complete のどれかを実行しようとしたとき、システムは、引数が --help か -h の 1 つだけの場合を除いて拒否し、人に端末での実行を頼むように理由で伝えなければならない。出力の向け先（2>&1・2>/dev/null など）は、引数に数えない"
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。AI が審査・承認・委任を実行すると、人の確認が形だけになる。文字列の一部だけで判定すると、文書を検索するだけのコマンドまで拒否する。ストーリー STORY-0007-HELP から：AI が使い方を見られないと、人に正しいコマンドを案内しにくい。AI が決めた：許可するのは引数が 1 つだけのときに限る。ほかの引数と一緒のものまで許可すると、引数の読み方の違いで審査・承認が実行される余地ができるため。出力の向け先を引数に数えないのは、使い方は標準エラー出力に出るので、AI は 2>&1 を付けて読むことが多いため"
     touches:
       context: gate
@@ -64,8 +64,8 @@ requirements:
       elements: [HookDecision, INV-0702-RECORDS, INV-0703-STAGE]
       contracts: ["Claude Code のプラグインとフック", "git コマンド"]
   - id: REQ-0017-09-OWN-RECORDS
-    ears: "Bash の実行の間に sdh の attest・review・resolve・panel が記録を書いたとき、システムは、その記録を規則に反する書き込みとして扱ってはならない。REQ-0017-16-MERGE-RECORDS が対象にする記録には、その要求を使う"
-    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。AI が実行してよいコマンドの結果まで取り消させると、受領証や合議の記録を残せない。人の記録を装った書き込みは見つける必要がある"
+    ears: "Bash の実行の間に sdh の attest・review・resolve・panel が記録を書いたとき、システムは、その記録を規則に反する書き込みとして扱ってはならない。委任の記録では、最後のコミットの内容に、いちばん新しい委任の期限の始まり（confirmed_at）だけが足され、その日時が、その委任を根拠に sdh panel が書いた最後の工程成果物の合議の記録（今のものか、最後のコミットのもの）と同じときだけ、sdh panel が書いたものとみなす。REQ-0017-16-MERGE-RECORDS が対象にする記録には、その要求を使う"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。AI が実行してよいコマンドの結果まで取り消させると、受領証や合議の記録を残せない。人の記録を装った書き込みは見つける必要がある。委任の記録は、ストーリー STORY-0009-ACCEPT から AI が決めた：期限の始まりのほかまで認めると、AI が自分に任せるか、自分の作ったものを承諾できる"
     touches:
       context: gate
       elements: [HookDecision, INV-0702-RECORDS, BundleName]
@@ -178,7 +178,7 @@ acceptance:
   - id: AC-0017-09-SIX-COMMANDS
     requirement: REQ-0017-03-HUMAN-ONLY
     given: "field.yaml の include が src/**、機能仕様が無く、審査・承認の記録も無い案件がある"
-    when: "command に sdh examine field、cd x && sdh approve model、./bin/sdh accept --law A、x=$(sdh restart model)、true; sdh undo -y、sdh delegate --story STORY-0001 -y をそれぞれ指定した Bash の入力を渡す"
+    when: "command に sdh examine field、cd x && sdh approve model、./bin/sdh accept --law A、x=$(sdh restart model)、true; sdh undo -y、sdh delegate --story STORY-0001 -y、sdh complete をそれぞれ指定した Bash の入力を渡す"
     then: "6 つとも拒否し、undo の理由は「sdh undo は人の端末でしか実行できません。AI のセッションからは実行しないでください。人に、端末で実行するよう依頼してください」になる"
   - id: AC-0017-10-AI-COMMANDS
     requirement: REQ-0017-03-HUMAN-ONLY
@@ -403,7 +403,7 @@ acceptance:
   - id: AC-0017-54-HELP
     requirement: REQ-0017-03-HUMAN-ONLY
     given: "field.yaml の include が src/**、機能仕様が無く、審査・承認の記録も無い案件がある"
-    when: "sdh の examine・approve・accept・restart・undo・delegate のそれぞれに、--help、-h、--help 2>&1、--help 2>&1 | head -20、-h 2>/dev/null、--help 2>&-、-h >& /tmp/help.txt を付けた command を指定する"
+    when: "sdh の examine・approve・accept・restart・undo・delegate・complete のそれぞれに、--help、-h、--help 2>&1、--help 2>&1 | head -20、-h 2>/dev/null、--help 2>&-、-h >& /tmp/help.txt を付けた command を指定する"
     then: "42 通りのどれも拒否しない"
   - id: AC-0017-55-HELP-WITH-OTHERS
     requirement: REQ-0017-03-HUMAN-ONLY
@@ -495,3 +495,13 @@ acceptance:
     given: "どちらの側も変えていない field の審査の記録があり、model の承認の記録はどの側にも無い、マージの途中である"
     when: "Bash の実行の間に、field の審査の記録を書き換えた場合と、model の承認の記録を手で足した場合で、sdh hook post-tool-use を呼ぶ"
     then: "どちらも decision が block になる。理由は、書き換えたときは「sdh merge-records で合わせて」、足したときはマージの途中でないときと同じ「書き換えを元に戻し」が入る"
+  - id: AC-0017-73-DEADLINE-START
+    requirement: REQ-0017-09-OWN-RECORDS
+    given: "印のある委任をコミットした案件で、Bash の実行の間に、sdh panel が verify の合議と承認の記録と、委任の confirmed_at を書いた"
+    when: "sdh hook post-tool-use を呼ぶ"
+    then: "何も出力せず、終了コード 0"
+  - id: AC-0017-74-FORGED-DELEGATION
+    requirement: REQ-0017-09-OWN-RECORDS
+    given: "印のある委任をコミットした案件で、verify の合議と承認の記録がある。Bash の実行の間に、委任の記録へ、承認の記録と違う日時の confirmed_at を足した場合、confirmed_at と一緒に completed_at も足した場合、until を消した場合、古いほうの委任に confirmed_at を足した場合がある"
+    when: "それぞれで sdh hook post-tool-use を呼ぶ"
+    then: "どれも decision が block で、理由に spec/delegations.yaml が入る"

@@ -2,7 +2,7 @@ format: sdh/feature@1
 id: FEAT-0013-PANEL
 title: "審査と承認の委任と AI の合議"
 purpose: "人が 1 回の作業に限って審査・承認を AI に任せられるようにし、任せた範囲と票の結果を記録に残す。すべてを自分で確認できない人が、任せていない作業まで AI に進められて、別の所が壊れるのを防ぐ"
-stories: [STORY-0001, STORY-0004-MULTILINE, STORY-0005-PLANNEDNAME, STORY-0006-SHORTID, STORY-0008-MERGE]
+stories: [STORY-0001, STORY-0004-MULTILINE, STORY-0005-PLANNEDNAME, STORY-0006-SHORTID, STORY-0008-MERGE, STORY-0009-ACCEPT]
 requirements:
   - id: REQ-0013-01-DELEGATE
     ears: "sdh delegate にストーリーを指定したとき、システムは人の答えを受けて、任せる作業の種類・任せた人・日時を記録しなければならない"
@@ -12,14 +12,14 @@ requirements:
       elements: [Delegation, INV-0609-ONE-CYCLE, INV-0603-HUMAN-TERMINAL]
       contracts: ["git コマンド"]
   - id: REQ-0013-02-REVOKE
-    ears: "sdh delegate --revoke を実行したとき、システムは有効な委任にやめた日時を記録しなければならない"
-    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。任せるのをやめられないと、人が確認したい作業まで AI が進める"
+    ears: "sdh delegate --revoke を実行したとき、システムは、いちばん新しい委任が任されていれば（だれが任せたものでも）その作業の、そうでなければ、実行した人が任せた、印のある終わっていない作業のうち、いちばん新しいものの、終わっていない委任のすべてに、やめた日時を記録しなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。任せるのをやめられないと、人が確認したい作業まで AI が進める。承諾待ちもやめられるのは、ストーリー STORY-0009-ACCEPT から AI が決めた：使わないと決めた作業の承諾を、いつまでも求めないため"
     touches:
       context: confirmation
       elements: [Delegation, INV-0609-ONE-CYCLE]
   - id: REQ-0013-03-CYCLE
-    ears: "委任が有効かを求めるとき、システムはいちばん新しい委任だけを見て、最後の工程成果物を確認した時点で使い終わりにしなければならない"
-    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。1 回の委任が続くと、人の知らない次の作業まで AI の確認で進む"
+    ears: "委任が有効かを求めるとき、システムはいちばん新しい委任だけを見て、承諾で終わる印（until）の無い委任を、最後の工程成果物を確認した時点で使い終わりにしなければならない。印のある委任は、FEAT-0028-COMPLETE のとおりに決める"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。1 回の委任が続くと、人の知らない次の作業まで AI の確認で進む。印で分けるのは、ストーリー STORY-0009-ACCEPT から AI が決めた：承諾を入れる前のバージョンで任せた委任は、任せたときの約束のまま扱う"
     touches:
       context: confirmation
       elements: [Delegation, INV-0609-ONE-CYCLE]
@@ -68,7 +68,7 @@ acceptance:
     requirement: REQ-0013-01-DELEGATE
     given: "STORY-0001 がある案件"
     when: "sdh delegate --story STORY-0001 -y と、--change を付けた同じコマンドを、別々の案件で実行する"
-    then: "spec/delegations.yaml（format は sdh/delegations@1）に story・cycle・by・at が追加される。cycle は前者が new、後者が change。revoked_at は書かない。終了コード 0"
+    then: "spec/delegations.yaml（format は sdh/delegations@1）に story・cycle・by・at と、承諾で終わる印（until。FEAT-0028-COMPLETE）が追加される。cycle は前者が new、後者が change。revoked_at は書かない。終了コード 0"
   - id: AC-0013-02-DELEGATE
     requirement: REQ-0013-01-DELEGATE
     given: "STORY-9999 が無い案件"
@@ -76,7 +76,7 @@ acceptance:
     then: "どちらも終了コード 2。後者は「ストーリー STORY-9999 はありません（spec/stories/）」を含む"
   - id: AC-0013-03-DELEGATE
     requirement: REQ-0013-01-DELEGATE
-    given: "委任が有効な案件"
+    given: "委任が有効で、verify をまだ確認していない案件"
     when: "もう一度 sdh delegate --story STORY-0001 -y を実行する"
     then: "「もう AI に任せています」を含む文を出し、終了コード 1。委任は増えない"
   - id: AC-0013-04-DELEGATE
@@ -101,17 +101,17 @@ acceptance:
     then: "「やめませんでした」を出し、終了コード 1。委任は有効のまま"
   - id: AC-0013-08-CYCLE
     requirement: REQ-0013-03-CYCLE
-    given: "cycle が new で at が 10:00 の委任"
+    given: "cycle が new で at が 10:00 の、印の無い委任"
     when: "verify の最新の記録の at が 09:59・10:00・10:01 の 3 つで状態を求める"
     then: "09:59 では有効、10:00 と 10:01 では使い終わり。feature だけを確認しても有効のまま"
   - id: AC-0013-09-CYCLE
     requirement: REQ-0013-03-CYCLE
-    given: "cycle が change の委任。そのストーリーの変更要求が CHG-0001 と CHG-0002"
+    given: "cycle が change で、印の無い委任。そのストーリーの変更要求が CHG-0001 と CHG-0002"
     when: "それぞれを確認した記録で状態を求める"
     then: "ID を文字列として比較して最大の CHG-0002 を確認すると使い終わる。CHG-0001 の確認では有効のまま。そのストーリーの変更要求が無いときも有効のまま"
   - id: AC-0013-10-CYCLE
     requirement: REQ-0013-03-CYCLE
-    given: "委任の at が 2026-12-01T10:00:00+09:00、verify の記録の at が 2026-12-01T01:30:00Z"
+    given: "印の無い委任の at が 2026-12-01T10:00:00+09:00、verify の記録の at が 2026-12-01T01:30:00Z"
     when: "状態を求める"
     then: "時差を直して比較し、使い終わりになる"
   - id: AC-0013-11-CYCLE
@@ -226,12 +226,12 @@ acceptance:
     then: "続けて通らなかった回数は戻らず、終了コード 1"
   - id: AC-0013-33-CYCLE
     requirement: REQ-0013-03-CYCLE
-    given: "使い終わった委任（cycle は new）。委任より新しい verify の記録は 1 つだけ"
+    given: "使い終わった、印の無い委任（cycle は new）。委任より新しい verify の記録は 1 つだけ"
     when: "sdh undo で verify の記録を取り消してから、状態を求める"
     then: "委任は有効に戻る"
   - id: AC-0013-34-CYCLE
     requirement: REQ-0013-03-CYCLE
-    given: "そのストーリーの CHG-0001 を確認して使い終わった委任（cycle は change）"
+    given: "そのストーリーの CHG-0001 を確認して使い終わった、印の無い委任（cycle は change）"
     when: "同じストーリーの変更要求 CHG-0002 を追加して、状態を求める"
     then: "委任は有効に戻る"
   - id: AC-0013-35-CYCLE
@@ -241,7 +241,7 @@ acceptance:
     then: "やめた状態のままで、sdh panel は「AI に任されていません」を含む文を出し、終了コード 1"
   - id: AC-0013-36-CYCLE
     requirement: REQ-0013-03-CYCLE
-    given: "cycle が change の委任。そのストーリーの変更要求が CHG-9999 と CHG-10000"
+    given: "cycle が change で、印の無い委任。そのストーリーの変更要求が CHG-9999 と CHG-10000"
     when: "それぞれを確認した記録で状態を求める"
     then: "ID を文字列として比較した最大を最後の変更要求とみなす。CHG-9999 を確認すると使い終わり、CHG-10000 の確認では有効のまま（0.9.19 と同じ動き）"
   - id: AC-0013-37-GUARD

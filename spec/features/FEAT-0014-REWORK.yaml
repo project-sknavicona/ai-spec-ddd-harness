@@ -226,7 +226,7 @@ acceptance:
     then: "委任が無ければ「見直しの提案」と sdh restart のコマンドを出す。委任が有効なら「見直しの提案」は出さず、見直さずに確認して進むことと、人が見直したいときは sdh delegate --revoke でやめてから sdh restart を実行することを出す"
   - id: AC-0014-31-STATUSDELEGATE
     requirement: REQ-0014-07-STATUSDELEGATE
-    given: "委任が無い・有効・使い終わった、の 3 つの案件"
+    given: "委任が無い・有効・印の無い委任を使い終わった、の 3 つの案件"
     when: "sdh status を実行する"
     then: "順に「人が都度行う」、「AI の合議」と任せたストーリーの ID と sdh delegate --revoke、「人が都度行う」と「の委任は使い終わりました」を出す"
   - id: AC-0014-32-STATUSDELEGATE

@@ -1,0 +1,195 @@
+format: sdh/feature@1
+id: FEAT-0028-COMPLETE
+title: "AI に任せた作業の承諾"
+purpose: "作業を AI の合議に任せている人が、出来上がったものを使ってみて、承諾するか差し戻すかを決めてから、作業を終わりにできるようにする。承諾するまでは同じ委任のまま直しを続けられ、承諾を忘れても 14 日で AI の合議には使えなくなる"
+stories: [STORY-0009-ACCEPT]
+requirements:
+  - id: REQ-0028-01-DELEGATE
+    ears: "sdh delegate で作業を任せたとき、システムは、委任の記録に承諾で終わる印（until が completed）を書き、確認の文に、人が sdh complete で承諾するまで続くことと、期限が検証（変更要求の作業なら変更要求）の最初の確認から 14 日であることを出さなければならない"
+    rationale: "ストーリー STORY-0009-ACCEPT から：検証の確認で委任が終わると、人が使って足りないと気づいたときに、同じ作業を任せ直すことになる。AI が決めた：印を書かないと、承諾を入れる前のバージョンで任せて終わった委任と見分けられず、終わった委任が使える状態に戻る"
+    touches:
+      context: confirmation
+      elements: [Delegation, INV-0609-ONE-CYCLE]
+      contracts: ["sdh コマンド（人が使うもの）", "案件の仕様と記録のファイル"]
+  - id: REQ-0028-02-NEXT
+    ears: "いちばん新しい委任が承諾待ち（期限が過ぎたものを含む）のときに sdh delegate を実行すると、システムは新しい委任を受け付けなければならない。同じ人が同じストーリーを同じ種類で任せたときは、続きであることを示し、委任をやめた記録にはしない。違う作業のときは、承諾していない作業のストーリーと、承諾しないまま終えることと、終えたくなければ sdh complete で承諾することを示し、人が y と答えたら、その人が任せた承諾待ちの作業のうち、いちばん新しいもののすべての委任に、やめた日時を書かなければならない"
+    rationale: "ストーリー STORY-0009-ACCEPT から AI が決めた：承諾を忘れた作業が残っていても、次の作業を任せられるようにする。何も示さずに終えると、人は承諾できなくなったことに気づけない。期限の後に同じ作業を任せ直すときは、終わらせるのではなく続けるので、やめたことにしない"
+    touches:
+      context: confirmation
+      elements: [Delegation, INV-0621-SAME-WORK]
+      contracts: ["sdh コマンド（人が使うもの）"]
+  - id: REQ-0028-03-DEADLINE
+    ears: "sdh panel・sdh approve・sdh examine で、任されている印のある委任の最後の工程成果物（変更要求の作業なら、そのストーリーの変更要求のどれか）の確認を記録するとき、システムは、いちばん新しい委任に確認の日時（confirmed_at）を 1 回だけ書かなければならない。その日時から 14×24 時間を過ぎたら、システムは sdh panel を拒否し、期限が過ぎたことと、続けるには人の sdh delegate が要ることを出さなければならない。確認し直しても、変更要求を追加しても、sdh undo で取り消しても、書いた日時は変えない。confirmed_at が無くても、その委任を根拠に通った最後の工程成果物の合議の記録があれば、その日時を期限の始まりとし、次に合議を記録するときに書く。期限は今の時刻と比べ、--today を使わない。委任の記録にコミットしていない変更があるときに sdh panel が日時を書くことになれば、確認も記録せずに拒否し、人のコミットを求めなければならない"
+    rationale: "ストーリー STORY-0009-ACCEPT から：人は「検証の確認から 14 日」と答えた。承諾されない委任が残り続けると、AI がいつまでも確認できる。AI が決めた：確認し直すたびに期限が始まり直すと、AI だけで期限を延ばせる。コミットしていない委任に AI の書き込みが混ざると、人の記録ごと取り消すことになる"
+    touches:
+      context: confirmation
+      elements: [Delegation, INV-0619-DEADLINE, INV-0609-ONE-CYCLE]
+      flows: [FLOW-0007-BUNDLE-NAME]
+      contracts: ["git コマンド", "sdh コマンド（AI と CI が使うもの）"]
+  - id: REQ-0028-04-COMPLETE
+    ears: "sdh complete を実行したとき、システムは、実行した人が任せた承諾待ちの作業のうち、いちばん新しいものについて、ストーリー・任せた日時・承諾する確認の名前と日時を示し、y と答えたら、同じ作業の終わっていない委任のすべてに、承諾した日時（completed_at）と、承諾した確認ごとの工程成果物の名前と日時（completed）を書かなければならない。期限が過ぎていても承諾を受け付ける。変更要求の作業で AI レビューの記録が無ければ、確認からコードが変わったかを調べていないことも示す。記録したら、この記録をコミットすることを示す"
+    rationale: "ストーリー STORY-0009-ACCEPT から：人は「人が端末で承諾するまで完了としない」と答えた。何を承諾したかが残らないと、受け取ったものが後から分からない。AI が決めた：期限の後も受け付けるのは、期限が止めるのは AI の合議で、受け取るためだけの任せ直しは要らないため"
+    touches:
+      context: confirmation
+      elements: [Delegation, INV-0620-ACCEPTED-CONTENT, INV-0621-SAME-WORK]
+      flows: [FLOW-0007-BUNDLE-NAME]
+      contracts: ["sdh コマンド（人が使うもの）", "案件の仕様と記録のファイル"]
+  - id: REQ-0028-05-REFUSE
+    ears: "sdh complete の条件を満たさないとき、システムは、委任の記録を変えずに理由と次にすることを出し、終了コード 1 で終わらなければならない。条件は、人の端末である・git のマージの途中でない・実行した人の承諾待ちの作業がある・最後の工程成果物（変更要求の作業なら、そのストーリーの変更要求のうち、確認の日時が、同じ作業のまだ終わっていない委任でいちばん古いものの日時に達しないものを除くすべて。残るものが無ければ拒否する）の確認が有効である・実装と検証の作業では、今の内容の受領証ですべての受入基準が pass である・実装と検証の AI レビューの記録があれば、検査範囲のコードを含む今の内容のもので、未対応の指摘が無い、のすべてである。n と答えたときも記録せず、足りない点を AI に伝えれば同じ委任のまま直せることを出し、終了コード 1 で終わる"
+    rationale: "ストーリー STORY-0009-ACCEPT から：出来上がりを確かめてから終わりにしたい。AI が決めた：確認の記録に入るのは仕様だけなので、確認が有効かだけで決めると、コードを直している途中のものを承諾できる。差し戻しにはコマンドが無いので、n と答えた人に続け方を示す"
+    touches:
+      context: confirmation
+      elements: [Delegation, INV-0620-ACCEPTED-CONTENT, INV-0603-HUMAN-TERMINAL, INV-0604-RECEIPT, INV-0617-CURRENT]
+      flows: [FLOW-0007-BUNDLE-NAME, FLOW-0002-ACCEPTANCE-RESULT, FLOW-0006-CODE-DIGEST]
+      contracts: ["sdh コマンド（人が使うもの）", "git コマンド"]
+  - id: REQ-0028-06-STATUS
+    ears: "sdh status を実行したとき、確認する工程と変更要求が残っておらず、実行した人が任せた承諾待ちの作業があれば、システムは、「次にすること」に「人の承諾」と sdh complete、または、sdh complete が内容の変化を理由に拒否する状態なら、テストの受領証と AI レビュー（sdh review）のやり直しを出し、「すべての工程が確認済みです」を出してはならない。任せ方には、承諾待ちであることと期限、または、期限が過ぎたことと、直しを AI に続けさせるには sdh delegate が要ることを出す。ほかの人が任せた承諾待ちの作業は、次にすることを変えずに、任せた人と一緒に知らせる。実行した人が任せた印のある委任が任されているままで、いちばん新しい委任が別の作業のものなら、その作業の合議には使えず承諾もできないことと、人に sdh delegate で任せ直しを頼むことを出す（いちばん新しい委任が実行した人の承諾待ちなら、先に sdh complete で承諾することも出す）"
+    rationale: "ストーリー STORY-0009-ACCEPT から：承諾していないのに「すべての工程が確認済みです」と出ると、AI は作業を完了と伝える。AI が決めた：承諾できない状態で承諾を案内すると、人は拒否されて初めて気づく。自分が承諾できない作業で、次にすることが止まらないようにする。残った委任を知らせないと、承諾待ちが無いために、承諾されていない作業が完了と伝わる"
+    touches:
+      context: gate
+      elements: [POL-0702-STATUS-READS]
+      flows: [FLOW-0007-BUNDLE-NAME]
+      contracts: ["sdh コマンド（人が使うもの）"]
+  - id: REQ-0028-07-EXPLAIN
+    ears: "要判断事項の一覧（/j/）を出すとき、承諾待ちの作業があれば、システムは、人が出来上がりを確かめて sdh complete で承諾することと期限を出し、「人が打つコマンドはありません」を出してはならない"
+    rationale: "ストーリー STORY-0009-ACCEPT から：出来上がりを見に来た人に、することが無いと示すと、承諾されないまま期限が過ぎる"
+    touches:
+      context: showcase
+      elements: [POL-0801-NO-JUDGE]
+  - id: REQ-0028-08-PROCEDURE
+    ears: "システムは、作業の終わらせ方（デモを見せて人に承諾を頼むこと、承諾まで完了と伝えないこと、足りないと言われたら同じ委任のまま要る工程に戻ること、承諾待ちの間に別の作業を頼まれたら、続ける作業か、承諾か次の委任かを人に確かめること、main へのマージは、承諾をコミットした状態で行うのを勧めること、main などを取り込んだら、自分の作業の委任がいちばん新しいかを確かめ、違えば、合議にかけずに人に任せ直しを頼むこと）を、sdh-run の手順と docs/04-tool.md で示さなければならない"
+    rationale: "ストーリー STORY-0009-ACCEPT から：承諾の段階があっても、AI がデモを見せた所で終わりと伝えると、人は確かめる機会を失う。AI が決めた：sdh は、承諾待ちの間に頼まれたことが、任せた作業の直しか別の作業かを見分けられないので、手順で補う"
+    touches:
+      context: procedure
+      elements: [ProcedureDocument, INV-0901-REAL-COMMAND]
+acceptance:
+  - id: AC-0028-01-MARK
+    requirement: REQ-0028-01-DELEGATE
+    given: "STORY-0001-LIST がある、委任していない案件"
+    when: "sdh delegate --story STORY-0001-LIST -y と、--change を付けた同じコマンドを、別々の案件で実行する"
+    then: "どちらも、spec/delegations.yaml の委任に until が completed と書かれ、確認の文に「sdh complete」と「14 日」が出て、終了コード 0。confirmed_at・completed_at・completed・revoked_at は書かない"
+  - id: AC-0028-02-OTHER-WORK
+    requirement: REQ-0028-02-NEXT
+    given: "人 A の STORY-0001 の委任が 2 件あり（1 件目は期限が過ぎ、2 件目は承諾待ち）、STORY-0002 もある"
+    when: "人 A が sdh delegate --story STORY-0002 に n と答える。続けて、y と答える"
+    then: "どちらも、STORY-0001 の作業を承諾しないまま終えることと sdh complete の案内が出る。n では記録が変わらず、終了コード 1。y では STORY-0001 の 2 件に同じ revoked_at が付き、STORY-0002 の委任が加わって、終了コード 0。その後の sdh complete は、承諾する作業が無いと出して終了コード 1"
+  - id: AC-0028-03-SAME-WORK
+    requirement: REQ-0028-02-NEXT
+    given: "人 A の STORY-0001 の委任（種類は new）の期限が過ぎている"
+    when: "人 A が、sdh delegate --story STORY-0001 -y と、--change を付けた同じコマンドを、別々の案件で実行する"
+    then: "前者は続きであることを出し、前の委任に revoked_at は付かない。後者は違う作業として、前の委任に revoked_at が付く。どちらも新しい委任が加わり、終了コード 0"
+  - id: AC-0028-04-OTHERS
+    requirement: REQ-0028-02-NEXT
+    given: "人 B の STORY-0002 の委任が承諾待ちで、人 A の STORY-0001 の承諾待ちの委任が、それより前にある"
+    when: "人 A が sdh delegate --story STORY-0003 -y を実行する"
+    then: "人 A の委任に revoked_at が付き、人 B の委任は変わらず、STORY-0003 の委任が加わって、終了コード 0"
+  - id: AC-0028-05-REVOKE
+    requirement: REQ-0028-02-NEXT
+    given: "いちばん新しい委任が、人 A の承諾待ちの場合、人 A の期限が過ぎたものの場合、人 B の承諾待ちで、人 A の承諾待ちの委任がその前にある場合、人 B の承諾待ちだけの場合がある"
+    when: "人 A が sdh delegate --revoke -y を実行する"
+    then: "1 つ目と 2 つ目はその作業の終わっていない委任のすべてに、3 つ目は人 A の委任だけに revoked_at が付き、終了コード 0。4 つ目は、やめる作業が無いことを出し、終了コード 1 で、記録は変わらない"
+  - id: AC-0028-06-START
+    requirement: REQ-0028-03-DEADLINE
+    given: "すべての工程が合議で通る、印のある委任（種類は new）の案件"
+    when: "sdh panel で verify を通す。別の案件では、人が sdh approve verify で承認する。さらに別の案件では、種類が change の委任で、2 つの変更要求の 1 つ目だけを sdh panel で通す"
+    then: "どれも、委任の confirmed_at が、書かれた確認の記録の at と同じになる。field から feature までの確認では、confirmed_at は書かれない"
+  - id: AC-0028-07-KEEP
+    requirement: REQ-0028-03-DEADLINE
+    given: "verify を確認して confirmed_at が書かれた委任がある"
+    when: "機能仕様を変えて feature と verify を合議で確認し直す。別の案件では、verify の確認を sdh undo -y で取り消す"
+    then: "どちらも合議は通り、または取り消しは終わり、confirmed_at は変わらない"
+  - id: AC-0028-08-EXPIRED
+    requirement: REQ-0028-03-DEADLINE
+    given: "印のある委任の confirmed_at が 2026-12-01T00:00:00Z である"
+    when: "2026-12-15T00:00:00Z と 2026-12-15T00:00:01Z を今の時刻として、委任の状態を求める"
+    then: "前者は承諾待ち、後者は期限切れになる"
+  - id: AC-0028-09-PANEL
+    requirement: REQ-0028-03-DEADLINE
+    given: "印のある委任の confirmed_at が、今の時刻の 15 日前と 13 日前の案件があり、feature が失効している"
+    when: "sdh panel --from <票> --today <confirmed_at の日> feature を実行する"
+    then: "15 日前では、期限が過ぎたことと sdh delegate を出し、終了コード 1 で何も記録しない。13 日前では記録し、終了コード 0"
+  - id: AC-0028-10-UNCOMMITTED
+    requirement: REQ-0028-03-DEADLINE
+    given: "印のある委任を書いた spec/delegations.yaml をコミットしておらず、ほかの条件は満たす verify"
+    when: "sdh panel --from <票> verify を実行する"
+    then: "委任の記録をコミットしていないことを出し、終了コード 1。票も承認も confirmed_at も記録しない"
+  - id: AC-0028-11-ERASED
+    requirement: REQ-0028-03-DEADLINE
+    given: "印のある委任を根拠に verify の合議が通り、AI が、コミットの前に spec/delegations.yaml を最後のコミットの内容に戻した。その後、feature が失効した"
+    when: "sdh panel --from <票> feature を実行する"
+    then: "feature の合議を記録して終了コード 0。委任の confirmed_at は、verify の合議の記録の at と同じ日時になる。verify の合議の記録の at が 15 日前なら、期限が過ぎたことを出して終了コード 1 で、何も記録しない"
+  - id: AC-0028-12-RECORD
+    requirement: REQ-0028-04-COMPLETE
+    given: "人 A の印のある委任があり、verify までの確認が有効で、受領証と AI レビューの記録が今の内容のものである"
+    when: "人 A が、人の端末で sdh complete に y と答える"
+    then: "ストーリーの ID・任せた日時・verify の確認の日時が出る。委任に、completed_at と、bundle が verify で at が verify の承認の記録の at と同じ completed が書かれ、コミットの案内が出て、終了コード 0。続く sdh panel は「AI に任されていません」を出して終了コード 1"
+  - id: AC-0028-13-EXPIRED
+    requirement: REQ-0028-04-COMPLETE
+    given: "人 A の STORY-0001 の委任の期限が過ぎていて、確認は有効である。別の案件では、続けて人 A が同じ作業を任せ直した"
+    when: "人 A が sdh complete に y と答える"
+    then: "どちらも終了コード 0。2 つ目では、2 件の委任のどちらにも同じ completed_at が書かれる"
+  - id: AC-0028-14-CHANGE
+    requirement: REQ-0028-04-COMPLETE
+    given: "種類が change の委任で、ストーリーの変更要求が 2 つあり、1 つ目だけを確認した"
+    when: "人が sdh complete を実行する。続けて 2 つ目も確認し、sdh complete に y と答える"
+    then: "前者は、確認が有効でない変更要求の ID を出して終了コード 1。後者は、AI レビューの記録が無ければ、確認からコードが変わったかを調べていないことが出て、completed に 2 つの変更要求の名前と日時が書かれ、終了コード 0"
+  - id: AC-0028-15-OLD-CHANGE
+    requirement: REQ-0028-04-COMPLETE
+    given: "種類が change の委任があり、ストーリーの変更要求のうち、CHG-0001 は委任より前に確認し、今は失効している。CHG-0002 は委任の間に確認し、有効である。同じ人が同じストーリーを --change で任せて承諾した、前の委任もある"
+    when: "人が sdh complete に y と答える"
+    then: "completed に CHG-0002 だけが書かれ、終了コード 0"
+  - id: AC-0028-16-PARALLEL
+    requirement: REQ-0028-04-COMPLETE
+    given: "人 A の STORY-0001 と、それより新しい STORY-0002 の承諾待ちの委任が、マージで並んでいる。いちばん新しいのは、人 B の承諾待ちの委任である"
+    when: "人 A が sdh complete に y と答えることを 2 回続ける"
+    then: "1 回目は STORY-0002、2 回目は STORY-0001 の委任に completed_at が書かれる。人 B の委任は変わらない"
+  - id: AC-0028-17-NOTHING
+    requirement: REQ-0028-05-REFUSE
+    given: "委任が無い・印の無い委任だけがある・verify をまだ確認していない・承諾した・やめた・ほかの人の承諾待ちだけがある、の 6 つの案件"
+    when: "人が sdh complete を実行する"
+    then: "どれも、承諾する作業が無いことを出し、終了コード 1。記録は変わらない。ほかの人の承諾待ちがあれば、任せた人も出る"
+  - id: AC-0028-18-CONTENT
+    requirement: REQ-0028-05-REFUSE
+    given: "承諾待ちの作業がある案件で、機能仕様を変えて verify の確認が失効した場合、確認の後に検査範囲のコードだけを変えてコミットした場合、受領証はあるが AI レビューの記録だけが前のコードのものである場合がある"
+    when: "人が sdh complete を実行する。同じ案件で sdh status を実行する"
+    then: "sdh complete は、順に、verify の確認が有効でないこと、今の内容の受領証が無いこと、AI レビューの後に内容が変わったことを出し、終了コード 1 で、記録は変わらない。sdh status は「人の承諾」も「すべての工程が確認済みです」も出さない。後の 2 つでは、受領証と AI レビューのやり直しを次にすることに出す"
+  - id: AC-0028-19-TERMINAL
+    requirement: REQ-0028-05-REFUSE
+    given: "承諾待ちの作業がある案件"
+    when: "Claude Code の中と、標準入力が端末でない状態と、git のマージの途中と、余分な引数を付けた形で、sdh complete を実行する"
+    then: "記録は変わらない。前の 3 つは理由を出して終了コード 1、余分な引数は使い方を出して終了コード 2"
+  - id: AC-0028-20-ANSWER-NO
+    requirement: REQ-0028-05-REFUSE
+    given: "承諾できる作業がある案件"
+    when: "sdh complete に n と答える"
+    then: "「承諾しませんでした」と、足りない点を AI に伝えれば同じ委任のまま直せることが出て、終了コード 1。記録は変わらない"
+  - id: AC-0028-21-AWAITING
+    requirement: REQ-0028-06-STATUS
+    given: "人 A の承諾できる作業がある案件と、その期限が過ぎた案件がある"
+    when: "人 A が sdh status を実行する。sdh complete で承諾し、もう一度実行する"
+    then: "1 回目は、どちらも「次にすること：人の承諾」と sdh complete を出し、「すべての工程が確認済みです」を出さない。任せ方には、期限の日時、または期限が過ぎたことが出る。承諾の後は「次にすること：すべての工程が確認済みです」と出る"
+  - id: AC-0028-22-REWORK
+    requirement: REQ-0028-06-STATUS
+    given: "承諾待ちで、機能仕様を変えて feature が失効した案件がある。期限の中の場合と、期限が過ぎた場合がある"
+    when: "sdh status を実行する"
+    then: "期限の中では、次にすることに feature の AI の合議が出る。期限が過ぎていれば、人の承認（sdh approve feature）が出て、AI に続けさせるには sdh delegate が要ることが出る"
+  - id: AC-0028-23-OTHERS
+    requirement: REQ-0028-06-STATUS
+    given: "すべての工程が確認済みで、人 B の承諾待ちの作業だけがある"
+    when: "人 A が sdh status を実行する"
+    then: "「次にすること：すべての工程が確認済みです」と、人 B が任せた作業が承諾待ちであることが出る"
+  - id: AC-0028-24-LEFT-BEHIND
+    requirement: REQ-0028-06-STATUS
+    given: "人 A の STORY-0001 の委任（verify をまだ確認していない）より新しい、STORY-0002 の承諾待ちの委任が、マージで入っている。人 A が任せたものの場合と、人 B が任せたものの場合がある"
+    when: "人 A が sdh status を実行する。続けて sdh delegate --story STORY-0001 -y を実行し、もう一度 sdh status を実行する"
+    then: "1 回目は、どちらも、STORY-0001 の委任は合議に使えないことと sdh delegate の案内が出る。任せ直した後は出ず、STORY-0001 を任せていることが出る"
+  - id: AC-0028-25-PAGE
+    requirement: REQ-0028-07-EXPLAIN
+    given: "承諾待ちの作業がある案件と、検証をまだ確認していない、任されている案件がある"
+    when: "/j/verify の頁を開く"
+    then: "前者は sdh complete と期限の日付が出て、「人が打つコマンドはありません」は出ない。後者は「人が打つコマンドはありません」が出て、sdh complete は出ない"
+  - id: AC-0028-26-DOCS
+    requirement: REQ-0028-08-PROCEDURE
+    given: "sdh-run の手順と docs/04-tool.md がある"
+    when: "それぞれの本文を読む"
+    then: "どちらにも、sdh complete・「承諾待ち」・14 日・同じ委任のまま直すこと・別の作業を頼まれたときの確かめ方・承諾をコミットした状態で main へマージすること・取り込みの後の任せ直しが出る。sdh-run では、デモを見せる手順より下に、人に承諾を頼む手順があり、承諾まで完了と伝えないことが書いてある"
