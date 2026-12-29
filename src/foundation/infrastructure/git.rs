@@ -1,7 +1,7 @@
 //! git コマンドの実行。git が無い・リポジトリでない・見つからないときは、Err・None・空を返す（POL-0104-GIT-OPTIONAL）。
 //! ファイルのパスは、root（案件のフォルダー）からの `/` 区切りの相対パスで渡す。
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -115,9 +115,73 @@ fn at(commit: &str, file: &str) -> String {
 
 /// ファイルの中身 content が、最後のコミットの中身と同じか。改行を直した値と直さない値の、どちらかが合えばよい。
 pub fn same_as_head(root: &Path, file: &str, content: &[u8]) -> bool {
-    let Ok(committed) = run(root, &["rev-parse", &at("HEAD", file)]) else { return false };
-    let committed = committed.trim();
-    blob_id(content) == committed || file_blob_id(root, content) == committed
+    same_as(root, "HEAD", file, content)
+}
+
+/// ファイルの中身 content が、tree（コミットか AUTO_MERGE）の中身と同じか。比べ方は [`is_blob`]。
+pub fn same_as(root: &Path, tree: &str, file: &str, content: &[u8]) -> bool {
+    blob_at(root, tree, file).is_some_and(|blob| is_blob(root, content, &blob))
+}
+
+/// 中身が、ブロブ ID のものと同じか。改行を直した値と直さない値の、どちらかが合えばよい。
+pub fn is_blob(root: &Path, content: &[u8], blob: &str) -> bool {
+    blob_id(content) == blob || file_blob_id(root, content) == blob
+}
+
+/// tree の中のファイルのブロブ ID。無ければ None。
+pub fn blob_at(root: &Path, tree: &str, file: &str) -> Option<String> {
+    run(root, &["rev-parse", "--verify", "--quiet", &at(tree, file)]).ok().map(|id| id.trim().to_string())
+}
+
+/// コミットの、フォルダー folder の中のファイルとブロブ ID。
+pub fn blobs_under(root: &Path, commit: &str, folder: &str) -> Result<BTreeMap<String, String>, String> {
+    let listed = run(root, &["ls-tree", "-r", "-z", commit, "--", folder])?;
+    // 1 件は「モード 種類 ID<タブ>パス」の形
+    let one = |item: &str| item.split_once('\t').and_then(|(info, path)| Some((path.to_string(), info.split(' ').nth(2)?.to_string())));
+    Ok(listed.split('\0').filter_map(one).collect())
+}
+
+/// マージの相手のコミット（MERGE_HEAD の行）。マージの途中でなければ空。
+fn merge_heads(root: &Path) -> Vec<String> {
+    let path = line(root, &["rev-parse", "--git-path", "MERGE_HEAD"]);
+    let text = if path.is_empty() { String::new() } else { std::fs::read_to_string(root.join(path)).unwrap_or_default() };
+    text.lines().map(str::trim).filter(|line| !line.is_empty()).map(str::to_string).collect()
+}
+
+/// git のマージの途中か。相手のコミットの数によらない。
+pub fn is_merging(root: &Path) -> bool {
+    !merge_heads(root).is_empty()
+}
+
+/// 途中のマージ。自分の側は HEAD。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MergeInProgress {
+    pub theirs: String,
+    /// 分かれる前のコミット。共通の履歴が無ければ None
+    pub base: Option<String>,
+}
+
+/// 相手のコミットが 1 つのマージの途中なら、その相手と分かれる前のコミット。
+pub fn merge_in_progress(root: &Path) -> Option<MergeInProgress> {
+    let [theirs] = <[String; 1]>::try_from(merge_heads(root)).ok()?;
+    let base = line(root, &["merge-base", "HEAD", &theirs]);
+    Some(MergeInProgress { theirs, base: Some(base).filter(|base| !base.is_empty()) })
+}
+
+/// マージで衝突したファイル。option が `-u` なら衝突したままのもの、`--resolve-undo` なら直したもの。
+fn conflicts(root: &Path, option: &str) -> BTreeSet<String> {
+    let listed = run(root, &["ls-files", option, "-z"]).unwrap_or_default();
+    listed.split('\0').filter_map(|item| item.split_once('\t')).map(|(_, path)| path.to_string()).collect()
+}
+
+/// 衝突したままのファイル。
+pub fn unmerged_files(root: &Path) -> BTreeSet<String> {
+    conflicts(root, "-u")
+}
+
+/// 衝突を直して、インデックスに入れたファイル。
+pub fn resolved_files(root: &Path) -> BTreeSet<String> {
+    conflicts(root, "--resolve-undo")
 }
 
 /// 案件のファイルの中身から求めるブロブ ID。
@@ -217,6 +281,31 @@ mod tests {
         got.sort();
         assert_eq!(got, ["n/new.txt", "新.txt", "日本.txt", "（リポジトリの）outside.txt"]);
         assert!(is_dirty(&root, "n"));
+    }
+
+    #[test]
+    fn reads_a_merge_from_a_subfolder() {
+        let (_d, root) = repository();
+        let commit = |text: &str| {
+            write(&root.join("a.txt"), text).unwrap();
+            git(&root, &["commit", "-qam", text]);
+        };
+        git(&root, &["branch", "-M", "main"]);
+        let base = head(&root);
+        git(&root, &["checkout", "-qb", "other"]);
+        commit("theirs\n");
+        let theirs = head(&root);
+        git(&root, &["checkout", "-q", "main"]);
+        commit("ours\n");
+        assert!(merge_in_progress(&root).is_none());
+        assert!(run(&root, &["merge", "--no-commit", "--no-ff", "other"]).is_err());
+        let merge = merge_in_progress(&root).unwrap();
+        assert_eq!((merge.theirs, merge.base), (theirs, Some(base)));
+        assert!(unmerged_files(&root).into_iter().eq(["a.txt"]) && resolved_files(&root).is_empty());
+        assert_eq!(blobs_under(&root, "other", ".").unwrap().get("a.txt"), Some(&blob_id(b"theirs\n")));
+        assert!(same_as(&root, "other", "a.txt", b"theirs\n") && !same_as(&root, "HEAD", "a.txt", b"theirs\n"));
+        git(&root, &["add", "a.txt"]);
+        assert!(unmerged_files(&root).is_empty() && resolved_files(&root).into_iter().eq(["a.txt"]));
     }
 
     #[test]

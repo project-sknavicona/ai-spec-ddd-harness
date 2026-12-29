@@ -6,6 +6,7 @@ pub mod project;
 
 mod after_bash;
 mod commands;
+mod merge;
 mod response;
 mod stages;
 mod stop;

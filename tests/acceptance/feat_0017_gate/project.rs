@@ -5,7 +5,7 @@ use std::path::Path;
 
 use sdh::foundation::domain::json::{JsonValue, compact};
 use sdh::foundation::domain::json_read;
-use sdh::gate::application::gate_inputs::GateInputs;
+use sdh::gate::application::gate_inputs::{GateInputs, MergedContent};
 use sdh::gate::domain::stage_order::ConfirmedStages;
 use sdh::gate::presentation::hook::hook;
 use sdh::specification::application::load::LoadedSpec;
@@ -13,6 +13,7 @@ use sdh::specification::domain::bundle::{BundleName, Stage};
 use sdh::verdict::domain::confirmed::{SignoffKind, SignoffState, SignoffStatus};
 use sdh::verdict::domain::finding::Finding;
 
+use crate::support::confirming::collector;
 use crate::support::spec_project::{HARNESS, feature, real_ids};
 use crate::support::{Output, Workspace, strings};
 
@@ -93,12 +94,18 @@ impl GateInputs for Confirmed {
         Box::new(self)
     }
 
-    fn is_panel_record(&self, _: &LoadedSpec, _: &str) -> bool {
-        false
+    /// 合議の記録として正しいかは、本物の処理で確かめる。
+    fn is_panel_record(&self, loaded: &LoadedSpec, path: &str) -> bool {
+        collector().is_panel_record(loaded, path)
     }
 
     fn unreadable_record(&self, _: &LoadedSpec, _: &str) -> Option<String> {
         None
+    }
+
+    /// 記録の合わせ方は、本物の処理で求める。
+    fn merged_records(&self, root: &Path) -> Option<BTreeMap<String, MergedContent>> {
+        collector().merged_records(root)
     }
 
     fn new_findings(&self, _: &Path) -> Option<Vec<Finding>> {

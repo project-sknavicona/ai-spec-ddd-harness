@@ -7,6 +7,7 @@ use sdh::verdict::domain::confirmed::SignoffKind;
 use super::feat_0012_signoff::receipt::with_untraceable_change;
 use super::feat_0012_signoff::solo::SOLO;
 use super::support::confirming::*;
+use super::support::merging;
 use super::support::planned::{confirm_to_feature, deferred, ordering, report_of, with_coupon, with_purchase};
 use super::support::run_sdh;
 use super::support::spec_project::{HARNESS, SpecProject};
@@ -603,4 +604,38 @@ fn ac_0013_46_shortid_exact() {
     let reason = "番号 STORY-0001 のストーリーが 2 つ以上あります（STORY-0001-EXPORT・STORY-0001-LIST）。キーワードまで付けて指定してください";
     assert!(refused.code == 2 && refused.stderr.contains(reason));
     assert!(!several.exists(DELEGATIONS));
+}
+
+#[test]
+fn ac_0013_47_markers() {
+    const PANEL: &str = "spec/panels/field.yaml";
+    let c = entrusted(&full_project());
+    let text = "<<<<<<< HEAD\nround: 2\n=======\nround: 1\n>>>>>>> other\n";
+    c.commit(PANEL, text);
+    let output = c.panel("field", &c.votes("field", 5));
+    assert!(output.code == 1 && output.stdout.contains("続けて通らなかった回数が分かりません"));
+    assert!(output.stdout.contains("マージの前のコミットから合議の記録を戻してもらってください"));
+    assert_eq!(c.0.read(PANEL), text);
+    assert!(!c.exists(FIELD_RECORD));
+}
+
+#[test]
+fn ac_0013_48_merging() {
+    let c = entrusted(&full_project());
+    let change = |path: &'static str| {
+        move |w: &super::support::Workspace| {
+            w.write(path, "");
+        }
+    };
+    merging::diverged(&c.0, &change("a"), &change("b"));
+    merging::start_merge(&c.0);
+    let before = c.records();
+    for heads in [1, 2] {
+        if heads == 2 {
+            merging::add_second_head(&c.0);
+        }
+        let output = c.panel("field", &c.votes("field", 5));
+        assert!(output.code == 1 && output.stderr.contains("先にマージをコミットしてください"));
+        assert_eq!(c.records(), before);
+    }
 }

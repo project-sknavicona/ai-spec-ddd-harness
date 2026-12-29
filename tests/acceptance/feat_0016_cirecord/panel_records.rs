@@ -3,6 +3,7 @@
 use sdh::confirmation::domain::delegation::Delegation;
 
 use super::*;
+use crate::support::merging;
 use crate::support::spec_project::SpecProject;
 
 const FIELD_PANEL: &str = "spec/panels/field.yaml";
@@ -143,4 +144,81 @@ fn ac_0016_24_panel() {
     c.0.write(examined, c.0.read(approved).replace("kind: approval", "kind: examination"));
     c.0.remove(approved);
     assert_rejected(&committed(&c), &[(examined, "model の AI の合議の記録は、承認の記録でなければなりません")]);
+}
+
+/// 委任の記録に delegation を足して、committer がコミットする。先頭に足すかを選ぶ。
+fn commit_delegation(c: &Confirming, delegation: Delegation, is_first: bool, committer: &str) {
+    let mut records = c.files().delegations().unwrap();
+    records.delegations.insert(if is_first { 0 } else { records.delegations.len() }, delegation);
+    c.files().save_delegations(&records).unwrap();
+    c.commit_as(committer);
+}
+
+#[test]
+fn ac_0016_31_same_time() {
+    let c = Confirming::new(&full_project());
+    commit_delegation(&c, Delegation::new("STORY-0002", false, AUTHOR, DELEGATED_AT), true, AUTHOR);
+    commit_delegation(&c, Delegation::new("STORY-0001", false, APPROVER, DELEGATED_AT), false, APPROVER);
+    assert_eq!(c.panel("field", &c.votes("field", 5)).code, 0);
+    assert_accepted(&committed(&c));
+}
+
+#[test]
+fn ac_0016_32_copied() {
+    let copied = "委任（2026-01-02T10:00:00Z）の by（reviewer@example.com）と、委任をコミットした人（dev@example.com）が違います";
+    // STORY-0001 の合議の記録を、写した委任の STORY-0002 のものにする
+    let of_other_story = |c: &Confirming| c.replace(FIELD_PANEL, "story: STORY-0001", "story: STORY-0002");
+    let added = field_by_panel();
+    commit_delegation(&added, Delegation::new("STORY-0002", false, APPROVER, DELEGATED_AT), false, AUTHOR);
+    let rewritten = field_by_panel();
+    rewritten.replace("spec/delegations.yaml", "story: STORY-0001", "story: STORY-0002");
+    rewritten.commit_as(AUTHOR);
+    for c in [added, rewritten] {
+        of_other_story(&c);
+        assert_rejected(&committed(&c), &[(FIELD_RECORD, &format!("{IN_PANEL}{copied}"))]);
+    }
+}
+
+/// 写した委任を、マージのコミットの中で足しても見つける。
+#[test]
+fn a_delegation_copied_in_a_merge_commit_is_found() {
+    let c = field_by_panel();
+    c.commit_as(APPROVER);
+    merging::diverged(&c.0, &|w| assert!(w.write("a", "").path().exists()), &|w| assert!(w.write("b", "").path().exists()));
+    merging::start_merge(&c.0);
+    commit_delegation(&c, Delegation::new("STORY-0002", false, APPROVER, DELEGATED_AT), false, AUTHOR);
+    c.replace(FIELD_PANEL, "story: STORY-0001", "story: STORY-0002");
+    let output = committed(&c);
+    assert!(output.code == 1 && output.stdout.contains("委任をコミットした人（dev@example.com）が違います"));
+}
+
+/// 読めない版が委任の日時を含むなら、後の人がコミットしたものとはみなさない。
+#[test]
+fn an_unreadable_version_is_not_skipped() {
+    let c = Confirming::new(&full_project());
+    c.commit("spec/delegations.yaml", &format!("<<<<<<< HEAD\nat: {DELEGATED_AT}\n"));
+    c.0.remove("spec/delegations.yaml");
+    commit_delegation(&c, Delegation::new("STORY-0001", false, APPROVER, DELEGATED_AT), false, APPROVER);
+    assert_eq!(c.panel("field", &c.votes("field", 5)).code, 0);
+    let output = committed(&c);
+    assert!(output.code == 1 && output.stdout.contains("をコミットした人を確かめられません"));
+}
+
+/// 作者のメールアドレスを空にしてコミットした委任を、後で同じファイルを変えた人のものとはみなさない。
+#[test]
+fn a_commit_without_an_author_address_is_not_skipped() {
+    // 任せた人（by）も空なら同じ人、とはみなさない
+    for by in [APPROVER, ""] {
+        let c = Confirming::new(&full_project());
+        let mut records = c.files().delegations().unwrap();
+        records.add(Delegation::new("STORY-0001", false, by, DELEGATED_AT));
+        c.files().save_delegations(&records).unwrap();
+        c.0.git(&["add", "-A"]);
+        c.0.git(&["commit", "-qm", "写した委任", "--author=x <>"]);
+        assert_eq!(c.panel("field", &c.votes("field", 5)).code, 0);
+        c.commit_as(AUTHOR);
+        commit_delegation(&c, Delegation::new("STORY-0002", false, APPROVER, "2026-01-01T00:00:00Z"), true, APPROVER);
+        let output = ci(&c.0, &["--base", "HEAD~2", "--head", "HEAD"]);
+        assert!(output.code == 1 && output.stdout.contains("委任をコミットした人（）が違います"));
+    }
 }

@@ -1,20 +1,20 @@
 format: sdh/panel@1
 bundle: feature
-story: STORY-0007-HELP
-delegation: "2026-12-29T02:16:05Z"
+story: STORY-0008-MERGE
+delegation: "2026-12-29T05:31:12Z"
 round: 1
 result: approved
-at: "2026-12-29T02:25:29Z"
-tool_version: 0.12.0
+at: "2026-12-29T06:20:48Z"
+tool_version: 0.12.5
 files:
     - path: spec/contexts/attestation/model.yaml
       blob: 40b489b2cfabd21291aee75e7c71a4a6f9db5b1c
     - path: spec/contexts/confirmation/model.yaml
-      blob: dc28852e466d692827a978c6756e690041220e19
+      blob: 3285e18ae183cbbf25608fd6ef041f173c47e00d
     - path: spec/contexts/foundation/model.yaml
       blob: a5ca763849108c32494ca363ec43b003f58ba920
     - path: spec/contexts/gate/model.yaml
-      blob: bed4e67454f3783dfd126d861bfc3d1d540abb87
+      blob: 43652a54cc46ff1929533bd2fa8cdd1b8bc38939
     - path: spec/contexts/observation/model.yaml
       blob: 6bbb4fcb3a58b25fd02ecec16d51d055afae4f40
     - path: spec/contexts/procedure/model.yaml
@@ -52,17 +52,17 @@ files:
     - path: spec/features/FEAT-0011-RECHECK.yaml
       blob: ae9c2304b5c6314ab0a3528777069fb3a1877fe7
     - path: spec/features/FEAT-0012-SIGNOFF.yaml
-      blob: f87bae8755b3aff962c4f4cab215b99e004e01f9
+      blob: a160f1d7556c24ca1158a41664f0752d79c47d46
     - path: spec/features/FEAT-0013-PANEL.yaml
-      blob: 2abe370984f0cb6bb925d6e672877517aa1c1a06
+      blob: cab323cba659d28958e30d4e1d1e53903d0e86ea
     - path: spec/features/FEAT-0014-REWORK.yaml
       blob: 811a36e71c996e36b68cfcbf3894e70ddb7acdec
     - path: spec/features/FEAT-0015-DECISION.yaml
       blob: 0fd0501381a7fb2c041d7c63d3eb84b4109ec315
     - path: spec/features/FEAT-0016-CIRECORD.yaml
-      blob: db62fd5cb389a1aa00d0bdfbee74e8b1efa2a1da
+      blob: be996d05e2c60d5957270d642f9d05d98c733f56
     - path: spec/features/FEAT-0017-GATE.yaml
-      blob: c37aa3d6010530f8a35ee25ea9f5cd14dfa078df
+      blob: 949ff2149c0222c9b3c791cfc6edeedae22c3247
     - path: spec/features/FEAT-0018-CONTRACT.yaml
       blob: d0c9cdfbefff66abbea7c44e81275bffad34e5fd
     - path: spec/features/FEAT-0019-EXPLAIN.yaml
@@ -76,11 +76,13 @@ files:
     - path: spec/features/FEAT-0023-DISTRIBUTE.yaml
       blob: 8a63d34fe19b0c4a6ed1f30613b61e253f735718
     - path: spec/features/FEAT-0024-COMPAT.yaml
-      blob: 83ebc824505798545d279d88330e3264c472cf5c
+      blob: 4ed35020d613ca5ab53826bb08af3a8181f3917c
     - path: spec/features/FEAT-0025-ENVIRONMENT.yaml
       blob: 3dd16b06c99bf7750e37331e7041b4f0b4a4dff2
     - path: spec/features/FEAT-0026-MIGRATE.yaml
       blob: c424a8f408a46d3132c878648b3d1941db273b6e
+    - path: spec/features/FEAT-0027-MERGE.yaml
+      blob: 549450046932ca9a2d193bede081c4877374f8b9
     - path: spec/flows/FLOW-0001-CONTENT-DIGEST.yaml
       blob: 89fee727645ebb2b3976a226aee3b01de100d1ae
     - path: spec/flows/FLOW-0002-ACCEPTANCE-RESULT.yaml
@@ -107,44 +109,49 @@ votes:
     - panelist: advocate-1
       stance: advocate
       vote: approve
-      reason: STORY-0007-HELP の「人だけが実行できるコマンドの使い方を、AI に確かめてもらいたい」に、6 つのコマンドすべての --help・-h（2>&1 や | head 付きも）を許可する REQ-0017-03 と AC-0017-54 で応えている。ほかの引数があるときと引数が無いときは拒否が残り（AC-0017-55）、人だけが実行できる制限は緩まない。許可の前提（使い方の表示は何も記録しない）も REQ-0012-04 と AC-0012-87 で約束してあり、今のコードを読むと、6 つとも人の端末かを調べる前に引数を読み、使い方を出して終わる。
+      reason: 前の確認からの差分は 2 つだけで、どちらも STORY-0008-MERGE の「main に入った作業を AI に取り込んでもらいたい」に応える形を弱めない。AC-0024-21 は、新しいコマンド sdh merge-records で sdh help に増える行を比較から除くだけで、詳細の「置き換え」の表とも一致する。REQ-0012-14 は理由を足しただけで要求の文は変わらず、人の答え「変わった工程は全部やり直す」（AC-0027-17）とも食い違わない。
       concerns:
-          - 番号への出力（2>&1）と >& ファイルの読み方の直し（AC-0017-57）は、ストーリーに直接は無く、cp などほかのコマンドの判定も変える。ただし、--help 2>&1 を引数 1 つと数えるのに要る直しで、互換の表に AI の決定と明記してあるので、反対の理由にはしない
-          - $( ) とバッククォートで区切るため、sdh approve --help $(echo model) は許可される。詳細に限界として書いてあり、先頭の --help で使い方を出して終わるので実害は無い。実装で引数の読み方を変えるときは、この前提を保つこと
-          - sdh check はエラー 0 件。feature と verify の失効の警告は今回の変更によるもので、この確認と後の工程で解消する。ENV-DECLARED の警告 3 件は、今回の差分が触れていないコードへの指摘である
+          - 要判断事項の R8 の前の対処は「9 件」「0.9.19 と違う動きを新しく決めたものは無い」と書いてあるが、今は 13 件で、sdh undo・sdh panel・sdh ci signoffs の動きを変える補足が入っている。R4 も 62 件から 72 件に増えた。記録するときは、古い文を使い回さず、下の items の内容に書き直すこと（仕様の直しは要らない）
+          - REQ-0012-14 の理由は、前の合議で skeptic-2 が挙げた申し送りに応えていて、詳細の「0.9.19 と違う動き」の表の AC-0012-88 の行とも合う
+          - help の比較から除くのは env と merge-records の行だけである。tests/acceptance/feat_0024_baseline.rs の 376 行も行の始めで絞っているので、ほかの違いを見逃す広さにはなっていない
+          - sdh check はエラー 0 件。feature と verify の失効は仕様を変えたためで、確認し直しで解ける（verify は実装と検証の工程で行う）。ENV-DECLARED の 3 件は、既存のコードのプロセス起動への警告で、この差分とは関係が無い。未観測 28 件は check.txt に内訳が無いので、1 件ずつは確かめていない
+          - フックに差し戻された書き込みは、資料に「元に戻した」とある。コードの差分では確かめていない。検証のレビューで見つかった直しは、この確認が通ってから書くこと
     - panelist: advocate-2
       stance: advocate
       vote: approve
-      reason: 'STORY-0007-HELP の「人だけが実行できるコマンドの使い方を、AI に確かめてもらいたい」に、REQ-0017-03-HUMAN-ONLY の例外と AC-0017-54-HELP（6 つのコマンドすべて、2>&1 やパイプ付きも含む）が直接応えており、AI が人に正しいコマンドを案内できるようになる。例外は引数が --help か -h の 1 つだけのときに限られ、issue #85 の案と一致する。ほかの引数があるとき・引数が無いときの拒否（AC-0017-55）、記録ファイルへの出力の拒否（AC-0017-56）、使い方の表示で何も記録しないこと（AC-0012-87）も決まっているので、人だけが実行できる制限は緩まず、実装へ迷わず進める。'
+      reason: 今回の 2 つの直しは、STORY-0008-MERGE の「main の作業を AI に取り込んでもらいたい」に応える sdh merge-records（FEAT-0027）の動作を変えず、人の答え「変わった工程は全部やり直す」（AC-0027-17）とも食い違わない。AC-0024-21 の除外は help の env と merge-records の行を比較から外すもので、詳細の「置き換え」の表と一致し、それ以外の違いは今までどおり失敗になる。REQ-0012-14 は ears を変えずに理由を足しただけで、前の合議の申し送りに応えている。
       concerns:
-          - 差し戻す理由ではないが、AC-0017-57-NUMBERED-OUTPUT（cp・rsync・mv などの 2>&1 と >& の読み方）はストーリーの直接の求めより広い。--help 2>&1 を引数 1 つと数えるために同じ字句の読み方を直した結果で、理由と互換の差は spec/detail/FEAT-0024-COMPAT.md に書いてあるので、過剰な追加とはみなさない
-          - '`sdh approve --help $(echo model)` を許可する限界は、使い方を出して何も記録せずに終わるという前提に頼る。コードを読むと、記録を書く 6 つのコマンドは引数の読み取りが require_human より先にあり、この前提と合う（コマンドは実行していない）。実装のテストで AC-0012-87 の 12 通りを必ず確かめること'
-          - sdh check はエラー 0 件。警告は、今回の変更による承認の失効（SIGNOFF-STALE）と、今回の差分と関係の無い ENV-DECLARED で、進める妨げにはならない。未観測 28 件の内訳は check.txt に無く、見ていない
+          - 詳細 spec/detail/FEAT-0024-COMPAT.md の「0.9.19 と違う動き」の表には、merge-records・AC-0012-88・AC-0013-47/48・AC-0016-31/32・AC-0017-58〜72 の行があることを読んで確かめた。ただし feature-fix6.diff に出る詳細の変更は blob の更新だけで、行の追加はこの差分には出ていない
+          - 確認が失効している間にコードを書いてフックに差し戻された件は、元に戻したという説明を資料で読んだだけで、コードの差分では確かめていない。この確認が通ってから、直しを書き直すこと
+          - sdh check はエラー 0 件。SIGNOFF-STALE の 2 件（feature・verify）は仕様を変えたためで、feature は今回の確認で、verify は次の工程で確認し直す。ENV-DECLARED の 3 件は今回の 2 つの直しと関係が無い。未観測 28 件は、check.txt に内訳が無いので中身を確かめていない
+          - 'issue #86 の期待の 2 つ目（やり直しを影響した範囲に絞る）には応えないが、人の答えで外したものなので欠けとはみなさない。PR の説明に書くとよい'
     - panelist: neutral-1
       stance: neutral
       vote: approve
-      reason: 'STORY-0007-HELP の「使い方を AI に確かめてもらいたい」に、REQ-0017-03 と AC-0017-54（6 コマンド × 7 通りの書き方を許可）が応えている。引数が 1 つだけのときに限る条件は issue #85 の直し方の案と同じで、ほかの引数があるとき・引数が無いときは拒否のまま（AC-0017-55）。使い方の表示が何も記録しないことも AC-0012-87 で約束しており、人がこれを見れば次へ進めてよいと言うと判断した。'
+      reason: 前の確認からの直しは 2 つとも、STORY-0008-MERGE の「main に入った作業を AI に取り込んでもらいたい」に応える sdh merge-records と、マージで委任が並んだときの undo の決め方に伴う記述の補いで、要求の動きは変えていない。人の答え「変わった工程は全部やり直す」（AC-0027-17）と「進め方の文書化」（REQ-0027-07）も保たれている。
       concerns:
-          - 'AC-0017-57（cp・rsync・mv などの書き込み先の読み違い）は issue #85 に無い範囲の直し。ただし `--help 2>&1` を引数 1 つと数えるには同じ字句の読み方を直す必要があり、互換の表に「AI が決めた」と理由が明記されているので、追加しすぎとは見ない。PR の説明でも、見逃していた書き込みを拒否するようになることを伝えるとよい'
-          - 実装では、src/gate/domain/shell.rs の既存テスト（`t 2>&1 >out` の語に "1" を含むと期待している 139 行目）が新しい仕様と食い違うので、合わせて直す必要がある
-          - '`sdh approve --help $(echo model)` を許可する限界は詳細に書いてある。src/foundation/domain/args.rs の読み方では先頭の --help で解析が終わるので、その説明と合っている。安全上の問題とは見ない'
-          - '`sdh check` の警告のうち、SIGNOFF-STALE は今回の変更による失効で、確認し直せば消える。ENV-DECLARED は今回の差分に無いコードへの警告。未観測 28 件は件数だけを見ており、内容は確かめていない'
+          - AC-0024-21：除くのは詳細の「置き換え」の表にある help の env と merge-records の行だけで、比較のテスト（tests/acceptance/feat_0024_baseline.rs の 375〜377 行）も「sdh help」の、その 2 種類の行に限っている。互換の検査は必要以上に緩んでいない
+          - REQ-0012-14 の理由：足した文は、確認済みの INV-0605-UNDO の理由と要求の文に合い、前の合議の申し送り（skeptic-2）に応えている
+          - 「0.9.19 と違う動き」の表の AC-0012-88・AC-0013-47/48・AC-0016-31/32・AC-0017-58〜72 の行は、それぞれの受入基準の内容と食い違わない
+          - 'issue #86 の期待の 2 つ目（確認のやり直しを影響した範囲に絞る）は実現しないが、人が「全部やり直す」と答えて外したもの。PR の説明に書くとよい'
+          - --no-commit 無しで衝突せずコミットまで進んだマージは、混ざった記録をフックが見つけられない（FEAT-0027 の詳細に限界として記載済み）。手順だけが頼りなので、検証の工程で sdh-run と docs/04-tool.md の書き方を確かめること
+          - sdh check はエラー 0 件。SIGNOFF-STALE の feature は、この確認で解ける。verify は次の工程で確認し直す。ENV-DECLARED の 3 件は、起動の箇所が attestation・foundation・showcase にあり、今回の仕様の差分とは別。未観測 28 件は check.txt に内訳が無く、1 件ずつは確かめていない
+          - 確認し直す前にコードへ書いてフックに差し戻された件は、資料の説明では元に戻してある。その直しは、この確認が通ってから書き直すこと（元に戻したことは、自分では確かめていない）
     - panelist: skeptic-1
       stance: skeptic
       vote: approve
-      reason: 'STORY-0007-HELP の「人だけが実行できるコマンドの使い方を、AI に確かめてもらいたい」に、REQ-0017-03-HUMAN-ONLY の例外と AC-0017-54（6 コマンド × 7 通り）が応えている。例外は引数が --help か -h の 1 つだけのときに限られ、issue #85 の案と一致する。引数なし・ほかの引数付き・後ろに別の実行が続く形の拒否（AC-0017-55）と、記録ファイルへのリダイレクトの拒否（AC-0017-56）も例で決まっているので、人だけが実行できる制限は緩まず、次の工程も迷わず進める。'
+      reason: 今回の直し 2 つは、STORY-0008-MERGE の「main を AI に取り込んでもらう」に応える sdh merge-records と委任の並びに伴うもので、要求の動きは変えていない。AC-0024-21 の除外は「環境契約と sdh merge-records で増えた出力」に限られ、詳細の「置き換え」の表（help の env と merge-records の行だけ）と一致し、REQ-0012-14 の理由は要求の文と AC-0012-88 に合う。人の答え「変わった工程は全部やり直す」とも食い違わず、sdh check のエラーも 0 件なので、差し戻す問題は無い。
       concerns:
-          - 差し戻す理由ではない。「使い方の表示は何も記録しない」という前提は、sign.rs（examine・approve）・delegate.rs・undo.rs をコードで読み、引数の読み取りで終了コード 2 になり、require_human や記録より前に終わることを確かめた。accept と restart は引数を読む行だけを見た。コマンドは実行していないので、AC-0012-87 の 12 通りは実装の工程でテストすること
-          - 今の src/gate/domain/shell.rs の単体テスト（redirects）は「t 2>&1 >out」の語に 1 が残ることを期待しており、新しい仕様（番号は引数に含めない）と合わない。実装の工程で、期待値と redirect のコメントを一緒に直すこと
-          - 2>&1 と「>& ファイル」の読み方の直しは、--help 以外のコマンド（cp・mv・rm など）の判定も変える。ストーリーの文には無いが、AI がよく付ける 2>&1 を引数に数えないために要る直しで、AI が決めたことと影響が FEAT-0024-COMPAT.md に書かれ、AC-0017-57 で確かめるので、広げすぎではないと判断した
-          - -help・--help=1 は、コマンド自身は使い方として扱うが、フックは拒否する。AC-0017-55 で決めてあり、AI は --help か -h を使えばよいので困らない
-          - sdh check はエラー 0 件。SIGNOFF-STALE 2 件は今回の変更による失効で、確認し直せば解消する。ENV-DECLARED 3 件は、今回の差分が触れていない attestation・foundation・showcase のコードへの警告である。未観測 28 件の内訳は check.txt に無く、見ていない
+          - 差し戻しではない：REQ-0012-14 の理由の「日時だけで探すと、任せていない人が取り消せて」は、合議の記録が無いか、日時の違うもの・通らなかったものに変わったときには今も当てはまる（AC-0012-62・88 で、日時以前でいちばん新しい委任に戻すと決めている）。要求の文に明記してあり、0.9.19 と同じ動きなので、このままでよい
+          - 詳細「0.9.19 と違う動き」に足した行（AC-0012-88、AC-0013-47・48、AC-0016-31・32、AC-0017-58〜72 など）のうち、AC-0012-88 は受入基準の文と読み比べて合っていた。ほかの行は、1 件ずつは照合していない
+          - ENV-DECLARED の警告 3 件は、今回の差分と関係の無い既存のコードへのもの。SIGNOFF-STALE の 2 件（feature・verify）は仕様を変えたためで、feature はこの確認で、verify は次の工程で確認し直す。未観測 28 件と仮定 1 件は、check.txt に内訳が無いので中身を確かめていない
     - panelist: skeptic-2
       stance: skeptic
       vote: approve
-      reason: STORY-0007-HELP の「人だけが実行できるコマンドの使い方を、AI に確かめてもらいたい」に、REQ-0017-03 の例外と AC-0017-54（6 コマンド×7 通り。2>&1 やパイプ付きも含む）が応えている。例外は引数 1 つだけに限られ、AC-0017-55・56 がほかの引数・後続の実行・記録への出力を拒否するので、人だけが実行できる制限は緩まない。前提の「使い方の表示は何も記録しない」も、6 コマンドのコードを読み、どれも引数の読み取りで使い方を出し、人の端末の確認より前に終了コード 2 で終わる作りだと確かめた（実行はしていない）。
+      reason: STORY-0008-MERGE の「先に main に入った作業を AI に取り込んでもらう」に応える機能（sdh merge-records、マージの途中のフックの例外、進め方の文書化）は、前の確認から変わっていない。今回の 2 つの直しは、増えたコマンドの行を 0.9.19 との比較から除くことと、sdh undo で任せた人の決め方を変えた理由の追記だけで、要求の文は変えておらず、人の答え「変わった工程は全部やり直す」とも食い違わない。差し戻すほどの問題は見つからなかった。
       concerns:
-          - 差し戻す理由ではないが、REQ-0017-03 は「引数が 1 つだけ」とする一方、`sdh approve --help $(echo model)` は許可される。詳細 FEAT-0017-GATE.md に限界として書かれ、コマンドは先頭の --help で終わるので記録はされない
-          - 実装では、src/gate/domain/shell.rs の `redirect` が `>&` の後の語を引数に残す作りなので、番号・`-`・ファイルの 3 通りに分ける直しが要る。既存の単体テスト（`t 2>&1 >out` の words に "1" を期待）も、新しい仕様に合わせて直すこと
-          - '`>&` の直しは、ストーリーの外の cp・mv・rm などの判定も変える。`--help 2>&1` を許可するのに要る直しで、互換の表（FEAT-0024-COMPAT.md）と AC-0017-57 に書かれているので、範囲の広げすぎとは見ない'
-          - check.txt はエラー 0 件。警告は、今回の差分と関係の無い ENV-DECLARED 3 件と、今回の変更による SIGNOFF-STALE 2 件（feature・verify）で、進める妨げにならない。未観測 28 件と仮定 1 件の中身は、資料に無いので見ていない
+          - AC-0024-21 の直しは、詳細 FEAT-0024-COMPAT の「置き換え」の表（help の env と merge-records の行を削除して比較）とも、tests/acceptance/feat_0024_baseline.rs（sdh help のときだけ、その 2 つの行を除く）とも合っている。除く範囲は広がりすぎておらず、ほかの出力の違いは今までどおり失敗になる
+          - REQ-0012-14-UNDO の理由の追記は、前の合議で私が出した申し送りに応えている。要求の文と AC-0012-88（委任が複数並ぶ場合に、だれが取り消せるか）とも合っている
+          - 詳細 FEAT-0024-COMPAT の「0.9.19 と違う動き」の表には、AC-0012-88・AC-0013-47/48・AC-0016-31/32・AC-0017-58〜72 の行があり、AI レビューの指摘に応えている
+          - sdh check はエラー 0 件。SIGNOFF-STALE の 2 件（feature・verify）は仕様を変えたためで、feature は今回、verify は次の工程の確認し直しで消える想定。ENV-DECLARED の 3 件はプロセスを起動するコードへの警告で、今回の 2 つの直しとは関係しない。未観測 28 件は、check.txt に内訳が無いので 1 件ずつは確かめていない。verify の確認で、受入基準の結果がそろっていることを確かめること
+          - フックに差し戻されたコードの書き込みを元に戻したことは、資料の説明を読んだだけで、git の状態では確かめていない。検証のレビューで見つかった直しは、feature の確認が有効になってから入れること。その直しで仕様も変わるなら、もう一度 feature の確認が要る

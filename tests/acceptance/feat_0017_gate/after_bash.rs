@@ -12,7 +12,7 @@ const START: &str = "Bash で、書いてはならない時点のファイルを
 const SCRIPT: &str = "python3 -c 'print(1)'";
 
 /// 実行の前のフックを呼び、run でファイルを変え、実行の後のフックを呼ぶ。
-fn around(w: &Workspace, change: impl FnOnce()) -> Output {
+pub fn around(w: &Workspace, change: impl FnOnce()) -> Output {
     assert_silent(&bash(SCRIPT).before(w, &Confirmed::default()));
     // ファイルの更新時刻は数ミリ秒の単位なので、開始時刻より確かに後にする
     std::thread::sleep(Duration::from_millis(20));

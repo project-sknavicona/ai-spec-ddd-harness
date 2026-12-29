@@ -19,6 +19,7 @@
 //! | `sdh impact` | [`impact::impact`] | — | 要る |
 //! | `sdh env list` | [`env_list::list`] | — | — |
 //! | `sdh why` | [`why::why`]（表示は verdict） | — | 要る |
+//! | `sdh merge-records` | [`merge_records::merge_records`] | — | — |
 //! | `sdh ci signoffs` | [`ci::ci`] | — | — |
 
 pub mod accept;
@@ -29,6 +30,7 @@ pub mod content;
 pub mod delegate;
 pub mod env_list;
 pub mod impact;
+pub mod merge_records;
 pub mod panel;
 pub mod resolve;
 pub mod restart;

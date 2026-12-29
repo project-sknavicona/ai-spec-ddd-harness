@@ -2,7 +2,7 @@ format: sdh/feature@1
 id: FEAT-0016-CIRECORD
 title: "CI での確認の記録の検査"
 purpose: "プルリクエストや push に含まれる審査・承認の記録が、規則どおりに作られたかを CI で検査する。ローカルでの検査を通らない記録が共有のリポジトリに入り、確認していない変更で別の所が壊れるのを防ぐ"
-stories: [STORY-0001]
+stories: [STORY-0001, STORY-0008-MERGE]
 requirements:
   - id: REQ-0016-01-RANGE
     ears: "sdh ci signoffs を実行したとき、システムは指定した範囲か、GitHub Actions のイベントから求めた範囲で変わった審査・承認の記録を検査の対象にしなければならない"
@@ -41,8 +41,8 @@ requirements:
       elements: [POL-0603-CI-RECORDS, INV-0602-NOT-SELF, INV-0616-ALL-REVIEWERS, INV-0617-CURRENT]
       flows: [FLOW-0007-BUNDLE-NAME]
   - id: REQ-0016-06-PANEL
-    ears: "by が ai-panel の記録を検査するとき、システムは合議の票と、根拠の委任が、その記録の日時に有効だったことを確認しなければならない"
-    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。任せていない作業の確認や、票の足りない確認が入る"
+    ears: "by が ai-panel の記録を検査するとき、システムは合議の票と、根拠の委任（合議の記録とストーリーも日時も同じもの。無ければ、日時が同じもの）が、その記録の日時に有効だったことと、その委任（ストーリーと日時が同じもの）が委任の記録に初めて現れたコミットの作者が、委任の by と同じ人であることを確認しなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。任せていない作業の確認や、票の足りない確認が入る。ストーリー STORY-0008-MERGE から AI が決めた：並行する作業を合わせると、同じ日時で別のストーリーの委任が並びうる。日時だけで探すと、正しい記録を誤りにし、人の委任の日時と by を写してストーリーだけを変えた委任を、人のコミットしたものとみなす"
     touches:
       context: confirmation
       elements: [POL-0603-CI-RECORDS, Panel, Delegation, INV-0609-ONE-CYCLE, INV-0610-COMMITTED-BY-OWNER, INV-0611-FIVE-VOTES, INV-0612-MAJORITY]
@@ -206,3 +206,13 @@ acceptance:
     given: "git のリポジトリである案件"
     when: "sdh ci signoffs --base <存在しないコミット> を実行する"
     then: "「git の履歴を読めません」を含む誤りを出し、終了コード 1"
+  - id: AC-0016-31-SAME-TIME
+    requirement: REQ-0016-06-PANEL
+    given: "人が委任をコミットし、合議で通った field の記録がある。別の人が同じ日時に別のストーリーでした委任が、先にコミットされ、先に並んでいる"
+    when: "sdh ci signoffs を実行する"
+    then: "終了コード 0"
+  - id: AC-0016-32-COPIED
+    requirement: REQ-0016-06-PANEL
+    given: "人 A が STORY-0001 の委任をコミットした。別の人が、at と by を写してストーリーだけを変えた委任を、書き足してコミットした場合と、A の委任のストーリーを書き換えてコミットした場合がある。どちらにも、そのストーリーの合議で通った field の記録がある"
+    when: "sdh ci signoffs を実行する"
+    then: "どちらも、委任をコミットした人が違うことを出し、終了コード 1"

@@ -157,9 +157,15 @@ impl RecordFiles {
         self.write(RESTARTS_FILE, &records.to_yaml())
     }
 
-    /// 記録を、前の版のバイト列に戻す。
+    /// 記録に、git の衝突の印が残っているか。
+    pub fn has_conflict_marker(&self, rel: &str) -> bool {
+        let content = std::fs::read(files::join(&self.root, rel)).unwrap_or_default();
+        content.split(|byte| *byte == b'\n').any(|line| line.starts_with(b"<<<<<<<"))
+    }
+
+    /// 記録を、決まったバイト列（前の版や、マージで決まった内容）にする。
     pub fn restore(&self, rel: &str, content: &[u8]) -> Result<(), String> {
-        std::fs::write(files::join(&self.root, rel), content).map_err(|e| e.to_string())
+        files::write(&files::join(&self.root, rel), content).map_err(|e| e.to_string())
     }
 
     pub fn remove(&self, rel: &str) -> Result<(), String> {

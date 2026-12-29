@@ -1,20 +1,20 @@
 format: sdh/panel@1
 bundle: verify
-story: STORY-0007-HELP
-delegation: "2026-12-29T02:16:05Z"
+story: STORY-0008-MERGE
+delegation: "2026-12-29T05:31:12Z"
 round: 1
 result: approved
-at: "2026-12-29T02:43:12Z"
-tool_version: 0.12.0
+at: "2026-12-29T06:32:06Z"
+tool_version: 0.12.5
 files:
     - path: spec/contexts/attestation/model.yaml
       blob: 40b489b2cfabd21291aee75e7c71a4a6f9db5b1c
     - path: spec/contexts/confirmation/model.yaml
-      blob: dc28852e466d692827a978c6756e690041220e19
+      blob: 3285e18ae183cbbf25608fd6ef041f173c47e00d
     - path: spec/contexts/foundation/model.yaml
       blob: a5ca763849108c32494ca363ec43b003f58ba920
     - path: spec/contexts/gate/model.yaml
-      blob: bed4e67454f3783dfd126d861bfc3d1d540abb87
+      blob: 43652a54cc46ff1929533bd2fa8cdd1b8bc38939
     - path: spec/contexts/observation/model.yaml
       blob: 6bbb4fcb3a58b25fd02ecec16d51d055afae4f40
     - path: spec/contexts/procedure/model.yaml
@@ -52,17 +52,17 @@ files:
     - path: spec/features/FEAT-0011-RECHECK.yaml
       blob: ae9c2304b5c6314ab0a3528777069fb3a1877fe7
     - path: spec/features/FEAT-0012-SIGNOFF.yaml
-      blob: f87bae8755b3aff962c4f4cab215b99e004e01f9
+      blob: a160f1d7556c24ca1158a41664f0752d79c47d46
     - path: spec/features/FEAT-0013-PANEL.yaml
-      blob: 2abe370984f0cb6bb925d6e672877517aa1c1a06
+      blob: cab323cba659d28958e30d4e1d1e53903d0e86ea
     - path: spec/features/FEAT-0014-REWORK.yaml
       blob: 811a36e71c996e36b68cfcbf3894e70ddb7acdec
     - path: spec/features/FEAT-0015-DECISION.yaml
       blob: 0fd0501381a7fb2c041d7c63d3eb84b4109ec315
     - path: spec/features/FEAT-0016-CIRECORD.yaml
-      blob: db62fd5cb389a1aa00d0bdfbee74e8b1efa2a1da
+      blob: be996d05e2c60d5957270d642f9d05d98c733f56
     - path: spec/features/FEAT-0017-GATE.yaml
-      blob: c37aa3d6010530f8a35ee25ea9f5cd14dfa078df
+      blob: 949ff2149c0222c9b3c791cfc6edeedae22c3247
     - path: spec/features/FEAT-0018-CONTRACT.yaml
       blob: d0c9cdfbefff66abbea7c44e81275bffad34e5fd
     - path: spec/features/FEAT-0019-EXPLAIN.yaml
@@ -76,11 +76,13 @@ files:
     - path: spec/features/FEAT-0023-DISTRIBUTE.yaml
       blob: 8a63d34fe19b0c4a6ed1f30613b61e253f735718
     - path: spec/features/FEAT-0024-COMPAT.yaml
-      blob: 83ebc824505798545d279d88330e3264c472cf5c
+      blob: 4ed35020d613ca5ab53826bb08af3a8181f3917c
     - path: spec/features/FEAT-0025-ENVIRONMENT.yaml
       blob: 3dd16b06c99bf7750e37331e7041b4f0b4a4dff2
     - path: spec/features/FEAT-0026-MIGRATE.yaml
       blob: c424a8f408a46d3132c878648b3d1941db273b6e
+    - path: spec/features/FEAT-0027-MERGE.yaml
+      blob: 549450046932ca9a2d193bede081c4877374f8b9
     - path: spec/flows/FLOW-0001-CONTENT-DIGEST.yaml
       blob: 89fee727645ebb2b3976a226aee3b01de100d1ae
     - path: spec/flows/FLOW-0002-ACCEPTANCE-RESULT.yaml
@@ -107,48 +109,43 @@ votes:
     - panelist: advocate-1
       stance: advocate
       vote: approve
-      reason: STORY-0007-HELP の「人だけが実行できるコマンドの使い方を、AI に確かめてもらいたい」は、6 つのコマンドすべてで --help と -h だけの実行をフックが許可する形で実現している（AC-0017-54）。ほかの引数があるとき・引数が無いときは今までどおり拒否し（AC-0017-55）、使い方の表示が何も記録しないことも確かめてある（AC-0012-87）ので、人だけが実行できるという制限は緩んでいない。受領証は受入基準 1185 件すべて pass、sdh check のエラーは 0 件で、版も規約の 6 か所が 0.12.4 にそろっている。
+      reason: 'STORY-0008-MERGE の「先に main に入った作業を、自分のブランチに AI に取り込んでもらいたい」に、`sdh merge-records` とフックのマージ途中の例外で応えており、issue #86 の 2 つの拒否（工程の順・記録の書き換え）がどちらも解ける形になっている。人の答え「変わった工程は全部やり直す」「進め方の文書化」とも食い違わず（両側が変えた審査・承認は相手の側にそろえて失効させ、手順は sdh-run と docs/04-tool.md にある）、受領証では FEAT-0027 の 28 件と、フック・合議・取り消し・CI の追加分の受入基準がすべて pass になっている。'
       concerns:
-          - '出力の向け先の読み方（2>&1・>& ファイル・> $(…)）の変更は、issue #85 の案より広い。ただし AI は使い方を --help 2>&1 で読むことが多いので必要な変更で、理由と動きの違いは FEAT-0024-COMPAT の詳細に書いてあり、AC-0017-56・57 で確かめている。直す必要は無い'
-          - 使い方の表示は終了コード 2 で終わる（今までと同じ動きで、AC-0012-87 に明記）。AI が失敗と読み違えることはありうるが、使い方の文は出るので、ストーリーの妨げにはならない
-          - skill の文は「--help だけは、AI も実行できます」で、-h も許可されることは書いていない（docs/04-tool.md・docs/05-plugin.md には両方ある）。案内としては足りるので、直さなくてよい
-          - sdh check の警告 4 件のうち、ENV-DECLARED の 3 件は今回の差分に無いファイルへの指摘で、SIGNOFF-STALE は今回の verify の確認で解消する見込みのもの。未観測 28 件は、件数だけを見て内訳は確かめていない
+          - 委任が使い終わったか別のストーリーのものになると、マージの後に人の端末での sdh delegate（場合により先に --revoke）が要る。取り込み自体は AI が終えられ、案内も出るので、差し戻す理由にはしない
+          - --no-commit を付けずに衝突なしでコミットまで進むと、混ざった記録をフックは見つけられない。手順に太字の注意と戻し方があり、限界も詳細に書いてあるので、今回はこれで足りる
+          - sdh check の ENV-DECLARED の警告 3 件（うち foundation の git.rs は今回 git の使い方が増えたファイル）は不合格にはならないが、MERGE_HEAD・AUTO_MERGE などの git の挙動を環境契約に書くかを、次に検査範囲を直すときに考えるとよい
     - panelist: advocate-2
       stance: advocate
       vote: approve
-      reason: 'ストーリーの「人だけが実行できるコマンドの使い方を、AI に確かめてもらいたい」に、6 つのコマンドすべての --help と -h で応えている（AC-0017-54・AC-0012-87 は受領証で pass）。許可は引数が 1 つだけのときに限り、コマンドも先頭の --help・-h で使い方を出して何も実行せずに終わるので（src/foundation/domain/args.rs の parse）、issue #85 の「制限を緩めない」とも合う。受入基準 1185 件はすべて pass、sdh check のエラーは 0 件で、次へ進めてよい。'
+      reason: STORY-0008-MERGE の「先に main に入った作業を AI に取り込んでもらいたい」には、`sdh merge-records` とフックのマージ中の例外で応えており、「記録が衝突すると人が端末でやり直す」困りごとも、読めない記録と委任の切れを除いて解ける。人の答え（変わった工程は全部やり直す・進め方の文書化）とも合い、AC-0027 の 28 件すべてにテストがあって、フックのテストは本物の git でマージを起こして確かめている。受領証は終了コード 0・dirty なし、sdh check はエラー 0 件で、次へ進めてよい。
       concerns:
-          - 2>&1 や >& ファイル の読み方の修正は、issue に書かれた範囲より広い。ただし、使い方は標準エラー出力に出るので --help 2>&1 を通すのに要り、FEAT-0024-COMPAT の詳細に変更として記録され、AC-0017-56・57 で確かめてあるので、追加しすぎとはみなさない
-          - 使い方を表示したときの終了コードは 2 のまま（AC-0012-87 に明記）。AI が失敗と読む余地はあるが、使い方の文は読めるので、ストーリーの妨げにならない
-          - sdh check の警告 4 件のうち、ENV-DECLARED の 3 件は今回の差分に無いファイルへのもの。SIGNOFF-STALE は verify の承認の失効で、この合議で確認し直す対象そのもの
+          - '`--no-commit` を付けずに衝突なしでコミットまで進むと、混ざった記録をフックは見つけられない。手順・docs・詳細に太字の注意とやり直し方が書いてあるので、この工程では許容できる'
+          - 相手の verify の確認が新しいと委任が使い終わりになり、マージの後に人の `sdh delegate` が要る。取り込み自体は AI が終えられ、案内も出るので、ストーリーには反しない
+          - 警告 SIGNOFF-STALE（verify）は、この確認を記録すれば解ける見込み。ENV-DECLARED の 3 件は、環境契約を書くかの問いで、この変更の動きを妨げない
     - panelist: neutral-1
       stance: neutral
       vote: approve
-      reason: STORY-0007-HELP の「人だけが実行できるコマンドの使い方を、AI に確かめてもらいたい」に対し、6 つのコマンドすべてで引数が --help か -h の 1 つだけの実行をフックが許可し、AI がよく付ける 2>&1 や | head も通る。ほかの引数があるとき・引数が無いときは今までどおり拒否し、使い方の表示で何も記録しないことも AC-0012-87 で確かめている。関係する受入基準 5 件（AC-0012-87、AC-0017-54〜57）は最新の受領証でどれも pass、sdh check のエラーは 0 件なので、人が見ても次へ進めてよいと言うと判断した。
+      reason: STORY-0008-MERGE の「先に main に入った作業を AI に取り込んでもらいたい」に、sdh merge-records（両側が変えた記録を 1 通りに決める）と、マージの途中だけのフックの例外、sdh-run と docs/04-tool.md の手順がそろって応えている。困りごと（記録が衝突すると AI が終えられず、人が端末でやり直す）は、読めない記録と委任の頼み直しを除いて解ける。人の答え「変わった工程は全部やり直す」とも食い違わず、本物の git でマージするテストを含む受入基準がすべて pass している。
       concerns:
-          - '良い点：許可の条件が「引数がちょうど 1 つ」と狭く、issue #85 の案のとおり。拒否が続くことも 10 通りのコマンドで確かめている'
-          - 良い点：版の 6 か所、docs の 2 ファイル、skill の「しないこと」がそろって更新され、AI が使い方を見てよいと分かる
-          - 範囲の広がり：シェルの字句の読み方（2>&1 の番号、>& ファイル、> $(…)）も変わり、--help 以外のコマンドの判定にも影響する。--help 2>&1 を通すために要る変更で、書き込みの見逃しと誤った拒否も減り、FEAT-0024-COMPAT の詳細に理由があるので、追加しすぎとは見ない。PR の説明にも書くとよい
-          - --help の終了コードは 2 のまま（AC-0012-87 に明記）。AI には失敗に見えることがあるが、使い方は標準エラー出力に出るので、ストーリーの妨げにはならない
-          - spec/reviews/verify.yaml は round 1・指摘なしだけで、1 回目の指摘と直した内容は残っていない。直した結果のうち、出力の向け先のコマンドと「2>& 1」は単体テスト、docs/05-plugin.md と AC-0012-87 は差分で確かめたので、反対の理由にはしない
-          - 資料の「受入テスト 1248 件」は、受領証の「受入基準 1185 件（pass 1185、fail 0、not_run 0）」と数え方が違う。.sdh/log/attest.txt にはテストの件数が出ていないので、1248 件と、実行しない 2 件は確かめていない
-          - sdh check の警告 4 件のうち、ENV-DECLARED の 3 件は今回の差分に無いコードへの指摘。SIGNOFF-STALE は verify の承認の失効で、今回の確認で解消する見込み
+          - 良い点：内容を HEAD・MERGE_HEAD・分かれる前だけから決めるので、AI が記録を選べない。片側にそろえるだけの書き換えも差し戻し、通らなかった合議の回数も減らない（AC-0017-61・62、AC-0027-08 のテストで確認）
+          - 欠け：--no-commit を付け忘れて衝突が無いと、混ざった記録がそのままコミットされ、フックは見つけられない。手順の太字の注意と戻し方だけで防ぐので、起きるようなら機械での検出を次の課題にするとよい（今回は止めない）
+          - 欠け：相手の側の verify の確認で委任が使い終わると、人が sdh delegate をやり直す必要が残る。手順 8 とコマンドの出力で案内されるので、進めてよい
+          - 欠け：合わせる処理のテストは部品ごとで、手順 1〜8（マージから確認のやり直しと sdh ci signoffs まで）を通しで動かすテストは、差分には見当たらない。次に実際に main を取り込むときに、手順どおりに終わるかを確かめるとよい
+          - sdh check の SIGNOFF-STALE（verify）はこの確認で解ける。ENV-DECLARED の警告 3 件は、マージの機能を妨げない
     - panelist: skeptic-1
       stance: skeptic
       vote: approve
-      reason: STORY-0007-HELP の「人だけが実行できるコマンドの使い方を、AI に確かめてもらいたい」に応えている。6 つのコマンドとも、引数が --help か -h の 1 つだけならフックが通し、使い方を出すだけで何も記録しない（AC-0012-87・AC-0017-54）。ほかの引数が付くとき・引数が無いとき・記録への書き込みは拒否のままで（AC-0017-55・56）、関係する受入基準は受領証ですべて pass なので、差し戻す問題は無い。
+      reason: STORY-0008-MERGE の「先に main に入った作業を AI に取り込んでもらう」は、sdh merge-records、マージの途中のフックの例外、sdh-run と docs/04-tool.md の手順で、始めからコミットの後の確認のやり直しまでつながっている。人の答え「変わった工程は全部やり直す」とも合い（両側が変えた組は相手の側にそろえ、合わせて変わった工程は失効する。AC-0027-17）、issue の再現の場面（衝突・片側にそろえた記録・衝突したコード）には本物の git を使うテストがある。反対派として例外・境界・失敗の場面をコードの差分とフック・CI のテストで探したが、差し戻すほどの問題は見つからなかった。
       concerns:
-          - 資料はテストを「受入テスト 1248 件、2 件は実行しない」とするが、.sdh/log/attest.txt は「受入基準 1185 件：pass 1185、not_run 0」。テストの件数と受入基準の件数の違いと思われるが、1248 という数は渡された記録では確かめられなかった。PR に書くときは、どちらの件数かを明記するとよい
-          - AI レビューの 1 回目の指摘 4 件は spec/reviews/verify.yaml に残っていない（round 1・findings は空）。経緯は資料にしか無いので、PR の説明に書くとよい。4 件とも、差分で直っていることは確認した
-          - 出力の向け先の読み方の変更（>& ファイル、> $(…) など）は、ストーリーの文面より広い。ただし --help 2>&1 を引数 1 つと数えるために要り、FEAT-0024-COMPAT の詳細に違いとして書かれ、AC-0017-57 と単体テストもあるので、追加しすぎとはみなさない
-          - sdh approve --help $(echo model) は、フックでは許可される。コマンドが先頭の --help で使い方を出して終わるので記録はされず、FEAT-0017-GATE の詳細に限界として書かれている。この形そのもののテストは無い
-          - sdh check はエラー 0 件・警告 4 件・未観測 28 件。ENV-DECLARED の 3 件は今回変えていないファイルのもの、SIGNOFF-STALE はこの合議で確認し直す対象なので、進めてよい。未観測 28 件の内訳は資料に無く、確かめていない
+          - 差し戻しの理由ではない：--no-commit を忘れて衝突なしでコミットまで進むと、混ざった記録をフックが見つけられない。手順の太字の注意と、詳細の「限界と抜け方」に書いてあり、戻し方もあるので進めてよい。実際に起きるようなら、コミットの後に見つける検査を別の issue で考える
+          - 差し戻しの理由ではない：受領証の tool_version は 0.12.0 で、AI レビューの記録は 0.12.5。受領証は前の版の sdh で作られたと読める。テストの対象は今のコミット（a2811fb、dirty は false、終了コード 0）なので、結果の根拠としては足りる
+          - 差し戻しの理由ではない：別のストーリーの委任がいちばん新しいと、マージの後に人の sdh delegate（場合により先に --revoke）が要る。人の手間は 0 にはならないが、委任は人だけが行う決まりで、出力と手順で案内している
+          - 差し戻しの理由ではない：sdh check の ENV-DECLARED の警告 3 件（git などの起動に環境契約が無い）が残る。今回、AUTO_MERGE や resolve-undo という git の挙動への依存が増えたので、次に検査範囲を直すときに環境契約へ書くとよい。AUTO_MERGE が無い場合は今までどおり調べる安全側の動きで、テスト（AC-0017-68）もある
     - panelist: skeptic-2
       stance: skeptic
       vote: approve
-      reason: STORY-0007-HELP の「人だけが実行できるコマンドの使い方を、AI に確かめてもらいたい」は、6 つのコマンドの --help / -h（2>&1 などを付けた形も含む）を拒否しないことで実現し、AC-0017-54 と AC-0012-87 のテストで確かめている。ほかの引数があるとき・引数が無いとき・後ろに別の実行が続くとき・記録へ出力するときは拒否のままで、出力の向け先に隠した実行も見つけるので、人だけが実行できる制限は緩んでいない。差分と shell.rs を読んで抜け道を探したが、差し戻すほどの問題は無かった（テストは自分では実行せず、受領証の記録で確認した）。
+      reason: STORY-0008-MERGE の「先に main に入った作業を AI に取り込んでもらいたい」に対し、sdh merge-records が確認の記録を 1 通りに合わせ、フックは衝突したファイルと git が合わせたままの内容を通すので、読めない記録と委任の頼み直しを除き、人の端末なしで取り込みを終えられる。人の答え「変わった工程は全部やり直す」「進め方の文書化」とも合う（AC-0027-17 で失効を確かめ、sdh-run の手順と docs/04-tool.md に同じ進め方がある）。受領証では FEAT-0027 の 28 件と AC-0017-58〜72 がすべて pass で fail は無く、差し戻すほどの問題は見つからなかった。
       concerns:
-          - 差し戻しの理由ではない：shell.rs は 1 桁の番号だけを出力の番号と読むので、`sdh approve --help 12>&1` のような 2 桁の番号では 12 が引数に残り、拒否される。安全な側の誤りで、普通は使わない形
-          - 差し戻しの理由ではない：使い方の表示は終了コード 2 で、標準エラー出力に出る（今までの動きのまま）。AI が失敗と読み違えるおそれはあるが、内容は読める
-          - 資料の「受入テスト 1248 件」と、.sdh/log/attest.txt の「受入基準 1185 件（pass 1185、fail 0、not_run 0）」は件数が違う。テストの数と受入基準の数の違いと思われるが、確かめていない。PR に書くときは、どちらの数かを明記するとよい
-          - sdh check の ENV-DECLARED の警告 3 件は、今回の差分に無いファイルのもので、このストーリーの妨げにならない。SIGNOFF-STALE は、この verify の確認を記録すれば解消する見込み
+          - --no-commit を付けずに衝突なしでコミットまで進んだマージでは、両側の行が混ざった記録をフックが見つけられない。手順・文書・詳細に限界と戻し方が書いてあるので、差し戻す理由にはしない
+          - 相手の側の委任や verify の確認が新しいと、マージの後に人が sdh delegate（場合により先に --revoke）を実行する手間は残る。コマンドの出力と手順で案内されており、取り込み自体は AI が終えられる
+          - 衝突を直した後のファイルは、コミットまで工程の順を調べないので、衝突と関係の無い変更も混ぜられる。仕様で決めた動きで、変わった工程は確認し直すので許容できる

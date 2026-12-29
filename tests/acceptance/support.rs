@@ -14,6 +14,7 @@
 //! | 例の案件を判定し、指摘を調べる | [`judging::judged_project`]・[`judging::messages`]・[`judging::Want`] |
 //! | コードのある例の案件を用意し、基点とも比べて判定する | [`code_project::code_project`]・[`code_project::judged_against`] |
 //! | 例の案件で審査・承認のコマンドを動かし、記録と状態を調べる | [`confirming::Confirming`] |
+//! | 2 つのブランチで変えた案件を、git のマージの途中にする | [`merging::diverged`]・[`merging::start_merge`] |
 //! | まだ無い名前を仕様に先に書いた案件を用意する | [`planned::ordering`]・[`planned::with_coupon`] |
 //! | シェルスクリプトを、コマンドをまねて実行する | [`scripts::ScriptRun`] |
 
@@ -23,6 +24,7 @@
 pub mod code_project;
 pub mod confirming;
 pub mod judging;
+pub mod merging;
 pub mod planned;
 pub mod rust_source;
 pub mod scripts;

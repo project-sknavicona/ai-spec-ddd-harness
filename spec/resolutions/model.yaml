@@ -33,3 +33,11 @@ entries:
       by: ai-panel
       at: "2026-12-29T02:20:19Z"
       via: panel
+    - key: M5:inv-INV-0605-UNDO
+      rule: M5
+      title: 次の 5 件は、共通の理由に、その要素だけの別の決定を補足として追加しています。補足の決定でよいですか。
+      how: accepted
+      note: そのままでよい。resolve.txt に 5 件の一覧は無いが、model のファイルで補足に「決めた」とあるのは INV-0605-UNDO・INV-0609-ONE-CYCLE・INV-0613-STOP-AT-THREE・INV-0702-RECORDS・INV-0703-STAGE で、件数が合う。取り消せる人の取り違え、委任の範囲の超過、合議の回数の 0 戻し、だれも確認していない記録の混入を防ぎ、マージに要る所だけを緩める決定で、どれも理由が書いてある。INV-0702-RECORDS の補足のうち使い方の表示の件は STORY-0007-HELP の決定で、今回は変えていない
+      by: ai-panel
+      at: "2026-12-29T05:49:32Z"
+      via: panel

@@ -1,0 +1,93 @@
+format: sdh/demo@1
+kind: story
+story: STORY-0008-MERGE
+title: ほかの作業を AI が取り込む
+summary: "いくつかの作業を同時に進めると、確認の記録がぶつかり、人が端末で取り込みをやり直していました。今は、AI が記録を合わせて取り込めます。"
+readings:
+  - { word: "sdh", say: エスディーエイチ }
+  - { word: AI, say: エーアイ }
+scenes:
+  - title: "sdh とは"
+    lines:
+      - { text: "sdh は、AI と一緒にソフトウェアを作る開発者のためのツールです。" }
+      - { text: "AI が作ったものを確認すると、確認の記録がファイルに残ります。", focus: "a" }
+      - { text: "2 つの作業を、同時に進めることもできます。", focus: "b" }
+      - { text: "先に終わった作業は、みんなで使う元のコードに入ります。", focus: "c" }
+      - { text: "後から終わる作業は、それを取り込んでから仕上げます。", focus: "c" }
+    points: ["確認すると、記録がファイルに残ります", "同時に進めた作業は、後で 1 つに合わせます"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}code{font-family:monospace;overflow-wrap:anywhere}pre{font-family:monospace;white-space:pre-wrap;margin:6px 0 0;color:#1d2a44}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}}</style><div class=\"w\"><div class=\"b \" data-k=\"a\"><b>確認する</b>記録がファイルに残る</div><div class=\"a\">→</div><div class=\"b \" data-k=\"b\"><b>2 つの作業を進める</b>返却の機能と、検索の機能</div><div class=\"a\">→</div><div class=\"b good\" data-k=\"c\"><b>1 つに合わせる</b>先に入った作業を取り込む</div></div>"
+      caption: "2 つの作業を同時に進めるとき"
+  - title: "取り込みが途中で止まる困りごと"
+    lines:
+      - { text: "困っていたのは、いくつかの作業を AI に任せて、同時に進める人です。" }
+      - { text: "どちらの作業でも、同じ記録のファイルに書き足します。", focus: "a" }
+      - { text: "合わせようとすると、同じ場所の変更がぶつかります。", focus: "b" }
+      - { text: "ところが、確認の記録は、AI が書き換えてはいけないファイルです。", focus: "c" }
+      - { text: "AI は直せずに止まり、人が端末でやり直していました。", focus: "c" }
+    points: ["確認の記録がぶつかると、AI は直せませんでした", "人が端末で、取り込みをやり直していました"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}code{font-family:monospace;overflow-wrap:anywhere}pre{font-family:monospace;white-space:pre-wrap;margin:6px 0 0;color:#1d2a44}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}}</style><div class=\"w\"><div class=\"b \" data-k=\"a\"><b>両方が書き足す</b>同じ確認の記録に、別々の内容</div><div class=\"a\">→</div><div class=\"b bad\" data-k=\"b\"><b>ぶつかる</b>どちらを残すか決まらない</div><div class=\"a\">→</div><div class=\"b bad\" data-k=\"c\"><b>AI は直せない</b>人が端末でやり直す</div></div>"
+      caption: "前の sdh で、先に入った作業を取り込むとき"
+  - title: "AI が確認の記録を合わせる"
+    lines:
+      - { text: "今の sdh で、AI が取り込んでみます。" }
+      - { text: "先に入った作業を取り込むと、やはり記録がぶつかりました。", focus: "1-3" }
+      - { text: "そこで、記録を合わせるコマンドを実行します。", focus: "4-5" }
+      - { text: "両方の内容が、1 つに合わさりました。", focus: "6" }
+      - { text: "次に何をすればよいかも、続けて出ます。", focus: "7-9" }
+    points: ["AI が、確認の記録を合わせられます", "次にすることも表示されます"]
+    screen:
+      kind: terminal
+      body: |
+        【1. 先に入った作業を取り込む】
+        $ git merge --no-commit --no-ff main
+        CONFLICT (content): Merge conflict in spec/delegations.yaml
+        【2. 確認の記録を合わせる】
+        $ sdh merge-records
+        spec/delegations.yaml：両方を合わせた
+        次にすること：
+          - 変わった記録を git add し、ほかの衝突も直して、マージをコミットする
+          - コミットを終えたら、確認し直す工程を sdh status で確かめる
+      caption: "図書館の例での出力。一部の行は省略"
+  - title: "どちらの記録も残る"
+    lines:
+      - { text: "合わせた後の記録を見てみます。" }
+      - { text: "これは、作業の確認を AI に任せた、という記録です。", focus: "1" }
+      - { text: "はじめからあった、一覧の作業です。", focus: "2" }
+      - { text: "先に入った、検索の作業も残っています。", focus: "3" }
+      - { text: "自分の、返却の作業も残っています。", focus: "4" }
+      - { text: "合わせ方は決まっていて、AI は選べません。", focus: "4" }
+    points: ["どちらの作業の記録も残ります", "合わせ方は決まっていて、AI は選べません"]
+    screen:
+      kind: terminal
+      body: |
+        【合わせた後の、任せた作業の記録】
+        story: STORY-0001-LIST
+        story: STORY-0003-SEARCH
+        story: STORY-0002-RETURN
+      caption: "合わせた後のファイルから、作業の名前だけを抜き出したもの"
+  - title: "変わらないこと"
+    lines:
+      - { text: "AI が取り込めても、確認が甘くなることはありません。" }
+      - { text: "合わせて内容が変わった工程は、すべて確認し直します。", focus: "a" }
+      - { text: "記録を手で書き換えると、今までどおり止められます。", focus: "b" }
+      - { text: "記録が壊れていて読めないときは、人に直してもらいます。", focus: "c" }
+    points: ["変わった工程は、すべて確認し直します", "AI は、記録を手で書き換えられません"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}code{font-family:monospace;overflow-wrap:anywhere}pre{font-family:monospace;white-space:pre-wrap;margin:6px 0 0;color:#1d2a44}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}}</style><div class=\"w\"><div class=\"b \" data-k=\"a\"><b>内容が変わった</b>すべて確認し直す</div><div class=\"a\">→</div><div class=\"b bad\" data-k=\"b\"><b>手で書き換えた</b>今までどおり止める</div><div class=\"a\">→</div><div class=\"b \" data-k=\"c\"><b>記録を読めない</b>人に直してもらう</div></div>"
+      caption: "取り込むときも守ること"
+  - title: "まとめ"
+    lines:
+      - { text: "最後に、前と後を並べます。" }
+      - { text: "前は、確認の記録がぶつかると、人が端末でやり直していました。", focus: "a" }
+      - { text: "今は、AI が記録を合わせて、取り込みを進めます。", focus: "b" }
+      - { text: "ただし、取り込んだ作業の確認が後なら、任せる操作は、人がもう一度します。", focus: "c" }
+    points: ["AI が、先に入った作業を取り込めます", "人が任せ直すことが要る場合もあります"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}code{font-family:monospace;overflow-wrap:anywhere}pre{font-family:monospace;white-space:pre-wrap;margin:6px 0 0;color:#1d2a44}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}}</style><div class=\"w\"><div class=\"b bad\" data-k=\"a\"><b>前</b>人が端末でやり直す</div><div class=\"a\">→</div><div class=\"b good\" data-k=\"b\"><b>今</b>AI が合わせて進める</div><div class=\"a\">→</div><div class=\"b \" data-k=\"c\"><b>残ること</b>人が任せ直す場合がある</div></div>"
+      caption: "前と後と、残ること"

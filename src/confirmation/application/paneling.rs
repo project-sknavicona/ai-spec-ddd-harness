@@ -7,6 +7,7 @@ use crate::confirmation::domain::panel::{MAX_ROUNDS, PANEL_BY, Panel, PanelInput
 use crate::confirmation::domain::resolution::Resolution;
 use crate::confirmation::domain::review::required_reviewers;
 use crate::confirmation::domain::signoff::{RecordedFile, SignedBy, Signoff, kind_of_stage};
+use crate::foundation::infrastructure::git;
 use crate::specification::domain::bundle::BundleName;
 use crate::specification::domain::record_place::PANELS_DIR;
 use crate::verdict::domain::decision_point::DecisionPoint;
@@ -23,6 +24,11 @@ pub struct PanelTurn {
 impl ConfirmedProject<'_> {
     /// 合議にかけてよいかを、判定の結果が要らない範囲で調べる。
     pub fn start_panel(&self, bundle: &BundleName) -> Result<PanelTurn, Refusal> {
+        if git::is_merging(&self.loaded.root) {
+            return Err(Refusal::not_allowed(
+                "git のマージの途中です。先にマージをコミットしてください（途中で書いた合議の記録は、sdh merge-records で置き換わって消えます）",
+            ));
+        }
         let Some(delegation) = self.active_delegation() else {
             return Err(Refusal::not_allowed(
                 "AI に任されていません（sdh delegate の記録が無いか、使い終わったか、やめられています）。審査・承認は人に頼んでください（sdh status）",
@@ -40,12 +46,18 @@ impl ConfirmedProject<'_> {
                 "前の工程 {previous} の確認が有効ではありません。先に {previous} を確認してください（sdh panel --from <票> {previous}）"
             )));
         }
+        let panel_file = bundle.record_file(PANELS_DIR);
+        if self.records.has_conflict_marker(&panel_file) {
+            return Err(Refusal::not_ready(format!(
+                "{panel_file} に git の衝突の印（<<<<<<<）が残っていて、続けて通らなかった回数が分かりません。人に、マージの前のコミットから合議の記録を戻してもらってください"
+            )));
+        }
         let round = self.records.panel(bundle).ok().flatten().map_or(1, |last| last.next_round());
         if round > MAX_ROUNDS {
             return Err(Refusal::not_ready(format!(
                 "{bundle} は、AI の合議で {MAX_ROUNDS} 回続けて通りませんでした。直し続けずに、人に確認してもらいます（sdh {} {bundle}）。合議の記録：{}",
                 kind_of_stage(bundle.stage()).command(),
-                bundle.record_file(PANELS_DIR)
+                panel_file
             )));
         }
         if !required_reviewers(bundle.stage()).is_empty() {

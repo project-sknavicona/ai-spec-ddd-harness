@@ -132,6 +132,11 @@ impl DelegationRecords {
         }
     }
 
+    /// ストーリー story の作業を、日時 at に任せた委任。並行する作業を合わせると、日時だけでは 1 件に決まらない。
+    pub fn made_for(&self, story: &str, at: &str) -> Option<&Delegation> {
+        self.delegations.iter().find(|d| d.story == story && d.at == at)
+    }
+
     /// 日時 at にした委任。
     pub fn made_at(&self, at: &str) -> Option<&Delegation> {
         self.delegations.iter().find(|d| d.at == at)

@@ -57,6 +57,7 @@ pub fn actual_commands() -> CommandList {
         .command("approve", &["root", "today", "y", "yes"])
         // y と yes は使えるが、-h には出ない
         .command("delegate", &["root", "story", "change", "revoke", "y", "yes"])
+        .command("merge-records", &["root"])
         .command("panel", &["root", "from", "today"])
         .command("demo", &["root", "check", "no-initial", "no-voice", "url", "runtime", "wait"])
         .command("wording", &["root", "list", "code", "docs"])

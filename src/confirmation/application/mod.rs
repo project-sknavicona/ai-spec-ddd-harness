@@ -16,12 +16,14 @@
 //! | 取り消し | [`undoing`] |
 //! | 値を集めて判定を呼ぶ（sdh の中で、ここだけ）。基点との比較を含む | [`one_collector::OneCollector`] |
 //! | 確認のコマンドが判定の結果を受け取る口 | [`judging::Judging`]（実際に渡すのは `OneCollector`） |
+//! | git のマージの途中で、記録を合わせる | [`merging`] |
 //! | CI で、範囲の中の審査・承認の記録を検査する | [`ci_records::CiRecords`] |
 //! | 合議で書いた記録を、票と委任から確かめ直す | `ConfirmedProject::{panel_record_problems, is_panel_record, unreadable_record}`（[`ci_records`]） |
 
 pub mod ci_records;
 pub mod delegation;
 pub mod judging;
+pub mod merging;
 pub mod one_collector;
 pub mod paneling;
 pub mod project;
