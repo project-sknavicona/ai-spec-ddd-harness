@@ -203,3 +203,19 @@ fn an_unreadable_version_is_not_skipped() {
     let output = committed(&c);
     assert!(output.code == 1 && output.stdout.contains("をコミットした人を確かめられません"));
 }
+
+/// 作者のメールアドレスを空にしてコミットした委任を、後で同じファイルを変えた人のものとはみなさない。
+#[test]
+fn a_commit_without_an_author_address_is_not_skipped() {
+    let c = Confirming::new(&full_project());
+    let mut records = c.files().delegations().unwrap();
+    records.add(Delegation::new("STORY-0001", false, APPROVER, DELEGATED_AT));
+    c.files().save_delegations(&records).unwrap();
+    c.0.git(&["add", "-A"]);
+    c.0.git(&["commit", "-qm", "写した委任", "--author=x <>"]);
+    assert_eq!(c.panel("field", &c.votes("field", 5)).code, 0);
+    c.commit_as(AUTHOR);
+    commit_delegation(&c, Delegation::new("STORY-0002", false, APPROVER, "2026-01-01T00:00:00Z"), true, APPROVER);
+    let output = ci(&c.0, &["--base", "HEAD~2", "--head", "HEAD"]);
+    assert!(output.code == 1 && output.stdout.contains("委任をコミットした人（）が違います"));
+}

@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use super::gate_inputs::{GateInputs, MergedContent};
 use crate::foundation::infrastructure::files;
 use crate::foundation::infrastructure::git::{self, MergeInProgress};
+use crate::specification::domain::record_place::{ENVIRONMENTS_DIR, RECEIPTS_DIR};
 
 /// git が、衝突の印も含めて自動で合わせた内容の木。
 const AUTO_MERGE: &str = "AUTO_MERGE";
@@ -58,10 +59,18 @@ impl MergeState {
         base.is_some() && git::blob_at(&self.root, &self.merge.theirs, path).is_none() && git::blob_at(&self.root, "HEAD", path) == base
     }
 
-    /// 決まった内容があるのに、作業フォルダーに無い記録。
+    /// 決まった内容があるか、相手だけが足したのに、作業フォルダーに無い記録。
     pub fn missing(&self) -> Vec<String> {
         let is_missing = |path: &str| !files::join(&self.root, path).exists();
         let decided = self.records.iter().filter(|(path, content)| matches!(content, MergedContent::Decided(Some(_))) && is_missing(path));
-        decided.map(|(path, _)| path.clone()).collect()
+        let added = self.added_by_theirs().into_iter().filter(|path| is_missing(path));
+        decided.map(|(path, _)| path.clone()).chain(added).collect()
+    }
+
+    /// 相手だけが足した受領証と環境の記録。自分の側が分かれた後に削除したものは含めない（手順で削除するため）。
+    fn added_by_theirs(&self) -> Vec<String> {
+        let is_in = |commit: &str, path: &str| git::blob_at(&self.root, commit, path).is_some();
+        let theirs = [RECEIPTS_DIR, ENVIRONMENTS_DIR].into_iter().flat_map(|dir| git::blobs_under(&self.root, &self.merge.theirs, dir).unwrap_or_default().into_keys());
+        theirs.filter(|path| !is_in("HEAD", path) && !self.merge.base.as_deref().is_some_and(|base| is_in(base, path))).collect()
     }
 }

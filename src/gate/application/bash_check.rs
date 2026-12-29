@@ -62,13 +62,14 @@ pub fn refusal(project: &HookProject) -> Option<String> {
     (!texts.is_empty()).then(|| texts.join("\n"))
 }
 
-/// あるはずなのに無い記録。最後のコミットにあったものと、マージの途中なら、決まった内容のあるもの。
+/// あるはずなのに無い記録。最後のコミットにあったものと、マージの途中なら、決まった内容のあるものと、相手だけが足したもの。
 fn missing_records(project: &HookProject) -> Vec<String> {
     let deleted = ProjectChanges { root: &project.root }.deleted_records();
     let Some(merge) = project.merging() else { return deleted };
     let is_expected = |path: &String| match merge.records.get(path) {
         Some(MergedContent::Decided(blob)) => blob.is_none(),
-        Some(MergedContent::Undecided(_)) => false,
+        // 決められないのは合議の内容で、同じ組の AI レビューを相手が削除したことは分かる
+        Some(MergedContent::Undecided(_)) => record_guard::is_written_by_ai_command(path) && merge.is_deleted_by_theirs(path),
         None => merge.is_deleted_by_theirs(path),
     };
     let missing: BTreeSet<String> = deleted.into_iter().filter(|path| !is_expected(path)).chain(merge.missing()).collect();

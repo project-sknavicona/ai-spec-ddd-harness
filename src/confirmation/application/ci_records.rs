@@ -136,7 +136,9 @@ impl CiRecords<'_> {
 /// 日時の文字列だけで探すと、日時と by を写してストーリーだけを変えた委任を、人のコミットしたものとみなしてしまう。
 fn first_committer(git: &GitCommand, delegation: &Delegation) -> Result<Option<String>, String> {
     let log = git(&["log", "--topo-order", "--reverse", "--format=%H %ae", "--", DELEGATIONS_FILE]).map_err(|e| format!("git の履歴を読めません: {e}"))?;
-    for (commit, author) in log.lines().filter_map(|line| line.trim().split_once(' ')) {
+    for line in log.lines() {
+        // 作者のメールアドレスが空のコミットも飛ばさない。飛ばすと、後の人が足したものとみなしてしまう
+        let (commit, author) = line.split_once(' ').unwrap_or((line, ""));
         // そのコミットで記録が削除されていれば、読めない
         let Ok(text) = git(&["show", &format!("{commit}:./{DELEGATIONS_FILE}")]) else { continue };
         match from_str::<DelegationRecords>(&text) {

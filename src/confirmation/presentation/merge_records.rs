@@ -36,7 +36,7 @@ fn run(args: &[String], console: &mut Console) -> Outcome {
         console.say("次にすること：");
         console.say("  - 変わった記録を git add し、ほかの衝突も直して、マージをコミットする");
         console.say("  - コミットを終えたら、確認し直す工程を sdh status で確かめる");
-        let revoke = if latest.state == Some(DelegationState::Active) { "。別の作業に任されたままなので、先に sdh delegate --revoke が要る" } else { "" };
+        let revoke = if latest.state == Some(DelegationState::Active) { "。別の作業に任されたままなら、先に sdh delegate --revoke が要る" } else { "" };
         console.say(format_args!("  - 委任が使えないか、自分の作業のものでなければ、人に sdh delegate --story <ストーリー> を頼む{revoke}"));
         return Ok(());
     }

@@ -94,8 +94,9 @@ impl GateInputs for Confirmed {
         Box::new(self)
     }
 
-    fn is_panel_record(&self, _: &LoadedSpec, _: &str) -> bool {
-        false
+    /// 合議の記録として正しいかは、本物の処理で確かめる。
+    fn is_panel_record(&self, loaded: &LoadedSpec, path: &str) -> bool {
+        collector().is_panel_record(loaded, path)
     }
 
     fn unreadable_record(&self, _: &LoadedSpec, _: &str) -> Option<String> {

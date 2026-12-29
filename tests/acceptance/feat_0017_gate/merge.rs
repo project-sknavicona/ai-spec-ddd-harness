@@ -6,6 +6,8 @@ use super::project::*;
 use crate::support::Workspace;
 use crate::support::merging::*;
 use crate::support::spec_project::{feature, real_ids};
+use sdh::gate::application::gate_inputs::GateInputs;
+use sdh::specification::application::load::load;
 
 const FEATURE: &str = "spec/features/FEAT-0001.yaml";
 const MODEL_APPROVAL: &str = "spec/approvals/model.yaml";
@@ -109,14 +111,20 @@ fn ac_0017_62_merge_panel() {
     let side = |result: &'static str, story: &'static str, day| {
         move |w: &Workspace| {
             delegating(story, day)(w);
-            w.write(PANEL, panel_text("verify", result, 1, story));
+            let panel = panel_text("verify", result, 1, "").replace("STORY-0001", story);
+            w.write(PANEL, format!("{panel}delegation: \"{at}\"\nat: \"{at}\"\n", at = on(day)));
         }
     };
     let w = merging(&side("rejected", "STORY-0002", 2), &side("approved", "STORY-0003", 3));
+    merge_records(&w);
+    assert_eq!(delegated(&w).len(), 3);
     let reason = reason(&w, || {
         w.git(&["checkout", "--theirs", "--", PANEL]);
     });
     assert!(reason.contains(PANEL));
+    // 委任も残っていて、合議の記録としては正しい。それでも、通らなかった回数が消えるので差し戻す
+    let loaded = load(w.path()).unwrap_or_else(|_| panic!("spec/ がありません"));
+    assert!(w.read(PANEL).contains("approved") && Confirmed::default().is_panel_record(&loaded, PANEL));
 }
 
 #[test]
@@ -247,6 +255,54 @@ fn ac_0017_69_merge_receipt() {
             None => assert!(!is_blocked),
         }
     }
+}
+
+/// 相手だけが足した受領証と環境の記録も、消せば差し戻す。自分の側が消したものは、手順で消すので対象にしない。
+#[test]
+fn records_added_by_theirs_are_not_deleted_silently() {
+    let [receipt, environment, removed] = [".sdh/attest/new.json", ".sdh/env/linux.json", ".sdh/env/old.json"];
+    let w = with_feature();
+    w.write(removed, "{}\n").init_git("h@x");
+    diverged(&w, &|w| w.remove(removed), &|w| {
+        w.write(receipt, "{}\n").write(environment, "{}\n").write(removed, "{ }\n");
+    });
+    start_merge(&w);
+    let reason = reason(&w, || [receipt, environment, removed].iter().for_each(|path| w.remove(path)));
+    assert!(reason.contains(receipt) && reason.contains(environment) && !reason.contains(removed));
+}
+
+/// 組の内容を決められなくても、相手が削除した AI レビューを git が消しただけなら差し戻さない。
+#[test]
+fn a_review_deleted_by_theirs_is_allowed_even_if_undecided() {
+    const PANEL: &str = "spec/panels/model.yaml";
+    let w = with_feature();
+    w.write(MODEL_REVIEW, "x: 前\n").init_git("h@x");
+    let ours = |w: &Workspace| {
+        w.write(PANEL, "votes: [\n");
+    };
+    let theirs = |w: &Workspace| {
+        w.write(PANEL, "result: approved\n").remove(MODEL_REVIEW);
+    };
+    diverged(&w, &ours, &theirs);
+    assert_silent(&around(&w, || start_merge(&w)));
+    assert!(!w.join(MODEL_REVIEW).exists());
+}
+
+/// 組の内容を決められず、相手が削除していない AI レビューを消したら、人に直してもらうよう案内する。
+#[test]
+fn deleting_an_undecided_review_asks_a_person() {
+    const PANEL: &str = "spec/panels/model.yaml";
+    let w = with_feature();
+    w.write(MODEL_REVIEW, "x: 前\n").init_git("h@x");
+    let panel = |text: &'static str| {
+        move |w: &Workspace| {
+            w.write(PANEL, text);
+        }
+    };
+    diverged(&w, &panel("votes: [\n"), &panel("result: approved\n"));
+    start_merge(&w);
+    let reason = reason(&w, || w.remove(MODEL_REVIEW));
+    assert!(reason.contains(MODEL_REVIEW) && reason.contains("人に直してもらって") && !reason.contains(MERGE_ADVICE));
 }
 
 #[test]

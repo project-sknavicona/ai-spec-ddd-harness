@@ -124,10 +124,10 @@ fn pairs(want: &[(&str, &str)]) -> Vec<(String, String)> {
 
 #[test]
 fn ac_0027_04_waivers() {
-    let ours = waiving(vec![waiver("同じ", "model", "自分", 5), waiver("い", "verify", "自分だけ", 1)]);
-    let theirs = waiving(vec![waiver("同じ", "model", "相手", 4), waiver("あ", "field", "相手だけ", 9)]);
+    let ours = waiving(vec![waiver("同じ", "model", "自分", 5), waiver("い", "field", "自分だけ", 1), waiver("あ", "model", "自分だけ", 1)]);
+    let theirs = waiving(vec![waiver("同じ", "model", "相手", 4), waiver("う", "field", "相手だけ", 9)]);
     let (w, _) = merged(&nothing, &ours, &theirs);
-    assert_eq!(waived(&w), pairs(&[("あ", "相手だけ"), ("同じ", "自分"), ("い", "自分だけ")]));
+    assert_eq!(waived(&w), pairs(&[("い", "自分だけ"), ("う", "相手だけ"), ("あ", "自分だけ"), ("同じ", "自分")]));
 }
 
 #[test]
@@ -371,7 +371,8 @@ fn ac_0027_12_unreadable() {
     assert!(before.contains("<<<<<<<"));
     let output = run(&w);
     assert_eq!((output.code, w.read(DELEGATIONS)), (1, before));
-    assert!(output.stderr.contains("spec/delegations.yaml の相手の側を読めません: ") && output.stderr.contains("人に端末で直してもらって"));
+    let reason = output.stderr.split("spec/delegations.yaml の相手の側を読めません: ").nth(1).unwrap().lines().next().unwrap();
+    assert!(!reason.trim().is_empty() && output.stderr.contains("人に端末で直してもらって"));
     assert_eq!(content(&w, MODEL_APPROVAL).as_deref(), Some("x: 相手\n"));
     assert!(output.stdout.contains("分からない") && !output.stdout.contains("委任が無い") && !output.stdout.contains("git add"));
 }
@@ -459,7 +460,9 @@ fn ac_0027_14_guide() {
             let at = rest.find(step).unwrap_or_else(|| panic!("{path} に、順に {step} がありません"));
             rest = &rest[at + step.len()..];
         }
-        for text in ["先に `spec/field.yaml`", "git checkout HEAD -- ", "sdh env attest", "読めない記録"] {
+        let commit = chapter.find("マージをコミットします").unwrap();
+        assert!(chapter[commit..].contains("sdh env attest"), "{path} に、コミットの後の sdh env attest がありません");
+        for text in ["先に `spec/field.yaml`", "git checkout HEAD -- ", "人に端末で直してもらいます"] {
             assert!(chapter.contains(text), "{path} に {text} がありません");
         }
     }
@@ -492,6 +495,9 @@ fn ac_0027_17_still_stale() {
     let c = Confirming::new(&full_project());
     let by_panel = |w: &Workspace, id: &str, day: u32| {
         w.write(&format!("spec/features/{id}.yaml"), format!("format: sdh/feature@1\nid: {id}\ntitle: {id}\n"));
+        write_delegations(w, &[delegation("STORY-0001", day)]);
+        let panel = panel_text("feature", "approved", 1, "");
+        w.write("spec/panels/feature.yaml", format!("{panel}delegation: \"{at}\"\nat: \"{at}\"\n", at = on(day)));
         let loaded = load(w.path()).unwrap_or_else(|_| panic!("spec/ がありません"));
         let project = ConfirmedProject::new(&loaded);
         for name in ["field", "strategy", "model", "feature"] {
@@ -534,6 +540,8 @@ fn ac_0027_19_reopened() {
     let c = confirming(&delegating(vec![delegation("STORY-0001", 3)]), &theirs);
     let output = run(&c.0);
     assert!(output.stdout.contains(&format!("いちばん新しい委任：STORY-0001（{}）：任されている", on(3))));
+    // 自分の作業の委任かもしれないので、やめるよう断定しない
+    assert!(output.stdout.contains("任されたままなら、") && !output.stdout.contains("任されたままなので"));
     c.commit_as(AUTHOR);
     let status = status(&c.0);
     assert!(status.contains(ENTRUSTED) && status.contains("STORY-0001"));

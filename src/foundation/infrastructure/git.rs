@@ -284,6 +284,31 @@ mod tests {
     }
 
     #[test]
+    fn reads_a_merge_from_a_subfolder() {
+        let (_d, root) = repository();
+        let commit = |text: &str| {
+            write(&root.join("a.txt"), text).unwrap();
+            git(&root, &["commit", "-qam", text]);
+        };
+        git(&root, &["branch", "-M", "main"]);
+        let base = head(&root);
+        git(&root, &["checkout", "-qb", "other"]);
+        commit("theirs\n");
+        let theirs = head(&root);
+        git(&root, &["checkout", "-q", "main"]);
+        commit("ours\n");
+        assert!(merge_in_progress(&root).is_none());
+        assert!(run(&root, &["merge", "--no-commit", "--no-ff", "other"]).is_err());
+        let merge = merge_in_progress(&root).unwrap();
+        assert_eq!((merge.theirs, merge.base), (theirs, Some(base)));
+        assert!(unmerged_files(&root).into_iter().eq(["a.txt"]) && resolved_files(&root).is_empty());
+        assert_eq!(blobs_under(&root, "other", ".").unwrap().get("a.txt"), Some(&blob_id(b"theirs\n")));
+        assert!(same_as(&root, "other", "a.txt", b"theirs\n") && !same_as(&root, "HEAD", "a.txt", b"theirs\n"));
+        git(&root, &["add", "a.txt"]);
+        assert!(unmerged_files(&root).is_empty() && resolved_files(&root).into_iter().eq(["a.txt"]));
+    }
+
+    #[test]
     fn exports_the_folder_without_touching_the_work_tree() {
         let (_d, root) = repository();
         write(&root.join("a.txt"), "changed\n").unwrap();
