@@ -62,7 +62,7 @@ relations:
     upstream: foundation
     downstream: confirmation
     pattern: conformist
-    rationale: "AI が決めた：記録の YAML の読み書き、書いた人の確認（git）、基点の時点のファイルを git から取り出すこと、CI のイベントの読み取りに使う"
+    rationale: "AI が決めた：記録の YAML の読み書き、書いた人の確認（git）、基点の時点のファイルを git から取り出すこと、git のマージの途中かと、両側・分かれる前のコミットの記録を読むこと、git の履歴から前の合議の記録を読むこと、CI のイベントの読み取りに使う"
   - id: REL-0006-BASE-GATE
     upstream: foundation
     downstream: gate
@@ -229,9 +229,13 @@ public_contracts:
         description: "人の端末で、委任・取り消し・見直し・警告の受容を記録する"
         data: "--root と、delegate は --story・--change・--revoke、restart は工程の名前と --reason、accept は --law・--at・--reason・--until、undo は -y。spec/delegations.yaml・spec/restarts.yaml・spec/acceptances.yaml を書き、undo は 1 つ前の記録に戻し、その確認で残した対処も削除する"
         change_risk: "--at の位置の書き方を変えると、sdh check の出力をコピーした受容が指摘に当たらなくなる。委任の範囲を変えると、人が任せた覚えのない作業まで AI が確認する"
+      - name: "sdh complete"
+        description: "人の端末で、AI に任せた作業の出来上がりを承諾し、作業を終わりにする"
+        data: "--root。引数は無い。標準入力で確認（y/N）を受け取る。承諾するのは、いちばん新しい委任の作業。spec/delegations.yaml のその委任に、承諾した日時を書き、終了コードを返す。承諾できるのは任せた人だけ"
+        change_risk: "人の端末の判定をゆるめると、AI が自分の作ったものを承諾できてしまう。承諾しなくても作業が終わるようにすると、人が使って足りないと気づいたときに、任せ直しが要る"
       - name: "sdh status"
         description: "工程の位置と、次にすることを表示する"
-        data: "日本語の文。工程成果物ごとの状態・回数・任せ方・デモの状態・次に実行するコマンド。AI の手順は「AI の合議」「〜にまとめられます」「見直しの提案」「spec/ がありません」「次にすること」「すべての工程が確認済みです」の文を読む"
+        data: "日本語の文。工程成果物ごとの状態・回数・任せ方・デモの状態・次に実行するコマンド。AI の手順は「AI の合議」「人の承諾」「〜にまとめられます」「見直しの提案」「spec/ がありません」「次にすること」「すべての工程が確認済みです」の文を読む"
         change_risk: "AI の手順がこの文を読んで次の工程を選ぶので、「次にすること」の言い回しを変えると、AI が作業を停止するか違う工程へ進む"
       - name: "sdh explain"
         description: "ブラウザーで資料とデモを見る。zip にも出力する"
