@@ -1,5 +1,5 @@
-//! 0.9.19 の後に、環境契約（FEAT-0025-ENVIRONMENT）で増えた sdh check の出力。
-//! 0.9.19 の記録に加えてから、今の出力と比べる。変わるのは、環境契約が無いまま os/exec を使う例だけ（詳細 FEAT-0024-COMPAT の「置き換え」）。
+//! 0.9.19 の後に変わった sdh check の出力。0.9.19 の記録に加えてから、今の出力と比べる（詳細 FEAT-0024-COMPAT の「置き換え」）。
+//! 変わるのは次の 2 つ：環境契約が無いまま os/exec を使う例の警告（FEAT-0025-ENVIRONMENT）と、ID の形の誤りの文（課題 #90）。
 
 /// os/exec を使う Go のコードがあり、環境契約が無い例。
 const CASE: &str = "22-code-observation";
@@ -13,10 +13,15 @@ fn replace_one(text: &str, from: &str, to: &str) -> String {
     text.replace(from, to)
 }
 
-/// sdh check --format json の出力 record に、警告 1 件を加える。
+/// ID の形の誤りの文を、今の文にする。
+pub fn form(record: &str) -> String {
+    record.replace("-<4 桁以上の番号>。後ろに", "-<番号>。番号は、sdh new が付ける 8 文字か、4 桁以上の数字。後ろに")
+}
+
+/// sdh check --format json の出力 record に、警告 1 件を加え、形の誤りの文を直す。
 pub fn json(case: &str, record: &str) -> String {
     if case != CASE {
-        return record.into();
+        return form(record);
     }
     let finding = format!(
         r#"    {{

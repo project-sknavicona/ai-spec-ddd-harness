@@ -56,7 +56,7 @@ jobs:
 
       # プラグインと同じバージョンにする（spec/harness.yaml の min_tool_version 以上）
       - name: sdh をインストールする
-        run: cargo install --locked --git https://github.com/project-sknavicona/ai-spec-ddd-harness --tag v0.12.6 sdh
+        run: cargo install --locked --git https://github.com/project-sknavicona/ai-spec-ddd-harness --tag v0.12.7 sdh
 
       # プルリクエストが開いていれば、まだマージしていない結果がそのブランチにある。main の記録と合わせてから確認を始める。
       # 合わせないと、確認し直していない fail が消える。
@@ -82,7 +82,8 @@ jobs:
           fi
           sdh env list --format json > "$state/spec.json"
           cat > "$state/merge.jq" <<'JQ'
-          def number: capture("^(?<n>ENV-[0-9]+)").n;
+          # 番号の部分。sdh new が付ける 8 文字か、4 桁以上の数字
+          def number: capture("^(?<n>ENV-([0-9][0-9A-HJKMNP-TV-Z]{7}|[0-9]+))(-|$)").n;
           def bare: gsub("\\s"; "");
           # 時刻を、タイムゾーンの違いを直した秒にする
           def seconds:

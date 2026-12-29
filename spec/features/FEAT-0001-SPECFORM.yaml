@@ -2,7 +2,7 @@ format: sdh/feature@1
 id: FEAT-0001-SPECFORM
 title: "仕様の読み込みと形の検査"
 purpose: "sdh を開発・保守する人と、案件の仕様を書く AI のため。書き間違えた仕様が検査されないまま合格すると、変更の影響で別の所が動かなくなっても気づけない。spec/ のファイルを読み、形・ID・参照の誤りを、ファイルと行と一緒に 1 回ですべて示す。"
-stories: [STORY-0001, STORY-0005-PLANNEDNAME]
+stories: [STORY-0001, STORY-0005-PLANNEDNAME, STORY-0010-NUMBERING]
 requirements:
   - id: REQ-0001-01-KEEP
     ears: "spec/ のファイルに形の誤りがあるとき、システムは残りのファイルの読み込みを続け、見つけた誤りをすべて、ファイルのパスと行番号と一緒に SPEC-SCHEMA か SPEC-ID のエラーとして出さなければならない"
@@ -53,11 +53,11 @@ requirements:
       context: specification
       elements: [Spec, INV-0202-UNKNOWN-KEY]
   - id: REQ-0001-09-IDFORM
-    ears: "ID を持つ要素を読むとき、システムは ID の種類・番号の桁数・キーワードの形・親の番号・ファイル名との一致を検査し、合わないものを SPEC-ID のエラーにしなければならない"
-    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。ID の形がファイルごとに違うと、テストと記録から要素を探せない"
+    ears: "ID を持つ要素を読むとき、システムは ID の種類・番号の形（作った日時を表す 8 文字か、4 桁以上の数字）・キーワードの形・親の番号・ファイル名との一致を検査し、合わないものを SPEC-ID のエラーにしなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。ID の形がファイルごとに違うと、テストと記録から要素を探せない。ストーリー STORY-0010-NUMBERING から：並行するブランチで重ならない番号を読めるようにする。今ある 4 桁以上の数字の番号は、付け替えると審査・承認が失効するので、そのまま読む。0.12.6 以前の sdh は、8 文字の番号を SPEC-ID のエラーにする。文書に、チームと CI の sdh を同じバージョンに上げる案内を書く"
     touches:
       context: specification
-      elements: [Spec, INV-0203-UNIQUE-NUMBER]
+      elements: [Spec, INV-0203-UNIQUE-NUMBER, POL-0208-NUMBER-FORM]
   - id: REQ-0001-10-UNIQUE
     ears: "ID か名前が重なるとき、システムは SPEC-ID のエラーにし、受入基準の ID は番号の部分が同じならキーワードが違っても重なりとみなさなければならない"
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。テストは番号の部分で受入基準を指すので、重なるとテストの結果を取り違える"
@@ -355,3 +355,23 @@ acceptance:
     given: "external_contracts に「決済の API」、public_contracts に「貸出の API」がある。変更要求の affects が [決済の API, 貸出の API] で、要求の touches の elements と、観測記録・品質の目標・ADR の relates_to にも「決済の API」がある"
     when: "sdh check --format json を実行する"
     then: "変更要求には SPEC-ID が出ない。要求・観測記録・品質の目標の ID の行に「要素 \"決済の API\" は仕様にありません」、ADR の ID の行に「関わるもの \"決済の API\" は、法則にも仕様の要素にもありません」が、1 件ずつ出る"
+  - id: AC-0001-54-TIME
+    requirement: REQ-0001-09-IDFORM
+    given: "機能仕様 FEAT-0X54G1A8-COUPON（要求 REQ-0X54G1A8-01-USE・受入基準 AC-0X54G1A8-01-USE）と FEAT-00000000、FEAT-0001-OLD が 1 つの案件にある。不変条件 INV-0X54G1A8-KEEP と、環境契約 ENV-0X54G1A8 もある"
+    when: "sdh check --format json を実行する"
+    then: "SPEC-ID は 0 件である。番号の部分は FEAT-0X54G1A8・REQ-0X54G1A8-01・AC-0X54G1A8-01・INV-0X54G1A8・ENV-0X54G1A8 と読む"
+  - id: AC-0001-55-TIME-INVALID
+    requirement: REQ-0001-09-IDFORM
+    given: "方針の ID が、POL-0X54G1A（7 文字）・POL-0X54G1A8B（9 文字）・POL-0x54g1a8（英小文字）・POL-0X54G1AI（使わない英字 I）・POL-AX54G1A8（先頭が英字）・POL-0001READ（4 桁の数字の後ろが英字だけ）・POL-001 である"
+    when: "sdh check --format json を実行する"
+    then: "7 つのそれぞれの行に「ID \"<ID>\" の形が違います（POL-<番号>。番号は、sdh new が付ける 8 文字か、4 桁以上の数字。後ろに -<英大文字のキーワード> を付けてよい）」が出る（<番号> と <英大文字のキーワード> は、この文字のまま出す）"
+  - id: AC-0001-56-TIME-PARENT
+    requirement: REQ-0001-09-IDFORM
+    given: "機能仕様 FEAT-0X54G1A8 の中に、要求 REQ-0X54G1A9-01 と受入基準 AC-0X54G1A8-1 がある"
+    when: "sdh check --format json を実行する"
+    then: "順に「の番号が、機能仕様 FEAT-0X54G1A8 の番号と揃っていません」と「の形が違います（AC-<機能仕様の番号>-<2 桁以上の番号>。後ろに -<英大文字のキーワード> を付けてよい）」を含む SPEC-ID のエラーが、それぞれの ID の行に出る"
+  - id: AC-0001-57-TIME-SAME
+    requirement: REQ-0001-10-UNIQUE
+    given: "方針の ID に POL-0X54G1A8-ONE と POL-0X54G1A8-TWO がある"
+    when: "sdh check --format json を実行する"
+    then: "「番号 POL-0X54G1A8 を、キーワードを変えて 2 度使っています（POL-0X54G1A8-ONE・POL-0X54G1A8-TWO）」のエラーが出る"

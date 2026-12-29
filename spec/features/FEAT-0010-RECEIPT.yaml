@@ -2,7 +2,7 @@ format: sdh/feature@1
 id: FEAT-0010-RECEIPT
 title: "テストの結果をコミットごとの受領証に残す"
 purpose: "sdh を開発・保守する人の「変更すると別の所が壊れる」という困りごとに、テストの結果の読み方と受領証の引き継ぎを受入基準として残して応える。変えたときに、テストの結果や引き継ぎの判断が変わったことをテストで見つけられるようにする"
-stories: [STORY-0001]
+stories: [STORY-0001, STORY-0010-NUMBERING]
 requirements:
   - id: REQ-0010-01-RUN
     ears: "sdh attest にテストのコマンドが渡されたとき、システムは、案件の根でコマンドを実行し、結果を受領証のファイルに書き、テストの失敗を終了コードで返さなければならない"
@@ -352,3 +352,8 @@ acceptance:
     given: "go test -json の出力で、TestA が ex.com/t/src/a/domain と ex.com/t/src/b の 2 つのパッケージにあり、受入基準 1 件が src/a/domain/o_test.go の TestA に結び付いている。JUnit の testcase は classname が ex.com/t/src/a/domain、name が TestA である。ex.com/t/src/b の TestA は pass である"
     when: "（go の ex.com/t/src/a/domain の結果, JUnit の結果）を (fail, pass)・(pass, fail)・(skip, pass)・(pass, skip)・(fail, skip)・(skip, fail) の 6 通りにして、sdh attest --junit r.xml -- <両方の結果を出し、0 で終わるコマンド> を実行する"
     then: "tests の ex.com/t/src/a/domain#TestA は順に pass・fail・pass・skip・skip・fail、受入基準のテストの結果は pass・fail・pass・not_run・not_run・fail、終了コードは 0・1・0・0・0・1 である（形式をまたいで同じ名前の結果があれば、後から読んだ JUnit の結果だけを残す。0.9.19 と同じ動き）"
+  - id: AC-0010-51-TIME
+    requirement: REQ-0010-07-LINK
+    given: "受入基準 AC-0X54G1A8-01-SHOW と AC-0X54G1A8-02-HIDE と AC-0001-01 がある。Rust のテスト ac_0x54g1a8_01_show は pass、ac_0x54g1a8_02_hide は fail、ac_0001_01_old は pass になる"
+    when: "sdh attest を実行し、続けて sdh check --format json を実行する"
+    then: "受領証の結果は、AC-0X54G1A8-01-SHOW が pass、AC-0X54G1A8-02-HIDE が fail、AC-0001-01 が pass である。AC-TEST の指摘は 0 件である"

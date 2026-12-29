@@ -7,7 +7,7 @@ use super::example::{
     POLESTARS, feature, feature_rule, flow, invariants, reasons, requirement, requirements, saying, using_payment,
     with_model_record, with_polestars,
 };
-use super::{FEATURE, MODEL, evidence, items, keys, keys_of, only, points, points_of};
+use super::{ALSO, FEATURE, MODEL, evidence, items, keys, keys_of, only, points, points_of};
 
 fn model_keys(project: &SpecProject) -> Vec<String> {
     keys(&points(project, "model"))
@@ -233,4 +233,23 @@ fn ac_0015_75_common() {
     assert_eq!(evidence(only(&found, "M4"), "共通の理由"), Some(b));
     assert_eq!(ids("M4"), ["INV-0001", "INV-0003", "INV-0005"]);
     assert_eq!(ids("M2"), ["INV-0002", "INV-0004", "INV-0006"]);
+}
+
+#[test]
+fn ac_0015_81_time_numbers() {
+    // 理由の無い 2 件（M1）のうち 1 件を、変わった手本コード（M3）の項目にも書いてある
+    let project = with_polestars(invariants(&[("INV-0X54G1A8-KEEP", ""), ("INV-0X54G1A9-KEEP", "")])).replacing(POLESTARS, "pattern: 集約", "pattern: INV-0X54G1A8-KEEP を守る集約");
+    let found = points_of(&with_model_record(&project, &[POLESTARS]), "model");
+    assert_eq!(keys(&found), ["M1:inv-INV-0X54G1A8-KEEP", "M3:sec-polestars"]);
+    assert_eq!(evidence(&found[0], ALSO), Some("INV-0X54G1A8-KEEP（決めること 2 にも出ています）"));
+    assert_eq!(evidence(&found[1], ALSO), Some("INV-0X54G1A8-KEEP（決めること 1 にも出ています）"));
+}
+
+#[test]
+fn ac_0015_82_time_number_of_a_decision() {
+    let project = reasons(&["ADR-0X54G1A8-ONE-WAY のとおり"; 3])
+        .with("spec/decisions/ADR-0X54G1A8-ONE-WAY.md", "---\nformat: sdh/decision@1\nid: ADR-0X54G1A8-ONE-WAY\ntitle: 一方向にする\n---\n");
+    let found = points(&project, "model");
+    let want = "ADR-0X54G1A8-ONE-WAY：一方向にする（spec/decisions/ADR-0X54G1A8-ONE-WAY.md）";
+    assert_eq!(evidence(only(&found, "M4"), "挙げている設計判断"), Some(want));
 }

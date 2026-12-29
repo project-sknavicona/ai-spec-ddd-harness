@@ -49,7 +49,7 @@ NetCOBOL のプログラムのテストは Go で書き、プログラムを外�
 
 **環境契約を検証するテストには、環境契約の ID を書きます。** `spec/field.yaml` の `environment_contracts` のうち、`verify` が `by: test` のものです。
 
-- 書く所は、上の表の受入基準の ID と同じです（例：コメントに `ENV-0001-HARDLINK`、名前に `TestENV_0001_…`）。
+- 書く所は、上の表の受入基準の ID と同じです（例：コメントに `ENV-0001-HARDLINK`、名前に `TestENV_0001_…`）。名前では、番号の後ろを必ず `_` で区切ります（`env_0001sha2` は、別の番号と読まれることがある）。
 - 前提の挙動そのものを、本物のコマンド・OS・通信を使って検証します。モックに置き換えると、環境が変わっても気づけません。
 - 書いたら、`sdh env attest --environment <環境の名前> -- <テストのコマンド>` を実行し、できた `.sdh/env/` の記録をコミットします。ローカルに無い環境は、CI のひな型（`templates/github/sdh-environment.yml`）で確認します。
 - `by: manual` の環境契約は、手順（`procedure`）を実際に行ってから `--manual <ID>=pass` か `=fail` で残します。**手順を行わずに pass を残しません。** 自分で行えない手順は、人に頼みます。

@@ -94,7 +94,7 @@ impl ReferenceChecker<'_> {
             return;
         }
         match split_top(id) {
-            None => self.id(at, format!("ID {} の形が違います（{kind}-<4 桁以上の番号>。後ろに -<英大文字のキーワード> を付けてよい）", quote(id))),
+            None => self.id(at, format!("ID {} の形が違います（{kind}-<番号>。番号は、sdh new が付ける 8 文字か、4 桁以上の数字。後ろに -<英大文字のキーワード> を付けてよい）", quote(id))),
             Some((written, _)) => self.id_kind(at, id, written, kind),
         }
     }

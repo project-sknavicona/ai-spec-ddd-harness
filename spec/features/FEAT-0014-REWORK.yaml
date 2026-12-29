@@ -2,7 +2,7 @@ format: sdh/feature@1
 id: FEAT-0014-REWORK
 title: "確認の回数と見直し"
 purpose: "工程を何度確認し、一度にどれだけの変更を確認するかを数え、まとめて確認するか一から見直すかを選べるようにする。小さな直しを重ねて全体を見直さず、「変更すると別の所が壊れる」状態になるのを防ぐ"
-stories: [STORY-0001, STORY-0009-ACCEPT]
+stories: [STORY-0001, STORY-0009-ACCEPT, STORY-0010-NUMBERING]
 requirements:
   - id: REQ-0014-01-COUNT
     ears: "工程を確認した回数を求めるとき、システムは最後の見直しか検証の完了から数え直した回数を、審査と承認の記録から求めなければならない"
@@ -343,7 +343,7 @@ acceptance:
     requirement: REQ-0014-09-STATUSCHANGE
     given: "どの変更要求の出典にもなっていない観測記録 OBS-0001-SLOW・OBS-0002-ERROR・OBS-0003 がある。どれも通しの約束・不変条件・法則に関わらない"
     when: "sdh status を実行する"
-    then: "末尾が数字の OBS-0003 を先に出し、キーワードの付いた OBS-0001-SLOW・OBS-0002-ERROR は、番号ではなく ID の文字の順で最後に出す"
+    then: "キーワードの無い OBS-0003 を先に出し、キーワードの付いた OBS-0001-SLOW・OBS-0002-ERROR は、番号ではなく ID の文字の順で最後に出す"
   - id: AC-0014-55-FOLD
     requirement: REQ-0014-02-FOLD
     given: "rounds の目安が 2。field を 2 回確認して失効し、strategy と model は書いてあるが記録が無い。理由を聞く要判断事項は無い（strategy の S7 など、必ず出る項目は、最後の対処が accepted の記録をテストで用意する）"
@@ -369,3 +369,8 @@ acceptance:
     given: "root_percent の目安が 10。strategy の前回の記録から、コンテキスト b と流れ FLOW-0002-B を追加した。前回と今を合わせた主要な要素は 10 個"
     when: "strategy の確認の目安を調べる"
     then: "「[目安を超えた] 主要な要素（コンテキスト・集約・流れ）の追加・削除：20%（2 / 10。目安 10%）：コンテキスト b・流れ FLOW-0002-B」の行を出す。要素は、文字の順に「・」で連結する"
+  - id: AC-0014-60-TIMEORDER
+    requirement: REQ-0014-09-STATUSCHANGE
+    given: "どの変更要求の出典にもなっていない観測記録 OBS-0X54G1A9・OBS-12345678・OBS-0X54G1A8・OBS-0003・OBS-0X54G1AA-SLOW・OBS-0002-V2・OBS-0001-ERROR がある。どれも通しの約束・不変条件・法則に関わらない"
+    when: "sdh status を実行する"
+    then: "OBS-0003・OBS-0X54G1A8・OBS-0X54G1A9・OBS-12345678・OBS-0001-ERROR・OBS-0002-V2・OBS-0X54G1AA-SLOW の順に出す。キーワードの無い ID が先で、その中は、8 文字でない番号を数の順に、続けて 8 文字の番号を文字の順（作った順）に並べる。キーワードのある ID は、ID の文字の順に並べる"

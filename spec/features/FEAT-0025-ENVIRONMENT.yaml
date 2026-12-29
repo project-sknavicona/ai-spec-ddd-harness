@@ -2,7 +2,7 @@ format: sdh/feature@1
 id: FEAT-0025-ENVIRONMENT
 title: "環境契約：前提にしている環境の挙動の確認"
 purpose: "sdh を使って案件を開発・保守する人のため。コードも仕様も変えていないのに、OS・コマンド・通信・ビルドのツールの変化で動かなくなると、気づけず、どこに影響するかも分からない。前提にしている挙動を仕様に書き、本物の環境で確認した結果と照合して、成り立っているか、崩れたか、確認していないかを示す。"
-stories: [STORY-0002-ENVCONTRACT]
+stories: [STORY-0002-ENVCONTRACT, STORY-0010-NUMBERING]
 requirements:
   - id: REQ-0025-01-FORM
     ears: "spec/field.yaml に environment_contracts が書かれたとき、システムは、ID・前提の文・使う場面・環境の名前・崩れたときに起きること・検証の手段の形を検査し、値の誤り・環境の名前の重複・書き漏れを SPEC-SCHEMA、ID の形・番号の重複・無いコンテキストを SPEC-ID のエラーにしなければならない"
@@ -23,8 +23,8 @@ requirements:
       context: specification
       elements: [Spec, POL-0206-ENV-FORM]
   - id: REQ-0025-04-READ
-    ears: "テストに環境契約の ID が書かれているとき、システムは、受入基準の ID と同じ場所と書き方で読み、番号の部分だけを主語にした confirmed_by を観測事実として返さなければならない"
-    rationale: "ストーリー STORY-0002 から：どのテストがどの前提を確認するかを、コードから読む。受入基準の tested_by と分けないと、受入基準の検査の結果が変わる"
+    ears: "テストに環境契約の ID が書かれているとき、システムは、受入基準の ID と同じ場所と書き方で読み、番号の部分だけ（番号の英字は大文字）を主語にした confirmed_by を観測事実として返さなければならない。ただし、テストの名前の中の 8 文字の番号は、直後が英数字でなく、英字の大文字と小文字が混ざっていないときだけ読み、それ以外は先頭の 4 桁以上の数字を番号とし、先頭の数字が 4 桁に満たなければ ID として読んではならない"
+    rationale: "ストーリー STORY-0002 から：どのテストがどの前提を確認するかを、コードから読む。受入基準の tested_by と分けないと、受入基準の検査の結果が変わる。ストーリー STORY-0010-NUMBERING から：8 文字の番号も読む。受入基準と違って読む形を限るのは、4 桁以上の数字の番号の後ろには区切りが要らず、ENV_0001Sha2 のような今ある名前を、8 文字の番号と取り違えないようにするため。読まなかった名前は、未観測には出さない（POL-0304-ENV-READ）。文書に、8 文字の番号の後ろは _ で区切ることを書く"
     touches:
       context: observation
       elements: [POL-0304-ENV-READ]
@@ -479,3 +479,28 @@ acceptance:
     given: "C# を目視で読む案件で、コンテキスト a のファイルの目視に runs_process があり、環境契約は無い。目視は、種類が relation で target が Process.Start のもの、種類が effect のもの、値が {} で target が無いもの、の 3 通りである。別に、値が文字列の runs_process の目視がある案件と、どのコンテキストにも対応しないファイルの目視の値に、仕様に無いコンテキスト zzz を書いた案件がある（どちらも環境契約の欄は []）。また、同じコンテキスト a で、Rust のコードも std::process::Command を使っている案件がある"
     when: "laws を [builtin/*] にして sdh check --format json を実行する"
     then: "目視だけの案件では、3 通りとも a についての警告が 1 件出て、主張の強さは visual、結果は pass_with_boundary である。target が無いものは、メッセージの名前の所に、出典のファイルのパスが入る。Rust のコードもある案件では、警告は 1 件で、根拠の観測事実は Rust のものだけ、主張の強さは verified、メッセージの名前は std::process::Command だけである。値が文字列の案件と、zzz の案件では警告が出ず、値が文字列のものは、コンテキストが分からないので検査していないという未観測に、出典と一緒に出る"
+  - id: AC-0025-73-TIME-NAME
+    requirement: REQ-0025-04-READ
+    given: "Go のテスト TestENV_0X54G1A8_Fork・TestENV_0X54G1A9・TestENV_0x54g1aa_Fork と、Rust のテスト env_0x54g1ab_fork と、コメントに ENV-0X54G1AC-FORK と書いた Java のテストがある"
+    when: "sdh observe を実行する"
+    then: "confirmed_by の主語は ENV-0X54G1A8・ENV-0X54G1A9・ENV-0X54G1AB・ENV-0X54G1AC の 4 つである"
+  - id: AC-0025-74-TIME-OLD-NAME
+    requirement: REQ-0025-04-READ
+    given: "Rust のテスト env_0001read・env_0002sha256・env_00031abc・env_2ndattempt・env_0x54g1a8read と、Java のテスト ENV_0004Sha2・ENV_1234AB5CRead と、Rust のテスト env_0005sha2 がある"
+    when: "sdh observe を実行する"
+    then: "confirmed_by の主語は、順に ENV-0001・ENV-0002・ENV-00031・（読まない）・（読まない）・ENV-0004・ENV-1234・ENV-0005SHA2 である。最後の 1 つは、8 文字の番号と見分けられない（限界。env_0005_sha2 と書けば ENV-0005 と読む）"
+  - id: AC-0025-75-TIME-CI
+    requirement: REQ-0025-15-CI
+    given: "main とブランチの記録に、環境契約 ENV-0X54G1A8-FORK と ENV-0X54G1A9-LINK と ENV-0001-OLD の結果が 1 件ずつ、違う時刻である。開いているプルリクエストがある"
+    when: "templates/github/sdh-environment.yml の、記録を合わせる手順を実行する"
+    then: "3 つの環境契約が別のものとして残り、それぞれ時刻の新しいほうの結果になる。同じ番号の環境契約が 2 件以上あるというエラーは出ない"
+  - id: AC-0025-76-TIME-SAME
+    requirement: REQ-0025-15-CI
+    given: "main の記録に ENV-0X54G1A8-FORK の結果、ブランチの記録に ENV-0X54G1A8-LINK の新しい結果がある。別に、1 つの記録に ENV-0X54G1A8-FORK と ENV-0X54G1A8-LINK の両方がある場合もある"
+    when: "templates/github/sdh-environment.yml の、記録を合わせる手順を実行する"
+    then: "1 つ目は、同じ番号の環境契約として合わせ、環境契約は 1 件になる。2 つ目は「環境の記録に、同じ番号の環境契約が 2 件以上あります」のエラーになる"
+  - id: AC-0025-77-TIME-RECORD
+    requirement: REQ-0025-05-ATTEST
+    given: "環境 linux で確認する、検証の手段が test の ENV-0X54G1A8-FORK と、manual の ENV-0X54G1A9-LINK がある。前者を指す Rust のテスト env_0x54g1a8_fork は pass になる"
+    when: "sdh env attest --environment linux --manual ENV-0X54G1A9=pass -- <テストのコマンド> を実行し、続けて sdh env list を実行する"
+    then: ".sdh/env/linux.json に、ENV-0X54G1A8-FORK と ENV-0X54G1A9-LINK が、キーワードを含む ID で 1 件ずつ残る。sdh env list では、どちらも成り立っていると出る"

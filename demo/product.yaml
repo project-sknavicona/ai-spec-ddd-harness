@@ -71,6 +71,9 @@ chapters:
   - story: STORY-0009-ACCEPT
     title: 使って確かめてから終わりにする
     narration: "確認を AI に任せる人は、使って足りないと気づいたときに、同じ作業を任せ直すことに困っていました。今は、人が承諾するまで作業が終わらず、そのまま直してもらえます。"
+  - story: STORY-0010-NUMBERING
+    title: ブランチを分けても番号が重ならないようにする
+    narration: "別々のブランチで作業する人は、同じ番号が付いて、マージの後に付け替えと確認のやり直しをすることに困っていました。今は、作った時刻から番号を決めるので、重なりません。"
 scenes:
   - title: "sdh とは"
     lines:
@@ -131,6 +134,8 @@ scenes:
   - from: { story: STORY-0009-ACCEPT, scene: 3 }
   - from: { story: STORY-0009-ACCEPT, scene: 4 }
   - from: { story: STORY-0009-ACCEPT, scene: 5 }
+  - from: { story: STORY-0010-NUMBERING, scene: 3 }
+  - from: { story: STORY-0010-NUMBERING, scene: 4 }
   - title: "まとめ"
     lines:
       - { text: "最後に、ここまでの内容をまとめます。" }

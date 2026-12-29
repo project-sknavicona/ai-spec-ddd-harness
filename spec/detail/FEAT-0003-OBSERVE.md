@@ -1,7 +1,7 @@
 ---
 format: sdh/detail@1
 derives_from:
-  - { id: FEAT-0003-OBSERVE, blob: 4c2ea9a3b847e12099d5f8ed8a5a854e3e56cf38 }
+  - { id: FEAT-0003-OBSERVE, blob: 9b1d2446515b127c55ea0efa96ae47d0a027e2cb }
 ---
 # FEAT-0003-OBSERVE の詳細
 
@@ -13,6 +13,7 @@ derives_from:
 - **Go の declares_type と uses_type の値**：lang を入れない。ほかの言語の declares_type には lang を入れる。
 - **文字コード**：Go の読み方は encoding を使わず、いつも UTF-8 で読む。shift_jis と euc-jp では、読めないバイトを U+FFFD に置き換えて読み続け、未観測にしない。
 - **拡張子の比較**：大文字と小文字を区別しない。Go の .go だけは区別する。
+- **名前の中の番号**：受入基準の番号は、8 文字の番号か 4 桁以上の数字。Java・Python・Rust では大文字と小文字を区別せずに読み、大文字に直して残す。Go は大文字だけを読む。
 - **COPY の入れ子**：10 を超えたら読むのをやめ、「COPY の入れ子が深すぎる」を未観測にする。登録集のファイルは、copybook_paths の順に、拡張子なし・.cpy・.CPY・.cbl・.CBL・.cob・.COB の順で探す。
 - **コード全体のハッシュ値**：求め方は FEAT-0003 の REQ-0003-15-CODE-DIGEST だけに書く。記録に付ける名前 code#field と、記録と比較する規則は FEAT-0012-SIGNOFF にある。
 

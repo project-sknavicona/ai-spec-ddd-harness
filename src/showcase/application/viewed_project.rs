@@ -26,6 +26,7 @@ use crate::showcase::domain::figure_speech::Reading;
 use crate::showcase::domain::materials::{Baseline, Materials, StageMaterial, result_of};
 use crate::specification::application::load::{LoadedSpec, NoSpec, load};
 use crate::specification::domain::bundle::BundleName;
+use crate::specification::domain::identifier::WRITTEN_NUMBER_PATTERN;
 
 /// コミットの ID を画面に出す長さ。
 const SHOWN_COMMIT: usize = 12;
@@ -184,7 +185,7 @@ impl ViewedProject {
 
     /// 設計判断の記録の ID。仕様にあるものと、機能仕様・戦術設計・流れの文が挙げているもの。
     pub fn adr_ids(&self) -> BTreeSet<String> {
-        static ADR: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"ADR-[0-9]+(?:-[A-Z][A-Z0-9]*)*").expect("ADR の正規表現は正しい"));
+        static ADR: LazyLock<Regex> = LazyLock::new(|| Regex::new(&format!("ADR-{WRITTEN_NUMBER_PATTERN}(?:-[A-Z][A-Z0-9]*)*")).expect("ADR の正規表現は正しい"));
         let spec = &self.loaded.spec;
         let features = spec.features.iter().map(|feature| feature.text());
         let texts = features.chain(spec.models.iter().map(|model| model.text())).chain(spec.flows.iter().map(|flow| flow.text()));

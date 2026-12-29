@@ -1,11 +1,11 @@
 format: sdh/panel@1
 bundle: feature
-story: STORY-0009-ACCEPT
-delegation: "2026-12-29T07:29:35Z"
+story: STORY-0010-NUMBERING
+delegation: "2026-12-29T09:26:05Z"
 round: 1
 result: approved
-at: "2026-12-29T07:58:08Z"
-tool_version: 0.12.5
+at: "2026-12-29T12:53:07Z"
+tool_version: 0.12.7
 files:
     - path: spec/contexts/attestation/model.yaml
       blob: 40b489b2cfabd21291aee75e7c71a4a6f9db5b1c
@@ -16,13 +16,13 @@ files:
     - path: spec/contexts/gate/model.yaml
       blob: 13f5218abc1975db1acddd5d8b9fcaad4619d861
     - path: spec/contexts/observation/model.yaml
-      blob: 6bbb4fcb3a58b25fd02ecec16d51d055afae4f40
+      blob: aac082fb98e747f635e33ffb53e862c2790ec8ad
     - path: spec/contexts/procedure/model.yaml
       blob: a464081b0567a63b850e1d9e9c6d0ab13f6c3380
     - path: spec/contexts/showcase/model.yaml
       blob: 1681db9661861fdd67484db0b0c39bd455677099
     - path: spec/contexts/specification/model.yaml
-      blob: 5e877614023551841b7269835943d4d0ba263ce4
+      blob: 867bfcc6921c9d8f03c8c8a82c362a2e633303f1
     - path: spec/contexts/verdict/model.yaml
       blob: 205b47ebb8cf25df731ecf66cd094a4ea2072dfd
     - path: spec/decisions/ADR-0001-ONE-WAY.md
@@ -30,11 +30,11 @@ files:
     - path: spec/decisions/ADR-0003-JUDGE-INPUT.md
       blob: 0dd1e196486a665cfc21d6fcfd7ea827909b3c68
     - path: spec/features/FEAT-0001-SPECFORM.yaml
-      blob: 1615fba25ee203551b9846ad43d78b70d1b9d75c
+      blob: ab11956dcd63ec41ff3fcd45c6123f2d73d25fd7
     - path: spec/features/FEAT-0002-TEMPLATE.yaml
-      blob: f09d8e0f0e66473bffeafeb01f79f63ae183add6
+      blob: a7f359265a82ecaf11de75071ff807ae5ab4280c
     - path: spec/features/FEAT-0003-OBSERVE.yaml
-      blob: 4c2ea9a3b847e12099d5f8ed8a5a854e3e56cf38
+      blob: 9b1d2446515b127c55ea0efa96ae47d0a027e2cb
     - path: spec/features/FEAT-0004-VISUAL.yaml
       blob: 1408020d1fb17ffb27c05a23ea5ccf4f628d45a3
     - path: spec/features/FEAT-0005-JUDGE.yaml
@@ -48,7 +48,7 @@ files:
     - path: spec/features/FEAT-0009-EXTERNAL.yaml
       blob: 1ae33ee6a5628e976a25cadcb981176851c72691
     - path: spec/features/FEAT-0010-RECEIPT.yaml
-      blob: a9844c6d8571a62bd9ba3d33eff11a94602d3ab7
+      blob: 74986fc17dbba03d31cc244298b2ca6dc4470215
     - path: spec/features/FEAT-0011-RECHECK.yaml
       blob: ae9c2304b5c6314ab0a3528777069fb3a1877fe7
     - path: spec/features/FEAT-0012-SIGNOFF.yaml
@@ -56,9 +56,9 @@ files:
     - path: spec/features/FEAT-0013-PANEL.yaml
       blob: a454557b5743be2dd90eaae910d9387db72d2a3d
     - path: spec/features/FEAT-0014-REWORK.yaml
-      blob: e5e612053973597f20f95aac9730d97d9a6e04ae
+      blob: bf9b7680bf82070e06920517f560b85fc7c9e985
     - path: spec/features/FEAT-0015-DECISION.yaml
-      blob: 0fd0501381a7fb2c041d7c63d3eb84b4109ec315
+      blob: 526b62c52c408721b64444f33f5ea23bcb15b360
     - path: spec/features/FEAT-0016-CIRECORD.yaml
       blob: f1fcb068361a89884e5ab6f5ca3f575e7f70cc2d
     - path: spec/features/FEAT-0017-GATE.yaml
@@ -66,7 +66,7 @@ files:
     - path: spec/features/FEAT-0018-CONTRACT.yaml
       blob: d0c9cdfbefff66abbea7c44e81275bffad34e5fd
     - path: spec/features/FEAT-0019-EXPLAIN.yaml
-      blob: ab1471b4b26b49fe9675768d1467f1fd79d372c0
+      blob: 7833ef8b93f0cc321c8ecf01743546a9a11e6e5b
     - path: spec/features/FEAT-0020-DEMO.yaml
       blob: 3b6e2f4f2d7b70090b7a68b58acecbd0f37e39a7
     - path: spec/features/FEAT-0021-WORDING.yaml
@@ -78,7 +78,7 @@ files:
     - path: spec/features/FEAT-0024-COMPAT.yaml
       blob: 3f5659a8d8c1f437f1dcce55eeb5ae8ac8c210f1
     - path: spec/features/FEAT-0025-ENVIRONMENT.yaml
-      blob: 3dd16b06c99bf7750e37331e7041b4f0b4a4dff2
+      blob: c0666649dcf7135b704e512b3654ca533f88adbe
     - path: spec/features/FEAT-0026-MIGRATE.yaml
       blob: c424a8f408a46d3132c878648b3d1941db273b6e
     - path: spec/features/FEAT-0027-MERGE.yaml
@@ -88,7 +88,7 @@ files:
     - path: spec/flows/FLOW-0001-CONTENT-DIGEST.yaml
       blob: 89fee727645ebb2b3976a226aee3b01de100d1ae
     - path: spec/flows/FLOW-0002-ACCEPTANCE-RESULT.yaml
-      blob: 6420486bd2c9a7d52f2097feaea650df4c34a798
+      blob: 161ff001105d4a4beb2738ebd2e642411d1f9721
     - path: spec/flows/FLOW-0003-RESOLUTION-KEY.yaml
       blob: 14d1c1bfb0aa277e9c6af85a7acf5be7959d663a
     - path: spec/flows/FLOW-0004-FACT-ID.yaml
@@ -111,49 +111,45 @@ votes:
     - panelist: advocate-1
       stance: advocate
       vote: approve
-      reason: STORY-0009-ACCEPT の「使ってみて、承諾するか差し戻すかを決めてから終わりにしたい」に、FEAT-0028-COMPLETE が応えている。印のある委任は検証の確認では終わらず、任せた人が端末で sdh complete に答えて完了になり、承諾前の直しは同じ委任のまま続けられる（REQ-0028-01・04・05・06）。人の答えの「検証の確認から 14 日」「人が端末で承諾するまで完了としない」「差し戻しは同じ委任のまま」とも合い、AI による承諾の代行や期限の延長も、フックと CI の要求（REQ-0017-03・09、REQ-0016-08）で防いでいる。
+      reason: 8 文字の時刻の番号、同じ作業ツリーでの重複回避、`sdh new id`、テストと記録の読み取りが受入基準になっていて、STORY-0010 の「ほかのブランチと重ならない ID で作りたい」と人の答え（ミリ秒を文字にして単語を付ける、日付順、短い）に応えています。今ある番号は変えないので付け替えと確認のやり直しは起きず、AC-0002-03 の出典の直しは番号が時刻で決まる事実に合っていて、check.txt はエラー 0 件です。
       concerns:
-          - 人の答え「14 日過ぎたら、委任は自動で終わる」を「AI の合議に使えなくなるだけで、承諾は受け付ける」と読んだ点は AI の解釈である。困りごと（任せ直し）を増やさない側の読みなので進めてよいが、作業の終わりに必ず人へ伝える
-          - 同じ人が違う作業を次に任せると、前の作業は承諾しないまま終わる（REQ-0028-02）。これも人の答えに無い。y の確認の前に示すので進めてよいが、-y では確認なしで終わる（AC-0028-04）ので、この点も人へ伝える
-          - マージで委任が並ぶ場面など、ストーリーの中心から離れた場面の受入基準が多い。並行する作業で承諾が失われないためのもので行き過ぎとまでは言えないが、実装では基本の流れ（AC-0028-01・06・12・18・20・21）を先に通すとよい
-          - DETAIL-STALE の 4 件（FEAT-0016・0017・0024・0027）と feature・verify の承認の失効は、資料の説明どおり、この後の工程で解消する必要がある
+          - '文書（並行するときの採番の決まり、重なったときの直し方、`_` 区切り、版をそろえる案内）は issue #90 の「期待すること」に含まれるので、実装の工程で漏らさないこと'
+          - R8 は今の件数が 16 件ですが前の対処の文は 9 件を述べているので、対処を記録し直すときは件数と中身の説明を今の一覧に合わせること
+          - check.txt の SIGNOFF-STALE（feature と verify の承認の失効）は、この後の確認で解く必要があります
     - panelist: advocate-2
       stance: advocate
       vote: approve
-      reason: STORY-0009-ACCEPT の「使ってみて、承諾するか差し戻すかを決めてから終わりにしたい」に、sdh complete（REQ-0028-04・05）、同じ委任のままの直し（REQ-0028-03・05、AC-0028-07・20・22）、承諾まで完了と出さない表示（REQ-0028-06・07）で応えている。人の答え（検証の確認から 14 日・端末での承諾・差し戻しは同じ委任のまま）とも合い、期限の延長や承諾の偽造を CI とフックで見つける受入基準もある。sdh check のエラーは 0 件で、残る警告は後の工程で解くものか、この変更と関わりの無い環境契約のものなので、次へ進めてよい。
+      reason: 'STORY-0010 の want（ほかのブランチと重ならない ID）と人の答え（日時をミリ秒まで文字にし、後ろに単語。重ならず日付順で短い）は、REQ-0002-03・REQ-0002-11 と AC-0002-09・AC-0002-36 で観測できる形になっている。今ある番号を付け替えずに読むので、so_that のやり直しも新たに起こさず、不変条件・方針の重なり（issue #90）にも `sdh new id` で応えている。check はエラー 0 件で、次の実装へ迷わず進める。'
       concerns:
-          - 期限の後も sdh complete で承諾できることは、人の答え「14 日過ぎたら委任は自動で終わる」を「AI の合議に使えなくなる」と読んだ AI の決定である。止めるほどではないが、作業の終わりに必ず人へ伝える
-          - 承諾しないまま次の作業を任せられること（前の作業はやめた扱いになり、承諾できなくなる）も AI の決定である。y と答える前に示すので進めてよいが、これも人へ伝える
-          - REQ-0012-04-TERMINAL のコマンドの一覧（examine・approve・accept・undo・restart・delegate）に complete が無い。端末の条件は REQ-0028-05 と AC-0028-19 で決まっているが、フックが許可する「sdh complete --help」が、端末かを調べずに使い方だけを出し、何も記録しないことは明記されていない。実装とテストでほかのコマンドと同じ動きにし、次に仕様を直すときに一覧へ足すとよい
-          - 並行する作業や複数人の場面の受入基準が多い（FEAT-0028 だけで 36 件）。マージで委任が並ぶ案件には要るが、実装では、1 人が 1 つの作業を任せて承諾する基本の流れを先に確かめるとよい
-          - FEAT-0016・0017・0024・0027 の詳細が古い（DETAIL-STALE）。実装の前に書き直す
+          - 同じ機能仕様に 2 つのブランチが要求・受入基準を足すと 2 桁の番号は今も重なるので、人の答え「重ならず」に対する限界として、実装の工程の文書に直し方を必ず書くこと。
+          - '`env_0001sha2` の形が ENV-0001SHA2 と読まれる件と、`CHG-1000` 以上の番号がある案件で 8 文字の変更要求が最後とみなされない件は、限界として記録済みで進行は止めないが、後者は版を上げるときの案内にもあるとよい。'
+          - R8 の今の対象は 16 件だが、前の対処の理由は「9 件の補足」と書いているので、対処を記録し直すときは件数を今の内容に合わせること（16 件の一覧は私は確かめていない）。
     - panelist: neutral-1
       stance: neutral
       vote: approve
-      reason: STORY-0009-ACCEPT の「使ってみて、承諾するか差し戻すかを決めてから終わりにしたい」に、sdh complete（REQ-0028-04・05）、同じ委任のままの直し、最初の検証の確認から 14 日の期限（REQ-0028-03）が応えていて、人の答え 4 件とも食い違わない。status・資料・手順（REQ-0028-06〜08）が承諾まで完了と伝えない形になっていて、CI とフックも AI による承諾の作成と期限の延長を見つける。場面ごとの受入基準が具体的で、次の工程は迷わず進める。
+      reason: ストーリーの「ほかのブランチと番号が重ならない ID で作りたい」は、時刻からの 8 文字の採番（REQ-0002-03、AC-0002-36）と、手書きする ID 向けの sdh new id（REQ-0002-11）で満たされ、人の答え（日時をミリ秒まで文字にし、後ろに単語、日付順、短い）とも食い違わない。今ある番号は付け替えないので、「なぜなら」の審査・承認・委任のやり直しを新たに生まず、読み取り側（テスト・環境契約・CI・資料・status の並び）の受入基準も揃っていて、実装へ進める。
       concerns:
-          - 期限の後も承諾できること（AC-0028-13）は、人の答え「14 日過ぎたら、委任は自動で終わる」を「AI の合議に使えなくなる」と読んだ AI の解釈である。困りごと（任せ直し）を減らす向きなので認めるが、作業の終わりに必ず人へ伝える
-          - 承諾しないまま次の作業を任せると、前の作業は後から承諾できなくなる（AC-0028-02）。人に示して y を求めるので認めるが、-y を付けると確認なしで進む（AC-0028-04）。人の答えに無い決定なので、これも必ず人へ伝える
-          - 並行する委任・任せ直し・ほかの人の承諾待ちの扱いは、ストーリーの一文に比べて細かい。並行ブランチ（STORY-0008-MERGE）で承諾が抜けるのを防ぐためのものなので追加しすぎとまでは言わないが、REQ-0028-02・05・06 は 1 文に条件が多く、実装では受入基準を 1 件ずつテストに対応させる必要がある
-          - 承諾待ちの間に AI が合議にかけたものが、任せた作業の直しか別の作業かを、sdh は見分けられない。変更要求の作業で AI レビューの記録が無ければ、確認の後のコードの変更も見つけない。どちらも限界として設計に書いてあり、手順（REQ-0028-08）と承諾のときの表示（REQ-0028-04）で補うので、この工程では止めない
-          - sdh check はエラー 0 件。DETAIL-STALE 4 件（FEAT-0016・0017・0024・0027）と verify の失効は、後の工程で必ず解く。ENV-DECLARED 3 件は既存のコードの場所への警告で、今回の機能仕様の差分が原因ではない
+          - 'issue #90 が期待する採番の決まりと重複の直し方の文書は受入基準が無く実装の工程に回されているので、そこで漏らさず書き、版を上げる案内も入れること'
+          - 変更要求が CHG-1000 以上ある案件では、8 文字の番号が文字の順で前になり、印の無い委任で新しい変更要求が最後とみなされない（FEAT-0024-COMPAT の AC-0013-36 に記載済み。該当する案件はまれで、止める理由にはしない）
+          - 環境契約の env_0001sha2 のような今ある名前が ENV-0001SHA2 と読まれ、未観測にも出ない限界がある（AC-0025-74 と COMPAT に明記済み。文書の案内が必要）
+          - sdh check はエラー 0 件だが、feature と verify の承認の失効警告が残るので、順に確認して解くこと（ENV-DECLARED の 3 件は今回の差分と関係が無い）
+          - R8 の補足は前の対処の 9 件から 16 件に増えており、今回の差分に無い分は個別に確かめていない
     - panelist: skeptic-1
       stance: skeptic
       vote: approve
-      reason: STORY-0009-ACCEPT の「承諾するか差し戻すかを決めてから終わりにしたい」に、委任を承諾で終える印・sdh complete・同じ委任のままの直し・最初の検証の確認から 14 日の期限が対応していて、人の答えとの明らかな食い違いは無い。期限切れ・拒否・n の答え・並行する委任・マージ・AI による記録の偽造まで受入基準があり、差し戻すほどの抜けは見つからなかった。
+      reason: STORY-0010 の「ほかのブランチと番号が重ならない ID で作りたい」に、REQ-0002-03（時刻から付ける 8 文字の番号）、REQ-0002-11（sdh new id）、AC-0002-36（2 ブランチのマージで SPEC-ID が 0 件）が応え、人の答え（重ならない・日付順・短い・ミリ秒まで・後ろに単語）とも食い違わない。今ある 4 桁の番号は付け替えないため、「なぜなら」の付け替えと確認のやり直しを新たに生まず、境界（使えない値・範囲外の時刻・テスト名の読み方・並び順）も受入基準で決まっていて、差し戻すほどの欠けは見つからなかった。
       concerns:
-          - 人の答えは「14 日過ぎたら、委任は自動で終わる。続けるには、もう一度任せる」。期限の後も sdh complete で承諾できるのは、これを「AI の合議に使えなくなる」と読んだ AI の解釈なので、作業の終わりに必ず人へ伝える（承諾しないまま次の作業を任せると、前の作業は後から承諾できなくなることも一緒に伝える）
-          - 変更要求の作業は、変更要求が複数でも、どれか 1 つの最初の確認で期限が始まる。残りの変更要求の作業中に期限が来うるので、docs/04-tool.md と sdh-run の手順に明記するとよい
-          - 変更要求の作業で AI レビューの記録が無いと、確認の後のコードの変更を見つけずに承諾できる。sdh complete がそのことを示す（REQ-0028-04-COMPLETE）ので差し戻しにはしないが、実装でこの文を落とさないこと
-          - REQ-0028-02・05・06 は 1 つの要求に条件が多く、実装で枝を落としやすい。委任の状態（同じ作業か・だれのものか・いちばん新しいか）と案内の対応を spec/detail に表で書くとよい
-          - spec/detail の FEAT-0016・0017・0024・0027 が古い（DETAIL-STALE）。後の工程で仕上げるとのことなので、verify の前に解消すること
+          - issue が期待する「並行するときの採番の決まりの文書」には受入基準が無いので、実装の工程で、採番の決まり・番号の重なりの直し方（要求・受入基準の 2 桁の番号を含む）・_ の区切り・版をそろえる案内・環境のひな型のコピーし直しが書かれたことを必ず確かめる。
+          - skills やひな型に「最大の次の番号を手で付ける」指示が残ると、INV・POL などは今までどおり重なるので、実装の工程で sdh new id を使う指示に直す。
+          - 環境契約を指すテスト名で 8 文字の番号の後ろに区切りが無いもの（例：Go の TestENV_0X54G1A8Fork）は、未観測にも出ずに読まれないので、文書の _ の案内を落とさない。
+          - AC-0013-36 の限界（CHG-1000 以上がある案件では、新しい 8 文字の変更要求が「最後」とみなされないことがある）は詳細 FEAT-0024-COMPAT に書かれているだけで直らないが、ストーリーの番号の重なりとは別で、差し戻しの理由にはしない。
+          - .sdh/log/feature.diff の AC-0013-36 の行は、今の spec/detail/FEAT-0024-COMPAT.md の文と少し違う（今のファイルは「前になることがある」）。判断は今のファイルで行った。
     - panelist: skeptic-2
       stance: skeptic
       vote: approve
-      reason: STORY-0009-ACCEPT の「使ってみて承諾するか差し戻すかを決めてから終わりにしたい」に、REQ-0028-04・05・06（承諾の記録、拒否の条件、承諾まで完了と出さない）が応えている。人の答え（最初の verify 確認から 14 日、端末で承諾、差し戻しは同じ委任のまま）とも合い、期限の境界・取り消し・マージ・偽造の場面に受入基準がある。欠けや食い違いを探したが、差し戻すほどの問題は見つからなかった。
+      reason: STORY-0010-NUMBERING の「ほかのブランチと番号が重ならない ID で作りたい」に、時刻から決める 8 文字の番号（REQ-0002-03）、手で書く ID 用の sdh new id（REQ-0002-11）、2 ブランチのマージの受入基準（AC-0002-36）が応えており、人の答え（日付順・短い・ミリ秒まで・後ろに単語）とも食い違わない。AC-0002-03 の直し（出典を直前に作った観測記録の ID にする）は実行できる手順になっていて、番号が 0001 にならないことと合うので、差し戻すほどの欠けは無い。
       concerns:
-          - 人の答えは「14 日過ぎたら、委任は自動で終わる」だが、仕様は AI の合議だけを止め、期限の後も承諾を受け付け、status でも承諾を求め続ける。AI の読み替えなので、作業の終わりに必ず人へ伝えること。
-          - 違う作業を sdh delegate すると、前の承諾待ちの作業に revoked_at が付き、後から承諾できなくなる（REQ-0028-02-NEXT）。-y では確認の答えを待たずに進むので、上の件と一緒に人へ伝えること。
-          - REQ-0028-02・03・05・06 は 1 つの要求に多くの条件が入っていて、実装で漏れやすい。spec/detail では、委任の状態・任せた人・同じ作業かの組み合わせを表にするとよい（差し戻す理由にはしない）。
-          - AI レビューの記録が無い案件では、verify の確認の後に変わったコードを、変更要求の作業では見つけられない。モデルに限界として書かれ、承諾のときにも人へ示すので、許容できる。
-          - DETAIL-STALE の 4 件（FEAT-0016・0017・0024・0027）は、実装と検証の工程で書き直すこと。
+          - 要判断事項 R8 は今の題名が 16 件だが、前の対処と spec/resolutions/feature.yaml の note は 9 件の補足を述べており「0.9.19 と違う動きを新しく決めたものは無い」とも書いているので、承認前に 16 件を対象にした理由で対処を書き直すとよい（今回変えた REQ-0001-09 と REQ-0003-06 の補足は妥当）
+          - issue の「採番の決まりが文書に書いてある」は受入基準が無いので、実装の工程で採番の決まり、重なったときの直し方、_ の区切り、版をそろえる案内、環境のひな型のコピーし直しが書かれたことを必ず確認する
+          - 不変条件・方針などは sdh new id を使わず「最大の次」を手で付けると今までどおり重なるので、実装の工程で skills とひな型の採番の指示も sdh new id に直す
+          - 印の無い委任では CHG-1000 以上がある案件で 8 文字の番号の変更要求が最後とみなされない（FEAT-0024-COMPAT の AC-0013-36 の行に限界として記載済み）ので、別の issue に残すとよい

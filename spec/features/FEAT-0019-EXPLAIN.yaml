@@ -2,7 +2,7 @@ format: sdh/feature@1
 id: FEAT-0019-EXPLAIN
 title: "資料を見る（sdh explain）"
 purpose: "仕様を変えて別の所が壊れていないかを確認する人は、YAML と記録を直接読むだけでは、何が決まっていて、何が変わり、何を決めればよいかをつかめない。今の仕様・テストの結果・決めること・前回との差を、ブラウザーで見られるページと、サーバー無しで読める zip にする。"
-stories: [STORY-0001]
+stories: [STORY-0001, STORY-0010-NUMBERING]
 requirements:
   - id: REQ-0019-01-SERVE
     ears: "人が sdh explain を実行したとき、システムは資料の HTTP サーバーを起動し、開く URL を標準出力に出さなければならない。"
@@ -421,3 +421,13 @@ acceptance:
     given: "sdh がこの PC に入れて起動した VOICEVOX ENGINE が動いていて、そのプロセスの番号が sdh-voicevox.pid にある"
     when: "sdh explain --stop を実行する"
     then: "そのプロセスは終了し、sdh-voicevox.pid は無くなる。「停止しました：sdh-voicevox」が出て、終了コードは 0"
+  - id: AC-0019-66-TIME
+    requirement: REQ-0019-08-SEARCH
+    given: "コンテキスト ordering の集約 Order に不変条件 INV-0X54G1A8-KEEP（文は「合計は明細の和である」）、題が「一方向にする」の設計判断 ADR-0X54G1A8-ONE-WAY がある。別の要素の理由の文に「INV-0X54G1A8-KEEP と ADR-0X54G1A8-ONE-WAY のとおり」と書いてある"
+    when: "設計資料のページを作る"
+    then: "理由の文の INV-0X54G1A8-KEEP には「不変条件（ordering・Order）：合計は明細の和である」、ADR-0X54G1A8-ONE-WAY には「設計判断の記録：一方向にする」の説明が付く"
+  - id: AC-0019-67-TIME-VOICE
+    requirement: REQ-0019-09-VOICE
+    given: "図の読み上げのもとになる文が「注文は INV-0X54G1A8-KEEP と AC-0X54G1A8-01 を守る」である"
+    when: "読み上げの文を作る"
+    then: "読み上げの文に、INV・AC・0X54G1A8・KEEP・01 のどれも残らない"

@@ -338,14 +338,19 @@ fn difference(want: &[String], got: &[String]) -> Option<String> {
     Some(format!("{place}\n    記録: {}\n    今回: {}", show(want.get(i)), show(got.get(i))))
 }
 
-/// 0.9.19 の記録に、環境契約で増えた出力を加える（詳細の「置き換え」）。
-fn with_environment(target: &str, title: &str, record: &[String]) -> Vec<String> {
+/// 0.9.19 の記録を、その後に変えた出力に直す（詳細の「置き換え」）。
+fn with_changes(target: &str, title: &str, record: &[String]) -> Vec<String> {
+    let record: Vec<String> = record.iter().map(|line| since_baseline::form(line)).collect();
+    if title == "$ sdh new" {
+        // 種類の一覧に id を加えた
+        return record.iter().map(|line| line.replace("|adr [", "|adr|id [")).collect();
+    }
     let format = |name: &str| title.contains(&format!("--format {name}"));
     let change: fn(&str, &str) -> String = match title.strip_prefix("$ sdh ") {
         Some(c) if c.starts_with("check ") && format("json") => since_baseline::json,
         Some(c) if c.starts_with("check ") && format("text") => since_baseline::text,
         Some(c) if c.starts_with("check ") && format("sarif") => since_baseline::sarif,
-        _ => return record.to_vec(),
+        _ => return record,
     };
     let (out, rest): (Vec<&String>, Vec<&String>) = record.iter().partition(|l| l.starts_with("1|"));
     let text: String = out.iter().map(|l| format!("{}\n", &l[2..])).collect();
@@ -370,7 +375,7 @@ impl Differences {
             let r = exe.run(&root.0, &args.iter().map(String::as_str).collect::<Vec<_>>());
             self.compared += 1;
             let want = record.get(&title(c)).unwrap_or_else(|| panic!("{target} の記録に「{}」がありません", title(c)));
-            let want = if exe.is_baseline() { want.clone() } else { with_environment(target, &title(c), want) };
+            let want = if exe.is_baseline() { want.clone() } else { with_changes(target, &title(c), want) };
             let mut got = result_lines(exe, root, &r);
             if title(c) == "$ sdh help" {
                 got.retain(|l| ["env", "complete", "merge-records"].iter().all(|name| !l.starts_with(&format!("1|  {name} "))));
@@ -501,14 +506,19 @@ fn scaffold(exe: &Exe) {
     let mut d = Differences::default();
     let date = Regex::new(r"(?m)^- 日付：\d{4}-\d{2}-\d{2}$").unwrap();
     let mut got: Vec<(String, Vec<String>)> = vec![];
+    // 新しい番号は時刻で決まるので、0.9.19 が付けた 0001 に直して比べる
+    let number = Regex::new(r"\b(STORY|FEAT|FLOW|OBS|CHG|ADR|REQ|AC)-[0-9][0-9A-HJKMNP-TV-Z]{7}\b").unwrap();
+    let with_first_number = |text: &str| if exe.is_baseline() { text.to_string() } else { number.replace_all(text, "${1}-0001").into_owned() };
     for line in SCAFFOLD {
-        let args = words(line);
+        // 0.9.19 の観測記録は OBS-0001 になるので、今の版でも、作った観測記録の ID を出典にする
+        let observation = files_under(&root.0).into_iter().find_map(|f| Some(f.strip_prefix("spec/observations/")?.strip_suffix(".yaml")?.to_string()));
+        let args = words(&line.replace("OBS-0001", observation.as_deref().unwrap_or("OBS-0001")));
         let r = exe.run(&root.0, &args.iter().map(String::as_str).collect::<Vec<_>>());
-        got.push((title(&args), result_lines(exe, &root, &r)));
+        got.push((title(&words(line)), result_lines(exe, &root, &r).iter().map(|l| with_first_number(l)).collect()));
     }
     for f in files_under(&root.0) {
-        let text = read(&root.0.join(&f));
-        got.push((format!("file: {f}"), marked('f', &date.replace_all(&text, "- 日付：<TIME>"))));
+        let text = with_first_number(&read(&root.0.join(&f)));
+        got.push((format!("file: {}", with_first_number(&f)), marked('f', &date.replace_all(&text, "- 日付：<TIME>"))));
     }
     println!("実際: できたファイル={:?}", files_under(&root.0));
     for (key, lines) in got {

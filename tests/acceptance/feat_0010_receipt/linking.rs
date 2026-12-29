@@ -11,6 +11,7 @@ use sdh::attestation::infrastructure::receipt_files;
 
 use super::project::{ReceiptProject, attest_with_observation, id, link, receipt_of, results, shown};
 use crate::support::Workspace;
+use crate::support::judging::{checked, listed};
 use crate::support::spec_project::real_ids;
 
 /// 結び付き 1 件ずつの受入基準について、テストの結果を順に求める。
@@ -142,4 +143,22 @@ fn ac_0010_38_latest_receipt_by_time() {
     let latest = latest_receipt(w.path()).unwrap();
     println!("実際: at={}", latest.at);
     assert_eq!(latest.at, "2026-01-03T00:00:00Z");
+}
+
+#[test]
+fn ac_0010_51_time_numbers() {
+    let p = ReceiptProject::new(&["AC@0001-01"]);
+    let feature = "format: sdh/feature@1\nid: FEAT-0X54G1A8\ntitle: t\nrequirements:\n  - { id: REQ-0X54G1A8-01, ears: e, rationale: r }\nacceptance:\n  - { id: AC@0X54G1A8-01-SHOW, requirement: REQ-0X54G1A8-01, given: g, when: w, then: t }\n  - { id: AC@0X54G1A8-02-HIDE, requirement: REQ-0X54G1A8-01, given: g, when: w, then: t }\n";
+    p.write("spec/features/FEAT-0X54G1A8.yaml", real_ids(feature));
+    p.write("spec/field.yaml", "format: sdh/field@1\ncontexts: [main]\nlaws: [builtin/*]\ncode:\n  include: [src/**]\n  readers:\n    - { lang: rust, by: telescope }\n");
+    p.write("src/lib.rs", "#[test]\nfn ac_0x54g1a8_01_show() {}\n\n#[test]\nfn ac_0x54g1a8_02_hide() {}\n\n#[test]\nfn ac_0001_01_old() {}\n");
+    p.write("cargo.txt", "running 3 tests\ntest ac_0x54g1a8_01_show ... ok\ntest ac_0x54g1a8_02_hide ... FAILED\ntest ac_0001_01_old ... ok\n\ntest result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out\n");
+    p.commit();
+    attest_with_observation(&p, &["--", "cat", "cargo.txt"]);
+    let got = results(&p.receipt());
+    assert_eq!(got, ["AC@0001-01=pass", "AC@0X54G1A8-01-SHOW=pass", "AC@0X54G1A8-02-HIDE=fail"].map(real_ids));
+    let (_, json) = checked(&p.root());
+    let of_tests: Vec<String> = listed(&json, "findings").iter().filter(|f| f.get("law").and_then(|v| v.as_str()) == Some("AC-TEST")).map(|f| format!("{f:?}")).collect();
+    println!("実際: AC-TEST={of_tests:?}");
+    assert!(of_tests.is_empty());
 }

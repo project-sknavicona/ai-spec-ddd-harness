@@ -10,7 +10,7 @@ use sdh::specification::domain::identifier::{AcceptanceId, keyword, number_part}
 
 use super::support::judging::{checked, listed};
 use super::support::spec_project::{CONTEXT_MAP, FIELD, SpecProject, feature, lines, real_ids};
-use super::support::{Workspace, enter, repo_file, repo_root};
+use super::support::{Workspace, enter, repo_file, repo_root, since_baseline};
 
 mod messages;
 mod references;
@@ -93,7 +93,7 @@ fn ac_0001_03_order_and_text_of_the_conformance_cases() {
     for case in cases {
         let w = Workspace::from_case(&case);
         let output = enter(&["check", "--root", w.path().to_str().unwrap(), "--format", "json"], "").stdout;
-        let expected = repo_file(&format!("conformance/testdata/cases/{case}/expected.json"));
+        let expected = since_baseline::json(&case, &repo_file(&format!("conformance/testdata/cases/{case}/expected.json")));
         let found = form_findings(&output);
         println!("実際: {case}={found:#?}");
         assert_eq!(found, form_findings(&expected), "{case}");

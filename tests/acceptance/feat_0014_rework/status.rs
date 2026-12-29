@@ -278,6 +278,14 @@ fn ac_0014_54_statuschange() {
 }
 
 #[test]
+fn ac_0014_60_time_order() {
+    let ids = ["OBS-0X54G1A9", "OBS-12345678", "OBS-0X54G1A8", "OBS-0003", "OBS-0X54G1AA-SLOW", "OBS-0002-V2", "OBS-0001-ERROR"];
+    let shown = status(&Confirming::new(&observed(&ids, "")).0);
+    let want = ["OBS-0003", "OBS-0X54G1A8", "OBS-0X54G1A9", "OBS-12345678", "OBS-0001-ERROR", "OBS-0002-V2", "OBS-0X54G1AA-SLOW"];
+    assert_eq!(below(&shown, UNCLAIMED), want.map(|id| format!("{id} 件名")));
+}
+
+#[test]
 fn ac_0014_42_statusnotice() {
     const TRACKED: &str = "git に入っている音声";
     assert!(!status(&Confirming::new(&full_project()).0).contains(TRACKED));

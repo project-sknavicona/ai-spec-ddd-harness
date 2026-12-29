@@ -115,7 +115,7 @@ pub fn lines(problems: &[Problem]) -> Vec<String> {
 
 /// 要求 1 つと受入基準 1 つを持つ機能仕様。
 pub fn feature(id: &str, head: &str) -> String {
-    let number: String = id.chars().skip_while(|c| !c.is_ascii_digit()).take_while(char::is_ascii_digit).collect();
+    let number: String = id.chars().skip_while(|c| !c.is_ascii_digit()).take_while(char::is_ascii_alphanumeric).collect();
     format!(
         "format: sdh/feature@1\nid: {id}\ntitle: t\n{head}requirements:\n  - {{ id: REQ-{number}-01, ears: e, rationale: r }}\nacceptance:\n  - {{ id: AC@{number}-01, requirement: REQ-{number}-01, given: g, when: w, then: t }}\n"
     )

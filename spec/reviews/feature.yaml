@@ -1,8 +1,8 @@
 format: sdh/review@1
 bundle: feature
 round: 1
-at: "2026-12-29T07:56:17Z"
-tool_version: 0.12.5
+at: "2026-12-29T12:51:42Z"
+tool_version: 0.12.7
 files:
     - path: spec/contexts/attestation/model.yaml
       blob: 40b489b2cfabd21291aee75e7c71a4a6f9db5b1c
@@ -13,13 +13,13 @@ files:
     - path: spec/contexts/gate/model.yaml
       blob: 13f5218abc1975db1acddd5d8b9fcaad4619d861
     - path: spec/contexts/observation/model.yaml
-      blob: 6bbb4fcb3a58b25fd02ecec16d51d055afae4f40
+      blob: aac082fb98e747f635e33ffb53e862c2790ec8ad
     - path: spec/contexts/procedure/model.yaml
       blob: a464081b0567a63b850e1d9e9c6d0ab13f6c3380
     - path: spec/contexts/showcase/model.yaml
       blob: 1681db9661861fdd67484db0b0c39bd455677099
     - path: spec/contexts/specification/model.yaml
-      blob: 5e877614023551841b7269835943d4d0ba263ce4
+      blob: 867bfcc6921c9d8f03c8c8a82c362a2e633303f1
     - path: spec/contexts/verdict/model.yaml
       blob: 205b47ebb8cf25df731ecf66cd094a4ea2072dfd
     - path: spec/decisions/ADR-0001-ONE-WAY.md
@@ -27,11 +27,11 @@ files:
     - path: spec/decisions/ADR-0003-JUDGE-INPUT.md
       blob: 0dd1e196486a665cfc21d6fcfd7ea827909b3c68
     - path: spec/features/FEAT-0001-SPECFORM.yaml
-      blob: 1615fba25ee203551b9846ad43d78b70d1b9d75c
+      blob: ab11956dcd63ec41ff3fcd45c6123f2d73d25fd7
     - path: spec/features/FEAT-0002-TEMPLATE.yaml
-      blob: f09d8e0f0e66473bffeafeb01f79f63ae183add6
+      blob: a7f359265a82ecaf11de75071ff807ae5ab4280c
     - path: spec/features/FEAT-0003-OBSERVE.yaml
-      blob: 4c2ea9a3b847e12099d5f8ed8a5a854e3e56cf38
+      blob: 9b1d2446515b127c55ea0efa96ae47d0a027e2cb
     - path: spec/features/FEAT-0004-VISUAL.yaml
       blob: 1408020d1fb17ffb27c05a23ea5ccf4f628d45a3
     - path: spec/features/FEAT-0005-JUDGE.yaml
@@ -45,7 +45,7 @@ files:
     - path: spec/features/FEAT-0009-EXTERNAL.yaml
       blob: 1ae33ee6a5628e976a25cadcb981176851c72691
     - path: spec/features/FEAT-0010-RECEIPT.yaml
-      blob: a9844c6d8571a62bd9ba3d33eff11a94602d3ab7
+      blob: 74986fc17dbba03d31cc244298b2ca6dc4470215
     - path: spec/features/FEAT-0011-RECHECK.yaml
       blob: ae9c2304b5c6314ab0a3528777069fb3a1877fe7
     - path: spec/features/FEAT-0012-SIGNOFF.yaml
@@ -53,9 +53,9 @@ files:
     - path: spec/features/FEAT-0013-PANEL.yaml
       blob: a454557b5743be2dd90eaae910d9387db72d2a3d
     - path: spec/features/FEAT-0014-REWORK.yaml
-      blob: e5e612053973597f20f95aac9730d97d9a6e04ae
+      blob: bf9b7680bf82070e06920517f560b85fc7c9e985
     - path: spec/features/FEAT-0015-DECISION.yaml
-      blob: 0fd0501381a7fb2c041d7c63d3eb84b4109ec315
+      blob: 526b62c52c408721b64444f33f5ea23bcb15b360
     - path: spec/features/FEAT-0016-CIRECORD.yaml
       blob: f1fcb068361a89884e5ab6f5ca3f575e7f70cc2d
     - path: spec/features/FEAT-0017-GATE.yaml
@@ -63,7 +63,7 @@ files:
     - path: spec/features/FEAT-0018-CONTRACT.yaml
       blob: d0c9cdfbefff66abbea7c44e81275bffad34e5fd
     - path: spec/features/FEAT-0019-EXPLAIN.yaml
-      blob: ab1471b4b26b49fe9675768d1467f1fd79d372c0
+      blob: 7833ef8b93f0cc321c8ecf01743546a9a11e6e5b
     - path: spec/features/FEAT-0020-DEMO.yaml
       blob: 3b6e2f4f2d7b70090b7a68b58acecbd0f37e39a7
     - path: spec/features/FEAT-0021-WORDING.yaml
@@ -75,7 +75,7 @@ files:
     - path: spec/features/FEAT-0024-COMPAT.yaml
       blob: 3f5659a8d8c1f437f1dcce55eeb5ae8ac8c210f1
     - path: spec/features/FEAT-0025-ENVIRONMENT.yaml
-      blob: 3dd16b06c99bf7750e37331e7041b4f0b4a4dff2
+      blob: c0666649dcf7135b704e512b3654ca533f88adbe
     - path: spec/features/FEAT-0026-MIGRATE.yaml
       blob: c424a8f408a46d3132c878648b3d1941db273b6e
     - path: spec/features/FEAT-0027-MERGE.yaml
@@ -85,7 +85,7 @@ files:
     - path: spec/flows/FLOW-0001-CONTENT-DIGEST.yaml
       blob: 89fee727645ebb2b3976a226aee3b01de100d1ae
     - path: spec/flows/FLOW-0002-ACCEPTANCE-RESULT.yaml
-      blob: 6420486bd2c9a7d52f2097feaea650df4c34a798
+      blob: 161ff001105d4a4beb2738ebd2e642411d1f9721
     - path: spec/flows/FLOW-0003-RESOLUTION-KEY.yaml
       blob: 14d1c1bfb0aa277e9c6af85a7acf5be7959d663a
     - path: spec/flows/FLOW-0004-FACT-ID.yaml

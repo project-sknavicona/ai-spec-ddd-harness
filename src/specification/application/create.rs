@@ -1,10 +1,12 @@
-//! ひな型を作る。すでにあるファイルは上書きしない（POL-0202-NO-OVERWRITE）。
+//! ひな型と、新しい ID を作る。すでにあるファイルは上書きしない（POL-0202-NO-OVERWRITE）。
 
 use std::path::Path;
 
+use chrono::{DateTime, FixedOffset};
+
 use super::load::LoadedSpec;
 use crate::foundation::infrastructure::{clock, files};
-use crate::specification::domain::numbering::next_id;
+use crate::specification::domain::numbering::new_id;
 use crate::specification::domain::project_files::ProjectFiles;
 use crate::specification::domain::spec::Spec;
 use crate::specification::domain::templates::{self, ChangeWords, INIT_FILES, StoryWords};
@@ -63,14 +65,18 @@ pub fn init(root: &Path, on_created: &mut dyn FnMut(&str)) -> Result<(), String>
     Ok(())
 }
 
-/// 次の番号の ID で要素のひな型を作り、パスを返す。keyword が空でなければ、ID の後ろに付ける。
-pub fn create(loaded: &LoadedSpec, element: &NewElement, keyword: &str) -> Result<String, String> {
-    let kind = element.id_kind();
-    let number = next_id(kind, &loaded.spec.positions, &loaded.files().matching(&format!("spec/*/{kind}-*")));
-    let id = if keyword.is_empty() { number } else { format!("{number}-{keyword}") };
+/// 新しい ID で要素のひな型を作り、パスを返す。keyword が空でなければ、ID の後ろに付ける。
+pub fn create(loaded: &LoadedSpec, element: &NewElement, keyword: &str, now: DateTime<FixedOffset>) -> Result<String, String> {
+    let id = unused_id(loaded, element.id_kind(), keyword, now)?;
     let (path, content) = element.file(&id, &loaded.spec);
     write_new(&loaded.root, &path, &content)?;
     Ok(path)
+}
+
+/// 種類 kind の新しい ID。ファイルは作らない。keyword が空でなければ、後ろに付ける。
+pub fn unused_id(loaded: &LoadedSpec, kind: &str, keyword: &str, now: DateTime<FixedOffset>) -> Result<String, String> {
+    let id = new_id(kind, now, &loaded.spec.positions, &loaded.files().matching(&format!("spec/*/{kind}-*")))?;
+    Ok(if keyword.is_empty() { id } else { format!("{id}-{keyword}") })
 }
 
 fn write_new(root: &Path, path: &str, content: &str) -> Result<(), String> {

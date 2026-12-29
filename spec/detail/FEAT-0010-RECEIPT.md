@@ -1,7 +1,7 @@
 ---
 format: sdh/detail@1
 derives_from:
-  - { id: FEAT-0010-RECEIPT, blob: a9844c6d8571a62bd9ba3d33eff11a94602d3ab7 }
+  - { id: FEAT-0010-RECEIPT, blob: 74986fc17dbba03d31cc244298b2ca6dc4470215 }
 ---
 # FEAT-0010-RECEIPT の詳細
 
@@ -16,5 +16,5 @@ derives_from:
 
 ## AI が決めたこと
 
-- 受入基準 ID の番号の部分を取り出す処理は specification に 1 つだけ置き、attestation と verdict が使う。
+- 受入基準 ID の番号の部分を取り出す処理は specification に 1 つだけ置き、attestation と verdict が使う。8 文字の番号も、この処理だけが形を決める。
 - 引き継げるファイルの一覧は specification に置く。AI の書き込みを拒否する記録の一覧とは別の一覧にする（demo/ と .sdh/explain/ は、引き継げるが、AI が書いてよいため）。

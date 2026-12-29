@@ -1,8 +1,8 @@
 format: sdh/feature@1
 id: FEAT-0002-TEMPLATE
 title: "ひな型の作成・採番・ストーリーの木・形式の移行"
-purpose: "sdh を開発・保守する人と、案件の仕様を書く AI のため。ファイルの名前・ID・形式を手で書くと、番号が重なったり、形の誤りで検査が不合格になったりする。すぐに検査を通る形のファイルを次の番号で作り、ストーリーから仕様への関連を一覧で示す。"
-stories: [STORY-0001, STORY-0006-SHORTID]
+purpose: "sdh を開発・保守する人と、案件の仕様を書く AI のため。ファイルの名前・ID・形式を手で書くと、番号が重なったり、形の誤りで検査が不合格になったりする。すぐに検査を通る形のファイルを、並行するブランチとも重ならない番号で作り、ストーリーから仕様への関連を一覧で示す。"
+stories: [STORY-0001, STORY-0006-SHORTID, STORY-0010-NUMBERING]
 requirements:
   - id: REQ-0002-01-INIT
     ears: "sdh init を実行したとき、システムは spec/ が無ければ検査を通るひな型を作り、spec/ があれば何も書かずに終了コード 2 で終わらなければならない"
@@ -19,11 +19,11 @@ requirements:
       elements: [Spec]
       contracts: ["sdh コマンド（AI と CI が使うもの）"]
   - id: REQ-0002-03-NUMBER
-    ears: "新しい ID を決めるとき、システムは同じ種類の ID とファイル名にある番号の最大に 1 を加えた番号を、4 桁以上の数字で付けなければならない"
-    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。廃止した番号や書きかけのファイルの番号を再利用すると、古い記録が別のものを指す"
+    ears: "新しい ID を決めるとき、システムは、端末の時刻を 2026-01-01T00:00:00Z からのミリ秒にして 32 進の 8 文字で表した番号を付け、同じ種類の ID かファイル名にある番号と同じ値か、番号に使えない値なら、次のミリ秒の値を使わなければならない。時刻がこの形で表せる範囲の外なら、何も作らずに終了コード 2 で終わらなければならない"
+    rationale: "ストーリー STORY-0010-NUMBERING から：並行するブランチで同じ番号になると、マージした後に ID の付け替えと、審査・承認・委任のやり直しが要る。人は「作った日時をミリ秒まで文字にし、後ろに単語を付ける」と答えた。書きかけのファイルの番号も避けるのは、同じ番号のファイルが 2 つできるのを防ぐため。同じ機能仕様に、2 つのブランチがそれぞれ要求か受入基準を追加したときの 2 桁の番号は、今までどおり重なることがある。同じファイルの変更なので git の衝突か SPEC-ID のエラーで気づける。文書に、直し方を書く"
     touches:
       context: specification
-      elements: [Spec, INV-0204-NEXT-NUMBER]
+      elements: [Spec, INV-0204-NEXT-NUMBER, POL-0208-NUMBER-FORM]
   - id: REQ-0002-04-KEY
     ears: "sdh new に --key を渡したとき、システムは英大文字で始まり英大文字と数字だけでできた語（2 語以上は間に - を入れる）だけを受け付け、ID とファイル名の末尾に付けなければならない"
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。番号だけの ID では、図や一覧で何の要素か分からない"
@@ -71,6 +71,13 @@ requirements:
       context: specification
       elements: [Story, INV-0203-UNIQUE-NUMBER]
       contracts: ["sdh コマンド（AI と CI が使うもの）"]
+  - id: REQ-0002-11-ID
+    ears: "sdh new id に ID の種類（INV・POL・LAW・REL・TR・E2E・ENV・QLT・OPS のどれか）を渡したとき、システムは、ファイルを作らずに、REQ-0002-03-NUMBER の番号を付けた新しい ID だけを標準出力に 1 行で出さなければならない"
+    rationale: "ストーリー STORY-0010-NUMBERING から：不変条件・方針などは、1 つのファイルの中に手で書くので、最大の番号の次を付けると、並行するブランチで重なる（issue #90 では、不変条件と方針の番号も重なった）。AI が決めた：機能仕様・ストーリーなど、ファイルを作る種類は対象にしない。ID だけを出すと、ひな型を使わずにファイルを書くことになるため。要求と受入基準は、機能仕様の番号の後ろに付けるので、対象にしない"
+    touches:
+      context: specification
+      elements: [Spec, INV-0204-NEXT-NUMBER, POL-0208-NUMBER-FORM]
+      contracts: ["sdh コマンド（AI と CI が使うもの）"]
 acceptance:
   - id: AC-0002-01-NEW
     requirement: REQ-0002-01-INIT
@@ -85,8 +92,8 @@ acceptance:
   - id: AC-0002-03-ALL
     requirement: REQ-0002-02-KINDS
     given: "sdh init を実行した直後の案件がある"
-    when: "sdh new を story、feature、flow、observation、adr、change --affects main --source OBS-0001、feature の順に実行し、sdh check を実行する"
-    then: "spec/stories/STORY-0001.yaml・spec/features/FEAT-0001.yaml・spec/flows/FLOW-0001.yaml・spec/observations/OBS-0001.yaml・spec/decisions/ADR-0001.md・spec/changes/CHG-0001.yaml・spec/features/FEAT-0002.yaml ができる。new も check も終了コード 0 である"
+    when: "sdh new を story、feature、flow、observation、adr、change --affects main --source <その前に作った観測記録の ID>、feature の順に実行し、sdh check を実行する"
+    then: "spec/stories/STORY-<番号>.yaml・spec/features/FEAT-<番号>.yaml・spec/flows/FLOW-<番号>.yaml・spec/observations/OBS-<番号>.yaml・spec/decisions/ADR-<番号>.md・spec/changes/CHG-<番号>.yaml と、番号の違う spec/features/FEAT-<番号>.yaml がもう 1 つできる。どの番号も、先頭が数字の 8 文字である。new も check も終了コード 0 である"
   - id: AC-0002-04-CONTENT
     requirement: REQ-0002-02-KINDS
     given: "sdh init を実行した直後の案件がある"
@@ -101,32 +108,32 @@ acceptance:
     requirement: REQ-0002-02-KINDS
     given: "sdh init を実行した直後の案件がある"
     when: "sdh new zzz と、種類を書かない sdh new を実行する"
-    then: "順に「不明な種類です: zzz（story・feature・flow・change・observation・adr）」と「使い方: sdh new story|feature|flow|change|observation|adr [オプション]」を標準エラーに出し、どちらも終了コード 2 で、ファイルは増えない"
+    then: "順に「不明な種類です: zzz（story・feature・flow・change・observation・adr・id）」と「使い方: sdh new story|feature|flow|change|observation|adr|id [オプション]」を標準エラーに出し、どちらも終了コード 2 で、ファイルは増えない"
   - id: AC-0002-07-GAP
     requirement: REQ-0002-03-NUMBER
     given: "機能仕様が FEAT-0001-COUPON と FEAT-0007 の 2 つだけある"
     when: "sdh new feature を実行する"
-    then: "spec/features/FEAT-0008.yaml ができ、中の要求と受入基準の ID は REQ-0008-01 と AC-0008-01 である"
+    then: "spec/features/FEAT-<番号>.yaml が 1 つできる。番号は 0008 ではなく、実行する前と後の時刻をミリ秒にして 32 進の 8 文字で表した 2 つの値の間（両端を含む。使えない値を避けたときは、後の値より 22 まで大きいことがある）にある。中の要求と受入基準の ID は、同じ番号の REQ-<番号>-01 と AC-<番号>-01 である"
   - id: AC-0002-08-UNREADABLE
     requirement: REQ-0002-03-NUMBER
-    given: "YAML として読めない spec/features/FEAT-0020-X.yaml と、先頭に YAML の無い spec/decisions/ADR-0012-foo.md がある"
-    when: "sdh new feature と sdh new adr を実行する"
-    then: "FEAT-0021.yaml と ADR-0013.md ができる"
+    given: "端末の時刻を 2026-12-29T09:30:05.000Z とする（番号は 0X54G1A8 になる）。YAML として読めない spec/features/FEAT-0X54G1A8-X.yaml と、先頭に YAML の無い spec/decisions/ADR-0X54G1A8-foo.md と、方針 POL-0X54G1A8-KEEP・POL-0X54G1A9 のあるモデルがある"
+    when: "機能仕様・設計判断・方針・不変条件の番号を決める"
+    then: "順に FEAT-0X54G1A9・ADR-0X54G1A9・POL-0X54G1AA・INV-0X54G1A8 になる（違う種類の番号は避けない）"
   - id: AC-0002-09-WIDTH
     requirement: REQ-0002-03-NUMBER
-    given: "機能仕様 FEAT-9999 がある"
-    when: "sdh new feature を実行する"
-    then: "spec/features/FEAT-10000.yaml ができる"
+    given: "時刻が 2026-01-01T00:00:00.000Z、2026-12-29T09:30:05.000Z、2026-12-29T09:30:05.001Z、2027-01-20T00:00:00.000Z、2036-11-20T19:43:03.679Z の 5 つがある"
+    when: "それぞれの時刻から番号を求める"
+    then: "順に 00000000・0X54G1A8・0X54G1A9・0YWRM000・9ZZZZZZZ で、文字の順に並べても、この順のままである"
   - id: AC-0002-10-VALID
     requirement: REQ-0002-04-KEY
     given: "機能仕様が 1 つも無い"
     when: "sdh new feature --key SELF-UPDATE を実行する"
-    then: "spec/features/FEAT-0001-SELF-UPDATE.yaml ができ、中の要求の ID は REQ-0001-01 で、機能のキーワードを含まない"
+    then: "spec/features/FEAT-<番号>-SELF-UPDATE.yaml ができ、中の要求の ID は同じ番号の REQ-<番号>-01 で、機能のキーワードを含まない"
   - id: AC-0002-11-INVALID
     requirement: REQ-0002-04-KEY
     given: "sdh init を実行した直後の案件がある"
-    when: "--key に abc・A-1・A_B・A- を 1 つずつ渡して sdh new feature を実行する"
-    then: "どれも「--key <値> は使えません（英大文字で始まる語を - でつなぐ。例：DOOD、SELF-UPDATE）」を標準エラーに出し、終了コード 2 で、ファイルは増えない"
+    when: "--key に abc・A-1・A_B・A- を 1 つずつ渡して、sdh new feature と sdh new id INV を実行する"
+    then: "どれも「--key <値> は使えません（英大文字で始まる語を - でつなぐ。例：DOOD、SELF-UPDATE）」を標準エラーに出し、標準出力は空で、終了コード 2 で、ファイルは増えない"
   - id: AC-0002-12-QUOTE
     requirement: REQ-0002-05-WORDS
     given: "--as に「司書: \"A\"」、--want に「#1 を」と「見る」の間に改行を入れた文、--so-that に前後の空白と最後の \\ を含む「  なぜ\\  」を渡す"
@@ -237,3 +244,33 @@ acceptance:
     given: "番号が重複した案件が 2 つある。1 つ目には STORY-0001 と STORY-0001-LIST が、2 つ目には STORY-0001-LIST と STORY-0001-EXPORT がある（どちらも sdh check は SPEC-ID のエラーを出す）"
     when: "それぞれで sdh story tree STORY-0001 を実行する"
     then: "1 つ目は STORY-0001 の木だけを出す。2 つ目は、番号が一致する 2 つの木を、ファイル名の順に出す。どちらも終了コード 0 である"
+  - id: AC-0002-34-UNUSABLE
+    requirement: REQ-0002-03-NUMBER
+    given: "時刻が、4 桁以上の数字の後ろが英字だけの値 1234ABCD になる 2027-02-28T18:06:58.957Z と、値が 1234ABD0 になる 2027-02-28T18:06:58.976Z の 2 つがある。番号の重なる要素は無い"
+    when: "それぞれの時刻から番号を決める"
+    then: "どちらも 1234ABD0 になる（1234ABCD から 1234ABCZ までは、番号に使わない形なので避ける）"
+  - id: AC-0002-35-RANGE
+    requirement: REQ-0002-03-NUMBER
+    given: "時刻が 2025-12-31T23:59:59.999Z と、2036-11-20T19:43:03.680Z の 2 つがある。2 つ目の時刻の 1 ミリ秒前に作った機能仕様 FEAT-9ZZZZZZZ もある"
+    when: "それぞれの時刻と、FEAT-9ZZZZZZZ と同じ時刻で、機能仕様の番号を決める"
+    then: "3 つとも番号を決めず、「端末の時刻（<時刻>）からは、新しい番号を付けられません（使えるのは 2026-01-01T00:00:00.000Z から 2036-11-20T19:43:03.679Z まで。時計が正しければ、sdh を新しくしてください）」を返す。<時刻> は UTC で、ミリ秒まで書く（例：2036-11-20T19:43:03.680Z）。sdh new と sdh new id はこの文を標準エラーに出し、標準出力は空で、終了コード 2 で、ファイルは増えない"
+  - id: AC-0002-36-BRANCHES
+    requirement: REQ-0002-03-NUMBER
+    given: "sdh init の結果をコミットしたリポジトリがある。同じコミットから分かれたブランチ a と b で、sdh new story・sdh new feature を 1 回ずつ、違うキーワードで実行してコミットした（b の実行は、a の実行の 23 ミリ秒以上後。使えない値は 22 個まで続くので、これより短いと、避けた後の値が同じになることがある）"
+    when: "2 つのブランチを main にマージし、sdh check を実行する"
+    then: "マージは衝突しない。SPEC-ID は 0 件で、終了コード 0 である。機能仕様・ストーリーは 2 つずつあり、ファイル名の順は、a で作ったもの、b で作ったものの順である"
+  - id: AC-0002-37-ID
+    requirement: REQ-0002-11-ID
+    given: "sdh init を実行した直後の案件がある"
+    when: "sdh new id INV --key KEEP-ORDER と、残りの種類 POL・LAW・REL・TR・E2E・ENV・QLT・OPS を 1 つずつ渡した sdh new id を実行する"
+    then: "標準出力は、順に「INV-<番号>-KEEP-ORDER」と「<種類>-<番号>」の 1 行だけで、番号は先頭が数字の 8 文字である。どれも終了コード 0 で、ファイルは増えない"
+  - id: AC-0002-38-ID-USAGE
+    requirement: REQ-0002-11-ID
+    given: "sdh init を実行した直後の案件がある"
+    when: "種類を書かない sdh new id と、sdh new id FEAT・sdh new id REQ・sdh new id inv・sdh new id INV POL を実行する"
+    then: "どれも標準出力は空で、「使い方: sdh new id INV|POL|LAW|REL|TR|E2E|ENV|QLT|OPS [--key <キーワード>]」を標準エラーに出し、終了コード 2 で、ファイルは増えない"
+  - id: AC-0002-39-SHORTID-TIME
+    requirement: REQ-0002-10-SHORTID
+    given: "STORY-0X54G1A8-LIST と STORY-0X54G1A9-EXPORT がある"
+    when: "sdh story tree STORY-0X54G1A8 と、sdh story tree STORY-0X54G1A を実行する"
+    then: "1 つ目は、STORY-0X54G1A8-LIST の木だけを出し、終了コード 0 である。2 つ目は「ストーリー STORY-0X54G1A はありません」を標準エラーに出し、終了コード 1 である"

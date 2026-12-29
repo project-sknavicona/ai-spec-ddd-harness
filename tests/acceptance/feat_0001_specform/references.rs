@@ -402,3 +402,55 @@ fn ac_0001_53_contracts_in_affects() {
             "SPEC-ID spec/decisions/ADR-0001.md:3 関わるもの \"決済の API\" は、法則にも仕様の要素にもありません",
         ]);
 }
+
+#[test]
+fn ac_0001_54_time_numbers() {
+    let model = "format: sdh/model@1\ncontext: main\naggregates:\n  - name: Order\n    invariants:\n      - { id: INV-0X54G1A8-KEEP, statement: s, rationale: r }\n";
+    let contract = "environment_contracts:\n  - { id: ENV-0X54G1A8, statement: s, used_in: [build], environments: [linux], breaks: b, verify: { by: test } }\n";
+    project()
+        .with("spec/field.yaml", &(FIELD.to_string() + contract))
+        .with(MODEL, model)
+        .feature("FEAT-0X54G1A8-COUPON", "")
+        .replacing("spec/features/FEAT-0X54G1A8-COUPON.yaml", "AC@0X54G1A8-01", "AC@0X54G1A8-01-USE")
+        .feature("FEAT-00000000", "")
+        .feature("FEAT-0001-OLD", "")
+        .expect(&[]);
+    for (id, want) in [
+        ("FEAT-0X54G1A8-COUPON", "FEAT-0X54G1A8"),
+        ("REQ-0X54G1A8-01-USE", "REQ-0X54G1A8-01"),
+        ("AC@0X54G1A8-01-USE", "AC@0X54G1A8-01"),
+        ("INV-0X54G1A8-KEEP", "INV-0X54G1A8"),
+        ("ENV-0X54G1A8", "ENV-0X54G1A8"),
+    ] {
+        let id = real_ids(id);
+        println!("実際: {id}={}", number_part(&id));
+        assert_eq!(number_part(&id), real_ids(want));
+    }
+}
+
+#[test]
+fn ac_0001_55_wrong_time_numbers() {
+    let ids = ["POL-0X54G1A", "POL-0X54G1A8B", "POL-0x54g1a8", "POL-0X54G1AI", "POL-AX54G1A8", "POL-0001READ", "POL-001"];
+    let policies: String = ids.iter().enumerate().map(|(i, id)| format!("  - {{ id: {id}, name: P{i}, statement: s, rationale: r }}\n")).collect();
+    let form = "の形が違います（POL-<番号>。番号は、sdh new が付ける 8 文字か、4 桁以上の数字。後ろに -<英大文字のキーワード> を付けてよい）";
+    let want: Vec<String> = ids.iter().enumerate().map(|(i, id)| format!("SPEC-ID {MODEL}:{} ID \"{id}\" {form}", i + 4)).collect();
+    let want: Vec<&str> = want.iter().map(String::as_str).collect();
+    project().with(MODEL, &format!("format: sdh/model@1\ncontext: main\npolicies:\n{policies}")).expect(&want);
+}
+
+#[test]
+fn ac_0001_56_children_of_a_time_number() {
+    const PATH: &str = "spec/features/FEAT-0X54G1A8.yaml";
+    let text = "format: sdh/feature@1\nid: FEAT-0X54G1A8\ntitle: t\nrequirements:\n  - { id: REQ-0X54G1A9-01, ears: e, rationale: r }\nacceptance:\n  - { id: AC@0X54G1A8-1, requirement: REQ-0X54G1A9-01, given: g, when: w, then: t }\n";
+    project().with(PATH, text).expect(&[
+        &format!("SPEC-ID {PATH}:5 ID \"REQ-0X54G1A9-01\" の番号が、機能仕様 FEAT-0X54G1A8 の番号と揃っていません"),
+        &format!("SPEC-ID {PATH}:7 ID \"AC@0X54G1A8-1\" の形が違います（AC-<機能仕様の番号>-<2 桁以上の番号>。後ろに -<英大文字のキーワード> を付けてよい）"),
+    ]);
+}
+
+#[test]
+fn ac_0001_57_same_time_number() {
+    let model = "format: sdh/model@1\ncontext: main\npolicies:\n  - { id: POL-0X54G1A8-ONE, name: A, statement: s, rationale: r }\n  - { id: POL-0X54G1A8-TWO, name: B, statement: s, rationale: r }\n";
+    let want = format!("SPEC-ID {MODEL}:5 番号 POL-0X54G1A8 を、キーワードを変えて 2 度使っています（POL-0X54G1A8-ONE・POL-0X54G1A8-TWO）");
+    project().with(MODEL, model).expect(&[&want]);
+}
