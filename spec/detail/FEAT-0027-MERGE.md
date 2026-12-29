@@ -1,7 +1,7 @@
 ---
 format: sdh/detail@1
 derives_from:
-  - { id: FEAT-0027-MERGE, blob: f253bd09e0a79ccdc163e5f6c3f04a3a05fd4652 }
+  - { id: FEAT-0027-MERGE, blob: 9b20c0f332741c134e98069ca31cf96aaeb61d25 }
 ---
 # FEAT-0027-MERGE の詳細
 

@@ -1,7 +1,7 @@
 ---
 format: sdh/detail@1
 derives_from:
-  - { id: FEAT-0017-GATE, blob: d5e80e699e9ab5f457830edc8b543a387619c911 }
+  - { id: FEAT-0017-GATE, blob: c99504c20c92962d9e4f3bb340233c51025b7a74 }
 ---
 # FEAT-0017-GATE の詳細
 
