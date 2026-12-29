@@ -115,7 +115,7 @@ skill の中では、決まった判断を AI にさせません（constitution 
 | ツールの実行前（ファイルの書き込み） | 工程の順に反する書き込みを拒否する（下の表） |
 | ツールの実行前（ファイルの書き込み） | sdh だけが書く記録の書き換えを拒否する。対象は `spec/examinations/`・`spec/approvals/`・`spec/reviews/`・`spec/resolutions/`・`spec/acceptances.yaml`・`spec/restarts.yaml`・`spec/delegations.yaml`・`spec/panels/`・`.sdh/attest/`・`.sdh/env/` |
 | ツールの実行前（ファイルの書き込み） | 拒否しないとき、検査範囲のコードなら、そのファイルの約束を AI に渡す（04 の「ファイルごとの約束」） |
-| ツールの実行前（コマンド） | `sdh examine`・`sdh approve`・`sdh accept`・`sdh restart`・`sdh undo`・`sdh delegate` の実行を拒否する。コマンドの書き込み先にも、ファイルの書き込みと同じ規則を当てはめる |
+| ツールの実行前（コマンド） | `sdh examine`・`sdh approve`・`sdh accept`・`sdh restart`・`sdh undo`・`sdh delegate` の実行を拒否する（引数が `--help` か `-h` の 1 つだけの実行は除く。`2>&1` などの出力の向け先は引数に数えない）。コマンドの書き込み先にも、ファイルの書き込みと同じ規則を当てはめる |
 | ツールの実行後（コマンド） | 実行の間に更新・削除されたファイルを調べ、規則に反するものがあれば、元に戻すよう AI に返す |
 | ツールの実行後（目視の書き込み） | `.sdh/visual/` のファイルに、形や出典の誤りがあれば、その行だけを AI に返す。古い目視は返さない |
 | 作業の終了時 | 最後のコミットに無かったエラーが残っていれば、一覧を付けて、作業を続けるよう返す |

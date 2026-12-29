@@ -1,0 +1,83 @@
+format: sdh/demo@1
+kind: story
+story: STORY-0007-HELP
+title: AI がコマンドの使い方を確かめる
+summary: "人だけが実行できるコマンドは、AI が使い方を見るだけでも止められ、人に正しい入力を案内しにくい状態でした。今は、AI が使い方を見られます。"
+readings:
+  - { word: "sdh", say: エスディーエイチ }
+  - { word: AI, say: エーアイ }
+scenes:
+  - title: "sdh とは"
+    lines:
+      - { text: "sdh は、AI と一緒にソフトウェアを作る開発者のためのツールです。" }
+      - { text: "AI が、仕様やコードを書きます。", focus: "a" }
+      - { text: "書いたものを確認して、次へ進めてよいかを決めるのは人です。", focus: "b" }
+      - { text: "そのため、確認を記録するコマンドは、人だけが実行できます。", focus: "c" }
+      - { text: "AI が実行しようとすると、sdh が止めます。", focus: "c" }
+    points: ["AI が書き、人が確認します", "確認を記録するコマンドは、人だけが実行できます"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}code{font-family:monospace;overflow-wrap:anywhere}pre{font-family:monospace;white-space:pre-wrap;margin:6px 0 0;color:#1d2a44}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}}</style><div class=\"w\"><div class=\"b \" data-k=\"a\"><b>AI</b>仕様やコードを書く</div><div class=\"a\">→</div><div class=\"b \" data-k=\"b\"><b>人</b>確認して、次へ進める</div><div class=\"a\">→</div><div class=\"b good\" data-k=\"c\"><b>sdh</b>確認の記録を、AI にはさせない</div></div>"
+      caption: "AI と人の分担"
+  - title: "AI が使い方を見られない困りごと"
+    lines:
+      - { text: "困っていたのは、AI に作業を任せる人です。" }
+      - { text: "確認のときは、人が端末で、コマンドを入力します。", focus: "a" }
+      - { text: "そこで AI に、何と入力すればよいかを聞きます。", focus: "a" }
+      - { text: "AI は、使い方を表示して確かめようとします。", focus: "b" }
+      - { text: "ところが、使い方を見るだけでも、止められていました。", focus: "c" }
+      - { text: "AI は、正しい入力のしかたを案内しにくかったのです。", focus: "c" }
+    points: ["使い方を見るだけでも、止められていました", "AI は、正しい入力を案内しにくい状態でした"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}code{font-family:monospace;overflow-wrap:anywhere}pre{font-family:monospace;white-space:pre-wrap;margin:6px 0 0;color:#1d2a44}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}}</style><div class=\"w\"><div class=\"b \" data-k=\"a\"><b>人が聞く</b>何と入力すればよい？</div><div class=\"a\">→</div><div class=\"b \" data-k=\"b\"><b>AI が確かめる</b><code>--help</code> を付けて、使い方を見る</div><div class=\"a\">→</div><div class=\"b bad\" data-k=\"c\"><b>止められる</b>人の端末でしか実行できません</div></div>"
+      caption: "前の sdh で、AI が使い方を見ようとしたとき"
+  - title: "AI が使い方を確かめる"
+    lines:
+      - { text: "今の sdh で、AI が使い方を見てみます。" }
+      - { text: "確認を AI に任せるコマンドに、使い方を見る指定を付けます。", focus: "1-2" }
+      - { text: "止められずに、使い方が出ました。", focus: "4" }
+      - { text: "どの指定が要るのかを、AI が読めます。", focus: "5-8" }
+      - { text: "これで AI は、人が入力するコマンドを、正しく案内できます。", focus: "5-8" }
+    points: ["AI が、使い方を自分で確かめられます", "人に、正しいコマンドを案内できます"]
+    screen:
+      kind: terminal
+      body: |
+        【1. 使い方を見る】
+        $ sdh delegate --help
+        【結果（一部）】
+        Usage of delegate:
+          -story string
+              任せる作業のもとになったストーリーの ID（STORY-…）
+          -revoke
+              任せるのをやめる
+      caption: "使い方の表示。一部の指定と説明は省略"
+  - title: "確認の記録は、今までどおり人だけ"
+    lines:
+      - { text: "使い方が見られても、AI が確認を記録できるようにはなっていません。" }
+      - { text: "AI が、承認するコマンドを実行しようとします。", focus: "1-2" }
+      - { text: "人の端末でしか実行できないと、止められました。", focus: "3" }
+      - { text: "使い方を見る指定に、ほかの言葉を一緒に付けてみます。", focus: "4-5" }
+      - { text: "これも止められます。", focus: "6" }
+    points: ["確認の記録は、今までどおり人だけができます", "使い方を見る指定が 1 つだけのときに限ります"]
+    screen:
+      kind: terminal
+      body: |
+        【1. AI が承認しようとする】
+        $ sdh approve model
+        拒否：sdh approve は人の端末でしか実行できません
+        【2. ほかの言葉と一緒に付ける】
+        $ sdh approve --help model
+        拒否：sdh approve は人の端末でしか実行できません
+      caption: "作った sdh で、AI の実行を調べた結果"
+  - title: "まとめ"
+    lines:
+      - { text: "最後に、前と後を並べます。" }
+      - { text: "前は、AI が使い方を見るだけでも、止められていました。", focus: "a" }
+      - { text: "今は、使い方を見て、人に案内できます。", focus: "b" }
+      - { text: "確認を記録できるのは、今までどおり人だけです。", focus: "c" }
+    points: ["AI が使い方を見て、人に案内できます", "確認の記録は、人だけができます"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}code{font-family:monospace;overflow-wrap:anywhere}pre{font-family:monospace;white-space:pre-wrap;margin:6px 0 0;color:#1d2a44}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}}</style><div class=\"w\"><div class=\"b bad\" data-k=\"a\"><b>前</b>使い方を見るだけでも止められる</div><div class=\"a\">→</div><div class=\"b good\" data-k=\"b\"><b>今</b>使い方を見て、案内できる</div><div class=\"a\">→</div><div class=\"b \" data-k=\"c\"><b>変わらないこと</b>確認の記録は、人だけができる</div></div>"
+      caption: "前と後と、変わらないこと"

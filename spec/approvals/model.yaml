@@ -2,7 +2,7 @@ format: sdh/signoff@1
 kind: approval
 bundle: model
 by: ai-panel
-at: "2026-12-28T15:05:35Z"
+at: "2026-12-29T02:20:19Z"
 tool_version: 0.12.0
 files:
     - path: spec/contexts/attestation/model.yaml
@@ -12,7 +12,7 @@ files:
     - path: spec/contexts/foundation/model.yaml
       blob: a5ca763849108c32494ca363ec43b003f58ba920
     - path: spec/contexts/gate/model.yaml
-      blob: d585400f7530b63591da8ce31df05559b1ab718d
+      blob: bed4e67454f3783dfd126d861bfc3d1d540abb87
     - path: spec/contexts/observation/model.yaml
       blob: 6bbb4fcb3a58b25fd02ecec16d51d055afae4f40
     - path: spec/contexts/procedure/model.yaml

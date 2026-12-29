@@ -79,6 +79,66 @@ fn ac_0017_09_six_commands() {
     }
 }
 
+/// 人だけが使うコマンド。
+const HUMAN_ONLY: [&str; 6] = ["examine", "approve", "accept", "restart", "undo", "delegate"];
+
+#[test]
+fn ac_0017_54_help() {
+    let w = plain();
+    for name in HUMAN_ONLY {
+        for arguments in ["--help", "-h", "--help 2>&1", "--help 2>&1 | head -20", "-h 2>/dev/null", "--help 2>&-", "-h >& /tmp/help.txt"] {
+            assert_eq!(bash_denied(&w, &format!("sdh {name} {arguments}")), None, "{name} {arguments}");
+        }
+    }
+}
+
+#[test]
+fn ac_0017_55_help_with_others() {
+    let w = plain();
+    for command in [
+        "sdh approve --help model",
+        "sdh approve model --help",
+        "sdh delegate --help -y",
+        "sdh undo -y -h",
+        "sdh approve",
+        "sdh approve --help --help",
+        "sdh approve --help=1",
+        "sdh approve -help",
+        "sdh approve --help; sdh approve model",
+        "sdh approve 2>&1",
+    ] {
+        let reason = bash_denied(&w, command).unwrap_or_else(|| panic!("拒否しない：{command}"));
+        assert!(reason.contains("は人の端末でしか実行できません"), "{command}：{reason}");
+    }
+}
+
+#[test]
+fn ac_0017_56_help_to_record() {
+    let w = plain();
+    for command in ["sdh approve --help 2> spec/approvals/model.yaml", "sdh approve --help >& spec/approvals/model.yaml"] {
+        let want = "spec/approvals/model.yaml は sdh コマンドだけが書く記録です。AI は書き換えません";
+        assert_eq!(bash_denied(&w, command).as_deref(), Some(want), "{command}");
+    }
+    assert_eq!(bash_denied(&w, "sdh approve --help > /tmp/help.txt 2>&1"), None);
+}
+
+#[test]
+fn ac_0017_57_numbered_output() {
+    let w = plain();
+    for command in [
+        "cp /tmp/x.go src/a.go 2>&1",
+        "rsync /tmp/x.go src/a.go 2>&1",
+        "mv /tmp/x.go src/a.go 2>&1",
+        "cp /tmp/x.go src/a.go 2>&-",
+        "echo x >& src/a.go",
+        "cp /tmp/x.go src/a.go >& /tmp/log",
+    ] {
+        let reason = bash_denied(&w, command).unwrap_or_else(|| panic!("拒否しない：{command}"));
+        assert!(reason.contains("src/a.go"), "{command}：{reason}");
+    }
+    assert_eq!(bash_denied(&w, "cd src && rm -f /tmp/x 2>&1"), None);
+}
+
 #[test]
 fn ac_0017_10_ai_commands() {
     let w = plain();

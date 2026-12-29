@@ -75,7 +75,7 @@ items:            # 残っている要判断事項を、そのままでよいと
 
 - 合議役の票を、書き換えたり、増やしたり、減らしたりしません。5 体の構成（賛成派 2・中立 1・反対派 2）を変えません。
 - 任されていないときに、合議で進めません（`sdh panel` が拒否します）。
-- 審査・承認・受容・見直し・取り消し・委任のコマンド（`sdh examine`・`sdh approve`・`sdh accept`・`sdh restart`・`sdh undo`・`sdh delegate`）を実行しません。人の端末でしか実行できず、AI が実行するとフックが拒否します。
+- 審査・承認・受容・見直し・取り消し・委任のコマンド（`sdh examine`・`sdh approve`・`sdh accept`・`sdh restart`・`sdh undo`・`sdh delegate`）を実行しません。人の端末でしか実行できず、AI が実行するとフックが拒否します。使い方を見る `--help` だけは、AI も実行できます（ほかの引数は付けません）。
 - `spec/panels/`・`spec/delegations.yaml`・審査・承認の記録を、直接書き換えません（フックが拒否します）。
 
 ## sdh 自身の不具合に気づいたとき

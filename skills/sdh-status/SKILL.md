@@ -20,7 +20,7 @@ description: 今どの工程にいるかを見る。sdh status で工程の位�
 ## しないこと
 
 - 作業を進めません。進めるのは `/sdh:sdh-run` です。
-- 審査・承認・受容・見直し・取り消し・委任のコマンド（`sdh examine`・`sdh approve`・`sdh accept`・`sdh restart`・`sdh undo`・`sdh delegate`）を実行しません。人の端末でしか実行できず、AI が実行するとフックが拒否します。
+- 審査・承認・受容・見直し・取り消し・委任のコマンド（`sdh examine`・`sdh approve`・`sdh accept`・`sdh restart`・`sdh undo`・`sdh delegate`）を実行しません。人の端末でしか実行できず、AI が実行するとフックが拒否します。使い方を見る `--help` だけは、AI も実行できます（ほかの引数は付けません）。
 
 ## 人に出すもの
 

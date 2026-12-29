@@ -2,7 +2,7 @@ format: sdh/feature@1
 id: FEAT-0017-GATE
 title: "フックによる書き込みとコマンドの検査"
 purpose: "sdh を開発・保守する人が、AI に作業を任せても、確認していない仕様からコードが作られたり、確認の記録を AI が書き換えたりしないようにする。変更で別の所が壊れたことに、作業の終わりで気づけるようにする"
-stories: [STORY-0001, STORY-0004-MULTILINE, STORY-0005-PLANNEDNAME]
+stories: [STORY-0001, STORY-0004-MULTILINE, STORY-0005-PLANNEDNAME, STORY-0007-HELP]
 requirements:
   - id: REQ-0017-01-RESPONSE
     ears: "Claude Code が sdh hook pre-tool-use・post-tool-use・stop のどれかを呼び出したとき、システムは標準入力の JSON を読み、判定の結果を Claude Code のフックの JSON で標準出力に返し、終了コード 0 で終わらなければならない"
@@ -19,8 +19,8 @@ requirements:
       elements: [HookDecision, INV-0702-RECORDS]
       contracts: ["Claude Code のプラグインとフック"]
   - id: REQ-0017-03-HUMAN-ONLY
-    ears: "AI が Bash で sdh の examine・approve・accept・restart・undo・delegate のどれかを実行しようとしたとき、システムは拒否し、人に端末での実行を頼むように理由で伝えなければならない"
-    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。AI が審査・承認・委任を実行すると、人の確認が形だけになる。文字列の一部だけで判定すると、文書を検索するだけのコマンドまで拒否する"
+    ears: "AI が Bash で sdh の examine・approve・accept・restart・undo・delegate のどれかを実行しようとしたとき、システムは、引数が --help か -h の 1 つだけの場合を除いて拒否し、人に端末での実行を頼むように理由で伝えなければならない。出力の向け先（2>&1・2>/dev/null など）は、引数に数えない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。AI が審査・承認・委任を実行すると、人の確認が形だけになる。文字列の一部だけで判定すると、文書を検索するだけのコマンドまで拒否する。ストーリー STORY-0007-HELP から：AI が使い方を見られないと、人に正しいコマンドを案内しにくい。AI が決めた：許可するのは引数が 1 つだけのときに限る。ほかの引数と一緒のものまで許可すると、引数の読み方の違いで審査・承認が実行される余地ができるため。出力の向け先を引数に数えないのは、使い方は標準エラー出力に出るので、AI は 2>&1 を付けて読むことが多いため"
     touches:
       context: gate
       elements: [HookDecision, INV-0702-RECORDS]
@@ -379,3 +379,23 @@ acceptance:
     given: "最後のコミットでは機能仕様の承認が無く、コードに無い集約 Coupon を保留している（同じコンテキストのコードに型 Order がある）。コミットの後に、機能仕様の承認を記録した（まだコミットしていない）"
     when: "sdh hook stop を呼ぶ"
     then: "何も出力せず、終了コード 0 である（Coupon は今はエラーだが、最後のコミットで保留していたので、新しいエラーに数えない）"
+  - id: AC-0017-54-HELP
+    requirement: REQ-0017-03-HUMAN-ONLY
+    given: "field.yaml の include が src/**、機能仕様が無く、審査・承認の記録も無い案件がある"
+    when: "sdh の examine・approve・accept・restart・undo・delegate のそれぞれに、--help、-h、--help 2>&1、--help 2>&1 | head -20、-h 2>/dev/null、--help 2>&-、-h >& /tmp/help.txt を付けた command を指定する"
+    then: "42 通りのどれも拒否しない"
+  - id: AC-0017-55-HELP-WITH-OTHERS
+    requirement: REQ-0017-03-HUMAN-ONLY
+    given: "field.yaml の include が src/**、機能仕様が無く、審査・承認の記録も無い案件がある"
+    when: "command に、sdh approve --help model、sdh approve model --help、sdh delegate --help -y、sdh undo -y -h、sdh approve、sdh approve --help --help、sdh approve --help=1、sdh approve -help、sdh approve --help; sdh approve model、sdh approve 2>&1 をそれぞれ指定する"
+    then: "10 個とも、人の端末でしか実行できないことを理由に拒否する"
+  - id: AC-0017-56-HELP-TO-RECORD
+    requirement: REQ-0017-04-BASH-WRITE
+    given: "field.yaml の include が src/**、機能仕様が無く、審査・承認の記録も無い案件がある"
+    when: "command に sdh approve --help 2> spec/approvals/model.yaml、sdh approve --help >& spec/approvals/model.yaml、sdh approve --help > /tmp/help.txt 2>&1 をそれぞれ指定する"
+    then: "1 つ目と 2 つ目は「spec/approvals/model.yaml は sdh コマンドだけが書く記録です。AI は書き換えません」を理由に拒否する。3 つ目は拒否しない"
+  - id: AC-0017-57-NUMBERED-OUTPUT
+    requirement: REQ-0017-04-BASH-WRITE
+    given: "field.yaml の include が src/**、機能仕様が無く、審査・承認の記録も無い案件がある"
+    when: "command に cp /tmp/x.go src/a.go 2>&1、rsync /tmp/x.go src/a.go 2>&1、mv /tmp/x.go src/a.go 2>&1、cp /tmp/x.go src/a.go 2>&-、echo x >& src/a.go、cp /tmp/x.go src/a.go >& /tmp/log、cd src && rm -f /tmp/x 2>&1 をそれぞれ指定する"
+    then: "始めの 6 つは、src/a.go への書き込みとして拒否する。最後の 1 つは、番号の 1 を src/1 への書き込みとみなさないので、拒否しない"

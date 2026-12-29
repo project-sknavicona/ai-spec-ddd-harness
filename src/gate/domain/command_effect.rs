@@ -6,11 +6,13 @@ use crate::foundation::domain::path::{base, clean, is_absolute, to_slash};
 /// 人の端末でしか実行できない sdh のコマンド。
 const HUMAN_ONLY: [&str; 6] = ["examine", "approve", "accept", "restart", "undo", "delegate"];
 
-/// 人だけが使う sdh のコマンドを実行するなら、拒否する理由。sdh の直後の語だけで見分ける。
+/// 人だけが使う sdh のコマンドを実行するなら、拒否する理由。sdh の直後の語で見分け、使い方を見るだけの実行は除く。
 pub fn human_only_refusal(command: &ShellCommand) -> Option<String> {
-    let [program, name, ..] = command.words.as_slice() else { return None };
+    let [program, name, arguments @ ..] = command.words.as_slice() else { return None };
     let is_sdh = matches!(base(&to_slash(program)), "sdh" | "sdh.exe");
-    (is_sdh && HUMAN_ONLY.contains(&name.as_str())).then(|| {
+    // ほかの引数が一緒にあれば、使い方の表示とはみなさない。引数の読み方の違いで、審査・承認が実行されないようにするため
+    let asks_usage = matches!(arguments, [only] if matches!(only.as_str(), "--help" | "-h"));
+    (is_sdh && HUMAN_ONLY.contains(&name.as_str()) && !asks_usage).then(|| {
         format!("sdh {name} は人の端末でしか実行できません。AI のセッションからは実行しないでください。人に、端末で実行するよう依頼してください")
     })
 }
@@ -71,6 +73,14 @@ mod tests {
             ("cat a", vec![]),
         ] {
             assert_eq!(write_targets(&read_commands(line)[0]), want, "{line}");
+        }
+    }
+
+    /// 出力の向け先に隠しても、人だけが使うコマンドの実行を見つける。
+    #[test]
+    fn human_only_in_redirects() {
+        for line in ["true >&$(sdh approve model)", "true >&`sdh approve model`", "true > $(sdh approve model)"] {
+            assert!(read_commands(line).iter().any(|c| human_only_refusal(c).is_some()), "{line}");
         }
     }
 

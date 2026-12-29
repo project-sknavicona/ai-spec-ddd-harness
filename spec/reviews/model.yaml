@@ -1,8 +1,8 @@
 format: sdh/review@1
 bundle: model
 round: 1
-at: "2026-12-28T15:04:03Z"
-tool_version: 0.12.0
+at: "2026-12-29T02:19:04Z"
+tool_version: 0.12.1
 files:
     - path: spec/contexts/attestation/model.yaml
       blob: 40b489b2cfabd21291aee75e7c71a4a6f9db5b1c
@@ -11,7 +11,7 @@ files:
     - path: spec/contexts/foundation/model.yaml
       blob: a5ca763849108c32494ca363ec43b003f58ba920
     - path: spec/contexts/gate/model.yaml
-      blob: d585400f7530b63591da8ce31df05559b1ab718d
+      blob: bed4e67454f3783dfd126d861bfc3d1d540abb87
     - path: spec/contexts/observation/model.yaml
       blob: 6bbb4fcb3a58b25fd02ecec16d51d055afae4f40
     - path: spec/contexts/procedure/model.yaml
