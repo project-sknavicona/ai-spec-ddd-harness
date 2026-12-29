@@ -2,7 +2,7 @@ format: sdh/feature@1
 id: FEAT-0002-TEMPLATE
 title: "ひな型の作成・採番・ストーリーの木・形式の移行"
 purpose: "sdh を開発・保守する人と、案件の仕様を書く AI のため。ファイルの名前・ID・形式を手で書くと、番号が重なったり、形の誤りで検査が不合格になったりする。すぐに検査を通る形のファイルを次の番号で作り、ストーリーから仕様への関連を一覧で示す。"
-stories: [STORY-0001]
+stories: [STORY-0001, STORY-0006-SHORTID]
 requirements:
   - id: REQ-0002-01-INIT
     ears: "sdh init を実行したとき、システムは spec/ が無ければ検査を通るひな型を作り、spec/ があれば何も書かずに終了コード 2 で終わらなければならない"
@@ -63,6 +63,13 @@ requirements:
     touches:
       context: specification
       elements: [Spec]
+      contracts: ["sdh コマンド（AI と CI が使うもの）"]
+  - id: REQ-0002-10-SHORTID
+    ears: "sdh story tree にストーリーの ID を渡したとき、システムは、ID の全体が一致するストーリーの木を出し、それが無く、渡された ID がキーワードの無い番号だけの形なら、番号の部分が一致するストーリーの木を出さなければならない"
+    rationale: "ストーリー STORY-0006-SHORTID から：番号だけを入力すると「ありません」と失敗し、あるはずのストーリーを見つけられない。番号の部分は重複しない（INV-0203-UNIQUE-NUMBER）ので、番号だけで 1 つに決まる。AI が決めた：ID の全体が一致するものを先に使うのは、キーワードの無い ID のストーリーを、今までどおり指せるようにするため。違うキーワードを付けた ID は、別のものを指しているかもしれないので、受け付けない"
+    touches:
+      context: specification
+      elements: [Story, INV-0203-UNIQUE-NUMBER]
       contracts: ["sdh コマンド（AI と CI が使うもの）"]
 acceptance:
   - id: AC-0002-01-NEW
@@ -220,3 +227,13 @@ acceptance:
     given: "STORY-0001・STORY-0002・STORY-0003 がある"
     when: "sdh story tree STORY-0003 STORY-0001 と、sdh story tree STORY-0001 STORY-0009 STORY-0008 を実行する"
     then: "1 つ目は、引数の順ではなくファイル名の順に、STORY-0001 と STORY-0003 の木を出し、終了コード 0 である。2 つ目は木を出さず、標準エラーに「ストーリー STORY-0009 はありません」の 1 行だけを出し、終了コード 1 である"
+  - id: AC-0002-32-SHORTID
+    requirement: REQ-0002-10-SHORTID
+    given: "STORY-0001-LIST と STORY-0002-EXPORT がある"
+    when: "sdh story tree STORY-0001、sdh story tree STORY-0001 STORY-0001-LIST、sdh story tree STORY-0001-OTHER、sdh story tree STORY-001 をそれぞれ実行する"
+    then: "1 つ目と 2 つ目は、sdh story tree STORY-0001-LIST と同じ出力（木は 1 つで、先頭の行は「ストーリー STORY-0001-LIST  」で始まる）で、終了コード 0 である。3 つ目と 4 つ目は、順に「ストーリー STORY-0001-OTHER はありません」「ストーリー STORY-001 はありません」を標準エラーに出し、終了コード 1 である"
+  - id: AC-0002-33-SHORTID-EXACT
+    requirement: REQ-0002-10-SHORTID
+    given: "番号が重複した案件が 2 つある。1 つ目には STORY-0001 と STORY-0001-LIST が、2 つ目には STORY-0001-LIST と STORY-0001-EXPORT がある（どちらも sdh check は SPEC-ID のエラーを出す）"
+    when: "それぞれで sdh story tree STORY-0001 を実行する"
+    then: "1 つ目は STORY-0001 の木だけを出す。2 つ目は、番号が一致する 2 つの木を、ファイル名の順に出す。どちらも終了コード 0 である"
