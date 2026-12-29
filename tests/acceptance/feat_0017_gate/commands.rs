@@ -197,3 +197,103 @@ fn ac_0017_14_cd() {
     assert!(reason.starts_with("spec/acceptances.yaml は"), "{reason}");
     assert_eq!(bash_denied(&w, "cd /tmp && echo x > spec/acceptances.yaml"), None);
 }
+
+/// 人だけが使うコマンドの名前を、バッククォートの中と行頭に書いた本文。
+const WRITTEN: &str = "- `sdh delegate --story STORY-0001` が見つける\nsdh delegate --story STORY-0001";
+
+fn heredoc(head: &str, body: &str, delimiter: &str) -> String {
+    format!("{head}\n{body}\n{delimiter}")
+}
+
+fn refused(w: &Workspace, command: &str) {
+    let reason = bash_denied(w, command).unwrap_or_else(|| panic!("拒否しない：{command}"));
+    assert!(reason.contains("sdh approve"), "{command}：{reason}");
+    println!("実際: {command:?} は拒否");
+}
+
+fn allowed(w: &Workspace, command: &str) {
+    let found = bash_denied(w, command);
+    println!("実際: {command:?}={found:?}");
+    assert_eq!(found, None, "{command}");
+}
+
+#[test]
+fn ac_0017_75_heredoc_quoted() {
+    let w = plain();
+    for delimiter in ["<<'E'", "<<\"E\"", "<<\\E"] {
+        allowed(&w, &heredoc(&format!("cat > x.md {delimiter}"), WRITTEN, "E"));
+    }
+    allowed(&w, &heredoc("cat > x.md <<-'E'", &format!("\t{}", WRITTEN.replace('\n', "\n\t")), "\tE"));
+    for head in ["cat <<'E' | tee x.md", "cd a && cat > x.md <<'E'", "git commit -F - <<'E'", "gh pr create --body-file - <<'E'", "python3 - <<'E'"] {
+        allowed(&w, &heredoc(head, WRITTEN, "E"));
+    }
+    allowed(&w, &format!("cat <<'A' <<'B'\n{WRITTEN}\nA\n{WRITTEN}\nB"));
+}
+
+#[test]
+fn ac_0017_76_heredoc_unquoted() {
+    let w = plain();
+    let command = |body: &str| heredoc("cat > x.md <<E", body, "E");
+    allowed(&w, &command("sdh approve model"));
+    for body in ["$(sdh approve model)", "`sdh approve model`", "don't $(sdh approve model)", "E\\\n\nsdh approve model"] {
+        refused(&w, &command(body));
+    }
+}
+
+#[test]
+fn ac_0017_77_heredoc_after() {
+    let w = plain();
+    refused(&w, "cat > x.md <<'E'\ntext\nE\nsdh approve model");
+    let reason = bash_denied(&w, "cat > spec/approvals/model.yaml <<'E'\ntext\nE").expect("拒否しない");
+    println!("実際: {reason}");
+    assert!(reason.contains("spec/approvals/model.yaml"));
+}
+
+#[test]
+fn ac_0017_78_heredoc_write_example() {
+    let w = plain();
+    allowed(&w, &heredoc("cat > x.md <<'E'", "rm spec/approvals/model.yaml\necho x > spec/approvals/model.yaml", "E"));
+}
+
+#[test]
+fn ac_0017_79_heredoc_executed() {
+    let w = plain();
+    let body = "sdh approve model";
+    for head in [
+        "bash <<'E'",
+        "ssh host <<'E'",
+        "cat <<'E' | bash",
+        "cat <<'E' # x",
+        "git -c alias.x='!sh' x <<'E'",
+        "git x <<'E'",
+        "cat <<'E' | git x",
+        "cat <<'E' | git rebase -x sh HEAD~1",
+        "cat <<'E' | gh x",
+        "cat <<'E' | python3",
+        "python3 -c 'x' <<'E'",
+    ] {
+        refused(&w, &heredoc(head, body, "E"));
+    }
+    refused(&w, &heredoc("sh <<E", body, "E"));
+    for command in [
+        format!("cat <<'E' |\n{body}\nE\nbash"),
+        format!("cat <<'E' \\\n| bash\n{body}\nE"),
+        format!("(cat <<'E'\n{body}\nE\n) | bash"),
+        format!("{{\ncat <<'E'\n{body}\nE\n}} | bash"),
+        format!("eval \"$(\ncat <<'E'\n{body}\nE\n)\""),
+        format!("exec > >(bash)\ncat <<'E'\n{body}\nE"),
+    ] {
+        refused(&w, &command);
+    }
+}
+
+#[test]
+fn ac_0017_80_heredoc_not_one() {
+    let w = plain();
+    let body = "sdh approve model";
+    refused(&w, &heredoc("cat <<'E'", body, "x"));
+    for head in ["cat <<E''", "cat <<'E'x", "git commit -m \"<<E\"", "echo $((1<<E))", "cat <<<E", "echo $'a\\'<<E '", "cat ${x:-<<E }", "cat $[1<<E ]", "cat \"${x:-\" <<E \"}\""] {
+        refused(&w, &heredoc(head, body, "E"));
+    }
+}
+
