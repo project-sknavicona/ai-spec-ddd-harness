@@ -382,8 +382,8 @@ acceptance:
   - id: AC-0017-54-HELP
     requirement: REQ-0017-03-HUMAN-ONLY
     given: "field.yaml の include が src/**、機能仕様が無く、審査・承認の記録も無い案件がある"
-    when: "sdh の examine・approve・accept・restart・undo・delegate のそれぞれに、--help、-h、--help 2>&1、--help 2>&1 | head -20、-h 2>/dev/null を付けた command を指定する"
-    then: "30 通りのどれも拒否しない"
+    when: "sdh の examine・approve・accept・restart・undo・delegate のそれぞれに、--help、-h、--help 2>&1、--help 2>&1 | head -20、-h 2>/dev/null、--help 2>&-、-h >& /tmp/help.txt を付けた command を指定する"
+    then: "42 通りのどれも拒否しない"
   - id: AC-0017-55-HELP-WITH-OTHERS
     requirement: REQ-0017-03-HUMAN-ONLY
     given: "field.yaml の include が src/**、機能仕様が無く、審査・承認の記録も無い案件がある"
@@ -392,10 +392,10 @@ acceptance:
   - id: AC-0017-56-HELP-TO-RECORD
     requirement: REQ-0017-04-BASH-WRITE
     given: "field.yaml の include が src/**、機能仕様が無く、審査・承認の記録も無い案件がある"
-    when: "command に sdh approve --help 2> spec/approvals/model.yaml と、sdh approve --help > /tmp/help.txt 2>&1 をそれぞれ指定する"
-    then: "1 つ目は「spec/approvals/model.yaml は sdh コマンドだけが書く記録です。AI は書き換えません」を理由に拒否する。2 つ目は拒否しない"
+    when: "command に sdh approve --help 2> spec/approvals/model.yaml、sdh approve --help >& spec/approvals/model.yaml、sdh approve --help > /tmp/help.txt 2>&1 をそれぞれ指定する"
+    then: "1 つ目と 2 つ目は「spec/approvals/model.yaml は sdh コマンドだけが書く記録です。AI は書き換えません」を理由に拒否する。3 つ目は拒否しない"
   - id: AC-0017-57-NUMBERED-OUTPUT
     requirement: REQ-0017-04-BASH-WRITE
     given: "field.yaml の include が src/**、機能仕様が無く、審査・承認の記録も無い案件がある"
-    when: "command に cp /tmp/x.go src/a.go 2>&1、mv /tmp/x.go src/a.go 2>&1、cp /tmp/x.go src/a.go 2>&- をそれぞれ指定する"
-    then: "3 つとも、src/a.go への書き込みとして拒否する。番号（1）と - を、書き込み先の引数とみなさない"
+    when: "command に cp /tmp/x.go src/a.go 2>&1、rsync /tmp/x.go src/a.go 2>&1、mv /tmp/x.go src/a.go 2>&1、cp /tmp/x.go src/a.go 2>&-、echo x >& src/a.go、cp /tmp/x.go src/a.go >& /tmp/log、cd src && rm -f /tmp/x 2>&1 をそれぞれ指定する"
+    then: "始めの 6 つは、src/a.go への書き込みとして拒否する。最後の 1 つは、番号の 1 を src/1 への書き込みとみなさないので、拒否しない"
