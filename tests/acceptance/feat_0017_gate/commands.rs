@@ -235,7 +235,15 @@ fn ac_0017_76_heredoc_unquoted() {
     let w = plain();
     let command = |body: &str| heredoc("cat > x.md <<E", body, "E");
     allowed(&w, &command("sdh approve model"));
-    for body in ["$(sdh approve model)", "`sdh approve model`", "don't $(sdh approve model)", "E\\\n\nsdh approve model"] {
+    for body in [
+        "$(sdh approve model)",
+        "`sdh approve model`",
+        "don't $(sdh approve model)",
+        "E\\\n\nsdh approve model",
+        "don't \\` `sdh approve model`",
+        "don't $(echo ')'; sdh approve model)",
+        "don't $\\\n(sdh approve model)",
+    ] {
         refused(&w, &command(body));
     }
 }
@@ -295,5 +303,15 @@ fn ac_0017_80_heredoc_not_one() {
     for head in ["cat <<E''", "cat <<'E'x", "git commit -m \"<<E\"", "echo $((1<<E))", "cat <<<E", "echo $'a\\'<<E '", "cat ${x:-<<E }", "cat $[1<<E ]", "cat \"${x:-\" <<E \"}\""] {
         refused(&w, &heredoc(head, body, "E"));
     }
+}
+
+/// 二重引用符の中の置き換えと行の続きは、本文を読み飛ばさない。`$$` に続く引用符は、`$'…'` ではない。
+#[test]
+fn heredoc_double_quoted_and_process_number() {
+    let w = plain();
+    for head in ["cat <<'E' >\"$(bash >&2; echo x)\"", "cat <<'E' >\"$\\\n(bash >&2; echo x)\""] {
+        refused(&w, &heredoc(head, "sdh approve model", "E"));
+    }
+    refused(&w, "echo $$'\\'; sdh approve model");
 }
 

@@ -146,6 +146,8 @@ impl<'a> Reader<'a> {
                 self.complex = true;
                 self.end_command();
             }
+            // `$$` はプロセス番号。続く引用符を `$'…'` と読まない
+            b'$' if self.skip(b'$') => self.word().extend_from_slice(b"$$"),
             b'$' if self.skip(b'\'') => self.ansi_quoted(),
             b'$' if matches!(self.rest.first(), Some(b'{' | b'[')) => {
                 self.complex = true;
@@ -185,7 +187,11 @@ impl<'a> Reader<'a> {
         while let Some(byte) = self.take() {
             match byte {
                 b'"' => return,
-                b'\\' => self.escaped(),
+                b'\\' => {
+                    // 行の続きは、bash が取り除くので `$` と `(` がつながる
+                    self.complex |= self.rest.first() == Some(&b'\n');
+                    self.escaped();
+                }
                 b'`' => {
                     self.complex = true;
                     self.word().push(byte);
@@ -327,22 +333,12 @@ fn receives_body(words: &[String]) -> bool {
     matches!(words.as_slice(), ["cat" | "tee" | "python" | "python3", ..] | ["git", "commit", ..] | ["gh", "pr" | "issue", ..])
 }
 
-/// 本文の `$( )` とバッククォートの中。引用符は見ない。閉じていなければ、終わりまで。
+/// 本文の `$( )` とバッククォートの中。引用符は見ない。
+/// `$(` は、閉じ括弧を数え違えて早く切らないように、本文の終わりまでを渡す。
 fn substitutions(body: &str) -> Vec<String> {
+    let body = body.replace("\\\n", "").replace("\\`", "");
     let mut found: Vec<String> = body.split('`').skip(1).step_by(2).map(String::from).collect();
-    for (at, _) in body.match_indices("$(") {
-        let inner = &body[at + 2..];
-        let mut depth = 0;
-        let end = inner.char_indices().find(|&(_, c)| {
-            depth += match c {
-                '(' => 1,
-                ')' => -1,
-                _ => 0,
-            };
-            depth < 0
-        });
-        found.push(inner[..end.map_or(inner.len(), |(at, _)| at)].to_string());
-    }
+    found.extend(body.match_indices("$(").map(|(at, _)| body[at + 2..].to_string()));
     found
 }
 
@@ -408,6 +404,8 @@ mod tests {
         ] {
             assert!(!skipped(line), "{line}");
         }
+        // 二重引用符の中の置き換えは、今までどおり読まない（本文に " が無ければ、本文も読まない）
+        assert!(skipped("git commit -m \"$(cat <<'E'\nrm a\nE\n)\""));
         // 引用符の外の $'…' は \' で閉じない
         assert_eq!(words("echo $'\\''; rm a"), [vec!["echo", "'"], vec!["rm", "a"]]);
     }
