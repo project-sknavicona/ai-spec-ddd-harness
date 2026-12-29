@@ -2,8 +2,8 @@ format: sdh/signoff@1
 kind: approval
 bundle: feature
 by: ai-panel
-at: "2026-12-29T06:01:08Z"
-tool_version: 0.12.4
+at: "2026-12-29T06:20:48Z"
+tool_version: 0.12.5
 files:
     - path: spec/contexts/attestation/model.yaml
       blob: 40b489b2cfabd21291aee75e7c71a4a6f9db5b1c
@@ -50,7 +50,7 @@ files:
     - path: spec/features/FEAT-0011-RECHECK.yaml
       blob: ae9c2304b5c6314ab0a3528777069fb3a1877fe7
     - path: spec/features/FEAT-0012-SIGNOFF.yaml
-      blob: c0c5ec1688f4a95ba608246879bdc0241104cbf6
+      blob: a160f1d7556c24ca1158a41664f0752d79c47d46
     - path: spec/features/FEAT-0013-PANEL.yaml
       blob: cab323cba659d28958e30d4e1d1e53903d0e86ea
     - path: spec/features/FEAT-0014-REWORK.yaml
@@ -74,7 +74,7 @@ files:
     - path: spec/features/FEAT-0023-DISTRIBUTE.yaml
       blob: 8a63d34fe19b0c4a6ed1f30613b61e253f735718
     - path: spec/features/FEAT-0024-COMPAT.yaml
-      blob: 83ebc824505798545d279d88330e3264c472cf5c
+      blob: 4ed35020d613ca5ab53826bb08af3a8181f3917c
     - path: spec/features/FEAT-0025-ENVIRONMENT.yaml
       blob: 3dd16b06c99bf7750e37331e7041b4f0b4a4dff2
     - path: spec/features/FEAT-0026-MIGRATE.yaml
@@ -103,5 +103,5 @@ files:
       blob: 8fe1fbaf0b3ffe83a900d593fd92caafebda5e42
     - path: spec/flows/FLOW-0011-DETAIL-DIGEST.yaml
       blob: 0124130c6d754cad66623964a9a205e149f0b1e4
-round: 1
+round: 2
 epoch: 0
