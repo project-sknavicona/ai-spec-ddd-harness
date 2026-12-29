@@ -511,6 +511,40 @@ fn ac_0002_31_several_stories() {
     expect(&unknown, 1, "", "ストーリー STORY-0009 はありません\n");
 }
 
+/// 出力の先頭の行にある、ストーリーの ID。
+fn shown_stories(output: &Output) -> Vec<&str> {
+    output.stdout.lines().filter_map(|line| line.strip_prefix("ストーリー ")?.split("  ").next()).collect()
+}
+
+#[test]
+fn ac_0002_32_story_by_its_number() {
+    let w = ["STORY-0001-LIST", "STORY-0002-EXPORT"].iter().fold(SpecProject::new(), |p, id| story(p, id, "")).on_disk();
+    let whole = command(&w, &["story", "tree", "STORY-0001-LIST"]);
+    assert_eq!(shown_stories(&whole), ["STORY-0001-LIST"]);
+    for ids in [&["STORY-0001"][..], &["STORY-0001", "STORY-0001-LIST"]] {
+        expect(&command(&w, &[&["story", "tree"], ids].concat()), 0, &whole.stdout, "");
+    }
+    for unknown in ["STORY-0001-OTHER", "STORY-001"] {
+        expect(&command(&w, &["story", "tree", unknown]), 1, "", &format!("ストーリー {unknown} はありません\n"));
+    }
+}
+
+#[test]
+fn ac_0002_33_stories_of_the_same_number() {
+    for (ids, want) in [
+        (["STORY-0001", "STORY-0001-LIST"], &["STORY-0001"][..]),
+        (["STORY-0001-LIST", "STORY-0001-EXPORT"], &["STORY-0001-EXPORT", "STORY-0001-LIST"]),
+    ] {
+        let p = ids.iter().fold(SpecProject::new(), |p, id| story(p, id, ""));
+        let found = p.found();
+        assert!(found.iter().any(|problem| problem.starts_with("SPEC-ID ") && problem.contains("STORY-0001")), "番号の重複が誤りになっていない：{found:?}");
+        let w = p.on_disk();
+        let output = command(&w, &["story", "tree", "STORY-0001"]);
+        assert_eq!((output.code, output.stderr.as_str()), (0, ""));
+        assert_eq!(shown_stories(&output), want);
+    }
+}
+
 /// REQ-0002-08-TREE：同じ ID のストーリーが 2 つのファイルにあれば、それぞれの木を 1 回ずつ、ファイルの順に出す（0.9.19 と同じ）。
 #[test]
 fn stories_of_the_same_id() {

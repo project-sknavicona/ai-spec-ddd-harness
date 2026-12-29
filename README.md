@@ -214,6 +214,8 @@ sdh delegate --story STORY-0001            # 新しく作る・機能を追加�
 sdh delegate --story STORY-0002 --change   # 仕様を変える（変更要求の承認まで）
 ```
 
+ストーリーの ID は、番号だけでも指せます（`STORY-0001-LIST` を `STORY-0001` と書けます）。
+
 できた `spec/delegations.yaml` をコミットし、`/sdh:sdh-run` に「続きをして」と伝えます。
 
 - **確認のしかた**：工程ごとに、5 体の AI（賛成派 2・中立 1・反対派 2）が、成果物がストーリーに応えているかを見て票を入れます。3 票以上の賛成で次へ進みます。票は `spec/panels/` に残ります。
