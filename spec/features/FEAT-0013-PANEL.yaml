@@ -2,7 +2,7 @@ format: sdh/feature@1
 id: FEAT-0013-PANEL
 title: "審査と承認の委任と AI の合議"
 purpose: "人が 1 回の作業に限って審査・承認を AI に任せられるようにし、任せた範囲と票の結果を記録に残す。すべてを自分で確認できない人が、任せていない作業まで AI に進められて、別の所が壊れるのを防ぐ"
-stories: [STORY-0001, STORY-0004-MULTILINE, STORY-0005-PLANNEDNAME, STORY-0006-SHORTID]
+stories: [STORY-0001, STORY-0004-MULTILINE, STORY-0005-PLANNEDNAME, STORY-0006-SHORTID, STORY-0008-MERGE]
 requirements:
   - id: REQ-0013-01-DELEGATE
     ears: "sdh delegate にストーリーを指定したとき、システムは人の答えを受けて、任せる作業の種類・任せた人・日時を記録しなければならない"
@@ -25,8 +25,8 @@ requirements:
       elements: [Delegation, INV-0609-ONE-CYCLE]
       flows: [FLOW-0007-BUNDLE-NAME]
   - id: REQ-0013-04-GUARD
-    ears: "sdh panel を実行したとき、システムは、委任が有効・その工程成果物の確認が有効でない・前の工程が有効・必要な AI レビューの記録に問題が無い・受領証の条件を満たす・エラー（保留した指摘は REQ-0012-08-ERROR と同じ条件で含める）が無い、のすべてを検査し、1 つでも満たさなければ、票を記録せずに拒否しなければならない"
-    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。条件が抜けると、合議を使って、人の承認なら拒否される不備を通せる。保留した指摘は、ストーリー STORY-0005-PLANNEDNAME から：人の確認と合議で、通る条件が違わないようにする"
+    ears: "sdh panel を実行したとき、システムは、git のマージの途中でない・委任が有効・その工程成果物の確認が有効でない・前の工程が有効・必要な AI レビューの記録に問題が無い・受領証の条件を満たす・エラー（保留した指摘は REQ-0012-08-ERROR と同じ条件で含める）が無い、のすべてを検査し、1 つでも満たさなければ、票を記録せずに拒否しなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。条件が抜けると、合議を使って、人の承認なら拒否される不備を通せる。保留した指摘は、ストーリー STORY-0005-PLANNEDNAME から：人の確認と合議で、通る条件が違わないようにする。マージの途中を拒否するのは、ストーリー STORY-0008-MERGE から：途中で書いた合議の記録は、記録の合わせ方で決まる内容に置き換わり、消えるため"
     touches:
       context: confirmation
       elements: [Panel, INV-0604-RECEIPT, INV-0606-NO-ERROR, INV-0607-NO-REPEAT, INV-0617-CURRENT, INV-0602-NOT-SELF, INV-0616-ALL-REVIEWERS, POL-0602-FOLD, POL-0510-PLANNED-NAME]
@@ -294,3 +294,13 @@ acceptance:
     given: "番号が重複した案件が 2 つある。1 つ目には STORY-0001 と STORY-0001-LIST が、2 つ目には STORY-0001-LIST と STORY-0001-EXPORT がある。どちらも委任していない"
     when: "それぞれで sdh delegate --story STORY-0001 -y を実行する"
     then: "1 つ目は story が STORY-0001 の委任を記録し、終了コード 0 である。2 つ目は「番号 STORY-0001 のストーリーが 2 つ以上あります（STORY-0001-EXPORT・STORY-0001-LIST）。キーワードまで付けて指定してください」を含む文を出し、終了コード 2 で、何も記録しない"
+  - id: AC-0013-47-MARKERS
+    requirement: REQ-0013-08-STOP
+    given: "field の合議の記録に git の衝突の印（行の始めの <<<<<<< ）が残ったまま、コミットされている"
+    when: "sdh panel --from <票> field を実行する"
+    then: "続けて通らなかった回数が分からないことと、人がマージの前のコミットから合議の記録を戻すことを出し、終了コード 1。合議の記録は変わらない"
+  - id: AC-0013-48-MERGING
+    requirement: REQ-0013-04-GUARD
+    given: "任されている案件が、git のマージの途中である"
+    when: "sdh panel --from <票> field を実行する"
+    then: "「先にマージをコミットしてください」を含む文を出し、終了コード 1。記録は変わらない"

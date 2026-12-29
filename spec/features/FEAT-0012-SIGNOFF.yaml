@@ -2,7 +2,7 @@ format: sdh/feature@1
 id: FEAT-0012-SIGNOFF
 title: "審査と承認"
 purpose: "人が確認した仕様とコードが、確認した時点の内容のままかを、工程成果物ごとの記録で分かるようにする。sdh を使う人が、確認していない変更に気づかず次の工程へ進み、「変更すると別の所が壊れる」ことを防ぐ"
-stories: [STORY-0001, STORY-0005-PLANNEDNAME, STORY-0007-HELP]
+stories: [STORY-0001, STORY-0005-PLANNEDNAME, STORY-0007-HELP, STORY-0008-MERGE]
 requirements:
   - id: REQ-0012-01-BUNDLE
     ears: "工程成果物の名前を受け取ったとき、システムは field・strategy・model・feature・verify・change:<ID> だけを受け付け、名前ごとに決まったファイルを確認の対象にしなければならない"
@@ -415,6 +415,11 @@ acceptance:
     given: "by が ai-panel の記録と、その日時以前の委任がある"
     when: "委任した人と、別の人が sdh undo -y を実行する"
     then: "その日時以前でいちばん新しい委任の by と同じ人だけが取り消せる。別の人は終了コード 1"
+  - id: AC-0012-88-UNDO-GROUND
+    requirement: REQ-0012-14-UNDO
+    given: "人 A の 10:00 の委任を根拠に、12:00 の合議で field が通り、by が ai-panel の審査の記録がある。人 B の 11:00 の委任も、同じファイルに並んでいる。合議の記録が、日時の違うものか、通らなかったものに変わった場合と、指す委任が無い場合もある"
+    when: "それぞれで、A と B が sdh undo -y を実行する"
+    then: "合議の記録が審査の記録と同じ日時で通っていれば、A だけが取り消せる。ほかの場合は、12:00 以前でいちばん新しい委任をした B だけが取り消せる"
   - id: AC-0012-63-UNDO
     requirement: REQ-0012-14-UNDO
     given: "記録が 1 つも無い案件、記録はあるが git のリポジトリでない案件、記録があり前のバージョンを確認できない浅い clone"

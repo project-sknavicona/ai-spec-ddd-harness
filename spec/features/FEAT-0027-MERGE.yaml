@@ -1,0 +1,151 @@
+format: sdh/feature@1
+id: FEAT-0027-MERGE
+title: "ほかのブランチの作業の取り込み"
+purpose: "並行するブランチで別々のストーリーを AI に任せている人が、先に main に入った作業を、自分のブランチに AI に取り込んでもらえるようにする。両方のブランチが変えた確認の記録を sdh が 1 通りに合わせ、人が端末でやり直すことを減らす"
+stories: [STORY-0008-MERGE]
+requirements:
+  - id: REQ-0027-01-START
+    ears: "sdh merge-records を実行したとき、システムは、相手のコミットが 1 つの git のマージの途中でなければ、記録を変えず、理由と、マージの始め方（git merge --no-commit --no-ff）を出して、終了コード 2 で終わらなければならない"
+    rationale: "ストーリー STORY-0008-MERGE から：先に入った作業を AI に取り込んでもらいたい。AI が決めた：相手のコミットが 2 つ以上のマージや、rebase・cherry-pick では、どれを相手の側とみなすかが 1 通りに決まらない。使えない理由と始め方を出さないと、AI が同じコマンドを繰り返す"
+    touches:
+      context: confirmation
+      elements: [POL-0605-RECORD-MERGE]
+      contracts: ["git コマンド", "sdh コマンド（AI と CI が使うもの）"]
+  - id: REQ-0027-02-ITEMS
+    ears: "両側が委任・受容・見直し・対処の記録のファイルを変えているとき、システムは、両側で足された・変えられた・削除された件を 1 件ずつ合わせた内容を書かなければならない"
+    rationale: "ストーリー STORY-0008-MERGE から：確認の記録が衝突すると、AI は取り込みを終えられない。AI が決めた：片側の件を落とすと、合議の記録が根拠の委任を失って CI を通らず、人が残した受容・見直しは確認し直しても戻らない"
+    touches:
+      context: confirmation
+      elements: [POL-0605-RECORD-MERGE, Delegation, Waiver, Restart, Resolution]
+      contracts: ["案件の仕様と記録のファイル"]
+  - id: REQ-0027-03-GROUP
+    ears: "両側が同じ工程成果物の審査・承認・合議・AI レビューの記録のどれかを変えているとき、システムは、審査・承認・AI レビューの記録を相手の側の内容にし、合議の記録を、続けて通らなかった回数の多い側（同じなら相手の側）の内容にしなければならない"
+    rationale: "ストーリー STORY-0008-MERGE から：人は「変わった工程は全部やり直す」と答えた。AI が決めた：git が両側の行を混ぜた記録は、だれも確認していない内容を有効にしうる。通らなかった合議を消すと、3 回で人に頼む約束を避けられる"
+    touches:
+      context: confirmation
+      elements: [POL-0605-RECORD-MERGE, Signoff, Panel, Review, INV-0613-STOP-AT-THREE]
+      contracts: ["案件の仕様と記録のファイル"]
+  - id: REQ-0027-04-ONE-SIDE
+    ears: "片側だけが記録のファイル（審査・承認・合議・AI レビューでは、工程成果物ごとの組）を変えているとき、システムは、変えた側の内容をバイト列のまま使わなければならない"
+    rationale: "ストーリー STORY-0008-MERGE から AI が決めた：並べ直したり書き直したりすると、git が正しく取り込んだ記録まで書き換えとみなされ、変わっていない工程の確認が失効する"
+    touches:
+      context: confirmation
+      elements: [POL-0605-RECORD-MERGE, INV-0601-SAME-CONTENT]
+      contracts: ["案件の仕様と記録のファイル"]
+  - id: REQ-0027-05-UNREADABLE
+    ears: "内容を決めるのに要る記録か日時を読めないとき、システムは、そのファイル（組なら、その組）を書き換えず、読めない記録と、どちらの側か、理由、人に直してもらうことを標準エラー出力に出し、ほかの記録は書き換えたうえで、終了コード 1 で終わらなければならない"
+    rationale: "ストーリー STORY-0008-MERGE から AI が決めた：読めない側を無かったものとして合わせると、委任や回数が黙って消える。AI は記録を直接書けないので、人に何を頼むかが分からないと、取り込みが止まる"
+    touches:
+      context: confirmation
+      elements: [POL-0605-RECORD-MERGE]
+      contracts: ["sdh コマンド（AI と CI が使うもの）"]
+  - id: REQ-0027-06-OUTPUT
+    ears: "記録を書き換えたとき、システムは、書き換えた記録ごとに、パスと決め方（相手の側・自分の側・両方を合わせた。削除したときは、そのこと）を 1 行ずつ出し、続けて、git add とコミットをすること、確認し直す工程を sdh status で確かめること、いちばん新しい委任のストーリーと日時（自分の作業と違うか、使い終わっていれば、人に sdh delegate を頼むこと）を出さなければならない。git のインデックスとコミットは変えてはならない"
+    rationale: "ストーリー STORY-0008-MERGE から AI が決めた：何がどう決まったかを出さないと、人と AI が、消えた確認に気づけない。インデックスまで変えると、確かめる前にコミットに入る。委任は、相手の側の委任か検証の確認のほうが新しいと、使えなくなるか別のストーリーのものになるので、人に頼むことを早く分かるようにする"
+    touches:
+      context: confirmation
+      elements: [POL-0605-RECORD-MERGE]
+      contracts: ["sdh コマンド（AI と CI が使うもの）", "git コマンド"]
+  - id: REQ-0027-07-GUIDE
+    ears: "AI が main などの作業を取り込むとき、システムは、進め方（始め方・衝突の直し方・記録の合わせ方・確認のやり直し・人に頼むこと）を、sdh-run の手順と docs/04-tool.md で示さなければならない"
+    rationale: "ストーリー STORY-0008-MERGE から：人は、進め方の文書化も行うと答えた。順を誤ると、混ざった記録がそのままコミットされる"
+    touches:
+      context: procedure
+      elements: [ProcedureDocument, INV-0901-REAL-COMMAND]
+      contracts: ["Claude Code のプラグイン"]
+acceptance:
+  - id: AC-0027-01-NOT-MERGING
+    requirement: REQ-0027-01-START
+    given: "マージの途中でない案件、git のリポジトリでない案件、相手のコミットが 2 つのマージの途中（MERGE_HEAD が 2 行）の案件がある"
+    when: "それぞれで sdh merge-records を実行する"
+    then: "どれも終了コード 2 で、標準エラー出力に「git merge --no-commit --no-ff」を含む理由が出る。記録は変わらない"
+  - id: AC-0027-02-DELEGATIONS
+    requirement: REQ-0027-02-ITEMS
+    given: "分かれる前の委任が A（日時 1 日）の 1 件で、自分の側は B（3 日）を足し、相手の側は C（2 日）を足した"
+    when: "マージの途中で sdh merge-records を実行する"
+    then: "spec/delegations.yaml は A・C・B の順の 3 件になり、終了コード 0"
+  - id: AC-0027-03-REVOKED
+    requirement: REQ-0027-02-ITEMS
+    given: "分かれる前からある委任 A を、自分の側だけがやめた場合と、両側が違う日時にやめた場合があり、どちらの側も、ほかの委任を 1 件ずつ足している"
+    when: "マージの途中で sdh merge-records を実行する"
+    then: "1 つ目では A に自分の側の revoked_at が残る。2 つ目では、早いほうの revoked_at が残る"
+  - id: AC-0027-04-WAIVERS
+    requirement: REQ-0027-02-ITEMS
+    given: "両側が、同じ警告の受容を違う理由で足し（自分の側の at が新しい）、別の警告の受容も 1 件ずつ足した"
+    when: "マージの途中で sdh merge-records を実行する"
+    then: "受容は 3 件で、工程成果物の名前と鍵の順に並ぶ。同じ警告の受容は、at の新しい自分の側の理由になる"
+  - id: AC-0027-05-APPENDED
+    requirement: REQ-0027-02-ITEMS
+    given: "両側が、見直しの記録と、model の対処の記録に、日時の違う件と、日時が同じで内容の違う件を足した。片側は、分かれる前からある対処を 1 件削除した"
+    when: "マージの途中で sdh merge-records を実行する"
+    then: "足した件はすべて残り、日時の古い順で、同じ日時なら相手の側が先になる。片側が削除した対処は残らない"
+  - id: AC-0027-06-MIXED
+    requirement: REQ-0027-03-GROUP
+    given: "両側が model の承認の記録の離れた行を変え、git が衝突にせずに両側の行を混ぜた"
+    when: "マージの途中で sdh merge-records を実行する"
+    then: "承認の記録は相手の側と同じバイト列になり、出力に「相手の側」とそのパスが出る"
+  - id: AC-0027-07-GROUP-CROSS
+    requirement: REQ-0027-03-GROUP
+    given: "自分の側は model の AI レビューの記録だけ、相手の側は model の承認の記録だけを変えた"
+    when: "マージの途中で sdh merge-records を実行する"
+    then: "AI レビューの記録も承認の記録も、相手の側の内容になる"
+  - id: AC-0027-08-REJECTED
+    requirement: REQ-0027-03-GROUP
+    given: "両側が verify の組を変え、合議の（自分の側・相手の側）が、（2 回続けて通らず・通った）、（2 回続けて通らず・記録が無い）、（1 回通らず・2 回続けて通らず）、（1 回通らず・1 回通らず）の 4 通りある"
+    when: "それぞれのマージの途中で sdh merge-records を実行する"
+    then: "合議の記録は、順に、自分・自分・相手・相手の側になる。承認の記録は、どれも相手の側になる"
+  - id: AC-0027-09-DELEGATION-USED
+    requirement: REQ-0027-03-GROUP
+    given: "相手の側では、いちばん新しい委任が verify の承認で使い終わっている。自分の側では、それより古い委任で verify の合議が 1 回通らなかった"
+    when: "マージの途中で sdh merge-records を実行し、sdh status を実行する"
+    then: "委任は使い終わったままになり、AI に任されているとは出ない"
+  - id: AC-0027-10-UNCHANGED
+    requirement: REQ-0027-04-ONE-SIDE
+    given: "日時の順に並んでいない委任の記録があり、相手の側だけが 1 件足した。strategy の組は、自分の側だけが変えた"
+    when: "git merge --no-commit --no-ff の後に sdh merge-records を実行する"
+    then: "委任の記録は相手の側と、strategy の組は自分の側と、同じバイト列のままになる。書き換えた記録は無いと出て、終了コード 0"
+  - id: AC-0027-11-DELETED
+    requirement: REQ-0027-04-ONE-SIDE
+    given: "相手の側だけが、取り消しで model の承認の記録を削除した。作業フォルダーには、その記録がある"
+    when: "マージの途中で sdh merge-records を実行する"
+    then: "model の承認の記録は削除され、出力にそのパスと「削除」が出る"
+  - id: AC-0027-12-UNREADABLE
+    requirement: REQ-0027-05-UNREADABLE
+    given: "両側が委任の記録と model の組を変え、相手の側の委任の記録が YAML として読めない"
+    when: "マージの途中で sdh merge-records を実行する"
+    then: "委任の記録は変わらず、標準エラー出力に、そのパス・「相手の側」・読めない理由・人に直してもらうことが出る。model の組は書き換わり、終了コード 1"
+  - id: AC-0027-13-OUTPUT
+    requirement: REQ-0027-06-OUTPUT
+    given: "両側が委任の記録を変えて衝突したマージの途中である"
+    when: "sdh merge-records を 2 回実行する"
+    then: "1 回目は「spec/delegations.yaml：両方を合わせた」と、git add とコミット、sdh status の案内と、いちばん新しい委任のストーリーと日時を出す。2 回目は、書き換えた記録は無いと出て、内容は変わらない。どちらも終了コード 0 で、git ls-files -u の結果は変わらない"
+  - id: AC-0027-14-GUIDE
+    requirement: REQ-0027-07-GUIDE
+    given: "sdh-run の手順と docs/04-tool.md がある"
+    when: "マージの進め方の章を読む"
+    then: "どちらにも、git merge --no-commit --no-ff・sdh merge-records・sdh env attest・sdh delegate が、この順に出る"
+  - id: AC-0027-15-NO-ANCESTOR
+    requirement: REQ-0027-02-ITEMS
+    given: "分かれる前のコミットが無い 2 つの履歴（--allow-unrelated-histories のマージ）で、両側に違う委任が 1 件ずつある"
+    when: "マージの途中で sdh merge-records を実行する"
+    then: "両側の委任が、日時の順に 2 件残る"
+  - id: AC-0027-16-MODIFY-DELETE
+    requirement: REQ-0027-03-GROUP
+    given: "自分の側が model の承認の記録を変え、相手の側がそれを取り消しで削除して、衝突している"
+    when: "マージの途中で sdh merge-records を実行する"
+    then: "model の承認の記録は、相手の側に合わせて削除される"
+  - id: AC-0027-17-STILL-STALE
+    requirement: REQ-0027-03-GROUP
+    given: "両側が、違う機能仕様を足し、それぞれ feature を合議で確認した"
+    when: "マージの途中で sdh merge-records を実行し、コミットして sdh status を実行する"
+    then: "feature は失効していて、確認し直すように出る。どちらの側の確認も、合わせた仕様の確認としては扱われない"
+  - id: AC-0027-18-DELEGATION-ORDER
+    requirement: REQ-0027-06-OUTPUT
+    given: "自分の側の委任が 1 日、相手の側の別のストーリーの委任が 2 日で、相手の側の verify の承認が 3 日である"
+    when: "マージの途中で sdh merge-records を実行し、コミットして sdh status を実行する"
+    then: "merge-records は、いちばん新しい委任として相手の側のストーリーを出す。sdh status は、委任を使い終わったと出す"
+  - id: AC-0027-19-REOPENED
+    requirement: REQ-0027-06-OUTPUT
+    given: "自分の側の委任が 3 日、相手の側の委任が 1 日、相手の側の verify の承認が 2 日で、自分の側は verify をまだ確認していない"
+    when: "マージの途中で sdh merge-records を実行し、コミットして sdh status を実行する"
+    then: "自分の側の委任のまま、AI に任されていると出る。人の sdh delegate は要らない"
