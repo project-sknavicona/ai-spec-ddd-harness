@@ -1,0 +1,81 @@
+format: sdh/demo@1
+kind: story
+story: STORY-0010-NUMBERING
+title: ブランチを分けても番号が重ならないようにする
+summary: "別々のブランチで作業すると、同じ番号を付けてしまい、マージの後で付け替えと確認のやり直しが必要でした。今は、作った時刻から番号を決めるので、重なりません。"
+readings:
+  - { word: "sdh", say: エスディーエイチ }
+  - { word: AI, say: エーアイ }
+  - { word: ID, say: アイディー }
+scenes:
+  - title: "sdh とは"
+    lines:
+      - { text: "sdh は、AI と一緒にソフトウェアを作る開発者のためのツールです。" }
+      - { text: "頼みごとや機能の仕様を、番号の付いた ID で記録します。", focus: "a" }
+      - { text: "テストや確認の記録は、この ID で仕様と結び付きます。", focus: "b" }
+      - { text: "何人かで作るときは、ブランチを分けて同時に進めます。", focus: "c" }
+    points: ["仕様には、番号の付いた ID が付きます", "ブランチを分けて、同時に作業できます"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}code{font-family:monospace;overflow-wrap:anywhere}pre{font-family:monospace;white-space:pre-wrap;margin:6px 0 0;color:#1d2a44}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}}</style><div class=\"w\"><div class=\"b \" data-k=\"a\"><b>仕様に ID を付ける</b>頼みごと・機能など</div><div class=\"a\">→</div><div class=\"b \" data-k=\"b\"><b>ID で結び付ける</b>テストや確認の記録</div><div class=\"a\">→</div><div class=\"b good\" data-k=\"c\"><b>同時に進める</b>ブランチを分ける</div></div>"
+      caption: "sdh が仕様を記録するときの ID"
+  - title: "マージして初めて、番号が重なる"
+    lines:
+      - { text: "困っていたのは、ほかの人や AI と、別々のブランチで作業する人です。" }
+      - { text: "番号は、今ある番号の、次の数を付けていました。", focus: "a" }
+      - { text: "すると、2 つのブランチが、同じ番号を使います。", focus: "b" }
+      - { text: "マージして初めて、重なりに気づきます。", focus: "b" }
+      - { text: "番号を付け替えて、確認もやり直す必要がありました。", focus: "c" }
+    points: ["別々のブランチで、同じ番号になりました", "付け替えと、確認のやり直しが必要でした"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}code{font-family:monospace;overflow-wrap:anywhere}pre{font-family:monospace;white-space:pre-wrap;margin:6px 0 0;color:#1d2a44}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}}</style><div class=\"w\"><div class=\"b \" data-k=\"a\"><b>次の数を付ける</b>どちらも STORY-0010</div><div class=\"a\">→</div><div class=\"b bad\" data-k=\"b\"><b>マージする</b>番号が重なる</div><div class=\"a\">→</div><div class=\"b bad\" data-k=\"c\"><b>やり直す</b>付け替えて、確認し直す</div></div>"
+      caption: "前の sdh で、ブランチを分けたとき"
+  - title: "作った時刻が番号になる"
+    lines:
+      - { text: "今の sdh は、作った時刻を、8 文字の番号にします。" }
+      - { text: "一つ目のブランチで、一覧の頼みごとを作ります。", focus: "1-3" }
+      - { text: "別のブランチで、出力の頼みごとを作ります。", focus: "4-6" }
+      - { text: "番号が違うので、両方をマージしても、重なりません。", focus: "7-10" }
+      - { text: "番号は、文字の順に並べると、作った順になります。", focus: "8-9" }
+    points: ["番号は、作った時刻から決まります", "別々のブランチで作っても、重なりません"]
+    screen:
+      kind: terminal
+      body: |
+        【一つ目のブランチ】
+        $ sdh new story --key LIST
+        作りました：spec/stories/STORY-0X5G7MHV-LIST.yaml
+        【別のブランチ】
+        $ sdh new story --key EXPORT
+        作りました：spec/stories/STORY-0X5G7PH5-EXPORT.yaml
+        【両方をマージした後】
+        $ ls spec/stories
+        STORY-0X5G7MHV-LIST.yaml
+        STORY-0X5G7PH5-EXPORT.yaml
+      caption: "例の案件で実行した出力"
+  - title: "手で書く ID も、同じ番号に"
+    lines:
+      - { text: "ファイルの中に手で書く ID にも、同じ番号を使えます。" }
+      - { text: "守るルールの ID を、コマンドで 1 つ出します。", focus: "1-2" }
+      - { text: "ファイルは作らないので、出た ID をコピーして書きます。", focus: "2" }
+      - { text: "前に付けた 4 桁の番号は、付け直さずに、そのまま使えます。", focus: "2" }
+    points: ["手で書く ID にも、番号を出せます", "前に付けた番号は、そのまま使えます"]
+    screen:
+      kind: terminal
+      body: |
+        【手で書く ID を出す】
+        $ sdh new id INV --key KEEP-ORDER
+        INV-0X5G7PJX-KEEP-ORDER
+      caption: "例の案件で実行した出力"
+  - title: "まとめ"
+    lines:
+      - { text: "最後に、前と後を並べます。" }
+      - { text: "前は、ブランチを分けると、番号が重なることがありました。", focus: "a" }
+      - { text: "今は、作った時刻が違えば、重なりません。", focus: "b" }
+      - { text: "古いバージョンの sdh は、新しい番号を読めません。", focus: "c" }
+      - { text: "端末と、自動検査の sdh を、同じバージョンに上げてください。", focus: "c" }
+    points: ["ブランチを分けても、付け替えずに済みます", "全員と自動検査を、同じバージョンにします"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}code{font-family:monospace;overflow-wrap:anywhere}pre{font-family:monospace;white-space:pre-wrap;margin:6px 0 0;color:#1d2a44}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}}</style><div class=\"w\"><div class=\"b bad\" data-k=\"a\"><b>前</b>次の数を付けて重なる</div><div class=\"a\">→</div><div class=\"b good\" data-k=\"b\"><b>今</b>時刻の番号で重ならない</div><div class=\"a\">→</div><div class=\"b \" data-k=\"c\"><b>気をつけること</b>全員のバージョンを同じにする<br>同じ機能の要求の番号は重なりうる</div></div>"
+      caption: "前と後と、気をつけること"
