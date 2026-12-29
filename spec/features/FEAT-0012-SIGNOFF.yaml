@@ -2,7 +2,7 @@ format: sdh/feature@1
 id: FEAT-0012-SIGNOFF
 title: "審査と承認"
 purpose: "人が確認した仕様とコードが、確認した時点の内容のままかを、工程成果物ごとの記録で分かるようにする。sdh を使う人が、確認していない変更に気づかず次の工程へ進み、「変更すると別の所が壊れる」ことを防ぐ"
-stories: [STORY-0001, STORY-0005-PLANNEDNAME]
+stories: [STORY-0001, STORY-0005-PLANNEDNAME, STORY-0007-HELP]
 requirements:
   - id: REQ-0012-01-BUNDLE
     ears: "工程成果物の名前を受け取ったとき、システムは field・strategy・model・feature・verify・change:<ID> だけを受け付け、名前ごとに決まったファイルを確認の対象にしなければならない"
@@ -27,8 +27,8 @@ requirements:
       elements: [Signoff, ContentDigest, INV-0601-SAME-CONTENT]
       flows: [FLOW-0001-CONTENT-DIGEST, FLOW-0007-BUNDLE-NAME]
   - id: REQ-0012-04-TERMINAL
-    ears: "examine・approve・accept・undo・restart・delegate を実行したとき、システムは人の端末からでなければ、何も記録せずに拒否しなければならない"
-    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。AI が自分で確認の記録を作れると、人が確認したことにならない"
+    ears: "examine・approve・accept・undo・restart・delegate を実行したとき、システムは人の端末からでなければ、何も記録せずに拒否しなければならない。ただし、引数が --help か -h だけのときは、人の端末かを調べずに使い方を表示し、何も記録せずに終わらなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。AI が自分で確認の記録を作れると、人が確認したことにならない。ストーリー STORY-0007-HELP から：フック（REQ-0017-03-HUMAN-ONLY）は、使い方の表示が何も記録しないことを前提に許可するので、その前提をここで約束する"
     touches:
       context: confirmation
       elements: [INV-0603-HUMAN-TERMINAL]
@@ -535,3 +535,8 @@ acceptance:
     given: "機能仕様が失効していて、確認した回数が目安に達しているので、実装と検証の確認にまとめられる。コードに無い集約 Coupon を保留している（同じコンテキストのコードに型 Order がある）。変更は別の人がコミットし、すべての受入基準が pass の受領証がある"
     when: "sdh approve verify を実行する"
     then: "「verify に関わるエラーが 1 件あります。直してから確認してください」に続けて MODEL-CODE-NAME の Coupon の行を出し、記録せずに終了コード 1 である"
+  - id: AC-0012-87-HELP
+    requirement: REQ-0012-04-TERMINAL
+    given: "Claude Code の中で、審査・承認・受容・委任の記録が無い案件"
+    when: "sdh の examine・approve・accept・restart・undo・delegate のそれぞれに、--help と -h を付けて実行する"
+    then: "12 通りとも、標準エラー出力の 1 行目は「Usage of <コマンドの名前>:」で、人の端末でないことを示す文は出ず、終了コード 2 である。spec/ のファイルは増えも変わりもしない"
