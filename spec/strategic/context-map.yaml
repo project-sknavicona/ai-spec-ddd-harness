@@ -82,7 +82,7 @@ relations:
     upstream: specification
     downstream: observation
     pattern: customer-supplier
-    rationale: "AI が決めた：検査範囲（読む場所・読み方・コンテキストの対応）と受入基準の ID の形を受け取り、仕様からも観測事実を作る。環境契約の ID の形も受け取り、テストに書かれた ID を番号の部分で読む"
+    rationale: "AI が決めた：検査範囲（読む場所・読み方・コンテキストの対応）と受入基準の ID の形を受け取り、仕様からも観測事実を作る。環境契約の ID の形も受け取り、テストに書かれた ID を番号の部分で読む。番号の形は specification が決めたものを使い、テストでの書き方（名前の中の区切りなど）だけを自分で持つ"
     carries: [AcceptanceId]
     translations:
       - id: TR-0001-DROP-KEYWORD
@@ -90,36 +90,36 @@ relations:
         source: upstream
         from: { form: "AC-<機能の番号>-<番号>[-<キーワード>]" }
         to: { form: "AC-<機能の番号>-<番号>" }
-        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。観測は、テストに書かれた ID を番号の部分だけにして返す（観測事実の tested_by）。仕様から作る観測事実（accepts）だけは、仕様に書いた ID のまま出す。番号だけにすると、観測事実の ID が 0.9.19 と変わる"
+        rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。観測は、テストに書かれた ID を番号の部分だけにして返す（観測事実の tested_by）。仕様から作る観測事実（accepts）だけは、仕様に書いた ID のまま出す。番号だけにすると、観測事実の ID が 0.9.19 と変わる。番号の英字は、テストの名前に小文字で書いてあっても、大文字にそろえて返す。そろえないと、番号が同じ仕様の ID を探せない（STORY-0010-NUMBERING）"
   - id: REL-0010-SPEC-ATTEST
     upstream: specification
     downstream: attestation
     pattern: customer-supplier
-    rationale: "AI が決めた：受入基準の ID と、テストの結果を変えないファイル（記録とデモ）の保存先を受け取り、テストの結果を受入基準ごとにまとめる。環境契約の ID・前提の文・環境の名前と、環境の記録の保存先も受け取り、本物の環境で確認した結果を環境ごとに残す。結果を古いとみなす日数も受け取り、日数を過ぎた前の結果が残ったことを警告に出す。前提の状態は決めない（決めるのは判定）"
+    rationale: "AI が決めた：受入基準の ID と、テストの結果を変えないファイル（記録とデモ）の保存先を受け取り、テストの結果を受入基準ごとにまとめる。環境契約の ID・前提の文・環境の名前と、環境の記録の保存先も受け取り、本物の環境で確認した結果を環境ごとに残す。結果を古いとみなす日数も受け取り、日数を過ぎた前の結果が残ったことを警告に出す。前提の状態は決めない（決めるのは判定）。ID の番号の読み方（番号とキーワードの分け方）は specification が決めたものを使い、自分では持たない"
     carries: [AcceptanceId]
   - id: REL-0011-SPEC-VERDICT
     upstream: specification
     downstream: verdict
     pattern: customer-supplier
-    rationale: "AI が決めた：仕様の要素・法則の選択・案件の法則・詳細（spec/detail/）と、工程成果物の一覧・入るファイル・前の工程を受け取り、判定と影響範囲の計算をする。環境契約と、結果を古いとみなす日数も受け取る"
+    rationale: "AI が決めた：仕様の要素・法則の選択・案件の法則・詳細（spec/detail/）と、工程成果物の一覧・入るファイル・前の工程を受け取り、判定と影響範囲の計算をする。環境契約と、結果を古いとみなす日数も受け取る。ID の番号の読み方（番号とキーワードの分け方）は specification が決めたものを使い、自分では持たない"
     carries: [AcceptanceId, ContentDigest, BundleName, SnapshotDigest]
   - id: REL-0012-SPEC-CONFIRM
     upstream: specification
     downstream: confirmation
     pattern: customer-supplier
-    rationale: "AI が決めた：工程成果物の名前と、入るファイルのハッシュ値、受入基準の ID、一人で通す条件、ストーリーを受け取って記録する"
+    rationale: "AI が決めた：工程成果物の名前と、入るファイルのハッシュ値、受入基準の ID、一人で通す条件、ストーリーを受け取って記録する。ID の番号の読み方（番号とキーワードの分け方）は specification が決めたものを使い、自分では持たない"
     carries: [ContentDigest, BundleName, AcceptanceId]
   - id: REL-0013-SPEC-GATE
     upstream: specification
     downstream: gate
     pattern: customer-supplier
-    rationale: "AI が決めた：工程の順、直接書き換えてはいけない記録の保存先、ファイルごとの約束のもとになる仕様と、テストに書く受入基準の ID を受け取る"
+    rationale: "AI が決めた：工程の順、直接書き換えてはいけない記録の保存先、ファイルごとの約束のもとになる仕様と、テストに書く受入基準の ID を受け取る。ID の番号の読み方（番号とキーワードの分け方）は specification が決めたものを使い、自分では持たない"
     carries: [BundleName, AcceptanceId]
   - id: REL-0014-SPEC-SHOWCASE
     upstream: specification
     downstream: showcase
     pattern: customer-supplier
-    rationale: "AI が決めた：設計資料・ストーリー・デモに見せる仕様を受け取る。環境契約も、使っている外部の公開契約と並べて見せる"
+    rationale: "AI が決めた：設計資料・ストーリー・デモに見せる仕様を受け取る。環境契約も、使っている外部の公開契約と並べて見せる。ID の番号の読み方（番号とキーワードの分け方）は specification が決めたものを使い、自分では持たない"
     carries: [BundleName, AcceptanceId]
   - id: REL-0015-OBSERVE-ATTEST
     upstream: observation
@@ -263,9 +263,9 @@ public_contracts:
         data: "ID・--basis・--law・--at・ファイルのパス。impact と contract は --format json も出す"
         change_risk: "contract の JSON の context・layer・upstream を変えると、AI に渡る約束が抜け、依存してはいけない先を使うコードが書かれる"
       - name: "sdh init・sdh new・sdh story・sdh migrate・sdh external list"
-        description: "仕様のひな型を作り、ストーリーの一覧と関連・外部の仕様書のコピーの状態を出す"
-        data: "new の種類は story・feature・flow・change・observation・adr で、--as・--want・--so-that・--key・--affects・--source・--cause・--story。story は list と tree で、--format text か mermaid・--depth。migrate は --dry-run。external list --format json は externals の一覧（context・provider・version・snapshot・source・digest・actual・status）"
-        change_risk: "採番の規則を変えると、同じ番号の ID が 2 つできる。external list の snapshot・source・status の名前を変えると、案件にコピー済みの CI が外部の仕様書のコピーを更新できず、相手の変更に気づけない"
+        description: "仕様のひな型を作るか、新しい ID だけを出し、ストーリーの一覧と関連・外部の仕様書のコピーの状態を出す"
+        data: "new の種類は story・feature・flow・change・observation・adr と、ファイルを作らずに ID だけを標準出力に 1 行で出す id で、--as・--want・--so-that・--key・--affects・--source・--cause・--story。id には、INV・POL・LAW・REL・TR・E2E・ENV・QLT・OPS のどれかを続けて渡す（要求と受入基準は、機能仕様の番号の後ろに付けるので対象外）。story は list と tree で、--format text か mermaid・--depth。migrate は --dry-run。external list --format json は externals の一覧（context・provider・version・snapshot・source・digest・actual・status）"
+        change_risk: "採番の規則を変えると、同じ番号の ID が 2 つできたり、ID の並びが作った順と違ったりする。並行するブランチが同じ番号を付けると、マージした後に ID の付け替えと確認のやり直しが要る。external list の snapshot・source・status の名前を変えると、案件にコピー済みの CI が外部の仕様書のコピーを更新できず、相手の変更に気づけない"
       - name: "sdh review・sdh resolve・sdh panel"
         description: "AI レビューの結果・要判断事項への対処・合議の票を記録する"
         data: "--from の YAML（reviews の reviewer・findings、votes の panelist・stance・vote・reason・concerns、items の key・reason）。resolve は --note と、項目の番号か鍵（規則:場所）。panel は --today も受け取るが、委任の期限は --today によらず、記録に書く日時（実際の時刻）で決める。最後の工程成果物が初めて通ったときは、spec/delegations.yaml の委任にその日時を書く"
@@ -309,8 +309,8 @@ public_contracts:
     items:
       - name: "spec/ の仕様の YAML"
         description: "人と AI が書く仕様"
-        data: "先頭に format（sdh/<種類>@1）。種類は field・context-map・glossary・quality・model・flow・laws・polestars・story・feature・operations・observation・change・decision・harness・detail。ID は <種類>-<4 桁以上の番号>-<キーワード> の文字列（キーワードは省ける）。要求と受入基準は REQ・AC-<機能の番号>-<2 桁以上の番号>-<キーワード>"
-        change_risk: "必須の項目を増やすと、今の案件の仕様が SPEC-SCHEMA のエラーになり、CI が停止する。番号の部分の読み方を変えると、テストと受入基準の結び付きが切れる"
+        data: "先頭に format（sdh/<種類>@1）。種類は field・context-map・glossary・quality・model・flow・laws・polestars・story・feature・operations・observation・change・decision・harness・detail。ID は <種類>-<番号>-<キーワード> の文字列（キーワードは省ける）。番号は、2026-01-01T00:00:00Z からのミリ秒を 32 進（数字と、I・L・O・U を除く英大文字）で表した 8 文字（先頭は数字。2036-11 まで使える）か、4 桁以上の数字（0.12.6 までの採番と、手で付けた番号）。4 桁以上の数字の後ろが英字だけの 8 文字（例：0001READ）は、テストの名前で 4 桁の番号と見分けられないので、番号に使わない。sdh new は、使えない値なら次のミリ秒にする。要求と受入基準は REQ・AC-<機能の番号>-<2 桁以上の番号>-<キーワード>"
+        change_risk: "必須の項目を増やすと、今の案件の仕様が SPEC-SCHEMA のエラーになり、CI が停止する。番号の部分の読み方を変えると、テストと受入基準の結び付きが切れる。0.12.6 以前の sdh は 8 文字の番号を読めず、SPEC-ID のエラーにするので、チームと CI の sdh を同じ版に上げる必要がある"
       - name: "審査・承認・委任・合議・受容・見直し・対処・AI レビューの記録"
         description: "確認した内容と人を残す"
         data: "YAML。format（sdh/signoff@1 など）・by（メールアドレスか ai-panel）・at（RFC 3339 の時刻）・files（path と、git のブロブ ID 40 桁の 16 進数）。委任は、story・cycle・by・at と、終わり方の印（承諾で終わる委任だけに付く）、あれば、最後の工程成果物を最初に確認した日時・承諾した日時と承諾した確認の日時・やめた日時"
@@ -372,7 +372,7 @@ public_contracts:
       - name: "templates/github/ と templates/ssa-laws.yaml"
         description: "案件にコピーして使う CI・CODEOWNERS・法則のひな型"
         data: "GitHub Actions のワークフロー（sdh.yml・sdh-external.yml・sdh-environment.yml）、CODEOWNERS、sdh/laws@1 の YAML"
-        change_risk: "コピーした案件には変更が反映されないので、ひな型が呼ぶコマンドの引数を sdh から削除すると、その案件の CI だけが失敗する"
+        change_risk: "コピーした案件には変更が反映されないので、ひな型が呼ぶコマンドの引数を sdh から削除すると、その案件の CI だけが失敗する。環境契約の番号の形を変えると、コピー済みの sdh-environment.yml が別の環境契約を同じものとみなし、CI が停止するか、片方の結果が消える。コピーし直す案内が要る"
       - name: "Cargo のパッケージ sdh"
         description: "CI が cargo install --git でインストールする"
         data: "リポジトリの URL・タグ・パッケージ名 sdh"

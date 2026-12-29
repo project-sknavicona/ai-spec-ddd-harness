@@ -70,7 +70,7 @@ terms:
     code_name: AcceptanceId
     meanings:
       - { context: specification, definition: 受入基準を指す識別子。番号の部分とキーワードから成る。テストは番号の部分だけで指し、受領証と承認は全体で照合する }
-      - { context: observation, definition: テストに書かれた ID の、番号の部分だけの形。どの受入基準を指すテストかを返すのに使う }
+      - { context: observation, definition: テストに書かれた ID の、番号の部分だけの形。英字は大文字にそろえる。どの受入基準を指すテストかを返すのに使う }
   - term: ファイルのハッシュ値
     code_name: ContentDigest
     meanings:
@@ -180,10 +180,13 @@ terms:
   - term: 環境契約
     meanings:
       - { context: specification, definition: 案件が前提にしている環境（OS・コマンド・通信・ビルドのツールなど）の挙動 1 つと、使う場面・確認が必要な環境の名前・検証の手段（無ければ、無いこと）・崩れたときに起きることを書いたもの。提供元が公開する操作を書く、使っている外部の公開契約とは別のもの }
+  - term: ID の番号
+    meanings:
+      - { context: specification, definition: "ID のうち、種類の後ろにある部分。並行するブランチで重ならないよう、作った日時をミリ秒まで表す 8 文字にする。4 桁以上の数字（0.12.6 までの採番と、手で付けた番号）も、付け替えずに使うが、並行するブランチで重なることがある。形と読み方は specification だけが決める。要求と受入基準の ID では、機能仕様の番号の後ろに、その中で付ける 2 桁以上の番号が続く。種類まで含めた「番号の部分」（例：FEAT-0XVH4Y2M、AC-0XVH4Y2M-01）とは、範囲が違う" }
   - term: 環境契約の ID
     meanings:
       - { context: specification, definition: 環境契約を指す識別子。番号の部分とキーワードから成る。テストは番号の部分だけで指せる }
-      - { context: observation, definition: テストに書かれた環境契約の ID の、番号の部分だけの形 }
+      - { context: observation, definition: テストに書かれた環境契約の ID の、番号の部分だけの形。英字は大文字にそろえる }
   - term: 環境の記録
     meanings:
       - { context: attestation, definition: 1 つの環境で、環境契約の前提を確認した結果の記録。コミットごとの受領証と違い、確認した時刻で古さを判定する }
