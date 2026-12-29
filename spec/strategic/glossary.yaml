@@ -136,11 +136,14 @@ terms:
   - term: 委任
     code_name: Delegation
     meanings:
-      - { context: confirmation, definition: 人が 1 回の作業の審査・承認を AI の合議に任せること。人が出来上がりを承諾するか、やめるか、期限（最後の工程成果物を最初に確認してから 14 日）が過ぎると終わる。承諾を入れる前のバージョンで任せたものは、最後の工程成果物の確認で終わる }
+      - { context: confirmation, definition: 人が 1 回の作業の審査・承認を AI の合議に任せること。人が出来上がりを承諾するか、やめるか、次の作業を任せると終わる。期限（最後の工程成果物を最初に確認してから 14 日）が過ぎると、AI の合議には使えなくなり、人の承諾だけを待つ。承諾を入れる前のバージョンで任せたものは、最後の工程成果物の確認で終わる }
   - term: 承諾
     code_name: Completion
     meanings:
       - { context: confirmation, definition: 任せた人が、AI に任せた作業の出来上がったものを受け取り、作業を終わりにすると決めること。工程成果物の承認とも、警告の受容とも別のもの }
+  - term: 承諾待ち
+    meanings:
+      - { context: confirmation, definition: 任せた作業の最後の工程成果物（実装と検証。変更要求の作業なら変更要求）を一度は確認し、人がまだ承諾も取りやめもしていないこと。直している途中と、期限が過ぎた後も含む。承諾できるのは、その確認が有効なときだけ }
   - term: 合議
     code_name: Panel
     meanings:
