@@ -18,7 +18,7 @@ pub fn how_to_record(given: &Materials, stage: &StageMaterial) -> String {
             esc(&bundle_title(&previous))
         ));
     }
-    if given.delegated {
+    if given.delegated && given.acceptance.own.is_none() {
         steps.push_str("<li>今は、審査・承認を AI の合議に任せています（<code>sdh delegate</code>）。合議で過半数が賛成すれば記録されるので、人が打つコマンドはありません。人が自分で確認したいときは、次のとおりにします。</li>");
     }
     steps.push_str(&format!(

@@ -24,7 +24,9 @@ pub fn baseline(
     let make = |base: LoadedSpec, label: String| Baseline {
         materials: Materials {
             signoffs: confirmations.signoffs(&base),
-            delegated: confirmations.is_delegated(&base),
+            // 基点は git の外に置くので、承諾は今のものを使う。今のページとの違いとして出さないため
+            delegated: given.delegated,
+            acceptance: given.acceptance.clone(),
             // 読みとテストのコードも、基点にあるものだけを使う。前回の記録から作った基点には、どちらも無い
             readings: readings(&base.root),
             test_sources: stage.verified.as_ref().and_then(Verified::shown_receipt).map(|receipt| test_sources(&base, receipt)).unwrap_or_default(),

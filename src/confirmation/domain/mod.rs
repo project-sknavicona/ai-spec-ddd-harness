@@ -15,6 +15,7 @@
 //! | 要判断事項への対処の記録（集約 Resolution） | [`resolution::Resolution`]・[`resolution::ResolutionRecords`]（項目の鍵は verdict の `ResolutionKey`） |
 //! | AI レビューの記録（集約 Review）と、残した指摘 | [`review::Review`]・[`review::ReviewFinding`]・[`review::required_reviewers`] |
 //! | 委任の記録（集約 Delegation）と、委任の状態 | [`delegation::Delegation`]・[`delegation::DelegationRecords`]・[`delegation::DelegationState`] |
+//! | 同じ作業の、まだ終わっていない委任 | [`delegation::Work`] |
 //! | 合議の票と記録（集約 Panel） | [`panel::Panel`]・[`panel::Tally`] |
 //! | 取り消す確認と、戻す先 | [`undo::UndoPlan`]・[`undo::newest`]・[`undo::previous_version`] |
 //! | git のマージで両側が変えた記録の合わせ方（方針 RecordMerge） | [`record_merge::RecordMerge`] |

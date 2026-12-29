@@ -1,13 +1,14 @@
 //! 方針 StatusReads：工程の状態を、記録と仕様から毎回求める。別のファイルに保存しない。
 
+use crate::confirmation::application::completing::{Completion, NotCompletable};
 use crate::confirmation::application::project::ConfirmedProject;
-use crate::confirmation::domain::delegation::{Delegation, DelegationState};
+use crate::confirmation::domain::delegation::{Delegation, DelegationRecords, DelegationState, Work};
 use crate::confirmation::domain::panel::PANEL_BY;
 use crate::confirmation::domain::restart_proposal::Limits;
 use crate::confirmation::domain::round::is_counted;
 use crate::confirmation::domain::signoff::{Evaluated, Standing};
 use crate::confirmation::domain::solo::{Method, corrections_in, policy};
-use crate::foundation::infrastructure::files;
+use crate::foundation::infrastructure::{files, git};
 use crate::showcase::application::demo_problems::demo_problems;
 use crate::showcase::application::explain::tracked_audio;
 use crate::showcase::domain::demo_place::{OLD_PRODUCT_SCRIPT, PRODUCT_SCRIPT, change_script, story_script};
@@ -42,6 +43,31 @@ pub enum Entrusted {
     ToPersonAfter(Delegation),
     /// AI の合議に任されている。last は、確認すると使い終わる工程成果物
     ToPanel { delegation: Delegation, last: Option<BundleName> },
+    /// AI の合議に任されていて、人の承諾を待っている
+    Awaiting { delegation: Delegation, deadline: String },
+    /// 人が確認する。承諾されないまま期限が過ぎた
+    Expired { delegation: Delegation, deadline: String },
+    /// 人が確認する。前の委任の作業は承諾した
+    ToPersonAfterAccepted(Delegation),
+}
+
+impl Entrusted {
+    /// AI の合議で確認するか。
+    pub fn is_to_panel(&self) -> bool {
+        matches!(self, Entrusted::ToPanel { .. } | Entrusted::Awaiting { .. })
+    }
+}
+
+/// 終わっていない、承諾で終わる作業。
+pub struct OpenWorks {
+    /// 実行した人が次に承諾する作業と、承諾できるか
+    pub own: Option<(Work, Result<Completion, NotCompletable>)>,
+    /// ほかの人の承諾を待っている作業
+    pub others: Vec<Work>,
+    /// 実行した人が任せたままで、より新しい別の作業の委任があるために、合議に使えない作業
+    pub left_behind: Vec<Work>,
+    /// いちばん新しい委任が、実行した人の承諾を待っているか
+    pub is_latest_own_awaiting: bool,
 }
 
 /// 次の確認について、目安に達したこと。
@@ -132,8 +158,29 @@ impl<'a> StatusReads<'a> {
         let latest = self.project.records.delegations().ok().and_then(|records| records.latest().cloned());
         match (self.project.delegation_state(), latest) {
             (DelegationState::Active, Some(delegation)) => Entrusted::ToPanel { last: delegation.last_bundle(&self.loaded.spec), delegation },
+            (DelegationState::Awaiting(deadline), Some(delegation)) => Entrusted::Awaiting { delegation, deadline },
+            (DelegationState::Expired(deadline), Some(delegation)) => Entrusted::Expired { delegation, deadline },
+            (DelegationState::Accepted(_), Some(delegation)) => Entrusted::ToPersonAfterAccepted(delegation),
             (DelegationState::Used(_), Some(delegation)) => Entrusted::ToPersonAfter(delegation),
             _ => Entrusted::ToPerson,
+        }
+    }
+
+    /// 終わっていない、承諾で終わる作業。実行した人は、git の設定のメールアドレスで決める。
+    pub fn open_works(&self) -> OpenWorks {
+        let records: DelegationRecords = self.project.delegations().unwrap_or_default();
+        let who = git::user_email(&self.loaded.root);
+        let is_own = |work: &Work| !who.is_empty() && work.is_by(&who);
+        let (own, others): (Vec<Work>, Vec<Work>) = records.awaiting_works().into_iter().partition(is_own);
+        let is_behind = |work: &Work| is_own(work) && work.newest().confirmed_at.is_empty() && records.latest().is_some_and(|latest| !latest.is_same_work(work.newest()));
+        OpenWorks {
+            is_latest_own_awaiting: own.first().is_some_and(|work| records.latest() == Some(work.newest())),
+            left_behind: records.unfinished_works().into_iter().filter(is_behind).collect(),
+            own: own.into_iter().next().map(|work| {
+                let completion = self.project.completion_of(&work);
+                (work, completion)
+            }),
+            others,
         }
     }
 

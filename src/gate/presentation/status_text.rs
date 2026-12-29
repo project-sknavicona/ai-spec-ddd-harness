@@ -1,7 +1,9 @@
 //! sdh status の表示。
 
+use crate::confirmation::application::completing::{Completion, NotCompletable};
+use crate::confirmation::domain::delegation::{Delegation, Work};
 use crate::confirmation::domain::signoff::Standing;
-use crate::gate::application::status_reads::{BundleStatus, Entrusted, Fold, RestartNotice, SoloStatus, StatusReads};
+use crate::gate::application::status_reads::{BundleStatus, Entrusted, Fold, OpenWorks, RestartNotice, SoloStatus, StatusReads};
 use crate::gate::domain::unclaimed_observation::UnclaimedObservation;
 use crate::verdict::domain::correction::Corrections;
 
@@ -13,18 +15,21 @@ const UNCLAIMED: &str = "どの変更要求の出典（sources）にもなって
 pub fn status_text(status: &StatusReads) -> String {
     let spec = &status.loaded.spec;
     let entrusted = status.entrusted();
-    let is_entrusted = matches!(entrusted, Entrusted::ToPanel { .. });
+    let is_entrusted = entrusted.is_to_panel();
+    let works = status.open_works();
     let mut lines: Vec<String> = status.bundles.iter().map(bundle_line).collect();
 
     let mut open_changes: Vec<String> = status.open_changes().map(|change| to_do(change, is_entrusted)).collect();
     let next = match status.next() {
         Some(next) => to_do(next, is_entrusted),
-        None if open_changes.is_empty() => "すべての工程が確認済みです".into(),
+        None if open_changes.is_empty() => works.own.as_ref().map_or_else(|| "すべての工程が確認済みです".into(), acceptance_text),
         None => open_changes.remove(0),
     };
     lines.push(format!("\n次にすること：{next}"));
 
     lines.push(entrusted_line(&entrusted));
+    lines.extend(works.others.iter().map(others_line));
+    lines.extend(works.left_behind.iter().map(|work| left_behind_line(work, &works)));
     if !spec.stories.is_empty() {
         let ids: Vec<&str> = spec.stories.iter().map(|story| story.value.id.as_str()).collect();
         lines.push(format!("ストーリー：{} 件（{}。関連は sdh story tree で見られる）", ids.len(), ids.join("・")));
@@ -78,6 +83,38 @@ fn to_do(status: &BundleStatus, is_entrusted: bool) -> String {
     }
 }
 
+/// 残る工程が無いときの、承諾を待っている作業の「次にすること」。
+fn acceptance_text((work, completion): &(Work, Result<Completion, NotCompletable>)) -> String {
+    let story = work.story();
+    match completion {
+        Ok(_) => format!("人の承諾（ストーリー {story}。任せた人が出来上がりを確かめて、端末で sdh complete を実行する。承諾するまで、作業は終わりません）"),
+        Err(NotCompletable::NoChange(refusal)) => format!("変更要求の確認（ストーリー {story}）。{}", refusal.text),
+        Err(NotCompletable::Unconfirmed(refusal)) => format!("ストーリー {story} の確認のやり直し。{}", refusal.text),
+        Err(NotCompletable::Unchecked(refusal)) => {
+            format!("ストーリー {story} の検証のやり直し（AI が sdh attest と sdh review をやり直す。済むまで承諾できません）。{}", refusal.text)
+        }
+    }
+}
+
+/// 委任の作業を、もう一度任せるコマンド。
+fn delegate_command(delegation: &Delegation) -> String {
+    format!("sdh delegate --story {}{}", delegation.story, if delegation.is_change() { " --change" } else { "" })
+}
+
+fn others_line(work: &Work) -> String {
+    format!("ほかの人の承諾待ち：ストーリー {}（{} が任せた作業。承諾できるのは、任せた人だけです）", work.story(), work.newest().by)
+}
+
+fn left_behind_line(work: &Work, works: &OpenWorks) -> String {
+    let cannot_accept = if work.is_awaiting() { "" } else { "。承諾もできません" };
+    let first = if works.is_latest_own_awaiting { "先に sdh complete で、いちばん新しい委任の作業を承諾してから、" } else { "" };
+    format!(
+        "合議に使えない委任：ストーリー {} の委任より新しい、別の作業の委任があるので、AI の合議には使えません{cannot_accept}。続けるには、{first}人に任せ直してもらってください（{}）",
+        work.story(),
+        delegate_command(work.newest())
+    )
+}
+
 fn entrusted_line(entrusted: &Entrusted) -> String {
     let how = match entrusted {
         Entrusted::ToPerson => "人が都度行う".to_string(),
@@ -88,8 +125,21 @@ fn entrusted_line(entrusted: &Entrusted) -> String {
         Entrusted::ToPanel { delegation, last } => {
             let (story, by) = (&delegation.story, &delegation.by);
             let last = last.as_ref().map_or_else(|| format!("ストーリー {story} の変更要求"), |bundle| bundle.to_string());
-            let scope = format!("ストーリー {story}。{last} を確認するまでの 1 回。任せた人 {by}。やめるときは sdh delegate --revoke");
+            let until = if delegation.is_until_completed() { "し、人が承諾するまで" } else { "するまでの 1 回" };
+            let scope = format!("ストーリー {story}。{last} を確認{until}。任せた人 {by}。やめるときは sdh delegate --revoke");
             format!("AI の合議（賛成派 2・中立 1・反対派 2 の多数決）に任されています（{scope}）")
+        }
+        Entrusted::Awaiting { delegation, deadline } => format!(
+            "AI の合議（賛成派 2・中立 1・反対派 2 の多数決）に任されています（ストーリー {}。承諾待ち。直しを合議にかけられる期限は {deadline}。任せた人 {}）",
+            delegation.story, delegation.by
+        ),
+        Entrusted::Expired { delegation, deadline } => format!(
+            "人が都度行う（ストーリー {} の委任は、承諾されないまま期限（{deadline}）が過ぎました。直しを AI に続けさせるには、人に任せ直してもらってください：{}）",
+            delegation.story,
+            delegate_command(delegation)
+        ),
+        Entrusted::ToPersonAfterAccepted(delegation) => {
+            format!("人が都度行う（前の作業（ストーリー {}）は承諾済みです。次の作業を AI に任せるかは、始めるときに人が決めます）", delegation.story)
         }
     };
     format!("審査・承認の任せ方：{how}")

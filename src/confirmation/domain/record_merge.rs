@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::delegation::{Delegation, DelegationRecords};
+use super::delegation::{Delegation, DelegationRecords, earliest};
 use super::panel::Panel;
 use super::resolution::ResolutionRecords;
 use super::restart::RestartRecords;
@@ -196,7 +196,8 @@ fn decide_items(path: &str, blobs: &Blobs, read: &ReadBlob) -> Result<MergedReco
     }
     let content = match path {
         DELEGATIONS_FILE => merged_delegations(&three(path, blobs, read, &|r: &DelegationRecords| {
-            dates(r.delegations.iter().flat_map(|d| [Some(&d.at), Some(&d.revoked_at).filter(|at| !at.is_empty())]).flatten())
+            let optional = |d| delegation_ends(d).into_iter().filter(|at| !at.is_empty());
+            dates(r.delegations.iter().flat_map(|d| [&d.at].into_iter().chain(optional(d))))
         })?),
         ACCEPTANCES_FILE => {
             let check = |r: &WaiverRecords| r.clone().checked().and_then(|r| dates(r.waivers.iter().map(|w| &w.at)));
@@ -210,6 +211,11 @@ fn decide_items(path: &str, blobs: &Blobs, read: &ReadBlob) -> Result<MergedReco
     };
     let composed = content.map(|value| emit(&value).into_bytes());
     Ok(MergedRecord { source: MergeSource::Both, blob: composed.as_deref().map(blob_id), composed })
+}
+
+/// 委任の、期限の始まり・承諾・やめた日時。まだなら空。
+fn delegation_ends(delegation: &Delegation) -> [&String; 3] {
+    [&delegation.confirmed_at, &delegation.completed_at, &delegation.revoked_at]
 }
 
 /// 並べ替えに使う日時が、すべて読めるか。
@@ -266,10 +272,19 @@ fn sort_by_time<T>(items: &mut [T], at: impl Fn(&T) -> &str) {
     items.sort_by_key(|item| parse_rfc3339(at(item)));
 }
 
-/// 両側が同じ委任を違う内容にした：早いほうのやめた日時を残す。
+/// 両側が同じ委任を違う内容にした：期限の始まり・承諾・やめた日時は、それぞれ早いほうを残す。承諾した確認は、残した承諾の側のもの。
 fn clashed_delegation(ours: &Delegation, theirs: &Delegation) -> Delegation {
-    let revoked = [&theirs.revoked_at, &ours.revoked_at].into_iter().filter(|at| !at.is_empty()).min_by_key(|at| parse_rfc3339(at));
-    Delegation { revoked_at: revoked.cloned().unwrap_or_default(), ..theirs.clone() }
+    // 同じ日時なら、先に渡した相手の側が残る
+    let earlier = |of: fn(&Delegation) -> &str| earliest([of(theirs), of(ours)]).unwrap_or_default().to_string();
+    let completed_at = earlier(|d| &d.completed_at);
+    let accepted = if completed_at == theirs.completed_at { theirs } else { ours };
+    Delegation {
+        confirmed_at: earlier(|d| &d.confirmed_at),
+        completed: accepted.completed.clone(),
+        completed_at,
+        revoked_at: earlier(|d| &d.revoked_at),
+        ..theirs.clone()
+    }
 }
 
 fn merged_delegations(sides: &Sides<DelegationRecords>) -> Option<YamlValue> {

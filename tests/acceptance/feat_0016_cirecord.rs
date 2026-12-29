@@ -1,6 +1,7 @@
 //! FEAT-0016-CIRECORD の受入テスト：CI での確認の記録の検査。
 //! sdh ci signoffs は、GitHub Actions の環境変数を渡して、実行ファイルを動かす。記録は、テストの中で作る。
 
+mod delegations;
 mod panel_records;
 mod range;
 mod records;

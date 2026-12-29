@@ -190,6 +190,11 @@ impl Panel {
         self.failures_in_row() + 1
     }
 
+    /// 通った合議か。
+    pub fn is_passed(&self) -> bool {
+        self.result == APPROVED
+    }
+
     /// 日時 at に、name の工程成果物を通した合議か。
     pub fn passed_at(&self, name: &str, at: &str) -> bool {
         self.bundle == name && self.at == at && self.result == APPROVED

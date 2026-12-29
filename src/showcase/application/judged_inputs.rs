@@ -10,11 +10,14 @@ use crate::attestation::application::receipts::acceptance_ids;
 use crate::attestation::domain::receipt::Receipt;
 use crate::confirmation::application::one_collector::{JudgedProject, OneCollector};
 use crate::confirmation::application::project::ConfirmedProject;
+use crate::confirmation::domain::delegation::{DelegationState, Work};
 use crate::confirmation::domain::resolution::Resolution;
 use crate::confirmation::domain::review::{ReviewFinding, ReviewerResult};
+use crate::foundation::infrastructure::clock::now;
+use crate::foundation::infrastructure::git;
 use crate::showcase::application::explain::Confirmations;
 use crate::showcase::application::viewed_project::ExplainInputs;
-use crate::showcase::domain::materials::{PastResolution, RecordedFile, RemainingFinding, ReviewRecord, ReviewerFindings, Signoff, SignoffRecord};
+use crate::showcase::domain::materials::{AcceptableWork, Acceptance, PastResolution, RecordedFile, RemainingFinding, ReviewRecord, ReviewerFindings, Signoff, SignoffRecord};
 use crate::specification::application::load::LoadedSpec;
 use crate::specification::domain::bundle::{BundleName, Stage, bundle_names};
 use crate::specification::domain::content_digest::ContentDigest;
@@ -53,6 +56,25 @@ impl Confirmations for JudgedInputs {
 
     fn is_delegated(&self, loaded: &LoadedSpec) -> bool {
         ConfirmedProject::new(loaded).active_delegation().is_some()
+    }
+
+    fn acceptance(&self, loaded: &LoadedSpec) -> Acceptance {
+        let project = ConfirmedProject::new(loaded);
+        let records = project.delegations().unwrap_or_default();
+        let who = git::user_email(&loaded.root);
+        let (own, others): (Vec<Work>, Vec<Work>) = records.awaiting_works().into_iter().partition(|work| !who.is_empty() && work.is_by(&who));
+        let acceptable = own.first().filter(|work| project.completion_of(work).is_ok());
+        Acceptance {
+            own: acceptable.map(|work| {
+                let (deadline, is_expired) = match work.newest().state(&loaded.spec, now(), &|_| None) {
+                    DelegationState::Awaiting(deadline) => (deadline, false),
+                    DelegationState::Expired(deadline) => (deadline, true),
+                    _ => (String::new(), false),
+                };
+                AcceptableWork { story: work.story().into(), deadline, is_expired }
+            }),
+            others: others.iter().map(|work| (work.story().to_string(), work.newest().by.clone())).collect(),
+        }
     }
 
     fn decision_points(&self, loaded: &LoadedSpec, bundle: &BundleName) -> Result<Vec<DecisionPoint>, String> {

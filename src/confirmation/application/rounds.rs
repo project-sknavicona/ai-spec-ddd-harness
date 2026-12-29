@@ -4,7 +4,7 @@ use super::project::ConfirmedProject;
 use crate::confirmation::domain::change_amount::{ChangeAmount, ConfirmedBundle, Contents};
 use crate::confirmation::domain::fold_earlier::FoldEarlier;
 use crate::confirmation::domain::restart_proposal::{CheckedLimit, Confirming, Limits};
-use crate::confirmation::domain::round::{COUNTED_STAGES, Round, completed_at, is_counted, latest, rounds_used};
+use crate::confirmation::domain::round::{COUNTED_STAGES, Round, verified_at, is_counted, latest, rounds_used};
 use crate::confirmation::domain::signoff::Signoff;
 use crate::foundation::infrastructure::{files, git};
 use crate::specification::domain::bundle::{BundleName, Stage, bundle_names};
@@ -25,7 +25,7 @@ impl ConfirmedProject<'_> {
         if !is_counted(stage) {
             return 0;
         }
-        let completed = completed_at(&self.records.signoffs_of(&BundleName::of_stage(Stage::Verify)));
+        let completed = verified_at(&self.records.signoffs_of(&BundleName::of_stage(Stage::Verify)));
         rounds_used(self.latest_signoff(&BundleName::of_stage(stage)).as_ref(), self.epoch(stage), completed)
     }
 

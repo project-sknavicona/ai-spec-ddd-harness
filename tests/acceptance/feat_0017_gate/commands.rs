@@ -64,7 +64,7 @@ fn ac_0017_08_path_forms() {
 }
 
 #[test]
-fn ac_0017_09_six_commands() {
+fn ac_0017_09_human_commands() {
     let w = plain();
     for (name, command) in [
         ("examine", "sdh examine field"),
@@ -73,6 +73,7 @@ fn ac_0017_09_six_commands() {
         ("restart", "x=$(sdh restart model)"),
         ("undo", "true; sdh undo -y"),
         ("delegate", "sdh delegate --story STORY-0001 -y"),
+        ("complete", "sdh complete"),
     ] {
         let want = format!("sdh {name} は人の端末でしか実行できません。AI のセッションからは実行しないでください。人に、端末で実行するよう依頼してください");
         assert_eq!(bash_denied(&w, command), Some(want), "{command}");
@@ -80,7 +81,7 @@ fn ac_0017_09_six_commands() {
 }
 
 /// 人だけが使うコマンド。
-const HUMAN_ONLY: [&str; 6] = ["examine", "approve", "accept", "restart", "undo", "delegate"];
+const HUMAN_ONLY: [&str; 7] = ["examine", "approve", "accept", "restart", "undo", "delegate", "complete"];
 
 #[test]
 fn ac_0017_54_help() {

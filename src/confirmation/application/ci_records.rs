@@ -14,6 +14,8 @@ use crate::confirmation::domain::signoff::{Signoff, Stale, kind_of_stage, signof
 use crate::confirmation::infrastructure::record_files::named_file;
 use crate::foundation::domain::git::{GitCommand, prefix, under};
 use crate::foundation::domain::yaml_decode::from_str;
+use crate::foundation::domain::yaml_write::emit;
+use crate::foundation::infrastructure::{files, git};
 use crate::specification::domain::bundle::{BundleName, name_in_record_file};
 use crate::specification::domain::record_place::{APPROVALS_DIR, DELEGATIONS_FILE, EXAMINATIONS_DIR, PANELS_DIR};
 use crate::verdict::domain::confirmed::SignoffKind;
@@ -37,10 +39,10 @@ impl CiRecords<'_> {
             Err(reason) => return vec![CiProblem { file: String::new(), message: format!("git の履歴を読めません: {reason}") }],
         };
         let problems_in = |file: String| self.problems_of(&file).into_iter().map(move |message| CiProblem { file: file.clone(), message });
-        files.into_iter().flat_map(problems_in).collect()
+        files.into_iter().flat_map(problems_in).chain(self.delegation_problems()).collect()
     }
 
-    fn range(&self) -> String {
+    pub(super) fn range(&self) -> String {
         if self.base.is_empty() { self.head.to_string() } else { format!("{}..{}", self.base, self.head) }
     }
 
@@ -164,7 +166,7 @@ impl ConfirmedProject<'_> {
             Err(reason) => return vec![reason],
         };
         let mut problems = panel.problems_as_ground(record);
-        let delegations = match self.records.delegations() {
+        let delegations = match self.delegations() {
             Ok(delegations) => delegations,
             Err(reason) => {
                 problems.push(reason);
@@ -191,16 +193,41 @@ impl ConfirmedProject<'_> {
         problems
     }
 
-    /// path の記録を sdh panel が書いたとみなせるか。合議の記録は委任から、審査・承認の記録は合議の票と委任から確かめ直す。
-    /// 人の記録は偽にする。git の履歴は見ない。
+    /// path の記録を sdh panel が書いたとみなせるか。合議の記録は委任から、審査・承認の記録は合議の票と委任から、委任の記録は最後のコミットと合議の記録から確かめ直す。
+    /// 人の記録は偽にする。委任の記録のほかは、git を見ない。
     pub fn is_panel_record(&self, path: &str) -> bool {
         if path.starts_with(&format!("{PANELS_DIR}/")) {
             return self.records.panel_at(path).ok().flatten().is_some_and(|panel| self.is_delegated_panel(path, &panel));
+        }
+        if path == DELEGATIONS_FILE {
+            return self.is_deadline_start_by_panel();
         }
         let is_signoff = [EXAMINATIONS_DIR, APPROVALS_DIR].iter().any(|dir| path.starts_with(&format!("{dir}/")));
         let Some(record) = is_signoff.then(|| self.records.signoff_at(path).ok().flatten()).flatten() else { return false };
         let is_own_place = named_file(signoff_dir(record.signoff_kind()), &record.bundle) == path;
         record.by == PANEL_BY && record.via.is_empty() && is_own_place && self.panel_record_problems(&record, None).is_empty()
+    }
+
+    /// 委任の記録の変更が、sdh panel が書いた期限の始まりだけか。
+    /// 最後のコミットの内容に、いちばん新しい委任の confirmed_at だけが足され、その日時が、その委任を根拠に通った合議の記録と同じときだけ認める。
+    fn is_deadline_start_by_panel(&self) -> bool {
+        let root = &self.loaded.root;
+        let committed = |file: &str| git::file_at(root, "HEAD", file).ok().flatten();
+        let decoded = |content: Vec<u8>| from_str::<DelegationRecords>(&String::from_utf8_lossy(&content)).ok();
+        let (Ok(current), Some(mut expected)) = (self.records.delegations(), committed(DELEGATIONS_FILE).and_then(decoded)) else { return false };
+        let (Some(started), Some(latest)) = (current.latest(), expected.delegations.last_mut()) else { return false };
+        if !latest.is_until_completed() || !latest.confirmed_at.is_empty() || started.confirmed_at.is_empty() {
+            return false;
+        }
+        latest.confirmed_at = started.confirmed_at.clone();
+        // 書き出す形まで同じかを見て、読むときに捨てる項目が足されていないことも確かめる
+        let is_only_start = std::fs::read(files::join(root, DELEGATIONS_FILE)).is_ok_and(|content| content == emit(&expected.to_yaml()).into_bytes());
+        let is_ground = |panel: &Panel| started.is_ground_of(panel) && panel.at == started.confirmed_at;
+        is_only_start
+            && started.last_bundles(&self.loaded.spec).iter().any(|bundle| {
+                let past = committed(&bundle.record_file(PANELS_DIR)).and_then(|content| from_str::<Panel>(&String::from_utf8_lossy(&content)).ok());
+                self.records.panel(bundle).ok().flatten().into_iter().chain(past).any(|panel| is_ground(&panel))
+            })
     }
 
     /// path の記録を sdh panel が書いたか確かめるときに、YAML として読めない記録があれば、そのパスと理由。

@@ -10,7 +10,7 @@ use crate::attestation::presentation::{attest, env_attest, recheck};
 use crate::confirmation::application::one_collector::OneCollector;
 use crate::confirmation::infrastructure::human_terminal::check_human;
 use crate::confirmation::presentation::console::Console;
-use crate::confirmation::presentation::{accept, check, ci, delegate, env_list, impact, merge_records, panel, resolve, restart, review, sign, undo, why};
+use crate::confirmation::presentation::{accept, check, ci, complete, delegate, env_list, impact, merge_records, panel, resolve, restart, review, sign, undo, why};
 use crate::gate::presentation::{contract, hook, status};
 use crate::observation::presentation::{observe, visual};
 use crate::showcase::application::judged_inputs::JudgedInputs;
@@ -72,6 +72,7 @@ pub fn run(args: &[String], console: &mut Console) -> i32 {
         "restart" => restart::restart(args, console),
         "undo" => undo::undo(args, console),
         "delegate" => delegate::delegate(args, console),
+        "complete" => complete::complete(args, console),
         "merge-records" => merge_records::merge_records(args, console),
         "panel" => panel::panel(args, VERSION, collector, console),
         "review" => review::review(args, VERSION, console),

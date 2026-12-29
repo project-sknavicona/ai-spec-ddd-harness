@@ -639,3 +639,15 @@ fn ac_0013_48_merging() {
         assert_eq!(c.records(), before);
     }
 }
+
+#[test]
+fn ac_0013_49_revoke_unmarked() {
+    let c = Confirming::new(&full_project());
+    let given = ["2026-01-01T00:00:00Z", "2026-01-02T00:00:00Z"].map(|at| Delegation::new("STORY-0001", false, AUTHOR, at));
+    crate::support::merging::write_delegations(&c.0, &given);
+    c.commit_as(AUTHOR);
+    assert_eq!(c.run(AUTHOR, &["delegate", "--revoke", "-y"], "").code, 0);
+    let found = crate::support::merging::delegated(&c.0);
+    assert_eq!(found[0], given[0]);
+    assert!(!found[1].revoked_at.is_empty());
+}

@@ -12,6 +12,7 @@
 //! | `sdh undo` | [`undo::undo`] | 要る | — |
 //! | `sdh restart` | [`restart::restart`] | 要る | — |
 //! | `sdh delegate` | [`delegate::delegate`] | 要る | — |
+//! | `sdh complete` | [`complete::complete`] | 要る | — |
 //! | `sdh resolve` | [`resolve::resolve`] | — | 要る |
 //! | `sdh review` | [`review::review`] | — | — |
 //! | `sdh panel` | [`panel::panel`] | — | 要る |
@@ -25,6 +26,7 @@
 pub mod accept;
 pub mod check;
 pub mod ci;
+pub mod complete;
 pub mod console;
 pub mod content;
 pub mod delegate;

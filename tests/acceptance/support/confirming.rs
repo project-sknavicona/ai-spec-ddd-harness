@@ -16,7 +16,7 @@ use sdh::confirmation::domain::resolution::{Resolution, ResolutionRecords};
 use sdh::confirmation::domain::signoff::{SignedBy, Signoff};
 use sdh::confirmation::infrastructure::record_files::RecordFiles;
 use sdh::confirmation::presentation::console::Console;
-use sdh::confirmation::presentation::{accept, delegate, panel, resolve, restart, review, sign, undo};
+use sdh::confirmation::presentation::{accept, complete, delegate, panel, resolve, restart, review, sign, undo};
 use sdh::foundation::infrastructure::git;
 use sdh::specification::application::load::load;
 use sdh::specification::domain::bundle::{BundleName, Stage};
@@ -116,6 +116,7 @@ impl Confirming {
             "undo" => undo::undo(&rest, console),
             "restart" => restart::restart(&rest, console),
             "delegate" => delegate::delegate(&rest, console),
+            "complete" => complete::complete(&rest, console),
             "resolve" => resolve::resolve(&rest, judging, console),
             "review" => review::review(&rest, VERSION, console),
             "panel" => panel::panel(&rest, VERSION, judging, console),
