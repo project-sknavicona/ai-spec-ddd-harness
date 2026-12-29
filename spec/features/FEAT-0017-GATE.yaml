@@ -135,11 +135,11 @@ requirements:
       elements: [HookDecision, INV-0702-RECORDS]
       contracts: ["Claude Code のプラグインとフック", "git コマンド"]
   - id: REQ-0017-19-HEREDOC
-    ears: "AI の Bash のコマンドにヒアドキュメントがあり、本文を受け取るのがデータとして読むコマンドだけのとき、システムは本文を、コマンドと書き込み先として読んではならない。ただし、区切りに引用符も逆スラッシュも無いときは、本文の $( ) とバッククォートの中はシェルが実行するので、コマンドとして読まなければならない。それ以外のときは、本文もコマンドとして読まなければならない"
-    rationale: "ストーリー STORY-0X5JH0GB-HEREDOC から：PR の説明や文書を書くだけでフックが拒否すると、同じ Bash のほかのコマンドも止まって作業が中断する。AI が決めた：データとして読むコマンドは cat・tee・git・gh・python・python3 に限り、同じパイプのすべてがこれらで、その行に括弧・バッククォート・# が無く、区切りだけの行があるときだけ本文を読み飛ばす。bash のように本文を実行するコマンドや、確かめられない書き方で読み飛ばすと、人だけが実行できるという制限が緩むため"
+    ears: "AI の Bash のコマンドにヒアドキュメントがあり、次の条件をすべて満たすとき、システムは本文をコマンドとしても書き込み先としても読んではならない。(1) どのヒアドキュメントも、区切りが英数字と _ . - だけの語で、引用符無し・全体が '' か \"\" の中・先頭が \\ のどれかの書き方であり、区切りと完全に一致する行（<<- は行頭のタブを除いて比べる）がある。(2) 本文を除いた部分に、引用符の外の ( ) とバッククォート、二重引用符の中の $( とバッククォート、語の先頭の #、行末の \\ が無い。(3) 本文を除いた部分のコマンドの最初の語が、すべて cat・tee・cd・mkdir・echo・git・gh・python・python3 のどれかで、git と gh は次の語が - で始まらない。(4) ヒアドキュメントを受け取るコマンドが cat・tee・python・python3・git commit・gh pr・gh issue のどれかである。(5) 引用符の無い区切りの本文に、$( と ${ とバッククォートと行末の \\ が無い。条件を 1 つでも満たさないときは、本文もコマンドと書き込み先として読まなければならない"
+    rationale: "ストーリー STORY-0X5JH0GB-HEREDOC から：PR の説明や文書を書くだけでフックが拒否すると、同じ Bash のほかのコマンドも止まって作業が中断する。AI が決めた：bash は本文をいろいろな書き方で実行できる（パイプ、複合コマンド、eval、exec、行の続き、置き換え）ので、危ない書き方を 1 つずつ拒否するのではなく、確かめられる単純な形だけを読み飛ばす。それ以外は今までどおり読むので、人だけが実行できるという制限は緩まない。python と python3 は本文を実行するが、本文をシェルのコマンドとしては実行せず、Python から起動するコマンドは今の字句でも見つけられないので含める"
     touches:
       context: gate
-      elements: [HookDecision, INV-0702-RECORDS]
+      elements: [HookDecision, INV-0702-RECORDS, INV-0703-STAGE]
       contracts: ["Claude Code のプラグインとフック"]
 acceptance:
   - id: AC-0017-01-DENY-JSON
@@ -514,14 +514,14 @@ acceptance:
     then: "どれも decision が block で、理由に spec/delegations.yaml が入る"
   - id: AC-0017-75-HEREDOC-QUOTED
     requirement: REQ-0017-19-HEREDOC
-    given: "確認の記録がある案件がある"
-    when: "Bash のコマンドとして、cat > x.md の後に区切りを <<'E'・<<\"E\"・<<\\E・<<-'E'（本文と区切りの行はタブで字下げ）のそれぞれで書き、本文に、バッククォートの中と行頭の sdh delegate --story STORY-0001 を含めて sdh hook pre-tool-use を呼ぶ。git commit -F - と python3 - でも同じ本文を渡す"
+    given: "確認の記録がある案件がある。本文は、バッククォートの中と行頭の sdh delegate --story STORY-0001 である"
+    when: "区切りを <<'E'・<<\"E\"・<<\\E・<<-'E'（本文と区切りの行はタブで字下げ）にした cat > x.md、cat <<'E' | tee x.md、cd a && cat > x.md、git commit -F -、gh pr create --body-file -、python3 -、1 行にヒアドキュメント 2 つの cat <<'A' <<'B' で、それぞれ sdh hook pre-tool-use を呼ぶ"
     then: "どれも何も出力せず、終了コード 0"
   - id: AC-0017-76-HEREDOC-UNQUOTED
     requirement: REQ-0017-19-HEREDOC
     given: "確認の記録がある案件がある"
-    when: "cat > x.md <<E の本文に、行頭の sdh approve model だけを書いた場合、$(sdh approve model) を書いた場合、バッククォートで囲んだ sdh approve model を書いた場合で、sdh hook pre-tool-use を呼ぶ"
-    then: "1 つ目は何も出力しない。2 つ目と 3 つ目は拒否し、理由に sdh approve が入る"
+    when: "cat > x.md <<E の本文に、(1) 行頭の sdh approve model だけ、(2) $(sdh approve model)、(3) バッククォートで囲んだ sdh approve model、(4) don't と同じ行の $(sdh approve model)、(5) 行末が \\ の E と次の空行の後の行頭の sdh approve model、を書いて、それぞれ sdh hook pre-tool-use を呼ぶ"
+    then: "(1) は何も出力しない。(2)〜(5) は拒否し、理由に sdh approve が入る"
   - id: AC-0017-77-HEREDOC-AFTER
     requirement: REQ-0017-19-HEREDOC
     given: "確認の記録がある案件がある"
@@ -535,5 +535,10 @@ acceptance:
   - id: AC-0017-79-HEREDOC-EXECUTED
     requirement: REQ-0017-19-HEREDOC
     given: "確認の記録がある案件がある。本文はどれも行頭の sdh approve model である"
-    when: "bash <<'E'、sh <<E、ssh host <<'E'、cat <<'E' | bash、cat <<'E' | の次の行が本文で区切りの後に bash、(cat <<'E' の区切りの後に ) | bash、cat <<'E' # の書き方、区切りだけの行が無い cat <<'E' の、それぞれで sdh hook pre-tool-use を呼ぶ"
+    when: "bash <<'E'、sh <<E、ssh host <<'E'、cat <<'E' | bash、cat <<'E' | の次の行が本文で区切りの後に bash、cat <<'E' の行末が \\ で次の行が | bash、(cat <<'E' の区切りの後に ) | bash、{ の次の行に cat <<'E' と区切りの後に } | bash、eval \"$( の次の行に cat <<'E' と区切りの後に )\"、前の行が exec > >(bash) の cat <<'E'、git -c alias.x='!sh' x <<'E'、git x <<'E'、cat <<'E' # の書き方、で、それぞれ sdh hook pre-tool-use を呼ぶ"
+    then: "どれも拒否し、理由に sdh approve が入る"
+  - id: AC-0017-80-HEREDOC-NOT-ONE
+    requirement: REQ-0017-19-HEREDOC
+    given: "確認の記録がある案件がある。どれも、次の行に sdh approve model がある"
+    when: "区切りだけの行が無い cat <<'E'、混ざった区切りの cat <<E'' と cat <<'E'x、git commit -m \"<<E\" の後に行 E、echo $((1<<E)) の後に行 E、cat <<<E の後に行 E、で、それぞれ sdh hook pre-tool-use を呼ぶ"
     then: "どれも拒否し、理由に sdh approve が入る"
