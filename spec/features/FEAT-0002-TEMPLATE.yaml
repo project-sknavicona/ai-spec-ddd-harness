@@ -92,7 +92,7 @@ acceptance:
   - id: AC-0002-03-ALL
     requirement: REQ-0002-02-KINDS
     given: "sdh init を実行した直後の案件がある"
-    when: "sdh new を story、feature、flow、observation、adr、change --affects main --source OBS-0001、feature の順に実行し、sdh check を実行する"
+    when: "sdh new を story、feature、flow、observation、adr、change --affects main --source <その前に作った観測記録の ID>、feature の順に実行し、sdh check を実行する"
     then: "spec/stories/STORY-<番号>.yaml・spec/features/FEAT-<番号>.yaml・spec/flows/FLOW-<番号>.yaml・spec/observations/OBS-<番号>.yaml・spec/decisions/ADR-<番号>.md・spec/changes/CHG-<番号>.yaml と、番号の違う spec/features/FEAT-<番号>.yaml がもう 1 つできる。どの番号も、先頭が数字の 8 文字である。new も check も終了コード 0 である"
   - id: AC-0002-04-CONTENT
     requirement: REQ-0002-02-KINDS
