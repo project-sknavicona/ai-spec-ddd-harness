@@ -10,7 +10,7 @@ use super::feature::Feature;
 use super::field::Field;
 use super::flow::Flow;
 use super::harness::Harness;
-use super::identifier::number_part;
+use super::identifier::{is_number_only, number_part};
 use super::model::Model;
 use super::position::{Position, Positions, Problem};
 use super::project_files::ProjectFiles;
@@ -123,7 +123,7 @@ impl Spec {
     pub fn stories_of(&self, id: &str) -> Vec<&Story> {
         let matching = |is_hit: &dyn Fn(&Story) -> bool| self.stories.iter().map(|s| &s.value).filter(|s| is_hit(s)).collect();
         let exact: Vec<&Story> = matching(&|story| story.id == id);
-        if exact.is_empty() { matching(&|story| number_part(&story.id) == id) } else { exact }
+        if exact.is_empty() && is_number_only(id) { matching(&|story| number_part(&story.id) == id) } else { exact }
     }
 
     /// 目標（品質の目標と運用の項目）を、書いてあるファイルと一緒に、ファイル・並びの順で返す。

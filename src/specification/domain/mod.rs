@@ -20,6 +20,7 @@
 //! | 記録・受領証・資料・デモの保存先、AI の書き込みを拒否する一覧、受領証を引き継げる一覧 | [`record_place`] |
 //! | YAML のコメント | [`comments::comments_at`]・[`comments::comment_above_id`] |
 //! | 環境契約、前提の文の比較、古いとみなす日数、環境の名前の形 | [`environment::EnvironmentContract`]・[`environment::same_statement`]・[`environment::is_environment_name`] |
+//! | 渡された ID（番号だけでもよい）に当たるストーリー | [`spec::Spec::stories_of`] |
 //! | ストーリーの木 | [`story_tree`] |
 //! | 新しい ID の番号・ひな型・形式の移行 | [`numbering`]・[`templates`]・[`migration`] |
 //! | 案件のルート | [`project_root::find_root`] |

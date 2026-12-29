@@ -545,6 +545,13 @@ fn ac_0002_33_stories_of_the_same_number() {
     }
 }
 
+/// REQ-0002-10-SHORTID：番号の部分で探すのは、番号だけの形の ID のときだけ。番号を書き忘れた ID のストーリーには当たらない。
+#[test]
+fn story_without_a_number() {
+    let w = story(SpecProject::new(), "STORY-LIST", "").on_disk();
+    expect(&command(&w, &["story", "tree", "STORY"]), 1, "", "ストーリー STORY はありません\n");
+}
+
 /// REQ-0002-08-TREE：同じ ID のストーリーが 2 つのファイルにあれば、それぞれの木を 1 回ずつ、ファイルの順に出す（0.9.19 と同じ）。
 #[test]
 fn stories_of_the_same_id() {
