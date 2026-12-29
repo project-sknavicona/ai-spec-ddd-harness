@@ -133,10 +133,10 @@ acceptance:
     requirement: REQ-0027-04-ONE-SIDE
     given: "どちらの側も変えていない field の審査の記録を、マージの途中に書き換え、どの側にも無い model の承認の記録を足した"
     when: "sdh merge-records を実行する"
-    then: "field の審査の記録は、最後のコミットの内容に戻る。model の承認の記録は変わらない"
+    then: "field の審査の記録は、最後のコミットの内容に戻り、出力にそのパスと「自分の側」が出る。model の承認の記録は変わらない"
   - id: AC-0027-12-UNREADABLE
     requirement: REQ-0027-05-UNREADABLE
-    given: "両側が委任の記録と model の組を変え、相手の側の委任の記録が YAML として読めない"
+    given: "両側が委任の記録と model の組を変え、相手の側の委任の記録が YAML として読めない。作業フォルダーの委任の記録には、衝突の印が残っている"
     when: "マージの途中で sdh merge-records を実行する"
     then: "委任の記録は変わらず、標準エラー出力に、そのパス・「相手の側」・読めない理由・人に直してもらうことが出る。model の組は書き換わり、終了コード 1。標準出力に、委任が使えるかは「分からない」と出て、「委任が無い」と git add の案内は出ない"
   - id: AC-0027-24-UNREADABLE-KINDS

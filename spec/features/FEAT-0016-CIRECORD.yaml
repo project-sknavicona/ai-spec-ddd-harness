@@ -2,7 +2,7 @@ format: sdh/feature@1
 id: FEAT-0016-CIRECORD
 title: "CI での確認の記録の検査"
 purpose: "プルリクエストや push に含まれる審査・承認の記録が、規則どおりに作られたかを CI で検査する。ローカルでの検査を通らない記録が共有のリポジトリに入り、確認していない変更で別の所が壊れるのを防ぐ"
-stories: [STORY-0001]
+stories: [STORY-0001, STORY-0008-MERGE]
 requirements:
   - id: REQ-0016-01-RANGE
     ears: "sdh ci signoffs を実行したとき、システムは指定した範囲か、GitHub Actions のイベントから求めた範囲で変わった審査・承認の記録を検査の対象にしなければならない"
@@ -208,6 +208,6 @@ acceptance:
     then: "「git の履歴を読めません」を含む誤りを出し、終了コード 1"
   - id: AC-0016-31-SAME-TIME
     requirement: REQ-0016-06-PANEL
-    given: "人が委任をコミットし、合議で通った field の記録がある。同じ日時で別のストーリーの委任が、先に並んでいる"
+    given: "人が委任をコミットし、合議で通った field の記録がある。同じ人が同じ日時に別のストーリーでした委任が、先に並んでいる"
     when: "sdh ci signoffs を実行する"
     then: "終了コード 0"
