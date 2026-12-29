@@ -10,6 +10,7 @@ use sdh::verdict::domain::finding::Severity;
 
 use super::solo::SOLO;
 use crate::support::confirming::*;
+use crate::support::run_sdh;
 use crate::support::spec_project::SpecProject;
 
 const NOT_HUMAN_TEXT: &str =
@@ -49,7 +50,7 @@ fn ac_0012_87_help() {
     assert!(!before.is_empty());
     for name in ["examine", "approve", "accept", "restart", "undo", "delegate"] {
         for option in ["--help", "-h"] {
-            let output = c.run_where(APPROVER, &[name, option], &reasons(), &|| Err(NOT_HUMAN_TEXT.to_string()));
+            let output = run_sdh(c.0.path(), &[name, option], &[("CLAUDECODE", "1")]);
             assert_eq!((output.code, output.stderr.lines().next()), (2, Some(format!("Usage of {name}:").as_str())), "{name} {option}");
             assert!(!(output.stdout + &output.stderr).contains(NOT_HUMAN_TEXT), "{name} {option}");
         }

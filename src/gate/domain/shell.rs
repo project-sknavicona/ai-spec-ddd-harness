@@ -7,7 +7,7 @@
 pub struct ShellCommand {
     /// コマンドの名前と引数
     pub words: Vec<String>,
-    /// `>` と `>>` の行き先
+    /// `>`・`>>`・`>|`・`>& ファイル` の行き先
     pub redirects: Vec<String>,
 }
 
@@ -25,7 +25,7 @@ struct Reader<'a> {
     rest: &'a [u8],
     /// 読みかけの語。`''` のような空の語も語なので、語の外（None）と区別する
     word: Option<Vec<u8>>,
-    /// 次の語が `>` の行き先か。区切りを越えて残る
+    /// 次の語が `>` の行き先か。`>& $(…)` の中のコマンドを行き先と読まないよう、区切りで終わる
     redirecting: bool,
     current: ShellCommand,
     commands: Vec<ShellCommand>,
@@ -94,18 +94,18 @@ impl Reader<'_> {
     /// `>&2` のような番号への出力と `>&-` は、書き込みにせず、語にも入れない。`>& ファイル` は、ファイルへの書き込みになる。
     fn redirect(&mut self) {
         self.end_word();
-        self.skip(b'>');
+        let _ = self.skip(b'>') || self.skip(b'|');
         let is_descriptor = self.skip(b'&') && self.skip_descriptor();
-        if !is_descriptor {
-            self.redirecting = true;
-        }
+        self.redirecting = !is_descriptor;
     }
 
-    /// 続きが、出力の番号か `-` だけの語なら読み飛ばす。
+    /// 続きが、出力の番号か `-` だけの語なら読み飛ばす。前の空白は、あってもよい。
     fn skip_descriptor(&mut self) -> bool {
-        let digits = self.rest.iter().take_while(|b| b.is_ascii_digit()).count();
-        let length = if digits == 0 && self.rest.first() == Some(&b'-') { 1 } else { digits };
-        let (descriptor, rest) = self.rest.split_at(length);
+        let blanks = self.rest.iter().take_while(|b| b" \t".contains(b)).count();
+        let word = &self.rest[blanks..];
+        let digits = word.iter().take_while(|b| b.is_ascii_digit()).count();
+        let length = if digits == 0 && word.first() == Some(&b'-') { 1 } else { digits };
+        let (descriptor, rest) = word.split_at(length);
         let found = !descriptor.is_empty() && rest.first().is_none_or(|b| b" \t\n;&|()<>`".contains(b));
         if found {
             self.rest = rest;
@@ -122,6 +122,7 @@ impl Reader<'_> {
 
     fn end_command(&mut self) {
         self.end_word();
+        self.redirecting = false;
         let command = std::mem::take(&mut self.current);
         if command != ShellCommand::default() {
             self.commands.push(command);
@@ -153,6 +154,9 @@ mod tests {
         for (line, words, redirects) in [
             ("t 2>&- a", &["t", "a"][..], &[][..]),
             ("t >&2; u", &["t"], &[]),
+            ("t 2>& 1 a", &["t", "a"], &[]),
+            ("t >& - a", &["t", "a"], &[]),
+            ("t >| out a", &["t", "a"], &["out"]),
             ("t >& out a", &["t", "a"], &["out"]),
             ("t >&out", &["t"], &["out"]),
             ("t >&1x", &["t"], &["1x"]),
@@ -161,6 +165,13 @@ mod tests {
             let read = command(line);
             assert_eq!((read.words, read.redirects), (words.iter().map(|w| w.to_string()).collect(), redirects.iter().map(|r| r.to_string()).collect()), "{line}");
         }
-        assert_eq!(read_commands("echo x >| a")[1].redirects, ["a"]);
+    }
+
+    /// 行き先に書いたコマンドも、コマンドとして読む。
+    #[test]
+    fn commands_in_redirects() {
+        for line in ["t >&$(a b)", "t >&`a b`", "t > $(a b)", "t > >(a b)"] {
+            assert_eq!(words(line), [vec!["t"], vec!["a", "b"]], "{line}");
+        }
     }
 }

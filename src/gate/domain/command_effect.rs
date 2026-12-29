@@ -76,6 +76,14 @@ mod tests {
         }
     }
 
+    /// 出力の向け先に隠しても、人だけが使うコマンドの実行を見つける。
+    #[test]
+    fn human_only_in_redirects() {
+        for line in ["true >&$(sdh approve model)", "true >&`sdh approve model`", "true > $(sdh approve model)"] {
+            assert!(read_commands(line).iter().any(|c| human_only_refusal(c).is_some()), "{line}");
+        }
+    }
+
     #[test]
     fn folder_moves() {
         let moved = |line: &str| moved_folder(&read_commands(line)[0], "/r/x");
