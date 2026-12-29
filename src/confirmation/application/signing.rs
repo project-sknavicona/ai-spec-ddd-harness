@@ -215,6 +215,7 @@ impl ConfirmedProject<'_> {
         for (bundle, resolutions) in answers {
             paths.push(self.add_resolutions(&bundle, resolutions)?);
         }
+        paths.extend(self.start_deadline_by_person(&signing.bundle, &signed.at)?);
         Ok(SavedSigning { paths, round: round.map(|r| r.number) })
     }
 

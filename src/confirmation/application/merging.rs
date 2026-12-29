@@ -75,12 +75,13 @@ pub fn latest_delegation(root: &Path) -> LatestDelegation {
     let records = RecordFiles::new(root);
     let Ok(delegations) = records.delegations() else { return LatestDelegation { delegation: None, state: None } };
     let Some(latest) = delegations.latest().cloned() else { return LatestDelegation { delegation: None, state: Some(DelegationState::None) } };
-    if !latest.revoked_at.is_empty() {
-        return LatestDelegation { delegation: Some(latest), state: Some(DelegationState::Revoked) };
+    if let Some(ended) = latest.ended_state() {
+        return LatestDelegation { delegation: Some(latest), state: Some(ended) };
     }
     let state = load(root).ok().and_then(|loaded| {
         let kinds = [SignoffKind::Examination, SignoffKind::Approval];
-        let is_readable = latest.last_bundle(&loaded.spec).is_none_or(|last| kinds.iter().all(|kind| records.signoff(*kind, &last).is_ok()));
+        // 印のある委任の状態は、確認の記録によらない
+        let is_readable = latest.is_until_completed() || latest.last_bundle(&loaded.spec).is_none_or(|last| kinds.iter().all(|kind| records.signoff(*kind, &last).is_ok()));
         is_readable.then(|| ConfirmedProject::new(&loaded).delegation_state())
     });
     LatestDelegation { delegation: Some(latest), state }

@@ -2,7 +2,7 @@
 
 use super::project::ConfirmedProject;
 use super::refusal::Refusal;
-use crate::confirmation::domain::delegation::Delegation;
+use crate::confirmation::domain::delegation::{Delegation, DelegationState};
 use crate::confirmation::domain::panel::{MAX_ROUNDS, PANEL_BY, Panel, PanelInput, Tally};
 use crate::confirmation::domain::resolution::Resolution;
 use crate::confirmation::domain::review::required_reviewers;
@@ -29,9 +29,14 @@ impl ConfirmedProject<'_> {
                 "git のマージの途中です。先にマージをコミットしてください（途中で書いた合議の記録は、sdh merge-records で置き換わって消えます）",
             ));
         }
-        let Some(delegation) = self.active_delegation() else {
+        if let DelegationState::Expired(deadline) = self.delegation_state() {
+            return Err(Refusal::not_allowed(format!(
+                "AI に任せた期限（{deadline}）が過ぎています。AI の合議で続けるには、人に端末で sdh delegate を実行してもらってください。審査・承認は人に頼むこともできます（sdh status）"
+            )));
+        }
+        let Some(delegation) = self.usable_delegation() else {
             return Err(Refusal::not_allowed(
-                "AI に任されていません（sdh delegate の記録が無いか、使い終わったか、やめられています）。審査・承認は人に頼んでください（sdh status）",
+                "AI に任されていません（sdh delegate の記録が無いか、使い終わったか、承諾されたか、やめられています）。審査・承認は人に頼んでください（sdh status）",
             ));
         };
         let current = self.evaluate(bundle);

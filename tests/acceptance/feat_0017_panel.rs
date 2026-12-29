@@ -6,7 +6,7 @@ use std::time::Duration;
 use sdh::confirmation::domain::delegation::Delegation;
 
 use super::support::confirming::{AUTHOR, Confirming, full_project};
-use super::support::{Output, enter};
+use super::support::{Output, enter, merging};
 
 const PANEL: &str = "spec/panels/field.yaml";
 const RECORD: &str = "spec/examinations/field.yaml";
@@ -20,7 +20,8 @@ fn delegated(at: &str, revoked_at: &str) -> Confirming {
     let mut records = c.files().delegations().unwrap();
     records.add(Delegation::new("STORY-0001", false, AUTHOR, at));
     if !revoked_at.is_empty() {
-        records.revoke_latest(revoked_at);
+        let latest = records.latest().unwrap().clone();
+        records.revoke(&latest, revoked_at);
     }
     c.files().save_delegations(&records).unwrap();
     c.commit_as(AUTHOR);
@@ -148,4 +149,78 @@ fn ac_0017_52_signoff_unreadable() {
     for file in [PANEL, RECORD] {
         assert!(output.stdout.contains(&format!("{}（{DELEGATIONS} を読めません: ", protected(file))), "{file}");
     }
+}
+
+const VERIFY_PANEL: &str = "spec/panels/verify.yaml";
+const VERIFY_RECORD: &str = "spec/approvals/verify.yaml";
+
+/// 委任をコミットした案件で、verify の合議が通ったときに、sdh panel が書く 3 つのファイル（合議・承認・委任）。書く前に戻しておく。
+fn verify_by_panel(delegations: &[Delegation]) -> (Confirming, [String; 3]) {
+    let c = Confirming::new(&full_project());
+    merging::write_delegations(&c.0, delegations);
+    c.commit_as(AUTHOR);
+    c.confirmed(&["field", "strategy", "model", "feature"]).receipt(&[("0001-01", "pass")], false);
+    c.commit_as(AUTHOR);
+    assert_eq!(c.reviewed("verify", "").code, 0);
+    assert_eq!(c.panel("verify", &c.votes("verify", 5)).code, 0);
+    let written = [VERIFY_PANEL, VERIFY_RECORD, DELEGATIONS].map(|file| c.0.read(file));
+    c.0.remove(VERIFY_PANEL);
+    c.0.remove(VERIFY_RECORD);
+    c.0.git(&["checkout", "-q", "HEAD", "--", DELEGATIONS]);
+    (c, written)
+}
+
+/// 期限の始まっていない、印のある委任。
+fn marked(story: &str, day: u32) -> Delegation {
+    Delegation::new(story, false, AUTHOR, &format!("2026-12-{day:02}T10:00:00Z")).until_completed()
+}
+
+#[test]
+fn ac_0017_73_deadline_start() {
+    let (c, [panel, record, delegations]) = verify_by_panel(&[marked("STORY-0001", 1)]);
+    assert!(delegations.contains("confirmed_at"));
+    let output = files_by_bash(&c, &[(VERIFY_PANEL, &panel), (VERIFY_RECORD, &record), (DELEGATIONS, &delegations)]);
+    assert_eq!(output.stdout, "");
+}
+
+#[test]
+fn ac_0017_74_forged_delegation() {
+    let (old, latest) = (marked("STORY-0002", 1), marked("STORY-0001", 2));
+    let (c, [panel, record, right]) = verify_by_panel(&[old.clone(), latest.clone()]);
+    c.0.write(VERIFY_PANEL, &panel).write(VERIFY_RECORD, &record);
+    c.commit_as(AUTHOR);
+    let start = record.lines().find_map(|line| line.strip_prefix("at: ")).unwrap().trim_matches('"').to_string();
+    assert!(right.contains(&start));
+    let forged = [
+        [old.clone(), Delegation { confirmed_at: "2026-12-28T00:00:00Z".into(), ..latest.clone() }],
+        [old.clone(), Delegation { confirmed_at: start.clone(), completed_at: start.clone(), ..latest.clone() }],
+        [old.clone(), Delegation { until: String::new(), ..latest.clone() }],
+        [Delegation { confirmed_at: start, ..old }, latest],
+    ];
+    for delegations in forged {
+        merging::write_delegations(&c.0, &delegations);
+        let text = c.0.read(DELEGATIONS);
+        c.0.git(&["checkout", "-q", "HEAD", "--", DELEGATIONS]);
+        let output = files_by_bash(&c, &[(DELEGATIONS, &text)]);
+        assert!(output.stdout.contains("\"decision\":\"block\"") && output.stdout.contains(DELEGATIONS), "{text}");
+    }
+}
+
+/// 委任の期限の始まりが消えていても、合議の記録から補った期限の後の、合議の記録は認めない。
+#[test]
+fn a_panel_after_the_filled_deadline_is_refused() {
+    let (c, [verify, record, _]) = verify_by_panel(&[marked("STORY-0001", 1)]);
+    let dated = |text: &str, at: &str| -> String {
+        text.lines().map(|line| if line.starts_with("at: ") { format!("at: \"{at}\"\n") } else { format!("{line}\n") }).collect()
+    };
+    c.0.write(VERIFY_PANEL, dated(&verify, "2026-12-02T10:00:00Z")).write(VERIFY_RECORD, dated(&record, "2026-12-02T10:00:00Z"));
+    c.commit_as(AUTHOR);
+    let feature = "spec/panels/feature.yaml";
+    let is_refused = |at: &str| {
+        let text = dated(&verify, at).replace("bundle: verify", "bundle: feature");
+        let output = files_by_bash(&c, &[(feature, &text)]);
+        c.0.remove(feature);
+        output.stdout.contains(feature)
+    };
+    assert_eq!([is_refused("2026-12-16T10:00:00Z"), is_refused("2026-12-16T10:00:01Z")], [false, true]);
 }

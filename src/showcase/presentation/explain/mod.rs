@@ -28,9 +28,11 @@
 //! | 本文を書き足しながら、場所と目次を集める | [`writer::PageWriter`] |
 //! | 用語の説明と、ID のリンク | [`terms`] |
 //! | 読む量 | [`amount`] |
+//! | AI に任せた作業の、人の承諾の案内 | [`acceptance`] |
 //! | 図 | [`figure`]・[`workflow`] |
 //! | 前回との見比べ | [`diff`] |
 
+pub mod completion;
 pub mod amount;
 pub mod context_view;
 pub mod detail;

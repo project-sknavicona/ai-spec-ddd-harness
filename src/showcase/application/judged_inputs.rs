@@ -10,11 +10,13 @@ use crate::attestation::application::receipts::acceptance_ids;
 use crate::attestation::domain::receipt::Receipt;
 use crate::confirmation::application::one_collector::{JudgedProject, OneCollector};
 use crate::confirmation::application::project::ConfirmedProject;
+use crate::confirmation::domain::delegation::DelegationState;
 use crate::confirmation::domain::resolution::Resolution;
 use crate::confirmation::domain::review::{ReviewFinding, ReviewerResult};
+use crate::foundation::infrastructure::git;
 use crate::showcase::application::explain::Confirmations;
 use crate::showcase::application::viewed_project::ExplainInputs;
-use crate::showcase::domain::materials::{PastResolution, RecordedFile, RemainingFinding, ReviewRecord, ReviewerFindings, Signoff, SignoffRecord};
+use crate::showcase::domain::materials::{CompletableWork, CompletionGuide, PastResolution, RecordedFile, RemainingFinding, ReviewRecord, ReviewerFindings, Signoff, SignoffRecord};
 use crate::specification::application::load::LoadedSpec;
 use crate::specification::domain::bundle::{BundleName, Stage, bundle_names};
 use crate::specification::domain::content_digest::ContentDigest;
@@ -52,7 +54,24 @@ impl Confirmations for JudgedInputs {
     }
 
     fn is_delegated(&self, loaded: &LoadedSpec) -> bool {
-        ConfirmedProject::new(loaded).active_delegation().is_some()
+        ConfirmedProject::new(loaded).usable_delegation().is_some()
+    }
+
+    fn completion_guide(&self, loaded: &LoadedSpec) -> CompletionGuide {
+        let project = ConfirmedProject::new(loaded);
+        let works = project.delegations().unwrap_or_default().works_for(&git::user_email(&loaded.root));
+        let completable = works.own.first().filter(|work| project.completion_of(work).is_ok());
+        CompletionGuide {
+            own: completable.map(|work| {
+                let (deadline, is_expired) = match project.state_of(work) {
+                    DelegationState::Awaiting(deadline) => (deadline, false),
+                    DelegationState::Expired(deadline) => (deadline, true),
+                    _ => (String::new(), false),
+                };
+                CompletableWork { story: work.story().into(), deadline, is_expired }
+            }),
+            others: works.others.iter().map(|work| (work.story().to_string(), work.newest().by.clone())).collect(),
+        }
     }
 
     fn decision_points(&self, loaded: &LoadedSpec, bundle: &BundleName) -> Result<Vec<DecisionPoint>, String> {

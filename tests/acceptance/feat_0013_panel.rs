@@ -71,7 +71,7 @@ fn ac_0013_01_delegate() {
         let written = c.0.read(DELEGATIONS);
         println!("実際: {DELEGATIONS}={written}");
         let want = format!("format: sdh/delegations@1\ndelegations:\n    - story: STORY-0001\n      cycle: {cycle}\n      by: {AUTHOR}\n      at: \"");
-        assert!(written.starts_with(&want) && !written.contains("revoked_at"));
+        assert!(written.starts_with(&want) && written.contains("      until: completed\n") && !written.contains("revoked_at"));
     }
 }
 
@@ -638,4 +638,16 @@ fn ac_0013_48_merging() {
         assert!(output.code == 1 && output.stderr.contains("先にマージをコミットしてください"));
         assert_eq!(c.records(), before);
     }
+}
+
+#[test]
+fn ac_0013_49_revoke_unmarked() {
+    let c = Confirming::new(&full_project());
+    let given = ["2026-01-01T00:00:00Z", "2026-01-02T00:00:00Z"].map(|at| Delegation::new("STORY-0001", false, AUTHOR, at));
+    crate::support::merging::write_delegations(&c.0, &given);
+    c.commit_as(AUTHOR);
+    assert_eq!(c.run(AUTHOR, &["delegate", "--revoke", "-y"], "").code, 0);
+    let found = crate::support::merging::delegated(&c.0);
+    assert_eq!(found[0], given[0]);
+    assert!(!found[1].revoked_at.is_empty());
 }

@@ -15,7 +15,7 @@ pub mod pages;
 mod portal;
 mod receipts;
 #[cfg(unix)]
-mod running;
+pub mod running;
 #[cfg(unix)]
 mod server;
 #[cfg(unix)]

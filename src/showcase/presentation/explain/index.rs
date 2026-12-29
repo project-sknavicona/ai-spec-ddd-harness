@@ -1,5 +1,6 @@
 //! 仕様の全体像のページ：製品の目的と図、作業の流れ、工程成果物ごとの状態と資料へのリンク。
 
+use super::completion::completion_box;
 use super::amount::{all_chars, grouped, visible_chars};
 use super::escape::{code, esc};
 use super::figure::system::system_overview;
@@ -65,6 +66,7 @@ fn next_action(given: &Materials, bundle: &BundleName, changed: usize) -> String
             "前の工程（{}）が有効になるのを待つ（担当が別の人なら、その人に先に頼む）。右の「決めること」は、今から読んでよい",
             bundle_title(&previous)
         ),
+        _ if given.delegated && given.completion.own.is_some() => format!("AI の合議で{how}する（人が AI に任せている）"),
         _ if given.delegated => format!("AI の合議で{how}する（人が AI に任せている。人がすることは無い）"),
         (SignoffStatus::Stale, _) if changed > 0 => format!("要判断事項の一覧の「前回から変わったもの」{changed} 件を確認して、{how}し直す（{who}）"),
         (SignoffStatus::Stale, _) => format!("右の「決めること」を読んで、{how}し直す（{who}）"),
@@ -105,10 +107,11 @@ pub fn index_page(given: &Materials, rows: &[IndexRow], at: &Snapshot) -> String
         })
         .collect();
     let body = format!(
-        "{}<h1>仕様の全体像</h1>{}{}<p class=\"lead2\">仕様は、いくつかの部分に分けて、部分ごとに人が内容を確認して記録します（審査・承認。下の説明を参照）。この部分を「工程成果物」と呼びます。</p>{}\
+        "{}<h1>仕様の全体像</h1>{}{}{}<p class=\"lead2\">仕様は、いくつかの部分に分けて、部分ごとに人が内容を確認して記録します（審査・承認。下の説明を参照）。この部分を「工程成果物」と呼びます。</p>{}\
 {LEGEND}<p class=\"lead2\">資料は 2 つに分かれています。<b>要判断事項の一覧</b>は、審査・承認で人が決めることだけを、全工程で 1 つにまとめた資料です（<a href=\"/j/\">要判断事項の一覧を開く</a>）。<b>設計資料</b>（概要・全文・原文）は、工程ごとに、決まっていることを書いた資料です。どの資料で何が見られるかは、<a href=\"/m/\">資料の案内</a>にまとめています。</p>\
 <div class=\"scroll\"><table class=\"idx\"><thead><tr><th>工程成果物</th><th>内容</th><th>審査・承認</th><th>次にすること</th><th>人が決めること</th></tr></thead><tbody>{}{missing}</tbody></table></div>",
         navigation(None, Here::Index),
+        completion_box(&given.completion),
         facts(given, at),
         product(given),
         workflow_figure(rows, at.tested),

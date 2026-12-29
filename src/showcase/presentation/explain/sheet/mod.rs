@@ -10,6 +10,7 @@ pub mod security;
 pub mod steps;
 pub mod verified;
 
+use super::completion::completion_box;
 use super::amount::{glue_numbers, reading_time, visible_chars};
 use super::detail::detail_page;
 use super::escape::esc;
@@ -91,10 +92,11 @@ fn sheet(given: &Materials, stage: &StageMaterial) -> Rendered {
     let content = glue_numbers(&link_ids(&marked, &page.places));
     let name = bundle_title(&stage.name);
     let body = format!(
-        "{}<h1 id=\"page-top\">{}<span class=\"sub\">{}（{how}）</span></h1><p class=\"amount\">このページ：{AMOUNT_MARK}。詳細（全文）は全部で{}。</p>{content}",
+        "{}<h1 id=\"page-top\">{}<span class=\"sub\">{}（{how}）</span></h1>{}<p class=\"amount\">このページ：{AMOUNT_MARK}。詳細（全文）は全部で{}。</p>{content}",
         navigation(Some(&stage.name), Here::Sheet),
         esc(&name),
         purpose(stage.name.stage()),
+        if is_change { completion_box(&given.completion) } else { String::new() },
         reading_time(detail_chars)
     );
     let html = ContentsPage {

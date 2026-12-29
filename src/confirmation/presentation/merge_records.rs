@@ -54,6 +54,9 @@ fn latest_text(latest: &LatestDelegation) -> String {
     let state = match &latest.state {
         Some(DelegationState::None) => return "いちばん新しい委任：委任が無い".into(),
         Some(DelegationState::Active) => "任されている".to_string(),
+        Some(DelegationState::Awaiting(deadline)) => format!("承諾待ち（AI の合議に使えるのは {deadline} まで）"),
+        Some(DelegationState::Expired(deadline)) => format!("期限が過ぎた（{deadline}）。承諾はできる"),
+        Some(DelegationState::Accepted(at)) => format!("承諾した（{at}）"),
         Some(DelegationState::Used(at)) => format!("使い終わった（{at}）"),
         Some(DelegationState::Revoked) => "やめた".into(),
         None => "使えるかは分からない（記録を読めない）".into(),

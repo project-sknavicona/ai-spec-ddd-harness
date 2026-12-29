@@ -46,9 +46,14 @@ fn run(args: &[String], tool_version: &str, judging: &dyn Judging, console: &mut
     } else {
         vec![]
     };
+    // 合議の記録を書き換える前に求める。前の合議の記録から、期限の始まりを補うことがあるため
+    let started = project.deadline_start_by_panel(&bundle, tally.is_passed(), &signed.at).map_err(|refusal| console.refuse(refusal))?;
     let files = sorted_by_path(project.snapshot(&bundle).map_err(|reason| console.unusable(reason))?);
     let rejections: String = input.votes.iter().filter(|vote| vote.is_reject()).map(rejection_text).collect();
     let mut saved = vec![project.save_votes(&turn, tally, input, &signed, files.clone()).map_err(|reason| console.unusable(reason))?];
+    if let Some(delegations) = started {
+        saved.push(project.records.save_delegations(&delegations).map_err(|reason| console.unusable(reason))?);
+    }
     let counts = format!("賛成 {} 票・反対 {} 票", tally.approvals, tally.rejections());
     if !tally.is_passed() {
         console.say(format_args!("{bundle} は、AI の合議で通りませんでした（{counts}。{} 回目）", turn.round));

@@ -28,7 +28,7 @@ pub fn latest(records: impl IntoIterator<Item = Signoff>) -> Option<Signoff> {
 }
 
 /// 前の作業の終わり：実装と検証の確認の記録のうち、いちばん新しい日時。
-pub fn completed_at(verify_records: &[Signoff]) -> Option<DateTime<FixedOffset>> {
+pub fn verified_at(verify_records: &[Signoff]) -> Option<DateTime<FixedOffset>> {
     verify_records.iter().filter_map(Signoff::time).max()
 }
 

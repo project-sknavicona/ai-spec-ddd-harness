@@ -373,7 +373,7 @@ impl Differences {
             let want = if exe.is_baseline() { want.clone() } else { with_environment(target, &title(c), want) };
             let mut got = result_lines(exe, root, &r);
             if title(c) == "$ sdh help" {
-                got.retain(|l| !l.starts_with("1|  env ") && !l.starts_with("1|  merge-records "));
+                got.retain(|l| ["env", "complete", "merge-records"].iter().all(|name| !l.starts_with(&format!("1|  {name} "))));
             }
             if let Some(d) = difference(&want, &got) {
                 self.found.push(format!("[{target}] {}\n  {d}", title(c)));

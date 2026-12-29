@@ -1,13 +1,14 @@
 //! 方針 StatusReads：工程の状態を、記録と仕様から毎回求める。別のファイルに保存しない。
 
+use crate::confirmation::application::completing::{Completion, NotCompletable};
 use crate::confirmation::application::project::ConfirmedProject;
-use crate::confirmation::domain::delegation::{Delegation, DelegationState};
+use crate::confirmation::domain::delegation::{Delegation, DelegationRecords, DelegationState, Work};
 use crate::confirmation::domain::panel::PANEL_BY;
 use crate::confirmation::domain::restart_proposal::Limits;
 use crate::confirmation::domain::round::is_counted;
 use crate::confirmation::domain::signoff::{Evaluated, Standing};
 use crate::confirmation::domain::solo::{Method, corrections_in, policy};
-use crate::foundation::infrastructure::files;
+use crate::foundation::infrastructure::{files, git};
 use crate::showcase::application::demo_problems::demo_problems;
 use crate::showcase::application::explain::tracked_audio;
 use crate::showcase::domain::demo_place::{OLD_PRODUCT_SCRIPT, PRODUCT_SCRIPT, change_script, story_script};
@@ -40,8 +41,41 @@ pub enum Entrusted {
     ToPerson,
     /// 人が確認する。前の委任は使い終わった
     ToPersonAfter(Delegation),
-    /// AI の合議に任されている。last は、確認すると使い終わる工程成果物
+    /// AI の合議に任されている。last は最後の工程成果物。印の無い委任は、確認すると使い終わる
     ToPanel { delegation: Delegation, last: Option<BundleName> },
+    /// AI の合議に任されていて、人の承諾を待っている
+    Awaiting { delegation: Delegation, deadline: String },
+    /// 人が確認する。承諾されないまま期限が過ぎた
+    Expired { delegation: Delegation, deadline: String },
+    /// 人が確認する。前の委任の作業は承諾した
+    ToPersonAfterAccepted(Delegation),
+}
+
+impl Entrusted {
+    /// AI の合議で確認するか。
+    pub fn is_to_panel(&self) -> bool {
+        matches!(self, Entrusted::ToPanel { .. } | Entrusted::Awaiting { .. })
+    }
+}
+
+/// 終わっていない、承諾で終わる作業。
+pub struct OpenWorks {
+    /// 実行した人が次に承諾する作業と、承諾できるか
+    pub own: Option<(Work, Result<Completion, NotCompletable>)>,
+    /// ほかの人の承諾を待っている作業
+    pub others: Vec<Work>,
+    /// 実行した人が任せたままで、より新しい別の作業の委任があるために、合議に使えない作業
+    pub left_behind: Vec<Work>,
+    /// 別の作業を任せ直す前に、片付ける委任
+    pub blocking: Option<Blocking>,
+}
+
+/// 別の作業を任せ直す前に、片付ける、いちばん新しい委任。
+pub enum Blocking {
+    /// 任されたまま。やめるまで、だれも任せ直せない
+    Active(Delegation),
+    /// 実行した人の承諾を待っている作業のもの。先に承諾する。期限が過ぎて任せ直した、任されているものを含む
+    OwnPending(Delegation),
 }
 
 /// 次の確認について、目安に達したこと。
@@ -132,8 +166,34 @@ impl<'a> StatusReads<'a> {
         let latest = self.project.records.delegations().ok().and_then(|records| records.latest().cloned());
         match (self.project.delegation_state(), latest) {
             (DelegationState::Active, Some(delegation)) => Entrusted::ToPanel { last: delegation.last_bundle(&self.loaded.spec), delegation },
+            (DelegationState::Awaiting(deadline), Some(delegation)) => Entrusted::Awaiting { delegation, deadline },
+            (DelegationState::Expired(deadline), Some(delegation)) => Entrusted::Expired { delegation, deadline },
+            (DelegationState::Accepted(_), Some(delegation)) => Entrusted::ToPersonAfterAccepted(delegation),
             (DelegationState::Used(_), Some(delegation)) => Entrusted::ToPersonAfter(delegation),
             _ => Entrusted::ToPerson,
+        }
+    }
+
+    /// 終わっていない、承諾で終わる作業。実行した人は、git の設定のメールアドレスで決める。
+    pub fn open_works(&self) -> OpenWorks {
+        let records: DelegationRecords = self.project.delegations().unwrap_or_default();
+        let works = records.works_for(&git::user_email(&self.loaded.root));
+        let latest = records.latest().cloned();
+        // 期限が過ぎて任せ直した作業は、任されていても承諾できるので、やめる案内より先に調べる
+        let is_own_pending = |latest: &Delegation| works.own.first().is_some_and(|work| work.newest() == latest);
+        let blocking = match latest {
+            Some(latest) if is_own_pending(&latest) => Some(Blocking::OwnPending(latest)),
+            Some(latest) if self.project.state_in(&records) == DelegationState::Active => Some(Blocking::Active(latest)),
+            _ => None,
+        };
+        OpenWorks {
+            blocking,
+            left_behind: works.left_behind,
+            own: works.own.into_iter().next().map(|work| {
+                let completion = self.project.completion_of(&work);
+                (work, completion)
+            }),
+            others: works.others,
         }
     }
 

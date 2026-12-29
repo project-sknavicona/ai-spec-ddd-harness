@@ -1,20 +1,20 @@
 format: sdh/panel@1
 bundle: verify
-story: STORY-0008-MERGE
-delegation: "2026-12-29T05:31:12Z"
+story: STORY-0009-ACCEPT
+delegation: "2026-12-29T07:29:35Z"
 round: 1
 result: approved
-at: "2026-12-29T06:32:06Z"
-tool_version: 0.12.5
+at: "2026-12-29T08:30:40Z"
+tool_version: 0.12.6
 files:
     - path: spec/contexts/attestation/model.yaml
       blob: 40b489b2cfabd21291aee75e7c71a4a6f9db5b1c
     - path: spec/contexts/confirmation/model.yaml
-      blob: 3285e18ae183cbbf25608fd6ef041f173c47e00d
+      blob: f23e48e870f4069076f1eb205448807b3617e4b8
     - path: spec/contexts/foundation/model.yaml
       blob: a5ca763849108c32494ca363ec43b003f58ba920
     - path: spec/contexts/gate/model.yaml
-      blob: 43652a54cc46ff1929533bd2fa8cdd1b8bc38939
+      blob: 13f5218abc1975db1acddd5d8b9fcaad4619d861
     - path: spec/contexts/observation/model.yaml
       blob: 6bbb4fcb3a58b25fd02ecec16d51d055afae4f40
     - path: spec/contexts/procedure/model.yaml
@@ -52,17 +52,17 @@ files:
     - path: spec/features/FEAT-0011-RECHECK.yaml
       blob: ae9c2304b5c6314ab0a3528777069fb3a1877fe7
     - path: spec/features/FEAT-0012-SIGNOFF.yaml
-      blob: a160f1d7556c24ca1158a41664f0752d79c47d46
+      blob: 9cd4574d39c28b3109f402f1a8e1eedd798ddb89
     - path: spec/features/FEAT-0013-PANEL.yaml
-      blob: cab323cba659d28958e30d4e1d1e53903d0e86ea
+      blob: a454557b5743be2dd90eaae910d9387db72d2a3d
     - path: spec/features/FEAT-0014-REWORK.yaml
-      blob: 811a36e71c996e36b68cfcbf3894e70ddb7acdec
+      blob: e5e612053973597f20f95aac9730d97d9a6e04ae
     - path: spec/features/FEAT-0015-DECISION.yaml
       blob: 0fd0501381a7fb2c041d7c63d3eb84b4109ec315
     - path: spec/features/FEAT-0016-CIRECORD.yaml
-      blob: be996d05e2c60d5957270d642f9d05d98c733f56
+      blob: f1fcb068361a89884e5ab6f5ca3f575e7f70cc2d
     - path: spec/features/FEAT-0017-GATE.yaml
-      blob: 949ff2149c0222c9b3c791cfc6edeedae22c3247
+      blob: 0b56ac22a0f00cb0591aa92929287c64196b18df
     - path: spec/features/FEAT-0018-CONTRACT.yaml
       blob: d0c9cdfbefff66abbea7c44e81275bffad34e5fd
     - path: spec/features/FEAT-0019-EXPLAIN.yaml
@@ -76,13 +76,15 @@ files:
     - path: spec/features/FEAT-0023-DISTRIBUTE.yaml
       blob: 8a63d34fe19b0c4a6ed1f30613b61e253f735718
     - path: spec/features/FEAT-0024-COMPAT.yaml
-      blob: 4ed35020d613ca5ab53826bb08af3a8181f3917c
+      blob: 3f5659a8d8c1f437f1dcce55eeb5ae8ac8c210f1
     - path: spec/features/FEAT-0025-ENVIRONMENT.yaml
       blob: 3dd16b06c99bf7750e37331e7041b4f0b4a4dff2
     - path: spec/features/FEAT-0026-MIGRATE.yaml
       blob: c424a8f408a46d3132c878648b3d1941db273b6e
     - path: spec/features/FEAT-0027-MERGE.yaml
-      blob: 549450046932ca9a2d193bede081c4877374f8b9
+      blob: 5eedf6e52afcccf1992baec9ab11c00c2fb7ce77
+    - path: spec/features/FEAT-0028-COMPLETE.yaml
+      blob: b7b4ca814e8e22f71c87804907def9cc4b7c970a
     - path: spec/flows/FLOW-0001-CONTENT-DIGEST.yaml
       blob: 89fee727645ebb2b3976a226aee3b01de100d1ae
     - path: spec/flows/FLOW-0002-ACCEPTANCE-RESULT.yaml
@@ -109,43 +111,45 @@ votes:
     - panelist: advocate-1
       stance: advocate
       vote: approve
-      reason: 'STORY-0008-MERGE の「先に main に入った作業を、自分のブランチに AI に取り込んでもらいたい」に、`sdh merge-records` とフックのマージ途中の例外で応えており、issue #86 の 2 つの拒否（工程の順・記録の書き換え）がどちらも解ける形になっている。人の答え「変わった工程は全部やり直す」「進め方の文書化」とも食い違わず（両側が変えた審査・承認は相手の側にそろえて失効させ、手順は sdh-run と docs/04-tool.md にある）、受領証では FEAT-0027 の 28 件と、フック・合議・取り消し・CI の追加分の受入基準がすべて pass になっている。'
+      reason: STORY-0009-ACCEPT の「使ってみて、承諾するか差し戻すかを決めてから終わりにしたい」に、sdh complete（任せた人の端末だけ）、承諾までの委任の継続、sdh status と資料の承諾案内で応えている。人の答えの「最初の verify の確認から 14 日」「差し戻しは同じ委任のまま」もコードと一致する。最新の受領証は 1281 件すべて pass（AC-0028 の 36 件を含む）、sdh check はエラー 0 件で、差し戻すほどの欠けは無い。
       concerns:
-          - 委任が使い終わったか別のストーリーのものになると、マージの後に人の端末での sdh delegate（場合により先に --revoke）が要る。取り込み自体は AI が終えられ、案内も出るので、差し戻す理由にはしない
-          - --no-commit を付けずに衝突なしでコミットまで進むと、混ざった記録をフックは見つけられない。手順に太字の注意と戻し方があり、限界も詳細に書いてあるので、今回はこれで足りる
-          - sdh check の ENV-DECLARED の警告 3 件（うち foundation の git.rs は今回 git の使い方が増えたファイル）は不合格にはならないが、MERGE_HEAD・AUTO_MERGE などの git の挙動を環境契約に書くかを、次に検査範囲を直すときに考えるとよい
+          - 期限の後も承諾できることと、承諾しないまま次の作業を任せられること（-y では確認なしで前の作業がやめた扱いになり、後から承諾できない）は、人の答えに無い。資料のとおり、作業の終わりに必ず人へ伝えること。
+          - 軽微：src/showcase/presentation/explain/mod.rs の追加した説明の表が [`acceptance`] を指すが、実際のモジュール名は completion。動きには影響しないので、次に触るときに直せばよい。
+          - ENV-DECLARED の警告 3 件は前からのもので、今回の承諾の機能とは関係が無いため、進める妨げにしない。
     - panelist: advocate-2
       stance: advocate
       vote: approve
-      reason: STORY-0008-MERGE の「先に main に入った作業を AI に取り込んでもらいたい」には、`sdh merge-records` とフックのマージ中の例外で応えており、「記録が衝突すると人が端末でやり直す」困りごとも、読めない記録と委任の切れを除いて解ける。人の答え（変わった工程は全部やり直す・進め方の文書化）とも合い、AC-0027 の 28 件すべてにテストがあって、フックのテストは本物の git でマージを起こして確かめている。受領証は終了コード 0・dirty なし、sdh check はエラー 0 件で、次へ進めてよい。
+      reason: STORY-0009-ACCEPT の「使ってみて、承諾するか差し戻すかを決めてから終わりにしたい」に応えている。verify の確認では委任が終わらず、人の端末の sdh complete で初めて終わり、n と答えても同じ委任のまま直せる。人の答え（最初の確認から 14 日、差し戻しは同じ委任のまま）も INV-0619 の実装と境界のテスト（ちょうど 14 日は承諾待ち、1 秒後は期限切れ）に合っており、受領証は 1281 件すべて pass、sdh check のエラーは 0 件である。
       concerns:
-          - '`--no-commit` を付けずに衝突なしでコミットまで進むと、混ざった記録をフックは見つけられない。手順・docs・詳細に太字の注意とやり直し方が書いてあるので、この工程では許容できる'
-          - 相手の verify の確認が新しいと委任が使い終わりになり、マージの後に人の `sdh delegate` が要る。取り込み自体は AI が終えられ、案内も出るので、ストーリーには反しない
-          - 警告 SIGNOFF-STALE（verify）は、この確認を記録すれば解ける見込み。ENV-DECLARED の 3 件は、環境契約を書くかの問いで、この変更の動きを妨げない
+          - 期限の後も承諾できることと、承諾しないまま次の作業を任せられること（-y では確認なしで前の作業が終わり、後から承諾できない）は、人の答えに無い。仕様に「AI が決めた」と書かれ、-y でも注意の文は出るので止めないが、作業の終わりに必ず人へ伝える。
+          - 0.12.5 以前の sdh を使う CI は、承諾待ちの間の正しい合議を誤りにする。docs/04-tool.md に書いてあるが、PR の説明にも、CI の sdh を同じ版に上げることを書くとよい。
+          - src/showcase/presentation/explain/mod.rs の説明の表が、実在しない [`acceptance`] を指している（実際のモジュールは completion）。動きに影響しない説明の誤りなので、反対の理由にはしない。次に触るときに直せばよい。
+          - ENV-DECLARED の警告 3 件は前からのもので、今回のストーリーを妨げない。
     - panelist: neutral-1
       stance: neutral
       vote: approve
-      reason: STORY-0008-MERGE の「先に main に入った作業を AI に取り込んでもらいたい」に、sdh merge-records（両側が変えた記録を 1 通りに決める）と、マージの途中だけのフックの例外、sdh-run と docs/04-tool.md の手順がそろって応えている。困りごと（記録が衝突すると AI が終えられず、人が端末でやり直す）は、読めない記録と委任の頼み直しを除いて解ける。人の答え「変わった工程は全部やり直す」とも食い違わず、本物の git でマージするテストを含む受入基準がすべて pass している。
+      reason: STORY-0009-ACCEPT の「使ってみて、承諾するか差し戻すかを決めてから終わりにしたい」に、`sdh complete`・承諾待ちの状態・同じ委任のままの直しで応えており、任せ直しの困りごとが解ける。人の答え（検証の確認から 14 日、人が端末で承諾するまで完了としない、差し戻しは同じ委任のまま）とも、コード・テスト・手順が合っている。受領証は受入基準 1281 件すべて pass、sdh check のエラーは 0 件で、残る点は次へ進むのを止めるものではない。
       concerns:
-          - 良い点：内容を HEAD・MERGE_HEAD・分かれる前だけから決めるので、AI が記録を選べない。片側にそろえるだけの書き換えも差し戻し、通らなかった合議の回数も減らない（AC-0017-61・62、AC-0027-08 のテストで確認）
-          - 欠け：--no-commit を付け忘れて衝突が無いと、混ざった記録がそのままコミットされ、フックは見つけられない。手順の太字の注意と戻し方だけで防ぐので、起きるようなら機械での検出を次の課題にするとよい（今回は止めない）
-          - 欠け：相手の側の verify の確認で委任が使い終わると、人が sdh delegate をやり直す必要が残る。手順 8 とコマンドの出力で案内されるので、進めてよい
-          - 欠け：合わせる処理のテストは部品ごとで、手順 1〜8（マージから確認のやり直しと sdh ci signoffs まで）を通しで動かすテストは、差分には見当たらない。次に実際に main を取り込むときに、手順どおりに終わるかを確かめるとよい
-          - sdh check の SIGNOFF-STALE（verify）はこの確認で解ける。ENV-DECLARED の警告 3 件は、マージの機能を妨げない
+          - 期限の後も承諾できることと、別の作業を任せると前の作業を承諾しないまま終えること（-y では注意を出すだけで確認なし。後から承諾できない）は、人の答えに無く AI が決めたもの。仕様と詳細には理由があるが、作業の終わりに人へ必ず伝えること。
+          - AC-0028-26-DOCS の「デモを見せる手順より下に承諾を頼む手順がある」は、テストが語句の有無だけを見ていて順番を確かめていない。今の skills/sdh-run/SKILL.md は手順 7（お披露目）の次が手順 8（承諾）で正しいが、後で順が変わっても気づけない。
+          - src/showcase/presentation/explain/mod.rs の 31 行目の説明が、実在しない `acceptance` を指している（正しくは `completion`）。動きには影響しない。
+          - 承諾待ちの間の合議が、任せた作業の直しか別の作業かは、sdh では見分けられない。手順で人に確かめる形で補い、限界として文書に書いてあるので、認められる範囲。
+          - ENV-DECLARED の警告 3 件は、資料によれば前からのもので、今回の承諾の動きとは関係しない。SIGNOFF-STALE は、この合議で解く前提のもの。
     - panelist: skeptic-1
       stance: skeptic
       vote: approve
-      reason: STORY-0008-MERGE の「先に main に入った作業を AI に取り込んでもらう」は、sdh merge-records、マージの途中のフックの例外、sdh-run と docs/04-tool.md の手順で、始めからコミットの後の確認のやり直しまでつながっている。人の答え「変わった工程は全部やり直す」とも合い（両側が変えた組は相手の側にそろえ、合わせて変わった工程は失効する。AC-0027-17）、issue の再現の場面（衝突・片側にそろえた記録・衝突したコード）には本物の git を使うテストがある。反対派として例外・境界・失敗の場面をコードの差分とフック・CI のテストで探したが、差し戻すほどの問題は見つからなかった。
+      reason: ストーリーの「使ってみて、承諾するか差し戻すかを決めてから終わりにしたい」に応えている。verify の確認では委任が終わらず、任せた人の `sdh complete` で終わり、n と答えれば同じ委任のまま直せる。人の答え（最初の確認から 14 日・端末で承諾・差し戻しは同じ委任）とも一致し、差し戻すほどの欠けは見つからなかった。コード・テスト・文書の差分と受領証の記録は読んだが、テストは自分では実行していない。
       concerns:
-          - 差し戻しの理由ではない：--no-commit を忘れて衝突なしでコミットまで進むと、混ざった記録をフックが見つけられない。手順の太字の注意と、詳細の「限界と抜け方」に書いてあり、戻し方もあるので進めてよい。実際に起きるようなら、コミットの後に見つける検査を別の issue で考える
-          - 差し戻しの理由ではない：受領証の tool_version は 0.12.0 で、AI レビューの記録は 0.12.5。受領証は前の版の sdh で作られたと読める。テストの対象は今のコミット（a2811fb、dirty は false、終了コード 0）なので、結果の根拠としては足りる
-          - 差し戻しの理由ではない：別のストーリーの委任がいちばん新しいと、マージの後に人の sdh delegate（場合により先に --revoke）が要る。人の手間は 0 にはならないが、委任は人だけが行う決まりで、出力と手順で案内している
-          - 差し戻しの理由ではない：sdh check の ENV-DECLARED の警告 3 件（git などの起動に環境契約が無い）が残る。今回、AUTO_MERGE や resolve-undo という git の挙動への依存が増えたので、次に検査範囲を直すときに環境契約へ書くとよい。AUTO_MERGE が無い場合は今までどおり調べる安全側の動きで、テスト（AC-0017-68）もある
+          - 期限の後も承諾できることと、承諾しないまま次の作業を任せられること（-y では確認なしで前の作業が「やめた」になり、後から承諾できない）は、人の答えに無い。資料のとおり、作業の終わりに必ず人へ伝えること
+          - src/showcase/presentation/explain/mod.rs の 31 行目の説明が、無いモジュール `acceptance` を指している（実際の名前は `completion`）。動きには影響しないので差し戻しの理由にはしないが、次に触るときに直すとよい
+          - 0.12.5 以前の sdh を使う CI は、承諾待ちの間の正しい合議を誤りにする。docs/04-tool.md に書いてあるが、更新する人が気づくように PR の説明にも書くとよい
+          - 承諾待ちの間の合議が、任せた作業の直しか別の作業かは、sdh では見分けられず、sdh-run の手順に頼る。詳細の「限界と抜け方」に書いてあり、受け容れられる
     - panelist: skeptic-2
       stance: skeptic
       vote: approve
-      reason: STORY-0008-MERGE の「先に main に入った作業を AI に取り込んでもらいたい」に対し、sdh merge-records が確認の記録を 1 通りに合わせ、フックは衝突したファイルと git が合わせたままの内容を通すので、読めない記録と委任の頼み直しを除き、人の端末なしで取り込みを終えられる。人の答え「変わった工程は全部やり直す」「進め方の文書化」とも合う（AC-0027-17 で失効を確かめ、sdh-run の手順と docs/04-tool.md に同じ進め方がある）。受領証では FEAT-0027 の 28 件と AC-0017-58〜72 がすべて pass で fail は無く、差し戻すほどの問題は見つからなかった。
+      reason: ストーリーの「使ってみて、承諾するか差し戻すかを決めてから終わりにしたい」が、sdh complete・承諾待ち・同じ委任のままの直しとして実装されている。人の答え（最初の確認から 14 日で自動で終わる、端末で承諾するまで完了としない、差し戻しは同じ委任）とも合う。受領証は 1281 件すべて pass で、FEAT-0028 の 36 件のテストのコードも読み、差し戻すほどの漏れは見つからなかった。
       concerns:
-          - --no-commit を付けずに衝突なしでコミットまで進んだマージでは、両側の行が混ざった記録をフックが見つけられない。手順・文書・詳細に限界と戻し方が書いてあるので、差し戻す理由にはしない
-          - 相手の側の委任や verify の確認が新しいと、マージの後に人が sdh delegate（場合により先に --revoke）を実行する手間は残る。コマンドの出力と手順で案内されており、取り込み自体は AI が終えられる
-          - 衝突を直した後のファイルは、コミットまで工程の順を調べないので、衝突と関係の無い変更も混ぜられる。仕様で決めた動きで、変わった工程は確認し直すので許容できる
+          - 期限の後も承諾できることと、-y では確認なしで前の作業を承諾しないまま終えることは、人の答えに無い。詳細に「AI が決めた」とあるが、作業の終わりに必ず人へ伝える（特に -y では、前の作業を後から承諾できなくなる）
+          - src/showcase/presentation/explain/mod.rs の説明の表が、無いモジュール [`acceptance`] を指している（実際の名前は completion）。動きには影響しないので、次に触るときに直せばよい
+          - 0.12.5 以前の sdh を使う CI は、承諾待ちの間の正しい合議を誤りにする。docs/04-tool.md に書いてあるが、PR の説明にも、CI の sdh を 0.12.6 に上げることを書くとよい
+          - 承諾待ちの間の合議が、任せた作業の直しか別の作業かは sdh では見分けられず、sdh-run の手順に頼る。限界として書いてあるので、このままでよい

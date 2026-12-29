@@ -4,7 +4,7 @@ use super::shell::ShellCommand;
 use crate::foundation::domain::path::{base, clean, is_absolute, to_slash};
 
 /// 人の端末でしか実行できない sdh のコマンド。
-const HUMAN_ONLY: [&str; 6] = ["examine", "approve", "accept", "restart", "undo", "delegate"];
+const HUMAN_ONLY: [&str; 7] = ["examine", "approve", "accept", "restart", "undo", "delegate", "complete"];
 
 /// 人だけが使う sdh のコマンドを実行するなら、拒否する理由。sdh の直後の語で見分け、使い方を見るだけの実行は除く。
 pub fn human_only_refusal(command: &ShellCommand) -> Option<String> {

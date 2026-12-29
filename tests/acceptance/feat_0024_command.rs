@@ -98,8 +98,8 @@ fn ac_0024_14_version() {
     }
 }
 
-/// 使い方に出るコマンドの名前。env と merge-records のほかは、0.9.19 と同じ。
-const COMMANDS: &str = "init new story why contract check observe visual impact external env status explain examine approve delegate panel demo wording review resolve accept restart undo merge-records attest recheck ci migrate hook version";
+/// 使い方に出るコマンドの名前。env・complete・merge-records のほかは、0.9.19 と同じ。
+const COMMANDS: &str = "init new story why contract check observe visual impact external env status explain examine approve delegate complete panel demo wording review resolve accept restart undo merge-records attest recheck ci migrate hook version";
 
 #[test]
 fn ac_0024_15_help() {

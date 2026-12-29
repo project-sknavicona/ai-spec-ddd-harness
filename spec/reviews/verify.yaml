@@ -1,17 +1,17 @@
 format: sdh/review@1
 bundle: verify
 round: 1
-at: "2026-12-29T06:30:29Z"
-tool_version: 0.12.5
+at: "2026-12-29T08:29:27Z"
+tool_version: 0.12.6
 files:
     - path: spec/contexts/attestation/model.yaml
       blob: 40b489b2cfabd21291aee75e7c71a4a6f9db5b1c
     - path: spec/contexts/confirmation/model.yaml
-      blob: 3285e18ae183cbbf25608fd6ef041f173c47e00d
+      blob: f23e48e870f4069076f1eb205448807b3617e4b8
     - path: spec/contexts/foundation/model.yaml
       blob: a5ca763849108c32494ca363ec43b003f58ba920
     - path: spec/contexts/gate/model.yaml
-      blob: 43652a54cc46ff1929533bd2fa8cdd1b8bc38939
+      blob: 13f5218abc1975db1acddd5d8b9fcaad4619d861
     - path: spec/contexts/observation/model.yaml
       blob: 6bbb4fcb3a58b25fd02ecec16d51d055afae4f40
     - path: spec/contexts/procedure/model.yaml
@@ -49,17 +49,17 @@ files:
     - path: spec/features/FEAT-0011-RECHECK.yaml
       blob: ae9c2304b5c6314ab0a3528777069fb3a1877fe7
     - path: spec/features/FEAT-0012-SIGNOFF.yaml
-      blob: a160f1d7556c24ca1158a41664f0752d79c47d46
+      blob: 9cd4574d39c28b3109f402f1a8e1eedd798ddb89
     - path: spec/features/FEAT-0013-PANEL.yaml
-      blob: cab323cba659d28958e30d4e1d1e53903d0e86ea
+      blob: a454557b5743be2dd90eaae910d9387db72d2a3d
     - path: spec/features/FEAT-0014-REWORK.yaml
-      blob: 811a36e71c996e36b68cfcbf3894e70ddb7acdec
+      blob: e5e612053973597f20f95aac9730d97d9a6e04ae
     - path: spec/features/FEAT-0015-DECISION.yaml
       blob: 0fd0501381a7fb2c041d7c63d3eb84b4109ec315
     - path: spec/features/FEAT-0016-CIRECORD.yaml
-      blob: be996d05e2c60d5957270d642f9d05d98c733f56
+      blob: f1fcb068361a89884e5ab6f5ca3f575e7f70cc2d
     - path: spec/features/FEAT-0017-GATE.yaml
-      blob: 949ff2149c0222c9b3c791cfc6edeedae22c3247
+      blob: 0b56ac22a0f00cb0591aa92929287c64196b18df
     - path: spec/features/FEAT-0018-CONTRACT.yaml
       blob: d0c9cdfbefff66abbea7c44e81275bffad34e5fd
     - path: spec/features/FEAT-0019-EXPLAIN.yaml
@@ -73,13 +73,15 @@ files:
     - path: spec/features/FEAT-0023-DISTRIBUTE.yaml
       blob: 8a63d34fe19b0c4a6ed1f30613b61e253f735718
     - path: spec/features/FEAT-0024-COMPAT.yaml
-      blob: 4ed35020d613ca5ab53826bb08af3a8181f3917c
+      blob: 3f5659a8d8c1f437f1dcce55eeb5ae8ac8c210f1
     - path: spec/features/FEAT-0025-ENVIRONMENT.yaml
       blob: 3dd16b06c99bf7750e37331e7041b4f0b4a4dff2
     - path: spec/features/FEAT-0026-MIGRATE.yaml
       blob: c424a8f408a46d3132c878648b3d1941db273b6e
     - path: spec/features/FEAT-0027-MERGE.yaml
-      blob: 549450046932ca9a2d193bede081c4877374f8b9
+      blob: 5eedf6e52afcccf1992baec9ab11c00c2fb7ce77
+    - path: spec/features/FEAT-0028-COMPLETE.yaml
+      blob: b7b4ca814e8e22f71c87804907def9cc4b7c970a
     - path: spec/flows/FLOW-0001-CONTENT-DIGEST.yaml
       blob: 89fee727645ebb2b3976a226aee3b01de100d1ae
     - path: spec/flows/FLOW-0002-ACCEPTANCE-RESULT.yaml
@@ -103,12 +105,9 @@ files:
     - path: spec/flows/FLOW-0011-DETAIL-DIGEST.yaml
       blob: 0124130c6d754cad66623964a9a205e149f0b1e4
     - path: code#field
-      blob: a2434f8ca66021e6a10498ddc2bc0e1085240f59
+      blob: 1c10da50cceadd4be0d0ee61627412f24be7cfd2
 reviews:
     - reviewer: code-reviewer
       findings: []
     - reviewer: domain-reviewer
-      findings:
-          - summary: REL-0005-BASE-CONFIRM の理由に、git のマージの途中かと、両側・分かれる前のコミットの記録を読む用途が書かれていない
-            resolution: declined
-            reason: 動きも、関係の向き・型も変わらない説明の補い。直すと戦略設計から後の確認がすべて失効するので、次に戦略設計を変えるときに直す。レビュアーも、次に回してよいと答えた
+      findings: []

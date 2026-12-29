@@ -2,7 +2,7 @@
 //! 本物の git でマージを始め、実行ファイルを動かす。
 
 use sdh::confirmation::application::project::ConfirmedProject;
-use sdh::confirmation::domain::delegation::Delegation;
+use sdh::confirmation::domain::delegation::{CompletedBundle, Delegation};
 use sdh::confirmation::domain::resolution::{Resolution, ResolutionRecords};
 use sdh::confirmation::domain::restart::{Restart, RestartRecords};
 use sdh::confirmation::domain::signoff::{SignedBy, Signoff};
@@ -565,4 +565,50 @@ fn ac_0027_27_delegation_state() {
 fn extra_arguments_are_refused() {
     let output = Workspace::empty().sdh(&["merge-records", "model"]);
     assert!(output.code == 2 && output.stderr.contains("使い方: sdh merge-records"));
+}
+
+/// 1 月 5 日に任せた、印のある委任。
+fn marked() -> Delegation {
+    delegation("STORY-0001", 5).until_completed()
+}
+
+fn accepted(delegation: Delegation, day: u32, bundle: &str) -> Delegation {
+    Delegation { completed_at: on(day), completed: vec![CompletedBundle { bundle: bundle.into(), at: on(day) }], ..delegation }
+}
+
+#[test]
+fn ac_0027_33_completion() {
+    let started = |day: u32| Delegation { confirmed_at: on(day), ..marked() };
+    let cases = [
+        (started(8), started(7), started(7)),
+        (accepted(started(6), 8, "verify"), revoked(started(6), 9), revoked(accepted(started(6), 8, "verify"), 9)),
+        (accepted(started(6), 9, "change:CHG-0001"), accepted(started(6), 8, "verify"), accepted(started(6), 8, "verify")),
+        (started(7), accepted(marked(), 8, "verify"), accepted(started(7), 8, "verify")),
+    ];
+    for (i, (ours, theirs, want)) in cases.into_iter().enumerate() {
+        let (w, output) = merged(
+            &delegating(vec![marked()]),
+            &delegating(vec![delegation("STORY-0002", 1), ours]),
+            &delegating(vec![delegation("STORY-0003", 2), theirs]),
+        );
+        assert_eq!(delegated(&w), [delegation("STORY-0002", 1), delegation("STORY-0003", 2), want], "{i}");
+        if i == 1 {
+            assert!(output.stdout.contains(&format!("いちばん新しい委任：STORY-0001（{}）：承諾した", on(5))));
+        }
+    }
+}
+
+#[test]
+fn ac_0027_34_awaiting() {
+    let days_ago = |days: i64| (chrono::Utc::now() - chrono::Duration::days(days)).to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
+    let started = |days: i64| Delegation { confirmed_at: days_ago(days), ..marked() };
+    let latest = [(started(3), "承諾待ち", true), (started(15), "期限が過ぎた", true), (accepted(started(15), 8, "verify"), "承諾した", false)];
+    for (theirs, state, is_waiting) in latest {
+        let c = confirming(&delegating(vec![delegation("STORY-0002", 1)]), &delegating(vec![theirs]));
+        let output = run(&c.0);
+        assert!(output.code == 0 && output.stdout.contains(&format!("いちばん新しい委任：STORY-0001（{}）：{state}", on(5))));
+        if is_waiting {
+            assert!(!output.stdout.contains("先に sdh delegate --revoke"));
+        }
+    }
 }
