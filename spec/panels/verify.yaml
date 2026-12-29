@@ -1,10 +1,10 @@
 format: sdh/panel@1
 bundle: verify
-story: STORY-0005-PLANNEDNAME
-delegation: "2026-12-28T14:54:14Z"
+story: STORY-0006-SHORTID
+delegation: "2026-12-29T01:27:53Z"
 round: 1
 result: approved
-at: "2026-12-28T15:51:11Z"
+at: "2026-12-29T01:50:14Z"
 tool_version: 0.12.0
 files:
     - path: spec/contexts/attestation/model.yaml
@@ -32,7 +32,7 @@ files:
     - path: spec/features/FEAT-0001-SPECFORM.yaml
       blob: 1615fba25ee203551b9846ad43d78b70d1b9d75c
     - path: spec/features/FEAT-0002-TEMPLATE.yaml
-      blob: 33879d6ec4c09a24584ef3daf9f779fb3cb1dc17
+      blob: f09d8e0f0e66473bffeafeb01f79f63ae183add6
     - path: spec/features/FEAT-0003-OBSERVE.yaml
       blob: 4c2ea9a3b847e12099d5f8ed8a5a854e3e56cf38
     - path: spec/features/FEAT-0004-VISUAL.yaml
@@ -54,7 +54,7 @@ files:
     - path: spec/features/FEAT-0012-SIGNOFF.yaml
       blob: 4ecf8e465884401aa3be7ee08e9c41bf28ea166b
     - path: spec/features/FEAT-0013-PANEL.yaml
-      blob: 451814a4e7515297beae62cf6e500270f287c2b5
+      blob: 2abe370984f0cb6bb925d6e672877517aa1c1a06
     - path: spec/features/FEAT-0014-REWORK.yaml
       blob: 811a36e71c996e36b68cfcbf3894e70ddb7acdec
     - path: spec/features/FEAT-0015-DECISION.yaml
@@ -107,42 +107,38 @@ votes:
     - panelist: advocate-1
       stance: advocate
       vote: approve
-      reason: 'STORY-0005-PLANNEDNAME の「これから作る名前を仕様に先に書いても、コードを書く工程まで進みたい」に応えている。issue #83 の 3 種類のエラー（carries の SPEC-ID・GLOSSARY-CODE-NAME・MODEL-CODE-NAME）は、書く工程の前は未観測になり、strategy・model・feature の確認が通ることを AC-0012-83 と AC-0013-44 が実際のコマンドの流れで確かめている。書き忘れは verify と変更要求の確認で拒否され（AC-0012-83〜86）、受領証は 1176 件すべて pass、sdh check のエラーは 0 件なので、次へ進めてよい。'
+      reason: ストーリーの「番号だけの ID でも、任せるストーリーと、関連を見るストーリーを指したい」に、sdh delegate --story と sdh story tree の両方が応えており、案内のとおりに番号だけを入力すると失敗して作業を始められない困りごとが解ける。委任の記録にはキーワードを含む ID が残り、番号が重複した案件では委任を拒否するので、任せていない作業へ進むこともない。追加の受入基準 4 件（AC-0002-32・33、AC-0013-45・46）に対応するテストがあり、受領証は 1180 件すべて pass、sdh check のエラーは 0 件で、issue ごとに分けるという人の答えにも合う。
       concerns:
-          - （直さなくてよい）feature の確認が有効になってからコードを書き終えるまで、基点と比べない sdh check と CI はエラーになる。issue の案（verify までエラーにしない）より早くエラーに戻るが、フックがコードを書かせる時点より後なので、作業は止まらない。--new-only と作業の終わりの検査には出ず、docs/03 と sdh-implement の手順にも正常だと書いてある。PR の説明にも一言あるとよい。
-          - （直さなくてよい）書き間違いと、これから作る名前は区別できず、sdh check の文字の出力では未観測の件数しか出ない。審査・承認の画面と --format json には名前ごとに出て、各工程の手順にも確かめ方が書いてあるので、受け容れられる。
+          - sdh new change --story は番号だけの ID を受け付けないまま。ストーリーが求める 2 つの操作の外で、docs/04-tool.md と skills/sdh-story/SKILL.md に明記してあるので、差し戻す理由にはしない
+          - sdh check の SIGNOFF-STALE（verify の承認の失効）は、今回の仕様の変更によるもので、この確認を記録すれば解消する見込み。ENV-DECLARED の警告 3 件が指すファイルは、今回の差分に含まれない
     - panelist: advocate-2
       stance: advocate
       vote: approve
-      reason: STORY-0005-PLANNEDNAME の「これから作る値オブジェクトや型の名前を仕様に先に書いても、コードを書く工程まで進みたい」に応えている。issue の 3 種類（carries の SPEC-ID・GLOSSARY-CODE-NAME・MODEL-CODE-NAME）は、書く工程の前の確認が有効になるまで保留になる。AC-0012-83 のテストは、strategy・model・feature の確認が通り、コードを書かないままの verify は拒否されることを、一続きで確かめている。新しい受入基準 14 件は受領証ですべて pass で、sdh check のエラーは 0 件、「AI に任せる」「issue ごとに分ける」という人の答えとの食い違いも無い。
+      reason: STORY-0006-SHORTID の「番号だけの ID でも、任せるストーリーと関連を見るストーリーを指したい」に対し、sdh delegate --story と sdh story tree の両方が同じ探し方（Spec::stories_of）で番号だけの ID を受け付ける。委任の記録にはキーワードを含む ID が残るので、後の照合も崩れない。困りごとだった skill の案内どおりの入力が通るようになり、受入基準 AC-0002-32・33 と AC-0013-45・46 のテストもあり、受領証は 1180 件すべて pass、sdh check のエラーは 0 件である。
       concerns:
-          - 検査範囲の審査の記録が無い案件では、初めからエラーのまま（AC-0006-71）。issue の再現の案件も、field の審査を記録してから保留になる。工程の順に進める人は先に field の審査を受けるので困らないが、PR とデモではこの前提を書くとよい
-          - feature の確認の後、コードを書き終えるまでは、基点と比べない sdh check と CI がエラーになる。issue の案（verify の確認まではエラーにしない）より早くエラーに戻る。コードは書ける工程に入っていて、--new-only と作業の終わりの検査は止まらず、docs/03 と sdh-implement の手順にも書いてあるので、進めてよい
-          - 書き間違いも保留になり、文字の出力では未観測の件数しか見えない。審査・承認の画面には名前が出て、skill の手順でも unobserved を確かめ、その名前を書く工程以降の確認ではエラーとして扱うので、見逃したまま verify は通らない
+          - sdh new change --story は番号だけの ID の対象外だが、理由が REQ-0002-10-SHORTID に、使い方が docs/04-tool.md と skills/sdh-story/SKILL.md に書かれており、ストーリーの求める 2 つの操作の外なので、進める妨げにはならない
+          - sdh check の警告のうち ENV-DECLARED 3 件は、今回の差分に無いファイル（test_command.rs・git.rs・engine_install.rs）のもので、SIGNOFF-STALE は今回の仕様変更によるもので verify を確認し直せば解消する見込みである
     - panelist: neutral-1
       stance: neutral
       vote: approve
-      reason: ストーリーの「まだ無い名前を仕様に先に書いても、コードを書く工程まで進みたい」に対し、carries の値オブジェクトは戦略設計の審査まで、型の名前は機能仕様の確認まで保留になり、審査・承認・合議を通って進めることを AC-0012-83 と AC-0013-44 が確かめている。書き忘れは実装と検証・変更要求の確認で拒否され（AC-0012-83〜86）、確認が有効になっただけで作業の終わりの検査が止まることも無い（AC-0017-53）。受領証では新しい受入基準 14 件がすべて pass、sdh check はエラー 0 件なので、人が見ても次へ進めてよいと言うと判断した。
+      reason: ストーリーの「番号だけの ID でも、任せるストーリーと、関連を見るストーリーを指したい」は、sdh delegate と sdh story tree が同じ探し方（Spec::stories_of）を使う形で実現している。委任の記録にはキーワードを含む ID が残り、困りごとだった「案内のとおりに番号だけを入力すると失敗する」も解ける。新しい受入基準 4 件（AC-0002-32・33、AC-0013-45・46）は、受領証で pass になっていて、テストの中身も基準の文に合っている。
       concerns:
-          - 機能仕様の確認の後、コードを書き終えるまで sdh check と CI がエラーになる。docs/03-facts-and-laws.md と sdh-implement に正常と書いてあるので止める理由にはしないが、デモと PR の説明でも伝えるとよい
-          - 書き間違いや、消したり変えたりした名前も、確認が有効になるまで保留になる。機械では区別できず、未観測の理由・審査の画面・skill の手順で補っているので受け容れられるが、テキスト出力の sdh check では件数しか見えない
-          - 検査範囲の審査の記録が無い案件は、今までどおり初めからエラーになる。issue の再現手順をそのまま（記録無しで）実行しても直ったように見えないので、デモでは検査範囲を審査した状態から見せる
-          - AI レビューは複数回行ったが、記録の round は 1 である。記録のコマンドを 1 度だけ実行したためと資料に書いてあり、最後の結果は記録されているので、成果物の判断には影響しない
+          - sdh new change --story は、番号だけの ID の対象外のまま。ストーリーが求める 2 つの操作には含まれず、docs/04-tool.md と skills/sdh-story/SKILL.md に ID の全体を書くと明記してあるので、反対の理由にはしない。
+          - AI レビューは 2 回行ったが、spec/reviews/verify.yaml の round は 1。資料に理由の説明があり、2 回目は指摘なしなので支障は無いが、PR の説明に書いておくと後で読む人が迷わない。
+          - sdh check の警告 4 件のうち、SIGNOFF-STALE（verify の承認の失効）は今回の確認で解消する見込み。ENV-DECLARED の 3 件が指すファイルは、今回の差分に含まれない。
     - panelist: skeptic-1
       stance: skeptic
       vote: approve
-      reason: 'STORY-0005 の「これから作る名前を先に書いても、コードを書く工程まで進みたい」に応えている。carries の値オブジェクトは戦略設計の審査まで、型の名前は機能仕様の確認まで保留する。issue #83 の 3 つのエラーで止まらずに strategy・model・feature の確認まで通ることを、AC-0012-83 のテストが確かめている。書き忘れは verify・変更要求・まとめて確認するときに拒否され、受領証（コミット bb19ec9c、dirty: false）で新しい受入基準はすべて pass なので、差し戻す問題は見つからなかった。'
+      reason: ストーリーの「番号だけの ID でも、任せるストーリーと、関連を見るストーリーを指したい」は、sdh delegate --story と sdh story tree の両方で実現し、委任の記録にはキーワードを含む ID が残るので、案内どおりの入力で作業を始められないという困りごとが解ける。反対派として、全体一致の優先・番号の重複・違うキーワード・形の違う ID・--change の場面をコードとテストの差分で確かめたが、差し戻すほどの漏れは無かった。受領証では、新しい 4 件を含む受入基準 1180 件がすべて pass で、sdh check のエラーは 0 件である。
       concerns:
-          - 機能仕様の確認の後、コードを書き終えるまで sdh check と CI は不合格になる。docs/03 に「正常」と書いてあるが、利用者が驚きやすいので、PR の説明とデモでも伝えるとよい（差し戻す理由ではない）
-          - 書き間違いも保留になり、通常の sdh check の表示では未観測の件数しか分からない。審査・承認の画面の未観測の節には名前ごとに出て、skill にも --format json で確かめる手順があるので、許容できる
-          - skills/sdh-feature/SKILL.md には、保留した名前を確かめる手順が無い。型の名前は sdh-strategy と sdh-model で確かめ、承認の画面にも出るので、次に直すときに足せば足りる
-          - spec/reviews/verify.yaml の round は 1 だが、資料によると AI レビューは 3 回以上行っている。回数の経緯は記録だけでは分からないので、PR の説明に書くとよい
-          - sdh check に、verify の承認の失効（SIGNOFF-STALE）と ENV-DECLARED の警告 3 件が残っている。前者は今回の確認で解消する見込み。後者が指すファイルは今回の差分に含まれず、止める理由にならない
+          - sdh new change --story は番号だけの ID を受け付けないまま。ストーリーが求める 2 つの用途の外で、理由は仕様（REQ-0002-10-SHORTID）に、使い方は docs/04-tool.md と skills/sdh-story/SKILL.md に書いてあるので、差し戻しの理由にはしない。PR の説明にも書くとよい
+          - sdh delegate の --story の説明（src/confirmation/presentation/delegate.rs の 23 行目）は「STORY-…」のままで、番号だけでもよいことが端末の説明からは分からない。README・docs・skill には書いてあるので、直さなくても困らない
+          - sdh check の SIGNOFF-STALE（verify の承認の失効）は、今回の仕様の変更によるもので、この合議の記録で解消する見込み。記録の後に sdh check で消えたことを確かめる。ENV-DECLARED の 3 件が指すファイルは、今回の差分に含まれない
     - panelist: skeptic-2
       stance: skeptic
       vote: approve
-      reason: 'STORY-0005-PLANNEDNAME の「これから作る名前を先に書いても、コードを書く工程まで進みたい」に応えている。carries の値オブジェクトは戦略設計の審査まで、型の名前は機能仕様の確認まで、エラーにせず未観測になり、issue #83 の 3 種類（SPEC-ID・MODEL-CODE-NAME・GLOSSARY-CODE-NAME）で審査・承認・合議が止まらない。コードを書かないまま verify や変更要求を確認すると拒否されることも、コード（readiness.rs と工程の順）とテストで確かめ、受領証は 1176 件すべて pass で、差し戻すほどの問題は見つからなかった。'
+      reason: STORY-0006-SHORTID の「番号だけの ID でも、任せるストーリーと関連を見るストーリーを指したい」は、sdh delegate と sdh story tree の両方が同じ探し方（Spec::stories_of）を使う形で実現しており、案内どおりの番号だけの入力で作業を始められる。全体の一致を先に使うこと・違うキーワード・桁の足りない ID・番号の重複・番号の無い ID の場面もコードとテストで確かめられ、委任の記録にはキーワードを含む ID が残る。受領証は 1180 件すべて pass、sdh check のエラーは 0 件で、差し戻す問題は見つからなかった。
       concerns:
-          - issue の案は「verify の確認まではエラーにしない」だが、実装は、型の名前を機能仕様の確認の後からエラーにする。コードを書き終えるまで sdh check と CI は不合格になる。確認済みの仕様（POL-0510-PLANNED-NAME）と docs/03 に理由と「正常」との説明があり、コードは書けるので反対はしない。PR とデモの説明にも書くとよい
-          - 書き間違いや、消した名前も未観測になり、sdh check の文字の出力では件数しか見えない。確認の画面には 1 件ずつ出て、skill にも JSON で確かめる手順があり、後の工程でエラーになるので、差し戻すほどではない
-          - 検査範囲の審査の記録が 1 つも無い案件（issue の再現の手順のまま）では、今までどおりエラーになる。仕様で決めたとおりだが、再現の手順で試す人が直っていないと誤解しないよう、PR に書くとよい
+          - spec/reviews/verify.yaml は round 1・findings が空で、1 回目に見つけて直した指摘 3 件が記録からは分からない。資料に説明があるので差し戻す理由にはしないが、PR の説明に書いておくとよい。
+          - sdh new change --story は番号だけの ID を受け付けないまま残る。ストーリーの求める 2 つの用途の外で、docs/04-tool.md と skills/sdh-story/SKILL.md に明記されているので、今回はこのままでよい。
+          - sdh check に SIGNOFF-STALE（verify の承認の失効）の警告があるが、今回の仕様の変更によるもので、この合議の記録で解消する見込み。ENV-DECLARED の警告 3 件は、今回の差分に無いファイルのもの。
