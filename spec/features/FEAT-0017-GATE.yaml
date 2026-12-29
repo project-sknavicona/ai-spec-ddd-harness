@@ -114,7 +114,7 @@ requirements:
       elements: [HookDecision, INV-0701-DENY-REASON, INV-0702-RECORDS]
       contracts: ["Claude Code のプラグインとフック"]
   - id: REQ-0017-16-MERGE-RECORDS
-    ears: "相手のコミットが 1 つの git のマージの途中で、Bash の実行の間に、確認の記録（AI レビューと対処の記録を除く）が書かれたか無くなったとき、システムは、記録の合わせ方で決まる内容と同じか、衝突したままで git が残した内容から変わっていなければ、規則に反する書き込みとして扱わず、そうでなければ、sdh merge-records の実行を案内する理由を付けて decision の block を返さなければならない。内容を決められない記録は、衝突したままで git が残した内容から変わっていなければ対象にせず、そうでなければ、マージの途中でないときと同じに調べ、block の理由では、読めない記録と、人に直してもらうことを案内しなければならない"
+    ears: "相手のコミットが 1 つの git のマージの途中で、Bash の実行の間に、確認の記録（AI レビューと対処の記録を除く）が書かれたか無くなったとき、システムは、記録の合わせ方で決まる内容と同じか、衝突したままで git が残した内容から変わっていなければ、規則に反する書き込みとして扱わず、そうでなければ、sdh merge-records の実行を案内する理由を付けて decision の block を返さなければならない。内容を決められない記録は、衝突したままで git が残した内容から変わっていなければ対象にせず、そうでなければ、マージの途中でないときと同じに調べ、block の理由では、読めない記録と、人に直してもらうことを案内しなければならない。自分の側・相手の側・分かれる前のどれにも無い記録が書かれたときは、マージの途中でないときと同じに扱わなければならない"
     rationale: "ストーリー STORY-0008-MERGE から：マージで変わっただけの記録まで取り消させると、AI は取り込みを終えられない。AI が決めた：どちらかの側にそろえるだけのものも調べないと、委任や、続けて通らなかった回数を消せる。理由で git checkout を勧めると、AI が取り込みをやめるか、記録を選んでしまう。決められない記録に sdh merge-records を案内すると、同じ誤りを繰り返す"
     touches:
       context: gate
@@ -128,7 +128,7 @@ requirements:
       elements: [HookDecision, INV-0703-STAGE]
       contracts: ["Claude Code のプラグインとフック", "git コマンド"]
   - id: REQ-0017-18-MERGE-DELETED
-    ears: "相手のコミットが 1 つの git のマージの途中で、Bash の実行の間に AI レビュー・対処・受領証・環境の記録が無くなったとき、システムは、それが相手のコミットに無く、分かれた時点から自分の側が変えていないものか、記録の合わせ方で無くなるものなら、規則に反する削除として扱ってはならない。ほかは、マージの途中でないときと同じに扱わなければならない"
+    ears: "相手のコミットが 1 つの git のマージの途中で、Bash の実行の間に AI レビュー・対処・受領証・環境の記録が無くなったとき、システムは、それが相手のコミットに無く、分かれた時点から自分の側が変えていないものか、記録の合わせ方で無くなるものなら、規則に反する削除として扱ってはならない。ほかの削除は、AI レビューと対処では sdh merge-records の実行を案内する理由を付けて、受領証と環境の記録ではマージの途中でないときと同じ理由を付けて、decision の block を返さなければならない"
     rationale: "ストーリー STORY-0008-MERGE から AI が決めた：相手が削除した記録を git が消しただけで取り消させると、取り込みを終えられない。条件を付けないと、マージの途中に、fail の残る受領証や環境の記録を消せる"
     touches:
       context: gate
@@ -454,7 +454,7 @@ acceptance:
     requirement: REQ-0017-16-MERGE-RECORDS
     given: "両側が委任の記録を変え、相手の側の委任の記録が YAML として読めないマージの途中である"
     when: "Bash の実行の間に、git merge で衝突させただけの場合、委任の記録を自分の側の内容にした場合、委任を 1 件書き足した場合で、sdh hook post-tool-use を呼ぶ"
-    then: "衝突させただけのときと、自分の側の内容（最後のコミットと同じ）にしたときは、標準出力が空になる。書き足したときは decision が block で、理由に、読めない spec/delegations.yaml と「相手の側」と「人に直してもらって」が入り、「sdh merge-records を実行」は入らない"
+    then: "衝突させただけのときと、自分の側の内容（最後のコミットと同じ）にしたときは、標準出力が空になる。書き足したときは decision が block で、理由に、読めない spec/delegations.yaml と「相手の側」と「人に直してもらって」が入り、「sdh merge-records で合わせて」と「git checkout」は入らない"
   - id: AC-0017-65-MERGE-WRITE
     requirement: REQ-0017-02-PROTECT
     given: "両側が委任の記録を変えて衝突しているマージの途中である"
@@ -485,3 +485,13 @@ acceptance:
     given: "両側が model の組を変え、相手の側には model の AI レビューの記録が無い。自分の側にはある"
     when: "マージの途中で、Bash の実行の間に sdh merge-records を実行し、sdh hook post-tool-use を呼ぶ"
     then: "AI レビューの記録は無くなり、標準出力は空になる"
+  - id: AC-0017-71-MERGE-REVIEW-DELETED
+    requirement: REQ-0017-18-MERGE-DELETED
+    given: "どちらの側も変えていない field の AI レビューの記録がある、マージの途中である"
+    when: "Bash の実行の間に、その記録を消し、sdh hook post-tool-use を呼ぶ"
+    then: "decision が block で、理由にそのパスと「sdh merge-records で合わせて」が入る。sdh merge-records を実行すると、記録は元に戻る"
+  - id: AC-0017-72-MERGE-UNTOUCHED
+    requirement: REQ-0017-16-MERGE-RECORDS
+    given: "どちらの側も変えていない field の審査の記録があり、model の承認の記録はどの側にも無い、マージの途中である"
+    when: "Bash の実行の間に、field の審査の記録を書き換えた場合と、model の承認の記録を手で足した場合で、sdh hook post-tool-use を呼ぶ"
+    then: "どちらも decision が block になる。理由は、書き換えたときは「sdh merge-records で合わせて」、足したときはマージの途中でないときと同じ「書き換えを元に戻し」が入る"
