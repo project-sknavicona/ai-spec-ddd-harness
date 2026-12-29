@@ -5,7 +5,6 @@ use sdh::showcase::domain::figure_speech::figure_speech;
 use sdh::showcase::presentation::explain::id_tips::with_id_tips;
 use sdh::verdict::domain::confirmed::{SignoffKind, SignoffStatus};
 
-use super::running::Server;
 use super::pages::{Viewed, check_titles, has, part_of, text, titles};
 use crate::support::confirming::{APPROVER, AUTHOR, Confirming, FEATURE, bundle, change, full_project, undecided_field};
 use crate::support::spec_project::SpecProject;
@@ -138,8 +137,8 @@ fn ac_0019_66_time_numbers_have_tips() {
         .with("spec/contexts/ordering/model.yaml", model)
         .with("spec/decisions/ADR-0X54G1A8-ONE-WAY.md", "---\nformat: sdh/decision@1\nid: ADR-0X54G1A8-ONE-WAY\ntitle: 一方向にする\n---\n");
     let c = Confirming::new(&project);
-    let server = Server::start(&c.0);
-    let page = server.page("/d/model/*");
+    let v = Viewed::new(&c);
+    let page = with_id_tips(v.given(), &v.full_text("model"));
     let reason = page.split("のとおり").find(|part| part.contains("INV-0X54G1A8-KEEP") && part.contains("ADR-0X54G1A8-ONE-WAY")).unwrap();
     let inv = "data-tip=\"不変条件（ordering・Order）：合計は明細の和である\">INV-0X54G1A8-KEEP</span> と ";
     let adr = "data-tip=\"設計判断の記録：一方向にする\">ADR-0X54G1A8-ONE-WAY</span>";
