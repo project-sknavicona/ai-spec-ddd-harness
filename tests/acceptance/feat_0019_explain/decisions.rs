@@ -141,9 +141,11 @@ fn ac_0019_66_time_numbers_have_tips() {
     let server = Server::start(&c.0);
     let page = server.page("/d/model/*");
     let reason = page.split("のとおり").find(|part| part.contains("INV-0X54G1A8-KEEP") && part.contains("ADR-0X54G1A8-ONE-WAY")).unwrap();
-    let reason = &reason[reason.len().saturating_sub(700)..];
-    println!("実際: 理由の文={reason}");
-    assert!(reason.contains("不変条件（ordering・Order）：合計は明細の和である") && reason.contains("一方向にする"));
+    let inv = "data-tip=\"不変条件（ordering・Order）：合計は明細の和である\">INV-0X54G1A8-KEEP</span> と ";
+    let adr = "data-tip=\"設計判断の記録：一方向にする\">ADR-0X54G1A8-ONE-WAY</span>";
+    let (_, shown) = reason.split_once(inv).expect("不変条件の説明が、理由の文の ID に付いていない");
+    println!("実際: 理由の文={inv}{shown}");
+    assert!(shown.contains(adr), "設計判断の説明が付いていない");
 }
 
 #[test]

@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 use crate::specification::domain::change::Observation;
-use crate::specification::domain::identifier::is_time_number;
+use crate::specification::domain::identifier::{is_time_number, keyword};
 use crate::specification::domain::spec::Spec;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -30,13 +30,16 @@ enum Order {
 
 impl Order {
     fn of(id: &str) -> Order {
-        let last = id.rsplit('-').next().unwrap_or(id);
-        if is_time_number(last) { Order::Time } else { last.parse().map_or(Order::Keyword, Order::Number) }
+        if !keyword(id).is_empty() {
+            return Order::Keyword;
+        }
+        let number = id.rsplit('-').next().unwrap_or(id);
+        if is_time_number(number) { Order::Time } else { number.parse().map_or(Order::Keyword, Order::Number) }
     }
 }
 
 impl UnclaimedObservation {
-    /// 約束に関わるものを先に、その中は ID の番号の順に並べた一覧。
+    /// 約束に関わるものを先に並べた一覧。その中は、キーワードの無い ID（数の番号、8 文字の番号の順）、キーワードのある ID（文字の順）。
     pub fn list(spec: &Spec) -> Vec<UnclaimedObservation> {
         let promises = promise_kinds(spec);
         let claimed: BTreeSet<&str> = spec.changes.iter().flat_map(|c| &c.value.sources).map(String::as_str).collect();
