@@ -2,8 +2,8 @@ format: sdh/signoff@1
 kind: approval
 bundle: feature
 by: ai-panel
-at: "2026-12-29T09:47:57Z"
-tool_version: 0.12.6
+at: "2026-12-29T12:53:07Z"
+tool_version: 0.12.7
 files:
     - path: spec/contexts/attestation/model.yaml
       blob: 40b489b2cfabd21291aee75e7c71a4a6f9db5b1c
@@ -30,7 +30,7 @@ files:
     - path: spec/features/FEAT-0001-SPECFORM.yaml
       blob: ab11956dcd63ec41ff3fcd45c6123f2d73d25fd7
     - path: spec/features/FEAT-0002-TEMPLATE.yaml
-      blob: e13bb84c2489bbba5a3da206ccad0d079afc9461
+      blob: a7f359265a82ecaf11de75071ff807ae5ab4280c
     - path: spec/features/FEAT-0003-OBSERVE.yaml
       blob: 9b1d2446515b127c55ea0efa96ae47d0a027e2cb
     - path: spec/features/FEAT-0004-VISUAL.yaml
@@ -105,5 +105,5 @@ files:
       blob: 8fe1fbaf0b3ffe83a900d593fd92caafebda5e42
     - path: spec/flows/FLOW-0011-DETAIL-DIGEST.yaml
       blob: 0124130c6d754cad66623964a9a205e149f0b1e4
-round: 1
+round: 2
 epoch: 0
