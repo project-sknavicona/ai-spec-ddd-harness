@@ -71,7 +71,7 @@ user-invocable: false
 
 ## しないこと
 
-- 審査・承認・受容・見直し・取り消し・委任のコマンド（`sdh examine`・`sdh approve`・`sdh accept`・`sdh restart`・`sdh undo`・`sdh delegate`）を実行しません。人の端末でしか実行できず、AI が実行するとフックが拒否します。
+- 審査・承認・受容・見直し・取り消し・委任のコマンド（`sdh examine`・`sdh approve`・`sdh accept`・`sdh restart`・`sdh undo`・`sdh delegate`）を実行しません。人の端末でしか実行できず、AI が実行するとフックが拒否します。使い方を見る `--help` だけは、AI も実行できます（ほかの引数は付けません）。
 - `spec/` を書き換えません。
 - 出力した zip と音声をコミットしません。
 - 頼まれていない相手・場所（宅配ボックス以外のサービスなど）へ zip を送りません。zip には仕様の内容がそのまま入ります。

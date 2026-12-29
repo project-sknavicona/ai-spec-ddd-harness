@@ -91,13 +91,26 @@ impl Reader<'_> {
         }
     }
 
-    /// `>&2` のような番号への出力は、書き込みにしない。番号は語として残る。
+    /// `>&2` のような番号への出力と `>&-` は、書き込みにせず、語にも入れない。`>& ファイル` は、ファイルへの書き込みになる。
     fn redirect(&mut self) {
         self.end_word();
         self.skip(b'>');
-        if !self.skip(b'&') {
+        let is_descriptor = self.skip(b'&') && self.skip_descriptor();
+        if !is_descriptor {
             self.redirecting = true;
         }
+    }
+
+    /// 続きが、出力の番号か `-` だけの語なら読み飛ばす。
+    fn skip_descriptor(&mut self) -> bool {
+        let digits = self.rest.iter().take_while(|b| b.is_ascii_digit()).count();
+        let length = if digits == 0 && self.rest.first() == Some(&b'-') { 1 } else { digits };
+        let (descriptor, rest) = self.rest.split_at(length);
+        let found = !descriptor.is_empty() && rest.first().is_none_or(|b| b" \t\n;&|()<>`".contains(b));
+        if found {
+            self.rest = rest;
+        }
+        found
     }
 
     fn end_word(&mut self) {
@@ -136,7 +149,18 @@ mod tests {
     fn redirects() {
         let command = |line: &str| read_commands(line).remove(0);
         assert_eq!(command("echo x > a 2>/dev/null >>b").redirects, ["a", "/dev/null", "b"]);
-        assert_eq!(command("t 2>&1 >out"), ShellCommand { words: vec!["t".into(), "1".into()], redirects: vec!["out".into()] });
+        assert_eq!(command("t 2>&1 >out"), ShellCommand { words: vec!["t".into()], redirects: vec!["out".into()] });
+        for (line, words, redirects) in [
+            ("t 2>&- a", &["t", "a"][..], &[][..]),
+            ("t >&2; u", &["t"], &[]),
+            ("t >& out a", &["t", "a"], &["out"]),
+            ("t >&out", &["t"], &["out"]),
+            ("t >&1x", &["t"], &["1x"]),
+            ("t >&-x", &["t"], &["-x"]),
+        ] {
+            let read = command(line);
+            assert_eq!((read.words, read.redirects), (words.iter().map(|w| w.to_string()).collect(), redirects.iter().map(|r| r.to_string()).collect()), "{line}");
+        }
         assert_eq!(read_commands("echo x >| a")[1].redirects, ["a"]);
     }
 }

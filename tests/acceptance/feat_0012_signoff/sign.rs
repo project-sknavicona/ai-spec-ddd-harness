@@ -41,6 +41,23 @@ fn ac_0012_16_terminal() {
     is_refused(decide(&|_| None, false), &["approve", "model", "-y"]);
 }
 
+#[test]
+fn ac_0012_87_help() {
+    let c = Confirming::new(&full_project());
+    let spec = || -> Vec<_> { c.0.files().into_iter().filter(|f| f.starts_with("spec/")).map(|f| (c.0.read(&f), f)).collect() };
+    let before = spec();
+    assert!(!before.is_empty());
+    for name in ["examine", "approve", "accept", "restart", "undo", "delegate"] {
+        for option in ["--help", "-h"] {
+            let output = c.run_where(APPROVER, &[name, option], &reasons(), &|| Err(NOT_HUMAN_TEXT.to_string()));
+            assert_eq!((output.code, output.stderr.lines().next()), (2, Some(format!("Usage of {name}:").as_str())), "{name} {option}");
+            assert!(!(output.stdout + &output.stderr).contains(NOT_HUMAN_TEXT), "{name} {option}");
+        }
+    }
+    assert_eq!(spec(), before);
+    assert_eq!(c.records(), []);
+}
+
 /// sdh status は、gate のテストで確かめる。
 #[test]
 fn ac_0012_17_terminal() {
