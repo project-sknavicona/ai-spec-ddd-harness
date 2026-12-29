@@ -51,6 +51,7 @@ fn ac_0012_87_help() {
     for name in ["examine", "approve", "accept", "restart", "undo", "delegate"] {
         for option in ["--help", "-h"] {
             let output = run_sdh(c.0.path(), &[name, option], &[("CLAUDECODE", "1")]);
+            println!("実際: sdh {name} {option} 終了コード={}\n{}{}", output.code, output.stdout, output.stderr);
             assert_eq!((output.code, output.stderr.lines().next()), (2, Some(format!("Usage of {name}:").as_str())), "{name} {option}");
             assert!(!(output.stdout + &output.stderr).contains(NOT_HUMAN_TEXT), "{name} {option}");
         }
