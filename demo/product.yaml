@@ -65,6 +65,9 @@ chapters:
   - story: STORY-0007-HELP
     title: AI がコマンドの使い方を確かめる
     narration: "AI に作業を任せる人は、人だけが実行できるコマンドの使い方を AI が見られず、正しい入力を案内してもらいにくいことに困っていました。今は、AI が使い方を見られます。"
+  - story: STORY-0008-MERGE
+    title: ほかの作業を AI が取り込む
+    narration: "いくつかの作業を同時に進める人は、確認の記録がぶつかるたびに、端末で取り込みをやり直すことに困っていました。今は、AI が記録を合わせて取り込めます。"
 scenes:
   - title: "sdh とは"
     lines:
@@ -119,6 +122,9 @@ scenes:
   - from: { story: STORY-0006-SHORTID, scene: 5 }
   - from: { story: STORY-0007-HELP, scene: 3 }
   - from: { story: STORY-0007-HELP, scene: 4 }
+  - from: { story: STORY-0008-MERGE, scene: 3 }
+  - from: { story: STORY-0008-MERGE, scene: 4 }
+  - from: { story: STORY-0008-MERGE, scene: 5 }
   - title: "まとめ"
     lines:
       - { text: "最後に、ここまでの内容をまとめます。" }
