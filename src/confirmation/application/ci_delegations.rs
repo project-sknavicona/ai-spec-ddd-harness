@@ -1,4 +1,4 @@
-//! 方針 CiRecords（POL-0603-CI-RECORDS）のうち、委任の履歴の検査：承諾したのが任せた人か、期限の始まりが消えたか後ろへ変わっていないか。
+//! 方針 CiRecords（POL-0603-CI-RECORDS）のうち、委任の履歴の検査：委任と承諾をコミットしたのが任せた人か、任せた人・種類・印が書き換えられていないか、期限の始まりが消えたか後ろへ変わっていないか。
 //! 今の時刻は使わず、記録の日時どうしを比べる。
 
 use std::collections::BTreeMap;
@@ -125,9 +125,13 @@ fn origin_problems(now: &Delegation, past: &[Version<&Delegation>]) -> Vec<Strin
     if !SamePerson::wrote(&first.author, &first.record.by) {
         problems.push(format!("記録を、任せた人（{}）と違う人（{}）が最初にコミットしています", first.record.by, first.author));
     }
-    let fields = [("任せた人（by）", &first.record.by, &now.by), ("種類（cycle）", &first.record.cycle, &now.cycle), ("印（until）", &first.record.until, &now.until)];
-    let changed = fields.into_iter().filter(|(_, before, after)| before != after);
-    problems.extend(changed.map(|(name, ..)| format!("{name}が、最初のコミット（{}）と違います", first.commit)));
+    let fields = [
+        ("任せた人（by）", SamePerson::is(&first.record.by, &now.by)),
+        ("種類（cycle）", first.record.cycle == now.cycle),
+        ("印（until）", first.record.until == now.until),
+    ];
+    let changed = fields.into_iter().filter(|(_, is_same)| !is_same);
+    problems.extend(changed.map(|(name, _)| format!("{name}が、最初のコミット（{}）と違います", first.commit)));
     problems
 }
 

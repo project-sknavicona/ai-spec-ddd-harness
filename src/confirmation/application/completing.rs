@@ -35,7 +35,7 @@ impl NotCompletable {
     /// 次にすること。
     pub fn next_step(&self) -> &'static str {
         match self {
-            NotCompletable::Unconfirmed(_) => "失効した確認をやり直す。どの工程からかは、sdh status に出ます",
+            NotCompletable::Unconfirmed(_) => "有効でない確認を済ませる。どの工程からかは、sdh status に出ます",
             NotCompletable::NoChange(_) => "この作業の変更要求を確認する",
             NotCompletable::Unchecked(_) => "AI が問題を直し、sdh attest と sdh review をやり直す。済むまで承諾できません",
         }

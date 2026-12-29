@@ -588,7 +588,7 @@ fn section(file: &str, heading: &str) -> String {
 fn ac_0028_26_docs() {
     const RUN: &str = "skills/sdh-run/SKILL.md";
     const TOOL: &str = "docs/04-tool.md";
-    let ending = ["デモを見せ", "sdh complete", "14 日", "同じ委任のまま", "別の作業を頼まれた", "承諾をコミットした状態でマージするのを勧め"];
+    let ending = ["デモを見せ", "承諾待ち", "sdh complete", "14 日", "同じ委任のまま", "別の作業を頼まれた", "承諾をコミットした状態でマージするのを勧め"];
     let merged = ["委任が使えない", "別のストーリーのもの", "sdh delegate --story <自分のストーリー>"];
     let not_done = ["承諾するまで、作業が完了したと伝えません"];
     for (file, heading, wants) in [
@@ -605,6 +605,10 @@ fn ac_0028_26_docs() {
             assert!(text.contains(want), "{file}：{want}");
         }
     }
+    let steps = section(RUN, "## 手順");
+    let place = |want: &str| steps.find(want).unwrap_or_else(|| panic!("手順に「{want}」が無い"));
+    println!("実際: お披露目={} 承諾を頼む={}", place("お披露目し"), place("人に承諾を頼みます"));
+    assert!(place("お披露目し") < place("人に承諾を頼みます"));
 }
 
 #[test]
@@ -725,6 +729,15 @@ fn ac_0028_36_behind_expired() {
     assert!(line.contains("先に sdh delegate --revoke") && line.contains(S2) && line.contains(B));
 }
 
+/// 期限が過ぎて任せ直した作業がいちばん新しければ、やめるのではなく、承諾するよう案内する。
+#[test]
+fn a_redelegated_work_is_completed_before_another() {
+    let c = acceptable(&[marked(S1, A, 40), expired(S2, A), marked(S2, A, 5)]);
+    let shown = status(&c, A);
+    let line = shown.lines().find(|line| line.starts_with(LEFT_BEHIND)).unwrap();
+    assert!(line.contains("先に sdh complete で、ストーリー STORY-0002 の作業を承諾してから") && !line.contains("--revoke"));
+}
+
 /// この作業で確認した変更要求が 1 つも無ければ、承諾できない。
 #[test]
 fn a_change_confirmed_before_the_work_is_not_completed() {
@@ -787,7 +800,10 @@ mod pages {
         let server = start(&c);
         let (sheet, index) = (server.page("/j/"), server.page("/spec/"));
         assert!(has(&index, "AI の合議で") && !has(&index, NO_HUMAN) && !has(&sheet, NO_COMMAND));
-        assert_eq!(sheet.matches("id=\"completion\"").count(), 1);
+        // 工程ごとの本文は id が変わるので、囲みの文で数える
+        let shown = sheet.matches("次にすること：承諾").count();
+        println!("実際: /j/ の承諾の案内={shown} 回");
+        assert_eq!(shown, 1);
 
         let stale = acceptable(&[awaiting(S1, A)]);
         change_feature(&stale);

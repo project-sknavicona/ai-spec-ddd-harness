@@ -11,9 +11,9 @@ use crate::specification::domain::bundle::{BundleName, Stage};
 use crate::specification::domain::spec::Spec;
 
 const FORMAT: &str = "sdh/delegations@1";
-/// 新しく作る・機能を足す作業。実装と検証を確認すると終わる。
+/// 新しく作る・機能を足す作業。最後の工程成果物は、実装と検証。
 const CYCLE_NEW: &str = "new";
-/// 変更要求の作業。ストーリーの変更要求を確認すると終わる。
+/// 変更要求の作業。最後の工程成果物は、ストーリーの変更要求。
 const CYCLE_CHANGE: &str = "change";
 /// 人の承諾で終わる委任の印。
 const UNTIL_COMPLETED: &str = "completed";
@@ -339,7 +339,7 @@ impl DelegationRecords {
     }
 
     /// 承諾を待っている作業。期限が過ぎたものを含む。新しい順。
-    pub fn completion_pending_works(&self) -> Vec<Work> {
+    fn completion_pending_works(&self) -> Vec<Work> {
         self.unfinished_works().into_iter().filter(Work::is_completion_pending).collect()
     }
 

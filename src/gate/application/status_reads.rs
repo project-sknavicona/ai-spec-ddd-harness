@@ -179,9 +179,12 @@ impl<'a> StatusReads<'a> {
         let records: DelegationRecords = self.project.delegations().unwrap_or_default();
         let works = records.works_for(&git::user_email(&self.loaded.root));
         let latest = records.latest().cloned();
-        let blocking = match self.project.state_in(&records) {
-            DelegationState::Active => latest.map(Blocking::Active),
-            _ => latest.filter(|latest| works.own.first().is_some_and(|work| work.newest() == latest)).map(Blocking::OwnPending),
+        // 期限が過ぎて任せ直した作業は、任されていても承諾できるので、やめる案内より先に調べる
+        let is_own_pending = |latest: &Delegation| works.own.first().is_some_and(|work| work.newest() == latest);
+        let blocking = match latest {
+            Some(latest) if is_own_pending(&latest) => Some(Blocking::OwnPending(latest)),
+            Some(latest) if self.project.state_in(&records) == DelegationState::Active => Some(Blocking::Active(latest)),
+            _ => None,
         };
         OpenWorks {
             blocking,
