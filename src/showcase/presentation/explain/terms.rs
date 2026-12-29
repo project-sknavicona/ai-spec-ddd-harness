@@ -10,6 +10,7 @@ use super::escape::esc;
 use super::writer::Place;
 use crate::showcase::domain::materials::Materials;
 use crate::specification::domain::context_map::Term;
+use crate::specification::domain::identifier::WRITTEN_NUMBER_PATTERN;
 use crate::verdict::domain::decision_point::wording::{context_label, first_sentence};
 
 /// sdh の仕組みの用語と、設計の用語。
@@ -143,7 +144,7 @@ struct TermMarker<'a> {
 impl<'a> TermMarker<'a> {
     /// タグの無い文に、意味を添える。長い用語が当たった所では、短い用語を探さない。
     fn mark(&mut self, text: &str) -> String {
-        static DECISION: LazyLock<Regex> = LazyLock::new(|| pattern(r"ADR-[0-9]+(?:-[A-Z][A-Z0-9]*)*"));
+        static DECISION: LazyLock<Regex> = LazyLock::new(|| pattern(&format!("ADR-{WRITTEN_NUMBER_PATTERN}(?:-[A-Z][A-Z0-9]*)*")));
         let mut taken: Vec<Range<usize>> = vec![];
         let mut marks: Vec<(Range<usize>, &str)> = vec![];
         for (term, meaning) in self.notes {
@@ -191,7 +192,7 @@ fn is_part_of_word(text: &str, place: &Range<usize>) -> bool {
 /// 本文の中の ID（`REQ-0001-01` など）を、同じページの中の、その要素へのリンクにする。
 pub fn link_ids(html: &str, places: &[Place]) -> String {
     static WRITTEN: LazyLock<Regex> =
-        LazyLock::new(|| pattern(r"<code>((REQ|AC|INV|POL|FLOW|E2E|REL|TR|FEAT|CHG)-[0-9]+(?:-[0-9]+)*)</code>"));
+        LazyLock::new(|| pattern(&format!("<code>((REQ|AC|INV|POL|FLOW|E2E|REL|TR|FEAT|CHG)-{WRITTEN_NUMBER_PATTERN}(?:-[0-9]+)*)</code>")));
     static ID: LazyLock<Regex> = LazyLock::new(|| pattern(r#"\sid="([^"]+)""#));
     let labels: BTreeMap<&str, &str> = places.iter().map(|(id, label)| (id.as_str(), label.as_str())).collect();
     let elements: Vec<(usize, &str)> = ID.captures_iter(html).filter_map(|c| Some((c.get(0)?.start(), c.get(1)?.as_str()))).collect();

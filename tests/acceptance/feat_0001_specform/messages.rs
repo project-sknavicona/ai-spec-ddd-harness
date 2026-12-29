@@ -196,7 +196,7 @@ fn label_cases() -> Vec<Case> {
 
 /// ID と参照。
 fn id_cases() -> Vec<Case> {
-    let form = "（FLOW-<4 桁以上の番号>。後ろに -<英大文字のキーワード> を付けてよい）";
+    let form = "（FLOW-<番号>。番号は、sdh new が付ける 8 文字か、4 桁以上の数字。後ろに -<英大文字のキーワード> を付けてよい）";
     let child = "-<機能仕様の番号>-<2 桁以上の番号>。後ろに -<英大文字のキーワード> を付けてよい）";
     let with_id = |id: &str| project().with(&format!("spec/flows/{id}.yaml"), &flow("", "[{ context: main }]").replace("FLOW-0001", id));
     let two = |second: &str| {

@@ -1,9 +1,11 @@
 //! 要判断事項の一覧と、作り直しても同じ HTML になること。
 
 use sdh::confirmation::domain::resolution::{Resolution, ResolutionRecords};
+use sdh::showcase::domain::figure_speech::figure_speech;
 use sdh::showcase::presentation::explain::id_tips::with_id_tips;
 use sdh::verdict::domain::confirmed::{SignoffKind, SignoffStatus};
 
+use super::running::Server;
 use super::pages::{Viewed, check_titles, has, part_of, text, titles};
 use crate::support::confirming::{APPROVER, AUTHOR, Confirming, FEATURE, bundle, change, full_project, undecided_field};
 use crate::support::spec_project::SpecProject;
@@ -125,4 +127,29 @@ fn ac_0019_30_ids_have_tips() {
 /// 問いの文から、コードの印を除いたもの。
 fn plain(title: &str) -> String {
     title.replace('`', "")
+}
+
+#[test]
+fn ac_0019_66_time_numbers_have_tips() {
+    let model = "format: sdh/model@1\ncontext: ordering\naggregates:\n  - name: Order\n    root: Order\n    invariants:\n      - { id: INV-0X54G1A8-KEEP, statement: 合計は明細の和である, rationale: r }\npolicies:\n  - { id: POL-0X54G1A8, name: Rule, statement: s, rationale: INV-0X54G1A8-KEEP と ADR-0X54G1A8-ONE-WAY のとおり }\n";
+    let project = SpecProject::new()
+        .with("spec/field.yaml", "format: sdh/field@1\ncontexts: [ordering]\nlaws: [builtin/*]\n")
+        .with("spec/strategic/context-map.yaml", "format: sdh/context-map@1\ncontexts:\n  - name: ordering\n")
+        .with("spec/contexts/ordering/model.yaml", model)
+        .with("spec/decisions/ADR-0X54G1A8-ONE-WAY.md", "---\nformat: sdh/decision@1\nid: ADR-0X54G1A8-ONE-WAY\ntitle: 一方向にする\n---\n");
+    let c = Confirming::new(&project);
+    let server = Server::start(&c.0);
+    let page = server.page("/d/model/*");
+    let reason = page.split("のとおり").find(|part| part.contains("INV-0X54G1A8-KEEP") && part.contains("ADR-0X54G1A8-ONE-WAY")).unwrap();
+    let reason = &reason[reason.len().saturating_sub(700)..];
+    println!("実際: 理由の文={reason}");
+    assert!(reason.contains("不変条件（ordering・Order）：合計は明細の和である") && reason.contains("一方向にする"));
+}
+
+#[test]
+fn ac_0019_67_time_numbers_are_not_read_aloud() {
+    let speech = figure_speech(&[], "注文は INV-0X54G1A8-KEEP と AC@0X54G1A8-01 を守る".replace('@', "-").as_str()).unwrap();
+    println!("実際: {}", speech.say);
+    assert!(["INV", "AC", "0X54G1A8", "KEEP", "01"].iter().all(|word| !speech.say.contains(word)));
+    assert!(speech.say.contains("注文は") && speech.say.contains("守る"));
 }

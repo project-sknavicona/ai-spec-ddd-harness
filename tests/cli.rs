@@ -419,7 +419,7 @@ fn init_and_new_pass_check() {
     let r = s(root);
     let (code, out) = sdh("", &["init", "--root", r]);
     assert_eq!(code, 0, "{out}");
-    let kinds: &[&[&str]] = &[&["feature"], &["flow"], &["observation"], &["adr"], &["change", "--affects", "main", "--source", "OBS-0001"], &["feature"]];
+    let kinds: &[&[&str]] = &[&["feature"], &["flow"], &["observation"], &["adr"], &["change", "--affects", "main", "--source", "issue-1"], &["feature"]];
     for k in kinds {
         let mut args = vec!["new"];
         args.extend_from_slice(k);
@@ -427,7 +427,7 @@ fn init_and_new_pass_check() {
         let (code, out) = sdh("", &args);
         assert_eq!(code, 0, "new {k:?}: {out}");
     }
-    assert!(root.join("spec/features/FEAT-0002.yaml").exists(), "2 つ目の機能仕様が次の ID になっていません");
+    assert_eq!(std::fs::read_dir(root.join("spec/features")).unwrap().count(), 2, "2 つ目の機能仕様が違う ID になっていません");
     let (code, out) = sdh("", &["check", "--root", r]);
     assert_eq!(code, 0, "ひな型で check がエラーになります: {out}");
 }
@@ -768,13 +768,20 @@ fn change_cause() {
     // sdh new change：--cause を書けば行に入り、省けばコメントで残る。語彙に無い値は断る
     let (code, out) = sdh("", &["new", "change", "--root", r, "--affects", "main", "--source", "issue-1", "--cause", "typo"]);
     assert!(code != 0 && out.contains("--cause typo は使えません") && out.contains("environment・learning・correction"), "{out}");
-    assert!(!root.join("spec/changes/CHG-0001.yaml").exists());
-    let (code, out) = sdh("", &["new", "change", "--root", r, "--affects", "main", "--source", "issue-1", "--cause", "correction"]);
-    assert_eq!(code, 0, "{out}");
-    let (code, out) = sdh("", &["new", "change", "--root", r, "--affects", "main", "--source", "issue-2"]);
-    assert_eq!(code, 0, "{out}");
-    let c1 = std::fs::read_to_string(root.join("spec/changes/CHG-0001.yaml")).unwrap();
-    let c2 = std::fs::read_to_string(root.join("spec/changes/CHG-0002.yaml")).unwrap();
+    assert!(!root.join("spec/changes").exists());
+    // 作ったファイルを、このテストで使う番号の ID に付け替えて、内容を返す
+    let created = |source: &str, cause: &[&str], id: &str| {
+        let (code, out) = sdh("", &[&["new", "change", "--root", r, "--affects", "main", "--source", source], cause].concat());
+        assert_eq!(code, 0, "{out}");
+        let path = out.trim().strip_prefix("作りました：").unwrap();
+        let old = path.strip_prefix("spec/changes/").unwrap().strip_suffix(".yaml").unwrap();
+        let text = std::fs::read_to_string(root.join(path)).unwrap().replace(old, id);
+        std::fs::remove_file(root.join(path)).unwrap();
+        w(root, &format!("spec/changes/{id}.yaml"), &text);
+        text
+    };
+    let c1 = created("issue-1", &["--cause", "correction"], "CHG-0001");
+    let c2 = created("issue-2", &[], "CHG-0002");
     assert!(c1.contains("\ncause: correction"), "{c1}");
     assert!(c2.contains("\n# cause:") && !c2.contains("\ncause:"), "{c2}");
     // 原因の種類が無い変更要求（これまでの書き方）も、そのまま check を通る
@@ -1720,8 +1727,9 @@ fn rounds_fold_and_restart() {
     assert!(out.contains("field の修正は、model の確認にまとめられます") && out.contains("field を 3 回目として確認することもできます"), "{out}");
     assert!(out.contains("見直しの提案（model の確認"), "{out}");
     // AI の合議に任されている間は、見直しを人に尋ねず、このまま確かめて進むと出す
-    assert_eq!(sdh("", &["new", "story", "--root", r, "--as", "司書", "--want", "期限切れを毎朝見たい", "--so-that", "督促を漏れなくするため"]).0, 0);
-    let (code, out) = sdh("", &["delegate", "--root", r, "--story", "STORY-0001", "-y"]);
+    let (code, out) = sdh("", &["new", "story", "--root", r, "--as", "司書", "--want", "期限切れを毎朝見たい", "--so-that", "督促を漏れなくするため"]);
+    assert_eq!(code, 0, "{out}");
+    let (code, out) = sdh("", &["delegate", "--root", r, "--story", &created_story(&out), "-y"]);
     assert_eq!(code, 0, "{out}");
     let (_, out) = sdh("", &["status", "--root", r]);
     assert!(out.contains("AI の合議に任されているので、見直さずにこのまま確認して進みます") && !out.contains("見直しの提案"), "{out}");
@@ -1889,6 +1897,7 @@ fn delegate_and_panel() {
     git_init(root, "dev", "dev@example.com");
     let (code, out) = sdh("", &["new", "story", "--root", r, "--as", "図書館の司書", "--want", "期限切れの貸出を毎朝一覧で見たい", "--so-that", "督促の電話を漏れなくかけられるから"]);
     assert_eq!(code, 0, "{out}");
+    let story = &created_story(&out);
     let (_, out) = sdh("", &["check", "--root", r]);
     assert!(!out.contains("spec/stories"), "ストーリーのひな型で指摘が出ます: {out}");
     git(root, &["add", "."]);
@@ -1898,16 +1907,16 @@ fn delegate_and_panel() {
     let (code, out) = panel(root, 5, "field");
     assert!(code != 0 && out.contains("任されていません"), "{out}");
     // 任せるのは人の端末だけ
-    let (code, out) = run_with(&["delegate", "--root", r, "--story", "STORY-0001", "-y"], "", &|| Err("人の端末ではありません".into()));
+    let (code, out) = run_with(&["delegate", "--root", r, "--story", story, "-y"], "", &|| Err("人の端末ではありません".into()));
     assert!(code != 0 && out.contains("人の端末"), "{out}");
     let (code, out) = sdh("", &["delegate", "--root", r, "--story", "STORY-9999", "-y"]);
     assert!(code != 0 && out.contains("ありません"), "{out}");
-    let (code, out) = sdh("", &["delegate", "--root", r, "--story", "STORY-0001", "-y"]);
+    let (code, out) = sdh("", &["delegate", "--root", r, "--story", story, "-y"]);
     assert_eq!(code, 0, "{out}");
     git(root, &["add", "."]);
     git(root, &["commit", "-q", "-m", "delegate"]);
     let (_, out) = sdh("", &["status", "--root", r]);
-    assert!(out.contains("AI の合議") && out.contains("STORY-0001"), "{out}");
+    assert!(out.contains("AI の合議") && out.contains(story), "{out}");
 
     // 過半数（3 票）で通る。2 票では通らず、記録しない
     let (code, out) = panel(root, 3, "field");
@@ -2222,4 +2231,9 @@ fn explain_export_and_tracked_audio() {
     assert!(!status().contains("git に入っている音声"));
     git(root, &["add", "-f", ".sdh/explain/audio/0123456789abcdef.wav"]);
     assert!(status().contains("git に入っている音声：1 件"), "{}", status());
+}
+
+/// 作ったストーリーの ID。
+fn created_story(output: &str) -> String {
+    output.trim().strip_prefix("作りました：spec/stories/").unwrap().strip_suffix(".yaml").unwrap().to_string()
 }

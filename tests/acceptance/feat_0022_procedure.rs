@@ -79,7 +79,7 @@ pub fn actual_commands() -> CommandList {
     for kind in ["story", "feature", "flow", "change", "observation", "adr"] {
         list = list.subcommand("new", kind, &scaffold);
     }
-    list
+    list.subcommand("new", "id", &["root", "key"])
 }
 
 /// 配布するリポジトリから読んだ 41 件の文書と、実際にあるものの一覧。

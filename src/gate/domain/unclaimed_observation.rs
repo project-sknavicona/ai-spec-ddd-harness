@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 use crate::specification::domain::change::Observation;
+use crate::specification::domain::identifier::is_time_number;
 use crate::specification::domain::spec::Spec;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -13,8 +14,25 @@ pub struct UnclaimedObservation {
     pub title: String,
     /// 関わる通しの約束・不変条件・法則。`通しの約束 E2E-0001` の形で、relates_to の順
     pub promises: Vec<String>,
-    /// ID の最後の番号。番号で終わらなければ、最後に並ぶ大きい数
-    number: u64,
+    /// 並べる順。キーワードの無い ID を先にし、4 桁以上の数字の番号・作った日時の番号の順にする
+    order: Order,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Order {
+    /// 数字の番号で終わる ID。番号の順
+    Number(u64),
+    /// 作った日時を表す 8 文字の番号で終わる ID。文字の順が、作った順になる
+    Time,
+    /// キーワードで終わる ID。文字の順
+    Keyword,
+}
+
+impl Order {
+    fn of(id: &str) -> Order {
+        let last = id.rsplit('-').next().unwrap_or(id);
+        if is_time_number(last) { Order::Time } else { last.parse().map_or(Order::Keyword, Order::Number) }
+    }
 }
 
 impl UnclaimedObservation {
@@ -26,7 +44,7 @@ impl UnclaimedObservation {
         let is_claimed = |o: &Observation| !o.id.is_empty() && claimed.contains(o.id.as_str());
         let unclaimed = spec.observations.iter().filter(|o| !is_claimed(&o.value));
         let mut listed: Vec<UnclaimedObservation> = unclaimed.map(|o| UnclaimedObservation::new(&o.value, &o.path, &promises)).collect();
-        listed.sort_by_cached_key(|o| (o.promises.is_empty(), o.number, o.name.clone(), o.to_string()));
+        listed.sort_by_cached_key(|o| (o.promises.is_empty(), o.order, o.name.clone(), o.to_string()));
         listed
     }
 
@@ -41,7 +59,7 @@ impl UnclaimedObservation {
             name: if id.is_empty() { path } else { id }.to_string(),
             title: observation.title.clone(),
             promises,
-            number: id.rsplit('-').next().and_then(|number| number.parse().ok()).unwrap_or(u64::MAX),
+            order: Order::of(id),
         }
     }
 }

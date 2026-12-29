@@ -10,7 +10,7 @@ user-invocable: false
 
 ## 手順
 
-1. `sdh new observation --key <キーワード>` でひな型を作ります。キーワードは、何が分かったかを表す英大文字の語です（例：`OBS-0007-SLOW-START`）。
+1. `sdh new observation --key <キーワード>` でひな型を作ります。キーワードは、何が分かったかを表す英大文字の語です（例：`OBS-0X54G1A8-SLOW-START`）。
 2. 分かったこと、出典（障害・問い合わせ・計測と日付）、関わる仕様の ID（`relates_to`）を書きます。出典の無い記録は書きません。
 3. 目標の値を測った記録なら、`measurements` に、目標の ID（`target`）と測った値（`value`）を書きます。目標は、`spec/strategic/quality.yaml` の品質の目標と、`spec/operations.yaml` の運用の項目です。
    - 値は、出典にある数をそのまま書きます。推測や丸めた値を書きません。

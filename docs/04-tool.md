@@ -59,7 +59,8 @@
 | コマンド | すること |
 |---|---|
 | `sdh init` | `spec/` のひな型を作る。作った直後に `sdh check` が通る。`spec/` がすでにあれば、上書きせずに終了コード 2 |
-| `sdh new <種類>` | ひな型を、次の番号の ID で作る。種類は story・feature・flow・change・observation・adr。`--key <キーワード>` で ID にキーワードを付ける |
+| `sdh new <種類>` | ひな型を、新しい番号の ID で作る。種類は story・feature・flow・change・observation・adr。`--key <キーワード>` で ID にキーワードを付ける。番号は作った時刻から求める 8 文字（02 の「番号の付け方」） |
+| `sdh new id <種類>` | ファイルの中に手で書く要素の、新しい ID を 1 つ出す。ファイルは作らない。種類は INV・POL・LAW・REL・TR・E2E・ENV・QLT・OPS。`--key` も使える |
 | `sdh story [list]` | ストーリーの一覧を出す |
 | `sdh story tree [<STORY-…>] [--depth <n>] [--format text\|mermaid]` | ストーリーから、機能仕様・要求・受入基準・コンテキスト・要素・流れ・公開契約・変更要求への関連を木で出す。ID は番号だけでも指せる（下の「番号だけの ID」）。文は先頭の 40 字で切る。`--depth` は、1 が機能・変更要求まで、2 が要求まで、3 が受入基準・コンテキストまで。省略した所には、その下の件数を添える |
 | `sdh contract [--format text\|json] <ファイル>…` | ファイルを書くときに守る約束を、仕様から集めて出す（下の「ファイルごとの約束」） |

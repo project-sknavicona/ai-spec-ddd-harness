@@ -5,6 +5,7 @@ use std::sync::LazyLock;
 use regex::{Captures, Regex};
 
 use super::speech::Speech;
+use crate::specification::domain::identifier::WRITTEN_NUMBER_PATTERN;
 
 /// 図を読み上げる VOICEVOX の話者（四国めたん）。
 const SPEAKER: &str = "2";
@@ -83,7 +84,7 @@ fn spoken(readings: &[Reading], text: &str) -> String {
     static ASCII_IN_BRACKETS: LazyLock<Regex> = LazyLock::new(|| pattern(r"（[\x00-\x7F]*）|\([\x00-\x7F]*\)"));
     static BRACKETS: LazyLock<Regex> = LazyLock::new(|| pattern(r"（[^（）]*）"));
     static CODE: LazyLock<Regex> = LazyLock::new(|| pattern(r"[A-Za-z0-9_-]+(?:[./][A-Za-z0-9_*{}-]+)+/?"));
-    static ID: LazyLock<Regex> = LazyLock::new(|| pattern(r"(?-u:\b)[A-Z][A-Z0-9]*-[0-9]+(?:-[0-9]+)*(?:-[A-Z][A-Z0-9]*)*(?-u:\b)"));
+    static ID: LazyLock<Regex> = LazyLock::new(|| pattern(&format!(r"(?-u:\b)[A-Z][A-Z0-9]*-{WRITTEN_NUMBER_PATTERN}(?:-[0-9]+)*(?:-[A-Z][A-Z0-9]*)*(?-u:\b)")));
     static OPTION: LazyLock<Regex> = LazyLock::new(|| pattern(r"(^|\s)--?([A-Za-z])"));
     static GAP: LazyLock<Regex> = LazyLock::new(|| pattern(r"([^\x00-\x7F]|[0-9])[ \u{a0}\u{3000}]+([^\x00-\x7F]|[0-9])"));
     static SPACES: LazyLock<Regex> = LazyLock::new(|| pattern(r"\s+"));

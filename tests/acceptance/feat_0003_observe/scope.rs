@@ -214,3 +214,23 @@ fn ac_0003_59_go_first() {
     o.expect("declares_type", "name", &[]);
     o.expect_unobserved(&["src/a/domain/y.go｜同じパッケージ src/a/domain の中で、コンテキストか層の対応が違う"]);
 }
+
+#[test]
+fn ac_0003_70_time_numbers_in_names() {
+    let go = "package domain\n\nfunc TestAC_0X54G1A8_01_Show(t *testing.T) {}\n\nfunc TestAC_0x54g1a8_02_Show(t *testing.T) {}\n\nfunc TestAC_1234AB5C_03(t *testing.T) {}\n";
+    let o = see("go", &[("go.mod", "module x\n"), ("src/a/domain/t_test.go", go)]);
+    o.expect("tested_by", "subject", &["AC@0X54G1A8-01", "AC@1234AB5C-03"]);
+    let rust = "#[test]\nfn ac_0x54g1a8_04_show() {}\n\n#[test]\nfn ac_1234ab5c_05() {}\n";
+    see("rust", &[("src/a/domain/t.rs", rust)]).expect("tested_by", "subject", &["AC@0X54G1A8-04", "AC@1234AB5C-05"]);
+    let java = "package x;\n\nclass T {\n  @Test\n  void AC_0X54g1a8_06_show() {}\n}\n";
+    see("java", &[("src/a/domain/TTest.java", java)]).expect("tested_by", "subject", &["AC@0X54G1A8-06"]);
+    see("python", &[("src/a/domain/test_t.py", "def test_ac_0x54g1a8_07():\n    pass\n")]).expect("tested_by", "subject", &["AC@0X54G1A8-07"]);
+}
+
+#[test]
+fn ac_0003_71_time_numbers_in_texts() {
+    let comment = "// AC@0X54G1A8-01-SHOWの確認 AC@0X54G1A8-02 AC@0x54g1a8-03 XAC@0X54G1A8-04 AC@0X54G1A8B-05 AC@0001READ-06 AC@0001-07";
+    let test = format!("package domain\n\n{comment}\nfunc TestA(t *testing.T) {{}}\n");
+    see("go", &[("go.mod", "module x\n"), ("src/a/domain/t_test.go", &test)]).expect("tested_by", "subject", &["AC@0001-07", "AC@0X54G1A8-01", "AC@0X54G1A8-02"]);
+    see("typescript", &[("src/a/domain/t.test.ts", "it('AC@0X54G1A8-08 一覧', () => {});\n")]).expect("tested_by", "subject", &["AC@0X54G1A8-08"]);
+}

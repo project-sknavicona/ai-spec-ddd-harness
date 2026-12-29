@@ -174,3 +174,38 @@ fn ac_0025_09_confirmed() {
     println!("実際: tested_by={tested:?}");
     assert_eq!(tested, [(crate::support::spec_project::real_ids("AC@0001-01").as_str(), "TestLink")]);
 }
+
+/// テスト 1 つずつの、名前と、読んだ環境契約の番号。
+fn read_from_names(files: &[(&str, &str)]) -> Vec<(String, String)> {
+    let w = code_project("[builtin/*]", &["go", "rust", "java"], &["name: a"], &[]).on_disk();
+    files.iter().for_each(|(path, text)| {
+        w.write(path, text);
+    });
+    let facts = observe(&load(w.path()).unwrap_or_else(|_| panic!("spec/ が無い")), "0.9.19").facts;
+    let found = facts.iter().filter(|f| f.predicate() == "confirmed_by").map(|f| (f.text("test").to_string(), f.subject().to_string())).collect();
+    println!("実際: {found:?}");
+    found
+}
+
+#[test]
+fn ac_0025_73_time_numbers_in_names() {
+    let found = read_from_names(&[
+        (TESTS, "package domain\n\nimport \"testing\"\n\nfunc TestENV_0X54G1A8_Fork(t *testing.T) {}\n\nfunc TestENV_0X54G1A9(t *testing.T) {}\n\nfunc TestENV_0x54g1aa_Fork(t *testing.T) {}\n"),
+        ("src/a/domain/x.rs", "#[test]\nfn env_0x54g1ab_fork() {}\n"),
+        ("src/a/domain/XTest.java", "package a.domain;\n\nclass XTest {\n  // ENV-0X54G1AC-FORK\n  @Test\n  void java() {}\n}\n"),
+    ]);
+    let ids: Vec<&str> = found.iter().map(|(_, id)| id.as_str()).collect();
+    assert_eq!(ids, ["ENV-0X54G1A8", "ENV-0X54G1A9", "ENV-0X54G1AB", "ENV-0X54G1AC"]);
+}
+
+#[test]
+fn ac_0025_74_names_of_old_tests() {
+    let names = ["env_0001read", "env_0002sha256", "env_00031abc", "env_2ndattempt", "env_0x54g1a8read", "env_0005sha2", "env_0005_sha2"];
+    let rust: String = names.iter().map(|name| format!("#[test]\nfn {name}() {{}}\n\n")).collect();
+    let java = "package a.domain;\n\nclass XTest {\n  @Test\n  void ENV_0004Sha2() {}\n\n  @Test\n  void ENV_1234AB5CRead() {}\n}\n";
+    let found = read_from_names(&[("src/a/domain/x.rs", &rust), ("src/a/domain/XTest.java", java)]);
+    let of = |name: &str| found.iter().find(|(test, _)| test == name).map(|(_, id)| id.as_str());
+    let want = [Some("ENV-0001"), Some("ENV-0002"), Some("ENV-00031"), None, None, Some("ENV-0005SHA2"), Some("ENV-0005")];
+    assert_eq!(names.map(of), want);
+    assert_eq!((of("ENV_0004Sha2"), of("ENV_1234AB5CRead")), (Some("ENV-0004"), Some("ENV-1234")));
+}

@@ -310,3 +310,33 @@ fn records_with_the_same_contract_twice_are_not_merged() {
         assert!(output.code != 0 && output.stderr.contains("2 件以上あります"));
     }
 }
+
+/// 2 つの記録を合わせた、環境契約の ID と結果。
+fn merged_ids(main: Vec<RecordedContract>, branch: Vec<RecordedContract>) -> Vec<(String, String)> {
+    let ci = Ci::new(true, main);
+    ci.push_branch(branch);
+    assert_eq!(ci.step("merge.jq").code, 0);
+    let contracts = saved(&ci.s.files, "linux").contracts;
+    contracts.into_iter().map(|c| (c.id, c.results[0].outcome.as_ref().unwrap().name().to_string())).collect()
+}
+
+#[test]
+fn ac_0025_75_time_numbers_are_kept_apart() {
+    let (early, late) = ("2026-01-10T10:00:00+09:00", "2026-01-11T10:00:00+09:00");
+    let of = |id: &str, outcome: &str, at: &str| recorded(id, vec![result("test", "TestX", outcome, at)]);
+    let main = vec![of("ENV-0001-OLD", "pass", early), of("ENV-0X54G1A8-FORK", "pass", late), of("ENV-0X54G1A9-LINK", "fail", early)];
+    let branch = vec![of("ENV-0001-OLD", "fail", late), of("ENV-0X54G1A8-FORK", "fail", early), of("ENV-0X54G1A9-LINK", "pass", late)];
+    let want = [("ENV-0001-OLD", "fail"), ("ENV-0X54G1A8-FORK", "pass"), ("ENV-0X54G1A9-LINK", "pass")];
+    assert_eq!(merged_ids(main, branch), want.map(|(id, outcome)| (id.to_string(), outcome.to_string())));
+}
+
+#[test]
+fn ac_0025_76_same_time_number() {
+    let of = |id: &str, outcome: &str, at: &str| recorded(id, vec![result("test", "TestX", outcome, at)]);
+    let (fork, link) = (of("ENV-0X54G1A8-FORK", "fail", AT), of("ENV-0X54G1A8-LINK", "pass", "2026-01-11T10:00:00+09:00"));
+    assert_eq!(merged_ids(vec![fork.clone()], vec![link.clone()]), [("ENV-0X54G1A8-LINK".to_string(), "pass".to_string())]);
+    let ci = Ci::new(true, vec![fork.clone(), link]);
+    ci.push_branch(vec![fork]);
+    let output = ci.step("merge.jq");
+    assert!(output.code != 0 && output.stderr.contains("環境の記録に、同じ番号の環境契約が 2 件以上あります"));
+}

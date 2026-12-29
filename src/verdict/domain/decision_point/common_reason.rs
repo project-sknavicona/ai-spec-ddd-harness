@@ -7,8 +7,9 @@ use regex::Regex;
 
 use super::Material;
 use super::wording::sentences;
+use crate::specification::domain::identifier::WRITTEN_NUMBER_PATTERN;
 
-static DECISION_ID: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"ADR-[0-9]+(?:-[A-Z][A-Z0-9]*)*").expect("ID の正規表現は正しい"));
+static DECISION_ID: LazyLock<Regex> = LazyLock::new(|| Regex::new(&format!("ADR-{WRITTEN_NUMBER_PATTERN}(?:-[A-Z][A-Z0-9]*)*")).expect("ID の正規表現は正しい"));
 /// 「決めておけるように」のように、決定を指さない「決め」は当てはまらない。
 static DECIDED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"決め(た|ている|られた)|決定").expect("語の正規表現は正しい"));
 

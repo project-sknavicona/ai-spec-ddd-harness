@@ -9,7 +9,7 @@ use super::escape::esc;
 use super::labels::pattern_text;
 use super::yaml_notes::{notes_text, relation_notes};
 use crate::showcase::domain::materials::Materials;
-use crate::specification::domain::identifier::number_part;
+use crate::specification::domain::identifier::{WRITTEN_NUMBER_PATTERN, number_part};
 use crate::specification::domain::spec::Spec;
 use crate::verdict::domain::decision_point::wording::{context_label, first_sentence};
 
@@ -129,7 +129,7 @@ fn marked_ids(tips: &Tips, html: &str) -> String {
 
 fn marked_text(tips: &Tips, text: &str, in_figure: bool) -> String {
     static ID: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"(?-u:\b)[A-Z][A-Z0-9]*-[0-9]+(?:-[0-9]+)*(?:-[A-Z][A-Z0-9]*)*(?-u:\b)").expect("ID の正規表現は正しい")
+        Regex::new(&format!(r"(?-u:\b)[A-Z][A-Z0-9]*-{WRITTEN_NUMBER_PATTERN}(?:-[0-9]+)*(?:-[A-Z][A-Z0-9]*)*(?-u:\b)")).expect("ID の正規表現は正しい")
     });
     let element = if in_figure { "tspan" } else { "span" };
     ID.replace_all(text, |found: &regex::Captures| match tips.of(&found[0]) {

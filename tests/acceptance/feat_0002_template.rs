@@ -3,9 +3,15 @@
 
 use std::collections::BTreeMap;
 
+use sdh::foundation::domain::date::parse_rfc3339;
 use sdh::foundation::infrastructure::clock;
 use sdh::specification::application::load::load;
+use sdh::specification::application::create::unused_id;
+use sdh::specification::domain::identifier::is_time_number;
 use sdh::specification::domain::migration::{Migration, migrate};
+use sdh::specification::domain::numbering::new_id;
+use sdh::specification::domain::position::Positions;
+use sdh::specification::presentation::new::new_element_at;
 
 use super::support::judging::{checked, listed};
 use super::support::spec_project::{CONTEXT_MAP, FIELD, SpecProject, command, feature, lines, real_ids};
@@ -36,8 +42,33 @@ fn expect(output: &Output, code: i32, stdout: &str, stderr: &str) {
     assert_eq!((output.code, output.stdout.as_str(), output.stderr.as_str()), (code, real_ids(stdout).as_str(), stderr));
 }
 
-fn expect_created(output: &Output, path: &str) {
-    expect(output, 0, &format!("作りました：{path}\n"), "");
+/// 名前が head で始まり tail で終わるファイルを作ったことを確かめ、その間にある番号を返す。
+fn created(output: &Output, head: &str, tail: &str) -> String {
+    assert_eq!((output.code, output.stderr.as_str()), (0, ""));
+    let path = output.stdout.strip_prefix("作りました：").unwrap().strip_suffix('\n').unwrap();
+    let number = path.strip_prefix(head).and_then(|rest| rest.strip_suffix(tail)).unwrap_or_else(|| panic!("{path}"));
+    assert!(is_time_number(number), "{number}");
+    number.to_string()
+}
+
+/// 新しいファイルを作り、そのパスを返す。
+fn new_file(w: &Workspace, args: &[&str]) -> String {
+    let output = command(w, args);
+    assert_eq!((output.code, output.stderr.as_str()), (0, ""));
+    output.stdout.strip_prefix("作りました：").unwrap().trim_end().to_string()
+}
+
+/// 時刻 time に、案件 w で付ける、種類 kind の番号の ID。
+fn id_at(w: &Workspace, kind: &str, time: &str) -> Result<String, String> {
+    let loaded = load(w.path()).unwrap();
+    let id = unused_id(&loaded, kind, "", parse_rfc3339(time).unwrap());
+    println!("実際: {time} の {kind}={id:?}");
+    id
+}
+
+/// 何も無い案件で、時刻 time に付ける番号。
+fn number_at(time: &str) -> String {
+    new_id("FEAT", parse_rfc3339(time).unwrap(), &Positions::default(), &[]).unwrap()["FEAT-".len()..].to_string()
 }
 
 /// 詳細にある、見出し heading のひな型。
@@ -85,22 +116,23 @@ fn ac_0002_02_init_keeps_an_existing_spec() {
 fn ac_0002_03_all_kinds() {
     let w = initialized();
     let before = w.files();
-    let created = [
-        (vec!["new", "story"], "spec/stories/STORY-0001.yaml"),
-        (vec!["new", "feature"], "spec/features/FEAT-0001.yaml"),
-        (vec!["new", "flow"], "spec/flows/FLOW-0001.yaml"),
-        (vec!["new", "observation"], "spec/observations/OBS-0001.yaml"),
-        (vec!["new", "adr"], "spec/decisions/ADR-0001.md"),
-        (vec!["new", "change", "--affects", "main", "--source", "OBS-0001"], "spec/changes/CHG-0001.yaml"),
-        (vec!["new", "feature"], "spec/features/FEAT-0002.yaml"),
-    ];
-    for (args, path) in &created {
-        expect_created(&command(&w, args), path);
-    }
+    let mut want: Vec<String> = vec![];
+    let mut make = |args: &[&str], head: &str, tail: &str| {
+        let number = created(&command(&w, args), head, tail);
+        want.push(format!("{head}{number}{tail}"));
+        number
+    };
+    make(&["new", "story"], "spec/stories/STORY-", ".yaml");
+    make(&["new", "feature"], "spec/features/FEAT-", ".yaml");
+    make(&["new", "flow"], "spec/flows/FLOW-", ".yaml");
+    let observation = format!("OBS-{}", make(&["new", "observation"], "spec/observations/OBS-", ".yaml"));
+    make(&["new", "adr"], "spec/decisions/ADR-", ".md");
+    make(&["new", "change", "--affects", "main", "--source", &observation], "spec/changes/CHG-", ".yaml");
+    make(&["new", "feature"], "spec/features/FEAT-", ".yaml");
     let added: Vec<String> = w.files().into_iter().filter(|f| !before.contains(f)).collect();
-    let mut want: Vec<&str> = created.iter().map(|(_, path)| *path).collect();
     want.sort();
-    assert_eq!(added, want);
+    want.dedup();
+    assert_eq!((added.len(), &added), (7, &want));
     assert!(problems(&w).is_empty());
     assert_eq!(checked(w.path()).0, 0);
 }
@@ -108,19 +140,16 @@ fn ac_0002_03_all_kinds() {
 #[test]
 fn ac_0002_04_content_is_the_same_as_the_detail() {
     let w = initialized();
-    for (kind, path) in [
-        ("story", "spec/stories/STORY-0001.yaml"),
-        ("feature", "spec/features/FEAT-0001.yaml"),
-        ("flow", "spec/flows/FLOW-0001.yaml"),
-        ("observation", "spec/observations/OBS-0001.yaml"),
-    ] {
-        expect_created(&command(&w, &["new", kind]), path);
-        assert_eq!(w.read(path), template(&format!("new {kind}")), "{kind}");
+    // 詳細のひな型は、番号を 0001 と書いてある
+    let same = |text: &str, number: &str, heading: &str| assert_eq!(text.replace(number, "0001"), template(heading), "{heading}");
+    for (kind, head) in [("story", "spec/stories/STORY-"), ("feature", "spec/features/FEAT-"), ("flow", "spec/flows/FLOW-"), ("observation", "spec/observations/OBS-")] {
+        let number = created(&command(&w, &["new", kind]), head, ".yaml");
+        same(&w.read(&format!("{head}{number}.yaml")), &number, &format!("new {kind}"));
     }
     let before = clock::today();
-    expect_created(&command(&w, &["new", "adr"]), "spec/decisions/ADR-0001.md");
+    let number = created(&command(&w, &["new", "adr"]), "spec/decisions/ADR-", ".md");
     let days = [before, clock::today()];
-    let adr = w.read("spec/decisions/ADR-0001.md");
+    let adr = w.read(&format!("spec/decisions/ADR-{number}.md")).replace(&number, "0001");
     let day = line(&adr, "- 日付：").unwrap();
     println!("実際: 日付={day}");
     assert!(days.iter().any(|d| d == day));
@@ -128,10 +157,14 @@ fn ac_0002_04_content_is_the_same_as_the_detail() {
     assert_eq!(adr, in_detail.replace(line(&in_detail, "- 日付：").unwrap(), day));
 
     let change = ["new", "change", "--affects", "main", "--source", "issue-1"];
-    expect_created(&command(&w, &change), "spec/changes/CHG-0001.yaml");
-    assert_eq!(w.read("spec/changes/CHG-0001.yaml"), template("new change（--cause と --story を省いたとき）"));
-    expect_created(&command(&w, &[&change[..], &["--cause", "learning", "--story", "STORY-0001"]].concat()), "spec/changes/CHG-0002.yaml");
-    assert_eq!(w.read("spec/changes/CHG-0002.yaml"), template("new change（--cause learning --story STORY-0001）"));
+    let number = created(&command(&w, &change), "spec/changes/CHG-", ".yaml");
+    same(&w.read(&format!("spec/changes/CHG-{number}.yaml")), &number, "new change（--cause と --story を省いたとき）");
+    story(SpecProject::new(), "STORY-0001", "").files().0.iter().filter(|(path, _)| path.contains("stories")).for_each(|(path, text)| {
+        w.write(path, text);
+    });
+    let number = created(&command(&w, &[&change[..], &["--cause", "learning", "--story", "STORY-0001"]].concat()), "spec/changes/CHG-", ".yaml");
+    let in_detail = template("new change（--cause learning --story STORY-0001）");
+    assert_eq!(w.read(&format!("spec/changes/CHG-{number}.yaml")).replace(&number, "0002"), in_detail);
 }
 
 #[test]
@@ -141,8 +174,7 @@ fn ac_0002_05_flow_uses_the_first_context_and_value_object() {
         .with("spec/contexts/ordering/model.yaml", "format: sdh/model@1\ncontext: ordering\nvalue_objects: [{ name: Price }, { name: Other }]\n")
         .on_disk();
     for (w, value, context) in [(with_model, "Price", "ordering"), (initialized(), "Money", "main")] {
-        expect_created(&command(&w, &["new", "flow"]), "spec/flows/FLOW-0001.yaml");
-        let text = w.read("spec/flows/FLOW-0001.yaml");
+        let text = w.read(&new_file(&w, &["new", "flow"]));
         println!("実際: ひな型={text:?}");
         assert_eq!(line(&text, "carries: ").unwrap().split_whitespace().next(), Some(value));
         assert_eq!(line(&text, "  - context: "), Some(context));
@@ -153,42 +185,56 @@ fn ac_0002_05_flow_uses_the_first_context_and_value_object() {
 fn ac_0002_06_unknown_kind() {
     let w = initialized();
     let before = contents(&w);
-    expect(&command(&w, &["new", "zzz"]), 2, "", "不明な種類です: zzz（story・feature・flow・change・observation・adr）\n");
+    expect(&command(&w, &["new", "zzz"]), 2, "", "不明な種類です: zzz（story・feature・flow・change・observation・adr・id）\n");
     let no_kind = super::support::spec_project::raw_command("new", &[]);
-    expect(&no_kind, 2, "", "使い方: sdh new story|feature|flow|change|observation|adr [オプション]\n");
+    expect(&no_kind, 2, "", "使い方: sdh new story|feature|flow|change|observation|adr|id [オプション]\n");
     assert_eq!(contents(&w), before);
 }
 
 #[test]
-fn ac_0002_07_next_number_after_a_gap() {
+fn ac_0002_07_number_from_the_time() {
     let w = SpecProject::new().feature("FEAT-0001-COUPON", "").feature("FEAT-0007", "").on_disk();
-    expect_created(&command(&w, &["new", "feature"]), "spec/features/FEAT-0008.yaml");
-    let text = w.read("spec/features/FEAT-0008.yaml");
+    let now = || clock::now().to_rfc3339();
+    let before = number_at(&now());
+    let number = created(&command(&w, &["new", "feature"]), "spec/features/FEAT-", ".yaml");
+    // 使えない値を避けると、後の値より 22 まで大きいことがある
+    let after = number_at(&(clock::now() + std::time::Duration::from_millis(22)).to_rfc3339());
+    println!("実際: {before} <= {number} <= {after}");
+    assert!(before <= number && number <= after);
+    let text = w.read(&format!("spec/features/FEAT-{number}.yaml"));
     println!("実際: ひな型={text}");
-    assert!(text.contains("  - id: REQ-0008-01 ") && text.contains(&real_ids("  - id: AC@0008-01 ")));
+    assert!(text.contains(&format!("  - id: REQ-{number}-01 ")) && text.contains(&real_ids(&format!("  - id: AC@{number}-01 "))));
 }
 
 #[test]
 fn ac_0002_08_numbers_of_unreadable_files() {
-    let w = SpecProject::new().with("spec/features/FEAT-0020-X.yaml", "a: [\n").with("spec/decisions/ADR-0012-foo.md", "# 見出し\n").on_disk();
-    expect_created(&command(&w, &["new", "feature"]), "spec/features/FEAT-0021.yaml");
-    expect_created(&command(&w, &["new", "adr"]), "spec/decisions/ADR-0013.md");
+    let model = "format: sdh/model@1\ncontext: main\npolicies:\n  - { id: POL-0X54G1A8-KEEP, name: A, statement: s, rationale: r }\n  - { id: POL-0X54G1A9, name: B, statement: s, rationale: r }\n";
+    let w = SpecProject::new()
+        .with("spec/features/FEAT-0X54G1A8-X.yaml", "a: [\n")
+        .with("spec/decisions/ADR-0X54G1A8-foo.md", "# 見出し\n")
+        .with("spec/contexts/main/model.yaml", model)
+        .on_disk();
+    let of = |kind: &str| id_at(&w, kind, "2026-12-29T09:30:05.000Z").unwrap();
+    assert_eq!(["FEAT", "ADR", "POL", "INV"].map(of), ["FEAT-0X54G1A9", "ADR-0X54G1A9", "POL-0X54G1AA", "INV-0X54G1A8"]);
 }
 
 #[test]
-fn ac_0002_09_five_digits() {
-    let w = SpecProject::new().feature("FEAT-9999", "").on_disk();
-    expect_created(&command(&w, &["new", "feature"]), "spec/features/FEAT-10000.yaml");
+fn ac_0002_09_order_of_numbers() {
+    let times = ["2026-01-01T00:00:00.000Z", "2026-12-29T09:30:05.000Z", "2026-12-29T09:30:05.001Z", "2027-01-20T00:00:00.000Z", "2036-11-20T19:43:03.679Z"];
+    let numbers = times.map(number_at);
+    println!("実際: {numbers:?}");
+    assert_eq!(numbers, ["00000000", "0X54G1A8", "0X54G1A9", "0YWRM000", "9ZZZZZZZ"]);
+    assert!(numbers.is_sorted());
 }
 
 #[test]
 fn ac_0002_10_keyword() {
     let w = initialized();
-    expect_created(&command(&w, &["new", "feature", "--key", "SELF-UPDATE"]), "spec/features/FEAT-0001-SELF-UPDATE.yaml");
-    let text = w.read("spec/features/FEAT-0001-SELF-UPDATE.yaml");
+    let number = created(&command(&w, &["new", "feature", "--key", "SELF-UPDATE"]), "spec/features/FEAT-", "-SELF-UPDATE.yaml");
+    let text = w.read(&format!("spec/features/FEAT-{number}-SELF-UPDATE.yaml"));
     println!("実際: ひな型={text}");
-    assert_eq!(line(&text, "id: "), Some("FEAT-0001-SELF-UPDATE"));
-    assert_eq!(line(&text, "  - id: ").unwrap().split_whitespace().next(), Some("REQ-0001-01"));
+    assert_eq!(line(&text, "id: "), Some(format!("FEAT-{number}-SELF-UPDATE").as_str()));
+    assert_eq!(line(&text, "  - id: ").unwrap().split_whitespace().next(), Some(format!("REQ-{number}-01").as_str()));
 }
 
 #[test]
@@ -198,6 +244,7 @@ fn ac_0002_11_invalid_keyword() {
     for key in ["abc", "A-1", "A_B", "A-"] {
         let message = format!("--key {key} は使えません（英大文字で始まる語を - でつなぐ。例：DOOD、SELF-UPDATE）\n");
         expect(&command(&w, &["new", "feature", "--key", key]), 2, "", &message);
+        expect(&command(&w, &["new", "id", "INV", "--key", key]), 2, "", &message);
     }
     assert_eq!(contents(&w), before);
 }
@@ -206,7 +253,7 @@ fn ac_0002_11_invalid_keyword() {
 fn ac_0002_12_words_are_quoted() {
     let w = initialized();
     let args = ["new", "story", "--as", "司書: \"A\"", "--want", "#1 を\n見る", "--so-that", "  なぜ\\  "];
-    expect_created(&command(&w, &args), "spec/stories/STORY-0001.yaml");
+    new_file(&w, &args);
     assert!(problems(&w).is_empty());
     let story = load(w.path()).unwrap().spec.stories.remove(0).value;
     println!("実際: as={:?} want={:?} so_that={:?}", story.who, story.want, story.so_that);
@@ -216,8 +263,7 @@ fn ac_0002_12_words_are_quoted() {
 #[test]
 fn ac_0002_13_words_left_out() {
     let w = initialized();
-    command(&w, &["new", "story"]);
-    let text = w.read("spec/stories/STORY-0001.yaml");
+    let text = w.read(&new_file(&w, &["new", "story"]));
     println!("実際: ひな型={text}");
     assert_eq!(line(&text, "as: "), Some("（誰として。人の言葉のまま）"));
     assert_eq!(line(&text, "want: "), Some("（何をしたい。人の言葉のまま）"));
@@ -243,12 +289,10 @@ fn ac_0002_15_cause() {
     let w = initialized();
     let typo = command(&w, &[&CHANGE[..], &["--cause", "typo"]].concat());
     expect(&typo, 2, "", "--cause typo は使えません（使えるのは environment・learning・correction）\n");
-    expect_created(&command(&w, &[&CHANGE[..], &["--cause", "correction"]].concat()), "spec/changes/CHG-0001.yaml");
-    let text = w.read("spec/changes/CHG-0001.yaml");
+    let text = w.read(&new_file(&w, &[&CHANGE[..], &["--cause", "correction"]].concat()));
     println!("実際: 原因の行={:?}", line(&text, "cause: "));
     assert!(line(&text, "cause: ").unwrap().starts_with("correction "));
-    expect_created(&command(&w, &CHANGE), "spec/changes/CHG-0002.yaml");
-    let text = w.read("spec/changes/CHG-0002.yaml");
+    let text = w.read(&new_file(&w, &CHANGE));
     println!("実際: 省いたときのコメント={:?}", line(&text, "# cause:"));
     assert!(line(&text, "# cause:").is_some() && line(&text, "cause:").is_none());
     assert!(problems(&w).is_empty());
@@ -257,21 +301,20 @@ fn ac_0002_15_cause() {
 
 #[test]
 fn ac_0002_16_story_of_a_change() {
-    let w = initialized();
-    command(&w, &["new", "story"]);
-    expect_created(&command(&w, &[&CHANGE[..], &["--story", "STORY-0001"]].concat()), "spec/changes/CHG-0001.yaml");
-    assert!(w.read("spec/changes/CHG-0001.yaml").contains("\nstory: STORY-0001\n"));
+    let w = story(SpecProject::new(), "STORY-0001", "").on_disk();
+    let created = new_file(&w, &[&CHANGE[..], &["--story", "STORY-0001"]].concat());
+    assert!(w.read(&created).contains("\nstory: STORY-0001\n"));
     let unknown = command(&w, &[&CHANGE[..], &["--story", "STORY-0009"]].concat());
     expect(&unknown, 2, "", "--story STORY-0009 はありません（sdh new story で先に作る）\n");
-    println!("実際: 変更要求のファイル={:?}", w.files().iter().filter(|f| f.starts_with("spec/changes/")).collect::<Vec<_>>());
-    assert!(!w.join("spec/changes/CHG-0002.yaml").exists());
+    let changes: Vec<String> = w.files().into_iter().filter(|f| f.starts_with("spec/changes/")).collect();
+    println!("実際: 変更要求のファイル={changes:?}");
+    assert_eq!(changes, [created]);
 }
 
 #[test]
 fn ac_0002_17_sources() {
     let w = initialized();
-    command(&w, &["new", "change", "--source", "#123,OBS-0001,12,GH: 1", "--affects", "main, FEAT-0001"]);
-    let text = w.read("spec/changes/CHG-0001.yaml");
+    let text = w.read(&new_file(&w, &["new", "change", "--source", "#123,OBS-0001,12,GH: 1", "--affects", "main, FEAT-0001"]));
     println!("実際: sources={:?} affects={:?}", line(&text, "sources: "), line(&text, "affects: "));
     assert_eq!(line(&text, "sources: "), Some(r##"["#123", OBS-0001, "12", "GH: 1"]"##));
     assert_eq!(line(&text, "affects: "), Some("[main, FEAT-0001]"));
@@ -567,4 +610,99 @@ fn stories_of_the_same_id() {
         want.reverse();
         assert_eq!(tops, want);
     }
+}
+
+#[test]
+fn ac_0002_34_unusable_values() {
+    assert_eq!(number_at("2027-02-28T18:06:58.957Z"), "1234ABD0");
+    assert_eq!(number_at("2027-02-28T18:06:58.976Z"), "1234ABD0");
+    println!("実際: {}", number_at("2027-02-28T18:06:58.957Z"));
+}
+
+#[test]
+fn ac_0002_35_time_out_of_range() {
+    let w = SpecProject::new().feature("FEAT-9ZZZZZZZ", "").on_disk();
+    let before = contents(&w);
+    let root = w.path().to_str().unwrap();
+    for time in ["2025-12-31T23:59:59.999Z", "2036-11-20T19:43:03.680Z", "2036-11-20T19:43:03.679Z"] {
+        let message = format!(
+            "端末の時刻（{time}）からは、新しい番号を付けられません（使えるのは 2026-01-01T00:00:00.000Z から 2036-11-20T19:43:03.679Z まで。時計が正しければ、sdh を新しくしてください）"
+        );
+        assert_eq!(id_at(&w, "FEAT", time), Err(message.clone()));
+        // FEAT-9ZZZZZZZ と重なるのは、機能仕様だけ
+        let commands: &[&[&str]] = if time.ends_with("679Z") { &[&["feature"]] } else { &[&["feature"], &["id", "INV"]] };
+        for args in commands {
+            let args: Vec<String> = args.iter().chain(&["--root", root]).map(|arg| arg.to_string()).collect();
+            let (mut out, mut err) = (vec![], vec![]);
+            let code = new_element_at(parse_rfc3339(time).unwrap(), &args, &mut out, &mut err);
+            let shown = (code, String::from_utf8(out).unwrap(), String::from_utf8(err).unwrap());
+            println!("実際: {args:?}={shown:?}");
+            assert_eq!(shown, (2, String::new(), format!("{message}\n")));
+        }
+    }
+    assert_eq!(contents(&w), before);
+}
+
+#[test]
+fn ac_0002_36_two_branches() {
+    let w = initialized();
+    w.init_git("dev@example.com").commit_all("始め");
+    let make = |branch: &str, key: &str| {
+        w.git(&["checkout", "-q", "-b", branch, "main"]);
+        let files = ["story", "feature"].map(|kind| new_file(&w, &["new", kind, "--key", key]));
+        w.commit_all(branch);
+        files
+    };
+    let first = make("a", "LIST");
+    std::thread::sleep(std::time::Duration::from_millis(23));
+    let second = make("b", "EXPORT");
+    w.git(&["checkout", "-q", "main"]);
+    for branch in ["a", "b"] {
+        w.git(&["merge", "-q", "--no-edit", branch]);
+    }
+    let (code, json) = checked(w.path());
+    let of_ids = listed(&json, "findings").iter().filter(|f| f.get("law").and_then(|v| v.as_str()) == Some("SPEC-ID")).count();
+    println!("実際: 終了コード={code} SPEC-ID={of_ids}");
+    assert_eq!((code, of_ids), (0, 0));
+    for (folder, at) in [("spec/stories/", 0), ("spec/features/", 1)] {
+        let files: Vec<String> = w.files().into_iter().filter(|f| f.starts_with(folder)).collect();
+        println!("実際: {files:?}");
+        assert_eq!(files, [first[at].clone(), second[at].clone()]);
+    }
+}
+
+#[test]
+fn ac_0002_37_new_id() {
+    let w = initialized();
+    let before = contents(&w);
+    let of = |args: &[&str], head: &str, tail: &str| {
+        let output = command(&w, &[&["new", "id"], args].concat());
+        assert_eq!((output.code, output.stderr.as_str()), (0, ""));
+        let number = output.stdout.strip_prefix(head).and_then(|rest| rest.strip_suffix(tail)).unwrap();
+        assert!(is_time_number(number), "{number}");
+    };
+    of(&["INV", "--key", "KEEP-ORDER"], "INV-", "-KEEP-ORDER\n");
+    for kind in ["POL", "LAW", "REL", "TR", "E2E", "ENV", "QLT", "OPS"] {
+        of(&[kind], &format!("{kind}-"), "\n");
+    }
+    assert_eq!(contents(&w), before);
+}
+
+#[test]
+fn ac_0002_38_usage_of_new_id() {
+    let w = initialized();
+    let before = contents(&w);
+    for args in [&[][..], &["FEAT"], &["REQ"], &["inv"], &["INV", "POL"]] {
+        let output = command(&w, &[&["new", "id"], args].concat());
+        expect(&output, 2, "", "使い方: sdh new id INV|POL|LAW|REL|TR|E2E|ENV|QLT|OPS [--key <キーワード>]\n");
+    }
+    assert_eq!(contents(&w), before);
+}
+
+#[test]
+fn ac_0002_39_story_by_its_time_number() {
+    let w = story(story(SpecProject::new(), "STORY-0X54G1A8-LIST", ""), "STORY-0X54G1A9-EXPORT", "").on_disk();
+    let want = format!("ストーリー STORY-0X54G1A8-LIST  {LIBRARIAN}\n└─ （まだ機能仕様・変更要求と関連していない）\n");
+    expect(&command(&w, &["story", "tree", "STORY-0X54G1A8"]), 0, &want, "");
+    expect(&command(&w, &["story", "tree", "STORY-0X54G1A"]), 1, "", "ストーリー STORY-0X54G1A はありません\n");
 }

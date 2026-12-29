@@ -5,11 +5,12 @@ use std::sync::LazyLock;
 use regex::Regex;
 
 use super::DecisionPoint;
+use crate::specification::domain::identifier::WRITTEN_NUMBER_PATTERN;
 
 /// これより多い一覧は、ほとんどの要素を含むので、比較しない。
 const LONGEST_LIST: usize = 30;
 
-static ID: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[A-Z][A-Z0-9]*-[0-9]+(?:-[0-9]+)*(?:-[A-Z][A-Z0-9]*)*").expect("ID の正規表現は正しい"));
+static ID: LazyLock<Regex> = LazyLock::new(|| Regex::new(&format!("[A-Z][A-Z0-9]*-{WRITTEN_NUMBER_PATTERN}(?:-[0-9]+)*(?:-[A-Z][A-Z0-9]*)*")).expect("ID の正規表現は正しい"));
 
 /// 1 つの工程成果物の要判断事項を、出す順に受け取る。順が、画面に出る番号になる。
 pub fn add_cross_mentions(points: &mut [DecisionPoint]) {

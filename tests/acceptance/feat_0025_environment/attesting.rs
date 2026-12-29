@@ -245,3 +245,21 @@ fn results_without_a_version_or_a_test() {
     assert_eq!(saved(&w, "linux").contracts[0].version, "");
     assert!(output.stderr.lines().count() == 1 && output.stderr.contains("ENV-0002-B を指すテストがありません"));
 }
+
+#[test]
+fn ac_0025_77_time_numbers() {
+    let items = [item("ENV-0X54G1A8-FORK", TEST), item("ENV-0X54G1A9-LINK", "verify: { by: manual, procedure: 見る }")];
+    let field = String::from_utf8(project(&items).files().0[FIELD_FILE].clone()).unwrap().replace("lang: go", "lang: rust");
+    let w = project(&items).with(FIELD_FILE, &field).on_disk();
+    w.write("src/a/domain/x.rs", "#[test]\nfn env_0x54g1a8_fork() {}\n");
+    let place = Workspace::empty();
+    place.write("out.txt", "running 1 test\ntest env_0x54g1a8_fork ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n");
+    let output = attest(&w, &["--manual", "ENV-0X54G1A9=pass", "--", "cat", place.join("out.txt").to_str().unwrap()]);
+    assert_eq!(output.code, 0);
+    let ids: Vec<(String, usize)> = saved(&w, "linux").contracts.iter().map(|c| (c.id.clone(), c.results.len())).collect();
+    assert_eq!(ids, [("ENV-0X54G1A8-FORK".to_string(), 1), ("ENV-0X54G1A9-LINK".to_string(), 1)]);
+    let shown = w.sdh(&["env", "list"]);
+    show("env list", &shown);
+    let held = |id: &str| shown.stdout.lines().any(|line| line.contains(id) && line.contains("成り立っている"));
+    assert!(shown.code == 0 && held("ENV-0X54G1A8-FORK") && held("ENV-0X54G1A9-LINK"));
+}
