@@ -63,14 +63,15 @@ impl MergeState {
     pub fn missing(&self) -> Vec<String> {
         let is_missing = |path: &str| !files::join(&self.root, path).exists();
         let decided = self.records.iter().filter(|(path, content)| matches!(content, MergedContent::Decided(Some(_))) && is_missing(path));
-        let added = self.added_by_theirs().into_iter().filter(|path| is_missing(path));
+        // 1 件ごとに git を起動するので、先に無いものだけに絞る
+        let theirs = [RECEIPTS_DIR, ENVIRONMENTS_DIR].into_iter().flat_map(|dir| git::blobs_under(&self.root, &self.merge.theirs, dir).unwrap_or_default().into_keys());
+        let added = theirs.filter(|path| is_missing(path) && self.is_only_in_theirs(path));
         decided.map(|(path, _)| path.clone()).chain(added).collect()
     }
 
-    /// 相手だけが足した受領証と環境の記録。自分の側が分かれた後に削除したものは含めない（手順で削除するため）。
-    fn added_by_theirs(&self) -> Vec<String> {
-        let is_in = |commit: &str, path: &str| git::blob_at(&self.root, commit, path).is_some();
-        let theirs = [RECEIPTS_DIR, ENVIRONMENTS_DIR].into_iter().flat_map(|dir| git::blobs_under(&self.root, &self.merge.theirs, dir).unwrap_or_default().into_keys());
-        theirs.filter(|path| !is_in("HEAD", path) && !self.merge.base.as_deref().is_some_and(|base| is_in(base, path))).collect()
+    /// 相手の側にあるファイルを、相手だけが足したか。自分の側が分かれた後に削除したものは含めない（手順で削除するため）。
+    fn is_only_in_theirs(&self, path: &str) -> bool {
+        let is_in = |commit: &str| git::blob_at(&self.root, commit, path).is_some();
+        !is_in("HEAD") && !self.merge.base.as_deref().is_some_and(is_in)
     }
 }

@@ -182,7 +182,8 @@ impl ConfirmedProject<'_> {
             None => {}
             Some(Err(reason)) => problems.push(reason),
             Some(Ok(None)) => problems.push(format!("委任（{}）をコミットした履歴がありません", delegation.at)),
-            Some(Ok(Some(first))) if !SamePerson::is(&first, &delegation.by) => {
+            // 作者が空なら、by も空でも違う人とみなす
+            Some(Ok(Some(first))) if !SamePerson::wrote(&first, &delegation.by) => {
                 problems.push(format!("委任（{}）の by（{}）と、委任をコミットした人（{first}）が違います", delegation.at, delegation.by));
             }
             Some(Ok(Some(_))) => {}
