@@ -12,11 +12,11 @@ requirements:
       elements: [Delegation, INV-0609-ONE-CYCLE, INV-0603-HUMAN-TERMINAL]
       contracts: ["git コマンド"]
   - id: REQ-0013-02-REVOKE
-    ears: "sdh delegate --revoke を実行したとき、システムは、いちばん新しい委任が任されていれば（だれが任せたものでも）その作業の、そうでなければ、実行した人が任せた、印のある終わっていない作業のうち、いちばん新しいものの、終わっていない委任のすべてに、やめた日時を記録しなければならない"
+    ears: "sdh delegate --revoke を実行したとき、システムは、いちばん新しい委任が任されていれば（だれが任せたものでも）その作業の、そうでなければ、実行した人が任せた、印のある終わっていない作業のうち、いちばん新しいものの、終わっていない委任のすべてに、やめた日時を記録しなければならない。印の無い委任なら、その 1 件だけに記録する"
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。任せるのをやめられないと、人が確認したい作業まで AI が進める。承諾待ちもやめられるのは、ストーリー STORY-0009-ACCEPT から AI が決めた：使わないと決めた作業の承諾を、いつまでも求めないため"
     touches:
       context: confirmation
-      elements: [Delegation, INV-0609-ONE-CYCLE]
+      elements: [Delegation, INV-0609-ONE-CYCLE, INV-0621-SAME-WORK]
   - id: REQ-0013-03-CYCLE
     ears: "委任が有効かを求めるとき、システムはいちばん新しい委任だけを見て、承諾で終わる印（until）の無い委任を、最後の工程成果物を確認した時点で使い終わりにしなければならない。印のある委任は、FEAT-0028-COMPLETE のとおりに決める"
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。1 回の委任が続くと、人の知らない次の作業まで AI の確認で進む。印で分けるのは、ストーリー STORY-0009-ACCEPT から AI が決めた：承諾を入れる前のバージョンで任せた委任は、任せたときの約束のまま扱う"
@@ -304,3 +304,8 @@ acceptance:
     given: "任されている案件が、git のマージの途中で、MERGE_HEAD が 1 行の場合と 2 行の場合がある"
     when: "sdh panel --from <票> field を実行する"
     then: "どちらも「先にマージをコミットしてください」を含む文を出し、終了コード 1。記録は変わらない"
+  - id: AC-0013-49-REVOKE-UNMARKED
+    requirement: REQ-0013-02-REVOKE
+    given: "同じ人が同じストーリーを任せた、印の無い委任が 2 件あり、verify をまだ確認していない"
+    when: "sdh delegate --revoke -y を実行する"
+    then: "新しいほうの委任だけに revoked_at が付き、終了コード 0"

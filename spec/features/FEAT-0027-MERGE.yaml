@@ -111,7 +111,7 @@ acceptance:
     then: "合議の記録は、順に、自分・自分・相手・相手・相手・相手（記録は削除される）・相手の側になる。承認の記録は、どれも相手の側になる"
   - id: AC-0027-09-DELEGATION-USED
     requirement: REQ-0027-03-GROUP
-    given: "相手の側では、いちばん新しい委任が verify の承認で使い終わっている。自分の側では、それより古い委任で verify の合議が 1 回通らなかった"
+    given: "相手の側では、いちばん新しい、印の無い委任が verify の承認で使い終わっている。自分の側では、それより古い委任で verify の合議が 1 回通らなかった"
     when: "マージの途中で sdh merge-records を実行し、sdh status を実行する"
     then: "委任は使い終わったままになり、AI に任されているとは出ない"
   - id: AC-0027-10-UNCHANGED
@@ -181,7 +181,7 @@ acceptance:
     then: "feature は失効していて、確認し直すように出る。どちらの側の確認も、合わせた仕様の確認としては扱われない"
   - id: AC-0027-18-DELEGATION-ORDER
     requirement: REQ-0027-06-OUTPUT
-    given: "自分の側の委任が 1 日、相手の側の別のストーリーの委任が 2 日で、相手の側の verify の承認が 3 日である"
+    given: "どの委任にも印が無く、自分の側の委任が 1 日、相手の側の別のストーリーの委任が 2 日で、相手の側の verify の承認が 3 日である"
     when: "マージの途中で sdh merge-records を実行し、コミットして sdh status を実行する"
     then: "merge-records は、いちばん新しい委任として相手の側のストーリーと「使い終わった」を出す。sdh status は、委任を使い終わったと出す"
   - id: AC-0027-19-REOPENED
@@ -191,7 +191,7 @@ acceptance:
     then: "どちらにも、自分の側の委任で任されていると出る"
   - id: AC-0027-27-DELEGATION-STATE
     requirement: REQ-0027-06-OUTPUT
-    given: "いちばん新しい委任が、相手の側の別のストーリーのもので使い終わっていない場合、やめたものの場合、委任が 1 件も無い場合がある"
+    given: "いちばん新しい委任が、相手の側の別のストーリーのもので verify をまだ確認していない場合、やめたものの場合、委任が 1 件も無い場合がある"
     when: "それぞれのマージの途中で sdh merge-records を実行する"
     then: "順に、相手の側のストーリーと「任されている」、「やめた」、「委任が無い」が出る。どれにも、自分の作業のものでなければ人に sdh delegate を頼む案内が出て、1 つ目には、先に sdh delegate --revoke が要ることも出る"
   - id: AC-0027-33-COMPLETION

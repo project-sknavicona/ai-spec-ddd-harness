@@ -179,7 +179,7 @@ acceptance:
     requirement: REQ-0017-03-HUMAN-ONLY
     given: "field.yaml の include が src/**、機能仕様が無く、審査・承認の記録も無い案件がある"
     when: "command に sdh examine field、cd x && sdh approve model、./bin/sdh accept --law A、x=$(sdh restart model)、true; sdh undo -y、sdh delegate --story STORY-0001 -y、sdh complete をそれぞれ指定した Bash の入力を渡す"
-    then: "6 つとも拒否し、undo の理由は「sdh undo は人の端末でしか実行できません。AI のセッションからは実行しないでください。人に、端末で実行するよう依頼してください」になる"
+    then: "7 つとも拒否し、undo の理由は「sdh undo は人の端末でしか実行できません。AI のセッションからは実行しないでください。人に、端末で実行するよう依頼してください」になる"
   - id: AC-0017-10-AI-COMMANDS
     requirement: REQ-0017-03-HUMAN-ONLY
     given: "field.yaml の include が src/**、機能仕様が無く、審査・承認の記録も無い案件がある"
@@ -404,7 +404,7 @@ acceptance:
     requirement: REQ-0017-03-HUMAN-ONLY
     given: "field.yaml の include が src/**、機能仕様が無く、審査・承認の記録も無い案件がある"
     when: "sdh の examine・approve・accept・restart・undo・delegate・complete のそれぞれに、--help、-h、--help 2>&1、--help 2>&1 | head -20、-h 2>/dev/null、--help 2>&-、-h >& /tmp/help.txt を付けた command を指定する"
-    then: "42 通りのどれも拒否しない"
+    then: "49 通りのどれも拒否しない"
   - id: AC-0017-55-HELP-WITH-OTHERS
     requirement: REQ-0017-03-HUMAN-ONLY
     given: "field.yaml の include が src/**、機能仕様が無く、審査・承認の記録も無い案件がある"

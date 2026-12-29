@@ -45,7 +45,7 @@ requirements:
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。任せていない作業の確認や、票の足りない確認が入る。ストーリー STORY-0008-MERGE から AI が決めた：並行する作業を合わせると、同じ日時で別のストーリーの委任が並びうる。日時だけで探すと、正しい記録を誤りにし、人の委任の日時と by を写してストーリーだけを変えた委任を、人のコミットしたものとみなす"
     touches:
       context: confirmation
-      elements: [POL-0603-CI-RECORDS, Panel, Delegation, INV-0609-ONE-CYCLE, INV-0610-COMMITTED-BY-OWNER, INV-0611-FIVE-VOTES, INV-0612-MAJORITY]
+      elements: [POL-0603-CI-RECORDS, Panel, Delegation, INV-0609-ONE-CYCLE, INV-0619-DEADLINE, INV-0610-COMMITTED-BY-OWNER, INV-0611-FIVE-VOTES, INV-0612-MAJORITY]
       flows: [FLOW-0007-BUNDLE-NAME, FLOW-0001-CONTENT-DIGEST]
       contracts: ["git コマンド"]
   - id: REQ-0016-07-OUTPUT
@@ -56,7 +56,7 @@ requirements:
       elements: [POL-0603-CI-RECORDS]
       contracts: ["GitHub Actions と GitHub の操作"]
   - id: REQ-0016-08-DELEGATIONS
-    ears: "範囲の中で spec/delegations.yaml か合議の記録が変わったとき、システムは、今か履歴のどこかで承諾で終わる印（until）のある委任ごとに、委任が残っている・印が、委任が最初に現れたコミットと同じである・承諾した日時（completed_at）が最初に現れたコミットの作者が、委任の by と同じ人である・confirmed_at・completed_at・revoked_at が、履歴のどのコミットの日時よりも遅くならず、削除されていない、のすべてを確認しなければならない。また、by が ai-panel の、最後の工程成果物の記録を検査するときは、根拠の委任に印があれば、confirmed_at があり、その委任を根拠に通った最後の工程成果物の合議の記録（今と履歴のもの）のうち、いちばん古い日時より遅くないことも確認しなければならない"
+    ears: "範囲の中で spec/delegations.yaml か合議の記録が変わったとき、システムは、今か履歴のどこかで承諾で終わる印（until）のある委任ごとに、委任が残っている・印が、委任が最初に現れたコミットと同じである・承諾した日時（completed_at）が最初に現れたコミットの作者が、委任の by と同じ人である・confirmed_at・completed_at・revoked_at が、履歴のどのコミットの日時よりも遅くならず、削除されていない、のすべてを確認しなければならない。委任をコミットした人と承諾をコミットした人のほかは、だれがコミットしてもよい。加えて、印のある委任ごとに、その委任を根拠に通った最後の工程成果物の合議の記録（今と履歴のもの）があれば、今の承認がだれのものでも、confirmed_at があり、そのうちいちばん古い日時より遅くないことも確認しなければならない"
     rationale: "ストーリー STORY-0009-ACCEPT から：AI が承諾を書き加えると、人が確かめていないものが完了になる。AI が決めた：期限の始まりを消すか遅らせると、AI だけで期限を延ばせる。印を消すと検査から外れるので、履歴も見る。時計は使わず、いつ実行しても同じ結果にする"
     touches:
       context: confirmation
@@ -171,7 +171,7 @@ acceptance:
     then: "どれも合議の記録の誤りを出し、終了コード 1"
   - id: AC-0016-22-PANEL
     requirement: REQ-0016-06-PANEL
-    given: "次の 5 つの案件。(1) 根拠の委任が無い (2) ストーリーが違う (3) 記録の at が委任の at より古い (4) 記録の at が revoked_at と同じか、それより新しい (5) field の記録の at が、委任で確認した verify の記録の at より新しい"
+    given: "次の 5 つの案件。(1) 根拠の委任が無い (2) ストーリーが違う (3) 記録の at が委任の at より古い (4) 記録の at が revoked_at と同じか、それより新しい (5) 印の無い委任で、field の記録の at が、委任で確認した verify の記録の at より新しい"
     when: "それぞれで sdh ci signoffs を実行する"
     then: "どれも委任の誤りを出し、終了コード 1。記録の at が委任の at と同じときと、verify の記録の at と同じときは、誤りにしない"
   - id: AC-0016-23-PANEL
@@ -249,3 +249,13 @@ acceptance:
     given: "2 つのブランチが、同じ委任の confirmed_at を違う日時で書いた。マージで早いほうが残った"
     when: "sdh ci signoffs を実行する"
     then: "終了コード 0"
+  - id: AC-0016-38-START-AFTER-PERSON
+    requirement: REQ-0016-08-DELEGATIONS
+    given: "印のある委任を根拠に verify の合議が通り、confirmed_at が無いまま、人が verify を承認し直してコミットした場合と、範囲の中では委任の記録だけが変わり、前からある verify の合議の記録に対して confirmed_at が一度もコミットされていない場合がある"
+    when: "sdh ci signoffs を実行する"
+    then: "どちらも期限の始まりの誤りを出し、終了コード 1"
+  - id: AC-0016-39-ANYONE
+    requirement: REQ-0016-08-DELEGATIONS
+    given: "人 A の印のある委任の confirmed_at を人 B がコミットした場合と、revoked_at を人 B がコミットした場合がある"
+    when: "sdh ci signoffs を実行する"
+    then: "どちらも終了コード 0"
