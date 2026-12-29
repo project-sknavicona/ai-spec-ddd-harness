@@ -64,7 +64,7 @@ requirements:
       elements: [HookDecision, INV-0702-RECORDS, INV-0703-STAGE]
       contracts: ["Claude Code のプラグインとフック", "git コマンド"]
   - id: REQ-0017-09-OWN-RECORDS
-    ears: "Bash の実行の間に sdh の attest・review・resolve・panel が記録を書いたとき、システムは、その記録を規則に反する書き込みとして扱ってはならない。git のマージの途中の確認の記録には、REQ-0017-16-MERGE-RECORDS を使う"
+    ears: "Bash の実行の間に sdh の attest・review・resolve・panel が記録を書いたとき、システムは、その記録を規則に反する書き込みとして扱ってはならない。REQ-0017-16-MERGE-RECORDS が対象にする記録には、その要求を使う"
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。AI が実行してよいコマンドの結果まで取り消させると、受領証や合議の記録を残せない。人の記録を装った書き込みは見つける必要がある"
     touches:
       context: gate
@@ -72,7 +72,7 @@ requirements:
       flows: [FLOW-0007-BUNDLE-NAME]
       contracts: ["Claude Code のプラグインとフック"]
   - id: REQ-0017-10-RESTORED
-    ears: "Bash の実行の間に更新されたファイルの内容が最後のコミットと同じとき、システムは、そのファイルを規則に反する書き込みとして扱ってはならない。git のマージの途中の確認の記録には、REQ-0017-16-MERGE-RECORDS を使う"
+    ears: "Bash の実行の間に更新されたファイルの内容が最後のコミットと同じとき、システムは、そのファイルを規則に反する書き込みとして扱ってはならない。REQ-0017-16-MERGE-RECORDS が対象にする記録には、その要求を使う"
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。AI が指示どおり git checkout で書き込みを取り消したのに、もう一度 block を返すと、作業が終わらない"
     touches:
       context: gate
@@ -114,8 +114,8 @@ requirements:
       elements: [HookDecision, INV-0701-DENY-REASON, INV-0702-RECORDS]
       contracts: ["Claude Code のプラグインとフック"]
   - id: REQ-0017-16-MERGE-RECORDS
-    ears: "相手のコミットが 1 つの git のマージの途中で、Bash の実行の間に、確認の記録（AI レビューと対処の記録を除く）が書かれたか無くなったとき、システムは、記録の合わせ方で決まる内容と同じか、衝突したままで git が残した内容から変わっていなければ、規則に反する書き込みとして扱わず、そうでなければ、sdh merge-records の実行を案内する理由を付けて decision の block を返さなければならない。内容を決められない記録は、マージの途中でないときと同じに扱わなければならない"
-    rationale: "ストーリー STORY-0008-MERGE から：マージで変わっただけの記録まで取り消させると、AI は取り込みを終えられない。AI が決めた：どちらかの側にそろえるだけのものも調べないと、委任や、続けて通らなかった回数を消せる。理由で git checkout を勧めると、AI が取り込みをやめるか、記録を選んでしまう"
+    ears: "相手のコミットが 1 つの git のマージの途中で、Bash の実行の間に、確認の記録（AI レビューと対処の記録を除く）が書かれたか無くなったとき、システムは、記録の合わせ方で決まる内容と同じか、衝突したままで git が残した内容から変わっていなければ、規則に反する書き込みとして扱わず、そうでなければ、sdh merge-records の実行を案内する理由を付けて decision の block を返さなければならない。内容を決められない記録は、衝突したままで git が残した内容から変わっていなければ対象にせず、そうでなければ、マージの途中でないときと同じに調べ、block の理由では、読めない記録と、人に直してもらうことを案内しなければならない"
+    rationale: "ストーリー STORY-0008-MERGE から：マージで変わっただけの記録まで取り消させると、AI は取り込みを終えられない。AI が決めた：どちらかの側にそろえるだけのものも調べないと、委任や、続けて通らなかった回数を消せる。理由で git checkout を勧めると、AI が取り込みをやめるか、記録を選んでしまう。決められない記録に sdh merge-records を案内すると、同じ誤りを繰り返す"
     touches:
       context: gate
       elements: [HookDecision, INV-0701-DENY-REASON, INV-0702-RECORDS]
@@ -126,6 +126,13 @@ requirements:
     touches:
       context: gate
       elements: [HookDecision, INV-0703-STAGE]
+      contracts: ["Claude Code のプラグインとフック", "git コマンド"]
+  - id: REQ-0017-18-MERGE-DELETED
+    ears: "相手のコミットが 1 つの git のマージの途中で、Bash の実行の間に AI レビュー・対処・受領証・環境の記録が無くなったとき、システムは、それが相手のコミットに無く自分の側が分かれた後に変えていないものか、記録の合わせ方で無くなるものなら、規則に反する削除として扱ってはならない。ほかは、マージの途中でないときと同じに扱わなければならない"
+    rationale: "ストーリー STORY-0008-MERGE から AI が決めた：相手が削除した記録を git が消しただけで取り消させると、取り込みを終えられない。条件を付けないと、マージの途中に、fail の残る受領証や環境の記録を消せる"
+    touches:
+      context: gate
+      elements: [HookDecision, INV-0702-RECORDS]
       contracts: ["Claude Code のプラグインとフック", "git コマンド"]
 acceptance:
   - id: AC-0017-01-DENY-JSON
@@ -440,14 +447,14 @@ acceptance:
     then: "decision が block で、理由に spec/panels/verify.yaml が入る"
   - id: AC-0017-63-MERGE-DELETED
     requirement: REQ-0017-16-MERGE-RECORDS
-    given: "相手の側だけが、model の承認の記録を足し、受領証を 1 つ削除したマージの途中である"
-    when: "Bash の実行の間に、相手が足した承認の記録を消した場合と、git merge が受領証を消しただけの場合で、sdh hook post-tool-use を呼ぶ"
-    then: "承認の記録を消したときは、理由に「spec/approvals/model.yaml は sdh コマンドだけが書く記録です。AI は消しません」が入る。受領証が消えただけのときは、標準出力が空になる"
+    given: "相手の側だけが model の承認の記録を足したマージの途中である"
+    when: "Bash の実行の間に、相手が足した承認の記録を消し、sdh hook post-tool-use を呼ぶ。続けて、何も変えない Bash の後に、もう一度呼ぶ"
+    then: "1 回目は、理由に「spec/approvals/model.yaml は sdh コマンドだけが書く記録です。AI は消しません」と「sdh merge-records」が入る。2 回目は、実行の前から無いので、標準出力が空になる"
   - id: AC-0017-64-MERGE-UNDECIDED
     requirement: REQ-0017-16-MERGE-RECORDS
     given: "両側が委任の記録を変え、相手の側の委任の記録が YAML として読めないマージの途中である"
-    when: "Bash の実行の間に、委任の記録を自分の側の内容にした場合と、委任を 1 件書き足した場合で、sdh hook post-tool-use を呼ぶ"
-    then: "自分の側の内容にしたときは、最後のコミットと同じなので標準出力が空になる。書き足したときは、decision が block になる"
+    when: "Bash の実行の間に、git merge で衝突させただけの場合、委任の記録を自分の側の内容にした場合、委任を 1 件書き足した場合で、sdh hook post-tool-use を呼ぶ"
+    then: "衝突させただけのときと、自分の側の内容（最後のコミットと同じ）にしたときは、標準出力が空になる。書き足したときは decision が block で、理由に、読めない spec/delegations.yaml と「相手の側」と「人に直してもらって」が入り、「sdh merge-records を実行」は入らない"
   - id: AC-0017-65-MERGE-WRITE
     requirement: REQ-0017-02-PROTECT
     given: "両側が委任の記録を変えて衝突しているマージの途中である"
@@ -465,6 +472,16 @@ acceptance:
     then: "decision が block で、理由に src/b.go が入る"
   - id: AC-0017-68-MERGE-OTHER
     requirement: REQ-0017-17-MERGE-STAGE
-    given: "機能仕様の承認が無い案件で、検査範囲のコードを自動で合わせた後、AUTO_MERGE が無い場合と、MERGE_HEAD が 2 行ある場合がある"
-    when: "Bash の実行の間に、相手の側が変えた src/b.go を同じ内容で書き直し、sdh hook post-tool-use を呼ぶ"
-    then: "どちらも decision が block で、理由に src/b.go が入る"
+    given: "機能仕様の承認が無い案件で、検査範囲のコードと委任の記録を自動で合わせた後、AUTO_MERGE が無い場合と、MERGE_HEAD が 2 行ある場合がある"
+    when: "Bash の実行の間に、相手の側だけが変えた src/b.go と spec/delegations.yaml を同じ内容で書き直し、sdh hook post-tool-use を呼ぶ"
+    then: "どちらも decision が block で、理由に src/b.go が入る。spec/delegations.yaml は、MERGE_HEAD が 2 行あるときだけ入る"
+  - id: AC-0017-69-MERGE-RECEIPT
+    requirement: REQ-0017-18-MERGE-DELETED
+    given: "分かれる前からある受領証 a・b・c のうち、相手の側が a と b を削除し、自分の側が b を変えたマージの途中である。c は両側にある"
+    when: "Bash の実行の間に、a を消した場合、b を消した場合、c を消した場合で、それぞれ sdh hook post-tool-use を呼ぶ"
+    then: "a のときは標準出力が空になる。b と c のときは decision が block で、理由にそのパスが入る"
+  - id: AC-0017-70-MERGE-REVIEW
+    requirement: REQ-0017-18-MERGE-DELETED
+    given: "両側が model の組を変え、相手の側には model の AI レビューの記録が無い。自分の側にはある"
+    when: "マージの途中で、Bash の実行の間に sdh merge-records を実行し、sdh hook post-tool-use を呼ぶ"
+    then: "AI レビューの記録は無くなり、標準出力は空になる"
