@@ -128,7 +128,7 @@ verify の記録は、検査範囲のコードのハッシュ値も持ちます�
 
 ## しないこと
 
-- 審査・承認・受容・見直し・取り消し・委任のコマンド（`sdh examine`・`sdh approve`・`sdh accept`・`sdh restart`・`sdh undo`・`sdh delegate`）を実行しません。人の端末でしか実行できず、AI が実行するとフックが拒否します。使い方を見る `--help` だけは、AI も実行できます（ほかの引数は付けません）。
+- 審査・承認・受容・見直し・取り消し・委任・承諾のコマンド（`sdh examine`・`sdh approve`・`sdh accept`・`sdh restart`・`sdh undo`・`sdh delegate`・`sdh complete`）を実行しません。人の端末でしか実行できず、AI が実行するとフックが拒否します。使い方を見る `--help` だけは、AI も実行できます（ほかの引数は付けません）。
 - 規則で決まる判断を、自分でしません。`sdh check` に任せます（例：変更要求が要るかは SPEC-LIVE-CHANGE が決める）。
 
 ## 人に出すもの
