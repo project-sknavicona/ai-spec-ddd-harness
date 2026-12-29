@@ -1,10 +1,10 @@
 format: sdh/panel@1
 bundle: verify
-story: STORY-0006-SHORTID
-delegation: "2026-12-29T01:27:53Z"
+story: STORY-0007-HELP
+delegation: "2026-12-29T02:16:05Z"
 round: 1
 result: approved
-at: "2026-12-29T01:50:14Z"
+at: "2026-12-29T02:43:12Z"
 tool_version: 0.12.0
 files:
     - path: spec/contexts/attestation/model.yaml
@@ -14,7 +14,7 @@ files:
     - path: spec/contexts/foundation/model.yaml
       blob: a5ca763849108c32494ca363ec43b003f58ba920
     - path: spec/contexts/gate/model.yaml
-      blob: d585400f7530b63591da8ce31df05559b1ab718d
+      blob: bed4e67454f3783dfd126d861bfc3d1d540abb87
     - path: spec/contexts/observation/model.yaml
       blob: 6bbb4fcb3a58b25fd02ecec16d51d055afae4f40
     - path: spec/contexts/procedure/model.yaml
@@ -52,7 +52,7 @@ files:
     - path: spec/features/FEAT-0011-RECHECK.yaml
       blob: ae9c2304b5c6314ab0a3528777069fb3a1877fe7
     - path: spec/features/FEAT-0012-SIGNOFF.yaml
-      blob: 4ecf8e465884401aa3be7ee08e9c41bf28ea166b
+      blob: f87bae8755b3aff962c4f4cab215b99e004e01f9
     - path: spec/features/FEAT-0013-PANEL.yaml
       blob: 2abe370984f0cb6bb925d6e672877517aa1c1a06
     - path: spec/features/FEAT-0014-REWORK.yaml
@@ -62,7 +62,7 @@ files:
     - path: spec/features/FEAT-0016-CIRECORD.yaml
       blob: db62fd5cb389a1aa00d0bdfbee74e8b1efa2a1da
     - path: spec/features/FEAT-0017-GATE.yaml
-      blob: 577ad3e9946a4f6971a506f6a54e3f706eeb3f02
+      blob: c37aa3d6010530f8a35ee25ea9f5cd14dfa078df
     - path: spec/features/FEAT-0018-CONTRACT.yaml
       blob: d0c9cdfbefff66abbea7c44e81275bffad34e5fd
     - path: spec/features/FEAT-0019-EXPLAIN.yaml
@@ -107,38 +107,48 @@ votes:
     - panelist: advocate-1
       stance: advocate
       vote: approve
-      reason: ストーリーの「番号だけの ID でも、任せるストーリーと、関連を見るストーリーを指したい」に、sdh delegate --story と sdh story tree の両方が応えており、案内のとおりに番号だけを入力すると失敗して作業を始められない困りごとが解ける。委任の記録にはキーワードを含む ID が残り、番号が重複した案件では委任を拒否するので、任せていない作業へ進むこともない。追加の受入基準 4 件（AC-0002-32・33、AC-0013-45・46）に対応するテストがあり、受領証は 1180 件すべて pass、sdh check のエラーは 0 件で、issue ごとに分けるという人の答えにも合う。
+      reason: STORY-0007-HELP の「人だけが実行できるコマンドの使い方を、AI に確かめてもらいたい」は、6 つのコマンドすべてで --help と -h だけの実行をフックが許可する形で実現している（AC-0017-54）。ほかの引数があるとき・引数が無いときは今までどおり拒否し（AC-0017-55）、使い方の表示が何も記録しないことも確かめてある（AC-0012-87）ので、人だけが実行できるという制限は緩んでいない。受領証は受入基準 1185 件すべて pass、sdh check のエラーは 0 件で、版も規約の 6 か所が 0.12.4 にそろっている。
       concerns:
-          - sdh new change --story は番号だけの ID を受け付けないまま。ストーリーが求める 2 つの操作の外で、docs/04-tool.md と skills/sdh-story/SKILL.md に明記してあるので、差し戻す理由にはしない
-          - sdh check の SIGNOFF-STALE（verify の承認の失効）は、今回の仕様の変更によるもので、この確認を記録すれば解消する見込み。ENV-DECLARED の警告 3 件が指すファイルは、今回の差分に含まれない
+          - '出力の向け先の読み方（2>&1・>& ファイル・> $(…)）の変更は、issue #85 の案より広い。ただし AI は使い方を --help 2>&1 で読むことが多いので必要な変更で、理由と動きの違いは FEAT-0024-COMPAT の詳細に書いてあり、AC-0017-56・57 で確かめている。直す必要は無い'
+          - 使い方の表示は終了コード 2 で終わる（今までと同じ動きで、AC-0012-87 に明記）。AI が失敗と読み違えることはありうるが、使い方の文は出るので、ストーリーの妨げにはならない
+          - skill の文は「--help だけは、AI も実行できます」で、-h も許可されることは書いていない（docs/04-tool.md・docs/05-plugin.md には両方ある）。案内としては足りるので、直さなくてよい
+          - sdh check の警告 4 件のうち、ENV-DECLARED の 3 件は今回の差分に無いファイルへの指摘で、SIGNOFF-STALE は今回の verify の確認で解消する見込みのもの。未観測 28 件は、件数だけを見て内訳は確かめていない
     - panelist: advocate-2
       stance: advocate
       vote: approve
-      reason: STORY-0006-SHORTID の「番号だけの ID でも、任せるストーリーと関連を見るストーリーを指したい」に対し、sdh delegate --story と sdh story tree の両方が同じ探し方（Spec::stories_of）で番号だけの ID を受け付ける。委任の記録にはキーワードを含む ID が残るので、後の照合も崩れない。困りごとだった skill の案内どおりの入力が通るようになり、受入基準 AC-0002-32・33 と AC-0013-45・46 のテストもあり、受領証は 1180 件すべて pass、sdh check のエラーは 0 件である。
+      reason: 'ストーリーの「人だけが実行できるコマンドの使い方を、AI に確かめてもらいたい」に、6 つのコマンドすべての --help と -h で応えている（AC-0017-54・AC-0012-87 は受領証で pass）。許可は引数が 1 つだけのときに限り、コマンドも先頭の --help・-h で使い方を出して何も実行せずに終わるので（src/foundation/domain/args.rs の parse）、issue #85 の「制限を緩めない」とも合う。受入基準 1185 件はすべて pass、sdh check のエラーは 0 件で、次へ進めてよい。'
       concerns:
-          - sdh new change --story は番号だけの ID の対象外だが、理由が REQ-0002-10-SHORTID に、使い方が docs/04-tool.md と skills/sdh-story/SKILL.md に書かれており、ストーリーの求める 2 つの操作の外なので、進める妨げにはならない
-          - sdh check の警告のうち ENV-DECLARED 3 件は、今回の差分に無いファイル（test_command.rs・git.rs・engine_install.rs）のもので、SIGNOFF-STALE は今回の仕様変更によるもので verify を確認し直せば解消する見込みである
+          - 2>&1 や >& ファイル の読み方の修正は、issue に書かれた範囲より広い。ただし、使い方は標準エラー出力に出るので --help 2>&1 を通すのに要り、FEAT-0024-COMPAT の詳細に変更として記録され、AC-0017-56・57 で確かめてあるので、追加しすぎとはみなさない
+          - 使い方を表示したときの終了コードは 2 のまま（AC-0012-87 に明記）。AI が失敗と読む余地はあるが、使い方の文は読めるので、ストーリーの妨げにならない
+          - sdh check の警告 4 件のうち、ENV-DECLARED の 3 件は今回の差分に無いファイルへのもの。SIGNOFF-STALE は verify の承認の失効で、この合議で確認し直す対象そのもの
     - panelist: neutral-1
       stance: neutral
       vote: approve
-      reason: ストーリーの「番号だけの ID でも、任せるストーリーと、関連を見るストーリーを指したい」は、sdh delegate と sdh story tree が同じ探し方（Spec::stories_of）を使う形で実現している。委任の記録にはキーワードを含む ID が残り、困りごとだった「案内のとおりに番号だけを入力すると失敗する」も解ける。新しい受入基準 4 件（AC-0002-32・33、AC-0013-45・46）は、受領証で pass になっていて、テストの中身も基準の文に合っている。
+      reason: STORY-0007-HELP の「人だけが実行できるコマンドの使い方を、AI に確かめてもらいたい」に対し、6 つのコマンドすべてで引数が --help か -h の 1 つだけの実行をフックが許可し、AI がよく付ける 2>&1 や | head も通る。ほかの引数があるとき・引数が無いときは今までどおり拒否し、使い方の表示で何も記録しないことも AC-0012-87 で確かめている。関係する受入基準 5 件（AC-0012-87、AC-0017-54〜57）は最新の受領証でどれも pass、sdh check のエラーは 0 件なので、人が見ても次へ進めてよいと言うと判断した。
       concerns:
-          - sdh new change --story は、番号だけの ID の対象外のまま。ストーリーが求める 2 つの操作には含まれず、docs/04-tool.md と skills/sdh-story/SKILL.md に ID の全体を書くと明記してあるので、反対の理由にはしない。
-          - AI レビューは 2 回行ったが、spec/reviews/verify.yaml の round は 1。資料に理由の説明があり、2 回目は指摘なしなので支障は無いが、PR の説明に書いておくと後で読む人が迷わない。
-          - sdh check の警告 4 件のうち、SIGNOFF-STALE（verify の承認の失効）は今回の確認で解消する見込み。ENV-DECLARED の 3 件が指すファイルは、今回の差分に含まれない。
+          - '良い点：許可の条件が「引数がちょうど 1 つ」と狭く、issue #85 の案のとおり。拒否が続くことも 10 通りのコマンドで確かめている'
+          - 良い点：版の 6 か所、docs の 2 ファイル、skill の「しないこと」がそろって更新され、AI が使い方を見てよいと分かる
+          - 範囲の広がり：シェルの字句の読み方（2>&1 の番号、>& ファイル、> $(…)）も変わり、--help 以外のコマンドの判定にも影響する。--help 2>&1 を通すために要る変更で、書き込みの見逃しと誤った拒否も減り、FEAT-0024-COMPAT の詳細に理由があるので、追加しすぎとは見ない。PR の説明にも書くとよい
+          - --help の終了コードは 2 のまま（AC-0012-87 に明記）。AI には失敗に見えることがあるが、使い方は標準エラー出力に出るので、ストーリーの妨げにはならない
+          - spec/reviews/verify.yaml は round 1・指摘なしだけで、1 回目の指摘と直した内容は残っていない。直した結果のうち、出力の向け先のコマンドと「2>& 1」は単体テスト、docs/05-plugin.md と AC-0012-87 は差分で確かめたので、反対の理由にはしない
+          - 資料の「受入テスト 1248 件」は、受領証の「受入基準 1185 件（pass 1185、fail 0、not_run 0）」と数え方が違う。.sdh/log/attest.txt にはテストの件数が出ていないので、1248 件と、実行しない 2 件は確かめていない
+          - sdh check の警告 4 件のうち、ENV-DECLARED の 3 件は今回の差分に無いコードへの指摘。SIGNOFF-STALE は verify の承認の失効で、今回の確認で解消する見込み
     - panelist: skeptic-1
       stance: skeptic
       vote: approve
-      reason: ストーリーの「番号だけの ID でも、任せるストーリーと、関連を見るストーリーを指したい」は、sdh delegate --story と sdh story tree の両方で実現し、委任の記録にはキーワードを含む ID が残るので、案内どおりの入力で作業を始められないという困りごとが解ける。反対派として、全体一致の優先・番号の重複・違うキーワード・形の違う ID・--change の場面をコードとテストの差分で確かめたが、差し戻すほどの漏れは無かった。受領証では、新しい 4 件を含む受入基準 1180 件がすべて pass で、sdh check のエラーは 0 件である。
+      reason: STORY-0007-HELP の「人だけが実行できるコマンドの使い方を、AI に確かめてもらいたい」に応えている。6 つのコマンドとも、引数が --help か -h の 1 つだけならフックが通し、使い方を出すだけで何も記録しない（AC-0012-87・AC-0017-54）。ほかの引数が付くとき・引数が無いとき・記録への書き込みは拒否のままで（AC-0017-55・56）、関係する受入基準は受領証ですべて pass なので、差し戻す問題は無い。
       concerns:
-          - sdh new change --story は番号だけの ID を受け付けないまま。ストーリーが求める 2 つの用途の外で、理由は仕様（REQ-0002-10-SHORTID）に、使い方は docs/04-tool.md と skills/sdh-story/SKILL.md に書いてあるので、差し戻しの理由にはしない。PR の説明にも書くとよい
-          - sdh delegate の --story の説明（src/confirmation/presentation/delegate.rs の 23 行目）は「STORY-…」のままで、番号だけでもよいことが端末の説明からは分からない。README・docs・skill には書いてあるので、直さなくても困らない
-          - sdh check の SIGNOFF-STALE（verify の承認の失効）は、今回の仕様の変更によるもので、この合議の記録で解消する見込み。記録の後に sdh check で消えたことを確かめる。ENV-DECLARED の 3 件が指すファイルは、今回の差分に含まれない
+          - 資料はテストを「受入テスト 1248 件、2 件は実行しない」とするが、.sdh/log/attest.txt は「受入基準 1185 件：pass 1185、not_run 0」。テストの件数と受入基準の件数の違いと思われるが、1248 という数は渡された記録では確かめられなかった。PR に書くときは、どちらの件数かを明記するとよい
+          - AI レビューの 1 回目の指摘 4 件は spec/reviews/verify.yaml に残っていない（round 1・findings は空）。経緯は資料にしか無いので、PR の説明に書くとよい。4 件とも、差分で直っていることは確認した
+          - 出力の向け先の読み方の変更（>& ファイル、> $(…) など）は、ストーリーの文面より広い。ただし --help 2>&1 を引数 1 つと数えるために要り、FEAT-0024-COMPAT の詳細に違いとして書かれ、AC-0017-57 と単体テストもあるので、追加しすぎとはみなさない
+          - sdh approve --help $(echo model) は、フックでは許可される。コマンドが先頭の --help で使い方を出して終わるので記録はされず、FEAT-0017-GATE の詳細に限界として書かれている。この形そのもののテストは無い
+          - sdh check はエラー 0 件・警告 4 件・未観測 28 件。ENV-DECLARED の 3 件は今回変えていないファイルのもの、SIGNOFF-STALE はこの合議で確認し直す対象なので、進めてよい。未観測 28 件の内訳は資料に無く、確かめていない
     - panelist: skeptic-2
       stance: skeptic
       vote: approve
-      reason: STORY-0006-SHORTID の「番号だけの ID でも、任せるストーリーと関連を見るストーリーを指したい」は、sdh delegate と sdh story tree の両方が同じ探し方（Spec::stories_of）を使う形で実現しており、案内どおりの番号だけの入力で作業を始められる。全体の一致を先に使うこと・違うキーワード・桁の足りない ID・番号の重複・番号の無い ID の場面もコードとテストで確かめられ、委任の記録にはキーワードを含む ID が残る。受領証は 1180 件すべて pass、sdh check のエラーは 0 件で、差し戻す問題は見つからなかった。
+      reason: STORY-0007-HELP の「人だけが実行できるコマンドの使い方を、AI に確かめてもらいたい」は、6 つのコマンドの --help / -h（2>&1 などを付けた形も含む）を拒否しないことで実現し、AC-0017-54 と AC-0012-87 のテストで確かめている。ほかの引数があるとき・引数が無いとき・後ろに別の実行が続くとき・記録へ出力するときは拒否のままで、出力の向け先に隠した実行も見つけるので、人だけが実行できる制限は緩んでいない。差分と shell.rs を読んで抜け道を探したが、差し戻すほどの問題は無かった（テストは自分では実行せず、受領証の記録で確認した）。
       concerns:
-          - spec/reviews/verify.yaml は round 1・findings が空で、1 回目に見つけて直した指摘 3 件が記録からは分からない。資料に説明があるので差し戻す理由にはしないが、PR の説明に書いておくとよい。
-          - sdh new change --story は番号だけの ID を受け付けないまま残る。ストーリーの求める 2 つの用途の外で、docs/04-tool.md と skills/sdh-story/SKILL.md に明記されているので、今回はこのままでよい。
-          - sdh check に SIGNOFF-STALE（verify の承認の失効）の警告があるが、今回の仕様の変更によるもので、この合議の記録で解消する見込み。ENV-DECLARED の警告 3 件は、今回の差分に無いファイルのもの。
+          - 差し戻しの理由ではない：shell.rs は 1 桁の番号だけを出力の番号と読むので、`sdh approve --help 12>&1` のような 2 桁の番号では 12 が引数に残り、拒否される。安全な側の誤りで、普通は使わない形
+          - 差し戻しの理由ではない：使い方の表示は終了コード 2 で、標準エラー出力に出る（今までの動きのまま）。AI が失敗と読み違えるおそれはあるが、内容は読める
+          - 資料の「受入テスト 1248 件」と、.sdh/log/attest.txt の「受入基準 1185 件（pass 1185、fail 0、not_run 0）」は件数が違う。テストの数と受入基準の数の違いと思われるが、確かめていない。PR に書くときは、どちらの数かを明記するとよい
+          - sdh check の ENV-DECLARED の警告 3 件は、今回の差分に無いファイルのもので、このストーリーの妨げにならない。SIGNOFF-STALE は、この verify の確認を記録すれば解消する見込み

@@ -2,7 +2,7 @@ format: sdh/signoff@1
 kind: approval
 bundle: verify
 by: ai-panel
-at: "2026-12-29T01:50:14Z"
+at: "2026-12-29T02:43:12Z"
 tool_version: 0.12.0
 files:
     - path: spec/contexts/attestation/model.yaml
@@ -12,7 +12,7 @@ files:
     - path: spec/contexts/foundation/model.yaml
       blob: a5ca763849108c32494ca363ec43b003f58ba920
     - path: spec/contexts/gate/model.yaml
-      blob: d585400f7530b63591da8ce31df05559b1ab718d
+      blob: bed4e67454f3783dfd126d861bfc3d1d540abb87
     - path: spec/contexts/observation/model.yaml
       blob: 6bbb4fcb3a58b25fd02ecec16d51d055afae4f40
     - path: spec/contexts/procedure/model.yaml
@@ -50,7 +50,7 @@ files:
     - path: spec/features/FEAT-0011-RECHECK.yaml
       blob: ae9c2304b5c6314ab0a3528777069fb3a1877fe7
     - path: spec/features/FEAT-0012-SIGNOFF.yaml
-      blob: 4ecf8e465884401aa3be7ee08e9c41bf28ea166b
+      blob: f87bae8755b3aff962c4f4cab215b99e004e01f9
     - path: spec/features/FEAT-0013-PANEL.yaml
       blob: 2abe370984f0cb6bb925d6e672877517aa1c1a06
     - path: spec/features/FEAT-0014-REWORK.yaml
@@ -60,7 +60,7 @@ files:
     - path: spec/features/FEAT-0016-CIRECORD.yaml
       blob: db62fd5cb389a1aa00d0bdfbee74e8b1efa2a1da
     - path: spec/features/FEAT-0017-GATE.yaml
-      blob: 577ad3e9946a4f6971a506f6a54e3f706eeb3f02
+      blob: c37aa3d6010530f8a35ee25ea9f5cd14dfa078df
     - path: spec/features/FEAT-0018-CONTRACT.yaml
       blob: d0c9cdfbefff66abbea7c44e81275bffad34e5fd
     - path: spec/features/FEAT-0019-EXPLAIN.yaml
