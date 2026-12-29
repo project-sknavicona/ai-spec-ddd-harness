@@ -10,7 +10,7 @@ pub mod security;
 pub mod steps;
 pub mod verified;
 
-use super::acceptance::acceptance_box;
+use super::completion::completion_box;
 use super::amount::{glue_numbers, reading_time, visible_chars};
 use super::detail::detail_page;
 use super::escape::esc;
@@ -96,7 +96,7 @@ fn sheet(given: &Materials, stage: &StageMaterial) -> Rendered {
         navigation(Some(&stage.name), Here::Sheet),
         esc(&name),
         purpose(stage.name.stage()),
-        if is_change { acceptance_box(&given.acceptance) } else { String::new() },
+        if is_change { completion_box(&given.completion) } else { String::new() },
         reading_time(detail_chars)
     );
     let html = ContentsPage {

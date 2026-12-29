@@ -32,14 +32,15 @@ fn run(args: &[String], console: &mut Console) -> Outcome {
     let project = ConfirmedProject::new(&loaded);
     let mut records = project.delegations().map_err(|reason| console.unusable(reason))?;
     let who = console.who(given.text("root"), "承諾する人")?;
-    let (own, others): (Vec<Work>, Vec<Work>) = records.awaiting_works().into_iter().partition(|work| work.is_by(&who));
-    let Some((work, waiting)) = own.split_first() else {
-        let others: Vec<String> = others.iter().map(others_text).collect();
+    let works = records.works_for(&who);
+    let Some((work, waiting)) = works.own.split_first() else {
+        let others: Vec<String> = works.others.iter().map(others_text).collect();
         return Err(console.refuse(Refusal::not_allowed("承諾する作業はありません（検証か変更要求を確認した後の、あなたが任せた作業だけを承諾できます）").with_items(&others)));
     };
     let hint = waiting_text(&project, &records, &who, work, waiting);
     let completion = project.completion_of(work).map_err(|problem| {
         let stopped = console.refuse(problem.refusal().clone());
+        console.say(format_args!("次にすること：{}", problem.next_step()));
         console.write(&hint);
         stopped
     })?;

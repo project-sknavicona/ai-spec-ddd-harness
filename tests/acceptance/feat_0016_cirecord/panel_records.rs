@@ -84,7 +84,8 @@ fn verified(c: &Confirming, at: &str) -> String {
 fn ac_0016_22_panel() {
     let revoke = |c: &Confirming| {
         let mut records = c.files().delegations().unwrap();
-        records.revoke_latest("2026-01-02T12:00:00Z");
+        let latest = records.latest().unwrap().clone();
+        records.revoke(&latest, "2026-01-02T12:00:00Z");
         c.files().save_delegations(&records).unwrap();
     };
     let run = |change: &dyn Fn(&Confirming)| {

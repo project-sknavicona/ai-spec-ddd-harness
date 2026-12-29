@@ -481,7 +481,7 @@ fn ac_0028_18_content() {
         break_it(&c);
         let before = c.records();
         let output = complete(&c, A, "y\n");
-        assert!(output.code == 1 && output.stdout.contains(want), "{i}");
+        assert!(output.code == 1 && output.stdout.contains(want) && output.stdout.contains("次にすること："), "{i}");
         assert_eq!(c.records(), before);
         let shown = status(&c, A);
         assert!(!shown.contains("人の承諾") && !shown.contains(ALL_DONE), "{i}");
@@ -569,30 +569,42 @@ fn ac_0028_24_left_behind() {
     let c = acceptable(&[marked(S1, A, 20), started(marked(S2, A, 10), 3)]);
     let shown = status(&c, A);
     let line = shown.lines().find(|line| line.starts_with(LEFT_BEHIND)).unwrap();
-    assert!(line.contains("先に sdh complete") && line.contains("sdh delegate --story STORY-0001") && line.contains("承諾もできません"));
+    assert!(line.contains("先に sdh complete で、ストーリー STORY-0002 の作業を承諾してから") && line.contains("sdh delegate --story STORY-0001") && line.contains("承諾もできません"));
     assert_eq!(delegate(&c, A, &["--story", S1, "-y"], "").code, 0);
     assert!(!delegations(&c)[1].revoked_at.is_empty());
     let shown = status(&c, A);
     assert!(!shown.contains(LEFT_BEHIND) && shown.contains("に任されています（ストーリー STORY-0001"));
 }
 
+/// 文書の、見出し heading の節。次の同じ深さの見出しまで。
+fn section(file: &str, heading: &str) -> String {
+    let text = repo_file(file);
+    let body = text.split_once(&format!("\n{heading}\n")).unwrap_or_else(|| panic!("{file} に「{heading}」が無い")).1;
+    let level = heading.split(' ').next().unwrap();
+    body.split(&format!("\n{level} ")).next().unwrap().to_string()
+}
+
 #[test]
 fn ac_0028_26_docs() {
-    for file in ["skills/sdh-run/SKILL.md", "docs/04-tool.md"] {
-        let text = repo_file(file);
-        for want in ["sdh complete", "承諾待ち", "14 日", "同じ委任のまま", "別の作業", "承諾をコミットした", "任せ直し"] {
-            println!("実際: {file} の「{want}」={}", text.contains(want));
+    const RUN: &str = "skills/sdh-run/SKILL.md";
+    const TOOL: &str = "docs/04-tool.md";
+    let ending = ["デモを見せ", "sdh complete", "14 日", "同じ委任のまま", "別の作業を頼まれた", "承諾をコミットした状態でマージするのを勧め"];
+    let merged = ["委任が使えない", "別のストーリーのもの", "sdh delegate --story <自分のストーリー>"];
+    let not_done = ["承諾するまで、作業が完了したと伝えません"];
+    for (file, heading, wants) in [
+        (RUN, "## 承諾待ちの間", &ending[..]),
+        (TOOL, "### 承諾（complete）", &ending),
+        (RUN, "## 手順", &not_done),
+        (TOOL, "### 承諾（complete）", &not_done),
+        (RUN, "## ほかのブランチをマージする", &merged),
+        (TOOL, "## ほかのブランチをマージする", &merged),
+    ] {
+        let text = section(file, heading);
+        for want in wants {
+            println!("実際: {file} の「{heading}」に「{want}」がある={}", text.contains(want));
             assert!(text.contains(want), "{file}：{want}");
         }
     }
-    let run = repo_file("skills/sdh-run/SKILL.md");
-    let line = |want: &str| {
-        let found = run.lines().position(|line| line.contains(want)).unwrap_or_else(|| panic!("{want} が無い"));
-        println!("実際: 「{want}」は {} 行目", found + 1);
-        found
-    };
-    assert!(line("お披露目し") < line("人に承諾を頼みます"));
-    assert!(run.contains("完了と伝えません") || run.contains("完了したと伝えません"));
 }
 
 #[test]
@@ -709,6 +721,22 @@ fn ac_0028_36_behind_expired() {
     assert!(shown.contains(HUMAN_NEXT) && shown.contains("sdh complete"));
     let line = shown.lines().find(|line| line.starts_with(LEFT_BEHIND)).unwrap();
     assert!(line.contains("AI の合議には使えません") && line.contains("sdh delegate --story STORY-0001") && !line.contains("承諾もできません"));
+    // いちばん新しい委任が任されたままなので、やめるまで任せ直せない
+    assert!(line.contains("先に sdh delegate --revoke") && line.contains(S2) && line.contains(B));
+}
+
+/// この作業で確認した変更要求が 1 つも無ければ、承諾できない。
+#[test]
+fn a_change_confirmed_before_the_work_is_not_completed() {
+    let c = of(&with_untraceable_change(project(), "CHG-0001"), &[of_change(started(marked(S1, A, 10), 3))]);
+    verified(&c);
+    c.signed(own_kind("change:"), "change:CHG-0001", B, &ago(20));
+    let before = c.records();
+    let output = complete(&c, A, "y\n");
+    assert!(output.code == 1 && output.stdout.contains("承諾する変更要求がありません") && output.stdout.contains("次にすること：この作業の変更要求を確認する"));
+    assert_eq!(c.records(), before);
+    let shown = status(&c, A);
+    assert!(shown.contains("次にすること：ストーリー STORY-0001 の変更要求の確認") && !shown.contains(ALL_DONE));
 }
 
 /// 資料のページ。sdh explain は、git の設定が A の端末で動かす。
@@ -753,6 +781,14 @@ mod pages {
                 assert!(has(&page, &until[..10]) && has(&page, "が過ぎているので") == is_expired, "{target}");
             }
         }
+        // 承諾できる作業と、まだ確認していない変更要求が並ぶ案件
+        let c = of(&with_untraceable_change(project(), "CHG-0001"), &[awaiting(S1, A)]);
+        verified(&c);
+        let server = start(&c);
+        let (sheet, index) = (server.page("/j/"), server.page("/spec/"));
+        assert!(has(&index, "AI の合議で") && !has(&index, NO_HUMAN) && !has(&sheet, NO_COMMAND));
+        assert_eq!(sheet.matches("id=\"completion\"").count(), 1);
+
         let stale = acceptable(&[awaiting(S1, A)]);
         change_feature(&stale);
         let others = acceptable(&[awaiting(S1, B)]);

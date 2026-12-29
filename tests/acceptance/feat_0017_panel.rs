@@ -20,7 +20,8 @@ fn delegated(at: &str, revoked_at: &str) -> Confirming {
     let mut records = c.files().delegations().unwrap();
     records.add(Delegation::new("STORY-0001", false, AUTHOR, at));
     if !revoked_at.is_empty() {
-        records.revoke_latest(revoked_at);
+        let latest = records.latest().unwrap().clone();
+        records.revoke(&latest, revoked_at);
     }
     c.files().save_delegations(&records).unwrap();
     c.commit_as(AUTHOR);
@@ -203,4 +204,23 @@ fn ac_0017_74_forged_delegation() {
         let output = files_by_bash(&c, &[(DELEGATIONS, &text)]);
         assert!(output.stdout.contains("\"decision\":\"block\"") && output.stdout.contains(DELEGATIONS), "{text}");
     }
+}
+
+/// 委任の期限の始まりが消えていても、合議の記録から補った期限の後の、合議の記録は認めない。
+#[test]
+fn a_panel_after_the_filled_deadline_is_refused() {
+    let (c, [verify, record, _]) = verify_by_panel(&[marked("STORY-0001", 1)]);
+    let dated = |text: &str, at: &str| -> String {
+        text.lines().map(|line| if line.starts_with("at: ") { format!("at: \"{at}\"\n") } else { format!("{line}\n") }).collect()
+    };
+    c.0.write(VERIFY_PANEL, dated(&verify, "2026-12-02T10:00:00Z")).write(VERIFY_RECORD, dated(&record, "2026-12-02T10:00:00Z"));
+    c.commit_as(AUTHOR);
+    let feature = "spec/panels/feature.yaml";
+    let is_refused = |at: &str| {
+        let text = dated(&verify, at).replace("bundle: verify", "bundle: feature");
+        let output = files_by_bash(&c, &[(feature, &text)]);
+        c.0.remove(feature);
+        output.stdout.contains(feature)
+    };
+    assert_eq!([is_refused("2026-12-16T10:00:00Z"), is_refused("2026-12-16T10:00:01Z")], [false, true]);
 }

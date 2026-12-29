@@ -11,7 +11,7 @@ use crate::foundation::infrastructure::files::{glob, join};
 use crate::foundation::infrastructure::git;
 use crate::observation::domain::source_files::VISUAL_DIR;
 use crate::showcase::domain::figure_speech::{Reading, parse_readings};
-use crate::showcase::domain::materials::{Acceptance, LaterCommit, Materials, PastResolution, ReviewRecord, Signoff, SourceText, StageMaterial, Verified};
+use crate::showcase::domain::materials::{CompletionGuide, LaterCommit, Materials, PastResolution, ReviewRecord, Signoff, SourceText, StageMaterial, Verified};
 use crate::specification::application::bundles;
 use crate::specification::application::load::LoadedSpec;
 use crate::specification::domain::bundle::{BundleName, Stage, bundle_names};
@@ -32,7 +32,7 @@ pub trait Confirmations {
     fn is_delegated(&self, loaded: &LoadedSpec) -> bool;
 
     /// AI に任せた作業の、人の承諾。見る人は、git の設定のメールアドレスで決める。
-    fn acceptance(&self, loaded: &LoadedSpec) -> Acceptance;
+    fn completion_guide(&self, loaded: &LoadedSpec) -> CompletionGuide;
 
     /// 工程成果物の要判断事項。求められなければ、その理由。
     fn decision_points(&self, loaded: &LoadedSpec, bundle: &BundleName) -> Result<Vec<DecisionPoint>, String>;
@@ -63,7 +63,7 @@ pub fn collect(loaded: &LoadedSpec, receipt: &CurrentReceipt, confirmations: &dy
     materials.signoffs = confirmations.signoffs(loaded);
     materials.environments = confirmations.environment_states(loaded);
     materials.delegated = confirmations.is_delegated(loaded);
-    materials.acceptance = confirmations.acceptance(loaded);
+    materials.completion = confirmations.completion_guide(loaded);
     materials.readings = readings(&loaded.root);
     materials.visual_files = visual_files(&loaded.root);
     for name in bundle_names(&loaded.spec) {

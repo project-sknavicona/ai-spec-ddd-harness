@@ -34,9 +34,9 @@ impl ConfirmedProject<'_> {
                 "AI に任せた期限（{deadline}）が過ぎています。AI の合議で続けるには、人に端末で sdh delegate を実行してもらってください。審査・承認は人に頼むこともできます（sdh status）"
             )));
         }
-        let Some(delegation) = self.active_delegation() else {
+        let Some(delegation) = self.usable_delegation() else {
             return Err(Refusal::not_allowed(
-                "AI に任されていません（sdh delegate の記録が無いか、使い終わったか、やめられています）。審査・承認は人に頼んでください（sdh status）",
+                "AI に任されていません（sdh delegate の記録が無いか、使い終わったか、承諾されたか、やめられています）。審査・承認は人に頼んでください（sdh status）",
             ));
         };
         let current = self.evaluate(bundle);

@@ -58,7 +58,7 @@ impl CiRecords<'_> {
                 problems.push(format!("{label}が削除されています。承諾で終わる委任は、終わった後も残します"));
                 continue;
             };
-            let found = [mark_problem(now, &past), completer_problem(now, &past)].into_iter().flatten();
+            let found = origin_problems(now, &past).into_iter().chain(completer_problem(now, &past));
             let found = found.chain(DATE_FIELDS.iter().filter_map(|field| moved_problem(now, &past, field))).chain(self.start_problem(now, &mut panels)?);
             problems.extend(found.map(|problem| format!("{label}の{problem}")));
         }
@@ -118,10 +118,17 @@ impl Version<DelegationRecords> {
     }
 }
 
-/// 承諾で終わる印が、委任が最初に現れたコミットと違う誤り。
-fn mark_problem(now: &Delegation, past: &[Version<&Delegation>]) -> Option<String> {
-    let first = past.first().filter(|first| first.record.until != now.until)?;
-    Some(format!("印（until）が、最初のコミット（{}）と違います", first.commit))
+/// 委任を最初にコミットした人が任せた人と違うか、任せた人・種類・印が最初のコミットから変わった誤り。
+fn origin_problems(now: &Delegation, past: &[Version<&Delegation>]) -> Vec<String> {
+    let Some(first) = past.first() else { return vec![] };
+    let mut problems = vec![];
+    if !SamePerson::wrote(&first.author, &first.record.by) {
+        problems.push(format!("記録を、任せた人（{}）と違う人（{}）が最初にコミットしています", first.record.by, first.author));
+    }
+    let fields = [("任せた人（by）", &first.record.by, &now.by), ("種類（cycle）", &first.record.cycle, &now.cycle), ("印（until）", &first.record.until, &now.until)];
+    let changed = fields.into_iter().filter(|(_, before, after)| before != after);
+    problems.extend(changed.map(|(name, ..)| format!("{name}が、最初のコミット（{}）と違います", first.commit)));
+    problems
 }
 
 /// 承諾を最初にコミットした人が、任せた人と違う誤り。履歴にある承諾の日時ごとに調べる。

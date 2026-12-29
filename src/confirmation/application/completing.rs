@@ -31,6 +31,15 @@ impl NotCompletable {
             NotCompletable::Unconfirmed(refusal) | NotCompletable::NoChange(refusal) | NotCompletable::Unchecked(refusal) => refusal,
         }
     }
+
+    /// 次にすること。
+    pub fn next_step(&self) -> &'static str {
+        match self {
+            NotCompletable::Unconfirmed(_) => "失効した確認をやり直す。どの工程からかは、sdh status に出ます",
+            NotCompletable::NoChange(_) => "この作業の変更要求を確認する",
+            NotCompletable::Unchecked(_) => "AI が問題を直し、sdh attest と sdh review をやり直す。済むまで承諾できません",
+        }
+    }
 }
 
 impl ConfirmedProject<'_> {
@@ -50,7 +59,7 @@ impl ConfirmedProject<'_> {
             }
         }
         if !invalid.is_empty() {
-            let text = format!("{} の確認が有効ではありません。確認し直してから承諾してください（sdh status）", invalid.join("・"));
+            let text = format!("{} の確認が有効ではありません", invalid.join("・"));
             return Err(NotCompletable::Unconfirmed(Refusal::not_ready(text)));
         }
         let verify = BundleName::of_stage(Stage::Verify);

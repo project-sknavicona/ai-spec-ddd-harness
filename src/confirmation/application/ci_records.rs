@@ -251,9 +251,9 @@ impl ConfirmedProject<'_> {
 
     /// path にある合議の記録が、任されている間に書いたものか。
     fn is_delegated_panel(&self, path: &str, panel: &Panel) -> bool {
-        let is_ground = |d: &Delegation| d.at == panel.delegation && d.story == panel.story && d.is_active_at(&panel.at);
+        let is_ground = |d: &Delegation| d.at == panel.delegation && d.story == panel.story && d.is_usable_at(&panel.at);
         let is_own_place = named_file(PANELS_DIR, &panel.bundle) == path;
-        panel.is_of(&panel.bundle) && is_own_place && self.records.delegations().is_ok_and(|records| records.delegations.iter().any(is_ground))
+        panel.is_of(&panel.bundle) && is_own_place && self.delegations().is_ok_and(|records| records.delegations.iter().any(is_ground))
     }
 }
 

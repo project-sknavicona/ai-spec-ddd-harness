@@ -7,7 +7,7 @@
 //! | 工程成果物 1 つの確認の状態と方法 | `ConfirmedProject::{evaluate, is_valid, method, snapshot}`（[`project`]） |
 //! | 判定に渡す値（ADR-0003-JUDGE-INPUT の「確認の状態」「確認の方法」「受容」「残した指摘」） | `ConfirmedProject::{signoff_states, signoff_methods, waiver_entries, left_findings}`（[`project`]） |
 //! | 確認の回数・直しの起点・まとめる前の工程・見直しの提案 | `ConfirmedProject::{rounds_used, origin, plan_fold, check_limits}`（[`rounds`]） |
-//! | 委任の状態と期限の始まり | `ConfirmedProject::{delegations, delegation_state, active_delegation}`（[`delegation`]） |
+//! | 委任の状態と期限の始まり | `ConfirmedProject::{delegations, delegation_state, usable_delegation}`（[`delegation`]） |
 //! | AI に任せた作業を承諾できるか | `ConfirmedProject::completion_of`（[`completing`]） |
 //! | AI レビューを記録し、残っている問題を調べる | `ConfirmedProject::{record_review, review_problems}`（[`review`]） |
 //! | 確認の前提の、受領証とエラー | [`readiness`] |

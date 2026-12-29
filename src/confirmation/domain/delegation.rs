@@ -145,12 +145,12 @@ impl Delegation {
         !self.confirmed_at.is_empty() && self.deadline().is_none_or(|deadline| at > deadline)
     }
 
-    /// 日時 at に、任されていたか。印の無い委任を確認で使い終わったかは調べない。
-    pub fn is_active_at(&self, at: &str) -> bool {
+    /// 日時 at に、合議の根拠にできたか。承諾待ちの間を含む。印の無い委任を確認で使い終わったかは調べない。
+    pub fn is_usable_at(&self, at: &str) -> bool {
         self.problems_at(at).is_empty()
     }
 
-    /// 日時 at に、任されていなかった理由。印の無い委任を確認で使い終わったかは調べない。
+    /// 日時 at に、合議の根拠にできなかった理由。印の無い委任を確認で使い終わったかは調べない。
     fn problems_at(&self, at: &str) -> Vec<String> {
         let mut problems = vec![];
         if !is_not_after(&self.at, at) {
@@ -189,7 +189,7 @@ impl Delegation {
         problems
     }
 
-    /// 確認すると委任を使い終わる工程成果物。変更要求の作業で、ストーリーの変更要求がまだ無ければ None。
+    /// 最後の工程成果物。印の無い委任は、確認すると使い終わる。変更要求の作業で、ストーリーの変更要求がまだ無ければ None。
     pub fn last_bundle(&self, spec: &Spec) -> Option<BundleName> {
         if self.cycle != CYCLE_CHANGE {
             return Some(BundleName::of_stage(Stage::Verify));
@@ -299,9 +299,20 @@ impl Work {
     }
 
     /// 期限の始まりのある委任が 1 件でもあり、承諾を待っているか。期限が過ぎたものを含む。
-    pub fn is_awaiting(&self) -> bool {
+    pub fn is_completion_pending(&self) -> bool {
         self.delegations.iter().any(|d| !d.confirmed_at.is_empty())
     }
+}
+
+/// 終わっていない、承諾で終わる作業を、ある人から見て分けたもの。どれも新しい順。
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct WorksByPerson {
+    /// その人が任せた、承諾を待っている作業。先頭が、次に承諾するもの
+    pub own: Vec<Work>,
+    /// ほかの人の承諾を待っている作業
+    pub others: Vec<Work>,
+    /// その人が任せたままで、より新しい別の作業の委任があるために、合議に使えない作業
+    pub left_behind: Vec<Work>,
 }
 
 impl DelegationRecords {
@@ -327,9 +338,17 @@ impl DelegationRecords {
         works
     }
 
-    /// 承諾を待っている作業。新しい順。
-    pub fn awaiting_works(&self) -> Vec<Work> {
-        self.unfinished_works().into_iter().filter(Work::is_awaiting).collect()
+    /// 承諾を待っている作業。期限が過ぎたものを含む。新しい順。
+    pub fn completion_pending_works(&self) -> Vec<Work> {
+        self.unfinished_works().into_iter().filter(Work::is_completion_pending).collect()
+    }
+
+    /// 終わっていない作業を、who から見て分ける。who が空なら、どれもほかの人のものとする。
+    pub fn works_for(&self, who: &str) -> WorksByPerson {
+        let is_own = |work: &Work| !who.is_empty() && work.is_by(who);
+        let is_behind = |work: &Work| work.newest().confirmed_at.is_empty() && self.latest().is_some_and(|latest| !latest.is_same_work(work.newest()));
+        let (own, others) = self.completion_pending_works().into_iter().partition(is_own);
+        WorksByPerson { own, others, left_behind: self.unfinished_works().into_iter().filter(|work| is_own(work) && is_behind(work)).collect() }
     }
 
     /// who が「やめる」と指示したときの対象。state は、いちばん新しい委任の状態。
@@ -384,13 +403,6 @@ impl DelegationRecords {
 
     pub fn add(&mut self, delegation: Delegation) {
         self.delegations.push(delegation);
-    }
-
-    /// いちばん新しい委任をやめる。
-    pub fn revoke_latest(&mut self, at: &str) {
-        if let Some(delegation) = self.delegations.last_mut() {
-            delegation.revoked_at = at.into();
-        }
     }
 
     /// 日時 at 以前で、いちばん新しい委任をした人。

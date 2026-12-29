@@ -3,7 +3,7 @@
 use crate::confirmation::application::completing::{Completion, NotCompletable};
 use crate::confirmation::domain::delegation::{Delegation, Work};
 use crate::confirmation::domain::signoff::Standing;
-use crate::gate::application::status_reads::{BundleStatus, Entrusted, Fold, OpenWorks, RestartNotice, SoloStatus, StatusReads};
+use crate::gate::application::status_reads::{Blocking, BundleStatus, Entrusted, Fold, OpenWorks, RestartNotice, SoloStatus, StatusReads};
 use crate::gate::domain::unclaimed_observation::UnclaimedObservation;
 use crate::verdict::domain::correction::Corrections;
 
@@ -22,7 +22,7 @@ pub fn status_text(status: &StatusReads) -> String {
     let mut open_changes: Vec<String> = status.open_changes().map(|change| to_do(change, is_entrusted)).collect();
     let next = match status.next() {
         Some(next) => to_do(next, is_entrusted),
-        None if open_changes.is_empty() => works.own.as_ref().map_or_else(|| "すべての工程が確認済みです".into(), acceptance_text),
+        None if open_changes.is_empty() => works.own.as_ref().map_or_else(|| "すべての工程が確認済みです".into(), completion_text),
         None => open_changes.remove(0),
     };
     lines.push(format!("\n次にすること：{next}"));
@@ -84,14 +84,17 @@ fn to_do(status: &BundleStatus, is_entrusted: bool) -> String {
 }
 
 /// 残る工程が無いときの、承諾を待っている作業の「次にすること」。
-fn acceptance_text((work, completion): &(Work, Result<Completion, NotCompletable>)) -> String {
+fn completion_text((work, completion): &(Work, Result<Completion, NotCompletable>)) -> String {
     let story = work.story();
     match completion {
         Ok(_) => format!("人の承諾（ストーリー {story}。任せた人が出来上がりを確かめて、端末で sdh complete を実行する。承諾するまで、作業は終わりません）"),
-        Err(NotCompletable::NoChange(refusal)) => format!("変更要求の確認（ストーリー {story}）。{}", refusal.text),
-        Err(NotCompletable::Unconfirmed(refusal)) => format!("ストーリー {story} の確認のやり直し。{}", refusal.text),
-        Err(NotCompletable::Unchecked(refusal)) => {
-            format!("ストーリー {story} の検証のやり直し（AI が sdh attest と sdh review をやり直す。済むまで承諾できません）。{}", refusal.text)
+        Err(problem) => {
+            let what = match problem {
+                NotCompletable::NoChange(_) => "変更要求の確認",
+                NotCompletable::Unconfirmed(_) => "確認のやり直し",
+                NotCompletable::Unchecked(_) => "検証のやり直し",
+            };
+            format!("ストーリー {story} の{what}（{}）。{}", problem.next_step(), problem.refusal().text)
         }
     }
 }
@@ -106,8 +109,15 @@ fn others_line(work: &Work) -> String {
 }
 
 fn left_behind_line(work: &Work, works: &OpenWorks) -> String {
-    let cannot_accept = if work.is_awaiting() { "" } else { "。承諾もできません" };
-    let first = if works.is_latest_own_awaiting { "先に sdh complete で、いちばん新しい委任の作業を承諾してから、" } else { "" };
+    let cannot_accept = if work.is_completion_pending() { "" } else { "。承諾もできません" };
+    let first = match &works.blocking {
+        Some(Blocking::OwnPending(latest)) => format!("先に sdh complete で、ストーリー {} の作業を承諾してから、", latest.story),
+        Some(Blocking::Active(latest)) => format!(
+            "先に sdh delegate --revoke で、いちばん新しい委任（ストーリー {}。任せた人 {}。ほかの人なら、その人に確かめてから）をやめて、",
+            latest.story, latest.by
+        ),
+        None => String::new(),
+    };
     format!(
         "合議に使えない委任：ストーリー {} の委任より新しい、別の作業の委任があるので、AI の合議には使えません{cannot_accept}。続けるには、{first}人に任せ直してもらってください（{}）",
         work.story(),

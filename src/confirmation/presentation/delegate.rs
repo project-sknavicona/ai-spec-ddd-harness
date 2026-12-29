@@ -112,7 +112,7 @@ fn show_awaiting(records: &DelegationRecords, state: &DelegationState, new: &Del
     if let Some(latest) = records.latest().filter(|latest| is_awaiting && !SamePerson::is(&latest.by, &new.by)) {
         console.say(format_args!("{} が任せたストーリー {} の作業は、承諾待ちのまま変わりません", latest.by, latest.story));
     }
-    let own = records.awaiting_works().into_iter().find(|work| work.is_by(&new.by))?;
+    let own = records.completion_pending_works().into_iter().find(|work| work.is_by(&new.by))?;
     if own.newest().is_same_work(new) {
         console.say(format_args!("承諾していない、ストーリー {} の作業の続きとして任せます", own.story()));
         return None;

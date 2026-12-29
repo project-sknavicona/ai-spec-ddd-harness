@@ -1,20 +1,20 @@
 //! AI に任せた作業の、人の承諾の案内。要判断事項のページと、仕様の全体像のページの先頭に出す。
 
 use super::escape::esc;
-use crate::showcase::domain::materials::{AcceptableWork, Acceptance};
+use crate::showcase::domain::materials::{CompletableWork, CompletionGuide};
 
 /// 見る人が承諾できる作業と、ほかの人の承諾を待っている作業の案内。どちらも無ければ空。
-pub fn acceptance_box(acceptance: &Acceptance) -> String {
-    let own = acceptance.own.iter().map(own_text);
-    let others = acceptance.others.iter().map(|(story, by)| {
+pub fn completion_box(guide: &CompletionGuide) -> String {
+    let own = guide.own.iter().map(own_text);
+    let others = guide.others.iter().map(|(story, by)| {
         let (story, by) = (esc(story), esc(by));
         format!("<p>ストーリー {story} の作業は、任せた人（{by}）の承諾を待っています。承諾できるのは、任せた人だけです。</p>")
     });
     let texts: String = own.chain(others).collect();
-    if texts.is_empty() { texts } else { format!("<div class=\"howbox\" id=\"acceptance\">{texts}</div>") }
+    if texts.is_empty() { texts } else { format!("<div class=\"howbox\" id=\"completion\">{texts}</div>") }
 }
 
-fn own_text(work: &AcceptableWork) -> String {
+fn own_text(work: &CompletableWork) -> String {
     let day: String = work.deadline.chars().take(10).collect();
     let deadline = match (day.is_empty(), work.is_expired) {
         (true, _) => String::new(),

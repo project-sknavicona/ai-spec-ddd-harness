@@ -140,11 +140,32 @@ fn ac_0016_35_rewound() {
         let c = Confirming::new(&full_project());
         let label = format!("委任（ストーリー STORY-0001・{}）", before.at);
         let after: Vec<Delegation> = after.into_iter().map(|d| Delegation { at: before.at.clone(), ..d }).collect();
+        if before.until.is_empty() {
+            // 印の無い委任は、後から verify を確認すると使い終わる
+            c.signed(SignoffKind::Approval, "verify", OWNER, &ago(20));
+        }
         put(&c, &[before], OWNER);
         put(&c, &after, OWNER);
         let output = run(&c);
         assert!(output.code == 1 && output.stdout.contains(&label) && output.stdout.contains(item), "{item}");
     }
+}
+
+/// 任せた人を書き換えて承諾しても、種類を書き換えて期限の始まりの検査を外しても見つける。
+#[test]
+fn a_rewritten_owner_or_cycle_is_found() {
+    let waiting = started(&marked(), 10);
+    let by_other = Delegation { by: AUTHOR.into(), ..completed(&waiting, 5) };
+    let of_change = Delegation { cycle: "change".into(), ..waiting.clone() };
+    for (after, committer, item) in [(by_other, AUTHOR, "任せた人（by）が、最初のコミット"), (of_change, OWNER, "種類（cycle）が、最初のコミット")] {
+        let c = Confirming::new(&full_project());
+        put(&c, std::slice::from_ref(&waiting), OWNER);
+        put(&c, &[after], committer);
+        assert_rejected(&run(&c), &[(DELEGATIONS, item)]);
+    }
+    let c = Confirming::new(&full_project());
+    put(&c, &[waiting], AUTHOR);
+    assert_rejected(&run(&c), &[(DELEGATIONS, "と違う人（dev@example.com）が最初にコミットしています")]);
 }
 
 const START: &str = "期限の始まり（confirmed_at";

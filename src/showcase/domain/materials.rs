@@ -32,7 +32,7 @@ pub struct Materials {
     /// 審査・承認を、AI の合議に任せているか
     pub delegated: bool,
     /// AI に任せた作業の、人の承諾
-    pub acceptance: Acceptance,
+    pub completion: CompletionGuide,
     /// 案件で決めた、読み上げの読み
     pub readings: Vec<Reading>,
     /// テストのコード。合格の根拠として抜き出す。キーはパス
@@ -43,16 +43,16 @@ pub struct Materials {
 
 /// 資料を見る人（sdh explain を実行した人）から見た、AI に任せた作業の承諾。
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct Acceptance {
+pub struct CompletionGuide {
     /// 今、見る人が承諾できる作業
-    pub own: Option<AcceptableWork>,
+    pub own: Option<CompletableWork>,
     /// ほかの人の承諾を待っている作業の、ストーリーと任せた人
     pub others: Vec<(String, String)>,
 }
 
 /// 承諾できる作業。
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct AcceptableWork {
+pub struct CompletableWork {
     pub story: String,
     /// AI の合議に使える期限の日時。まだ始まっていなければ空
     pub deadline: String,

@@ -2,7 +2,7 @@
 
 use super::project::ConfirmedProject;
 use super::refusal::Refusal;
-use crate::confirmation::domain::delegation::{Delegation, DelegationRecords, DelegationState};
+use crate::confirmation::domain::delegation::{Delegation, DelegationRecords, DelegationState, Work};
 use crate::confirmation::domain::panel::Panel;
 use crate::foundation::infrastructure::clock::now;
 use crate::foundation::infrastructure::git;
@@ -26,16 +26,21 @@ impl ConfirmedProject<'_> {
         records.state(&self.loaded.spec, now(), &|bundle| self.latest_signoff(bundle).map(|record| record.at))
     }
 
+    /// 承諾で終わる作業の状態。いちばん新しい委任で決める。
+    pub fn state_of(&self, work: &Work) -> DelegationState {
+        work.newest().state(&self.loaded.spec, now(), &|bundle| self.latest_signoff(bundle).map(|record| record.at))
+    }
+
     /// 委任の状態。記録を読めなければ、委任が無いとみなす。
     pub fn delegation_state(&self) -> DelegationState {
         self.state_in(&self.delegations().unwrap_or_default())
     }
 
     /// 今、合議の根拠にできる委任。承諾を待っているものを含む。
-    pub fn active_delegation(&self) -> Option<Delegation> {
+    pub fn usable_delegation(&self) -> Option<Delegation> {
         let records = self.delegations().ok()?;
-        let is_active = matches!(self.state_in(&records), DelegationState::Active | DelegationState::Awaiting(_));
-        records.latest().filter(|_| is_active).cloned()
+        let is_usable = matches!(self.state_in(&records), DelegationState::Active | DelegationState::Awaiting(_));
+        records.latest().filter(|_| is_usable).cloned()
     }
 
     /// 日時 at に bundle を確認したときの、委任の記録。書き直すことが無ければ None。

@@ -6,7 +6,7 @@ use regex::{Captures, Regex};
 
 use super::question::resolutions_file;
 use crate::showcase::domain::materials::{Materials, StageMaterial};
-use crate::showcase::presentation::explain::acceptance::acceptance_box;
+use crate::showcase::presentation::explain::completion::completion_box;
 use crate::showcase::presentation::explain::escape::esc;
 use crate::showcase::presentation::explain::frame::{ContentsPage, Here, navigation};
 use crate::showcase::presentation::explain::labels::{bundle_title, signoff_tag};
@@ -21,7 +21,7 @@ const DONE_JS: &str = include_str!("../done.js");
 pub fn combined_sheet(given: &Materials, pages: &[(&StageMaterial, String)]) -> String {
     let (mut contents, mut stages, mut sections) = (String::new(), String::new(), String::new());
     let (mut left, mut settled) = (0, 0);
-    let acceptance = acceptance_box(&given.acceptance);
+    let completion = completion_box(&given.completion);
     for (stage, page) in pages {
         let id = esc(&stage.name.to_string());
         let title = esc(&bundle_title(&stage.name));
@@ -38,7 +38,7 @@ pub fn combined_sheet(given: &Materials, pages: &[(&StageMaterial, String)]) -> 
         }
         left += count;
         // 承諾の案内は、先頭に 1 回だけ出す
-        let page = if acceptance.is_empty() { page.clone() } else { page.replace(&acceptance, "") };
+        let page = if completion.is_empty() { page.clone() } else { page.replace(&completion, "") };
         let class = if status == SignoffStatus::Stale { "stale" } else { "none" };
         contents.push_str(&format!("<li><a href=\"#{id}\">{title}（{count} 件）</a></li>"));
         stages.push_str(&format!("<a class=\"st {class}\" href=\"#{id}\">{title}{tag}<span class=\"st-w\">決めること {count} 件</span></a>"));
@@ -48,7 +48,7 @@ pub fn combined_sheet(given: &Materials, pages: &[(&StageMaterial, String)]) -> 
     let body = format!(
         "{}<h1 id=\"top\">要判断事項の一覧<span class=\"sub\">審査・承認で、人が決めること（全工程）</span></h1>{}<p class=\"lead2\">工程ごとに、sdh コマンドの規則が見つけた「人が決めること」だけを並べています（全部で {left} 件{settled}）。決まっていること（設計の内容）は、別の資料の設計資料にあります。工程は前から順に記録します。</p><div class=\"stages\">{stages}</div>{sections}",
         navigation(None, Here::Sheet),
-        acceptance
+        completion
     );
     ContentsPage { title: "要判断事項の一覧", contents_title: "工程", contents: &contents, body: &body, footer: "sdh が YAML と記録から機械的に作成", script: DONE_JS }.html()
 }

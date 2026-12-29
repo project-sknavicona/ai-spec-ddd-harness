@@ -71,7 +71,7 @@ fn ac_0013_01_delegate() {
         let written = c.0.read(DELEGATIONS);
         println!("実際: {DELEGATIONS}={written}");
         let want = format!("format: sdh/delegations@1\ndelegations:\n    - story: STORY-0001\n      cycle: {cycle}\n      by: {AUTHOR}\n      at: \"");
-        assert!(written.starts_with(&want) && !written.contains("revoked_at"));
+        assert!(written.starts_with(&want) && written.contains("      until: completed\n") && !written.contains("revoked_at"));
     }
 }
 

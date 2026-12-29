@@ -41,7 +41,7 @@ pub enum Entrusted {
     ToPerson,
     /// 人が確認する。前の委任は使い終わった
     ToPersonAfter(Delegation),
-    /// AI の合議に任されている。last は、確認すると使い終わる工程成果物
+    /// AI の合議に任されている。last は最後の工程成果物。印の無い委任は、確認すると使い終わる
     ToPanel { delegation: Delegation, last: Option<BundleName> },
     /// AI の合議に任されていて、人の承諾を待っている
     Awaiting { delegation: Delegation, deadline: String },
@@ -66,8 +66,16 @@ pub struct OpenWorks {
     pub others: Vec<Work>,
     /// 実行した人が任せたままで、より新しい別の作業の委任があるために、合議に使えない作業
     pub left_behind: Vec<Work>,
-    /// いちばん新しい委任が、実行した人の承諾を待っているか
-    pub is_latest_own_awaiting: bool,
+    /// 別の作業を任せ直す前に、片付ける委任
+    pub blocking: Option<Blocking>,
+}
+
+/// 別の作業を任せ直す前に、片付ける、いちばん新しい委任。
+pub enum Blocking {
+    /// 任されたまま。やめるまで、だれも任せ直せない
+    Active(Delegation),
+    /// 実行した人の承諾を待っている。任せ直すと、承諾しないまま終わる
+    OwnPending(Delegation),
 }
 
 /// 次の確認について、目安に達したこと。
@@ -169,18 +177,20 @@ impl<'a> StatusReads<'a> {
     /// 終わっていない、承諾で終わる作業。実行した人は、git の設定のメールアドレスで決める。
     pub fn open_works(&self) -> OpenWorks {
         let records: DelegationRecords = self.project.delegations().unwrap_or_default();
-        let who = git::user_email(&self.loaded.root);
-        let is_own = |work: &Work| !who.is_empty() && work.is_by(&who);
-        let (own, others): (Vec<Work>, Vec<Work>) = records.awaiting_works().into_iter().partition(is_own);
-        let is_behind = |work: &Work| is_own(work) && work.newest().confirmed_at.is_empty() && records.latest().is_some_and(|latest| !latest.is_same_work(work.newest()));
+        let works = records.works_for(&git::user_email(&self.loaded.root));
+        let latest = records.latest().cloned();
+        let blocking = match self.project.state_in(&records) {
+            DelegationState::Active => latest.map(Blocking::Active),
+            _ => latest.filter(|latest| works.own.first().is_some_and(|work| work.newest() == latest)).map(Blocking::OwnPending),
+        };
         OpenWorks {
-            is_latest_own_awaiting: own.first().is_some_and(|work| records.latest() == Some(work.newest())),
-            left_behind: records.unfinished_works().into_iter().filter(is_behind).collect(),
-            own: own.into_iter().next().map(|work| {
+            blocking,
+            left_behind: works.left_behind,
+            own: works.own.into_iter().next().map(|work| {
                 let completion = self.project.completion_of(&work);
                 (work, completion)
             }),
-            others,
+            others: works.others,
         }
     }
 

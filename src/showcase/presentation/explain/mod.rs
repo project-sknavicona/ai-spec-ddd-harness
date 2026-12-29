@@ -32,7 +32,7 @@
 //! | 図 | [`figure`]・[`workflow`] |
 //! | 前回との見比べ | [`diff`] |
 
-pub mod acceptance;
+pub mod completion;
 pub mod amount;
 pub mod context_view;
 pub mod detail;

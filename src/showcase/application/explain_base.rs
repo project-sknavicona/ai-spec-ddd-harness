@@ -26,7 +26,7 @@ pub fn baseline(
             signoffs: confirmations.signoffs(&base),
             // 基点は git の外に置くので、承諾は今のものを使う。今のページとの違いとして出さないため
             delegated: given.delegated,
-            acceptance: given.acceptance.clone(),
+            completion: given.completion.clone(),
             // 読みとテストのコードも、基点にあるものだけを使う。前回の記録から作った基点には、どちらも無い
             readings: readings(&base.root),
             test_sources: stage.verified.as_ref().and_then(Verified::shown_receipt).map(|receipt| test_sources(&base, receipt)).unwrap_or_default(),
