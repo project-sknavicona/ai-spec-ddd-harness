@@ -74,7 +74,7 @@ pub struct OpenWorks {
 pub enum Blocking {
     /// 任されたまま。やめるまで、だれも任せ直せない
     Active(Delegation),
-    /// 実行した人の承諾を待っている。任せ直すと、承諾しないまま終わる
+    /// 実行した人の承諾を待っている作業のもの。先に承諾する。期限が過ぎて任せ直した、任されているものを含む
     OwnPending(Delegation),
 }
 
