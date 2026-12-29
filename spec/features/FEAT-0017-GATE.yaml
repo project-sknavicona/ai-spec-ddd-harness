@@ -2,7 +2,7 @@ format: sdh/feature@1
 id: FEAT-0017-GATE
 title: "フックによる書き込みとコマンドの検査"
 purpose: "sdh を開発・保守する人が、AI に作業を任せても、確認していない仕様からコードが作られたり、確認の記録を AI が書き換えたりしないようにする。変更で別の所が壊れたことに、作業の終わりで気づけるようにする"
-stories: [STORY-0001, STORY-0004-MULTILINE, STORY-0005-PLANNEDNAME, STORY-0007-HELP, STORY-0008-MERGE, STORY-0009-ACCEPT]
+stories: [STORY-0001, STORY-0004-MULTILINE, STORY-0005-PLANNEDNAME, STORY-0007-HELP, STORY-0008-MERGE, STORY-0009-ACCEPT, STORY-0X5JH0GB-HEREDOC]
 requirements:
   - id: REQ-0017-01-RESPONSE
     ears: "Claude Code が sdh hook pre-tool-use・post-tool-use・stop のどれかを呼び出したとき、システムは標準入力の JSON を読み、判定の結果を Claude Code のフックの JSON で標準出力に返し、終了コード 0 で終わらなければならない"
@@ -134,6 +134,13 @@ requirements:
       context: gate
       elements: [HookDecision, INV-0702-RECORDS]
       contracts: ["Claude Code のプラグインとフック", "git コマンド"]
+  - id: REQ-0017-19-HEREDOC
+    ears: "AI の Bash のコマンドにヒアドキュメントがあり、次の条件をすべて満たすとき、システムは本文をコマンドとしても書き込み先としても読んではならない。(1) どのヒアドキュメントも、区切りが英数字と _ . - だけの語で、引用符無し・全体が '' か \"\" の中・先頭が \\ のどれかの書き方であり、区切りと完全に一致する行（<<- は行頭のタブを除いて比べる）がある。(2) 本文を除いた部分に、引用符の外の ( ) とバッククォート、二重引用符の中の $( とバッククォート、引用符の外の $'、単引用符の中でない ${ と $[、語の先頭の #、行末の \\ が無い。(3) 本文を除いた部分のコマンドが、すべて cat・tee・cd・mkdir・echo・git add・git commit・git status・git diff・git log・git push・gh pr・gh issue・引数が無いか - だけの python と python3 のどれかで、| で受けるコマンドは cat か tee である。(4) ヒアドキュメントを受け取るコマンドが cat・tee・python・python3・git commit・gh pr・gh issue のどれかである。(5) 引用符の無い区切りの本文に、$( と ${ とバッククォートと行末の \\ が無い。条件を 1 つでも満たさないときは、本文もコマンドと書き込み先として読まなければならない。引用符の無い区切りの本文にある $( ) とバッククォートの中は、本文の引用符（' と \"）にかかわらず、コマンドと書き込み先として読まなければならない。引用符の外の $'…' は、\\' で閉じないものとして読まなければならない"
+    rationale: "ストーリー STORY-0X5JH0GB-HEREDOC から：PR の説明や文書を書くだけでフックが拒否すると、同じ Bash のほかのコマンドも止まって作業が中断する。AI が決めた：bash は本文をいろいろな書き方で実行できる（パイプ、複合コマンド、eval、exec、行の続き、置き換え）ので、危ない書き方を 1 つずつ拒否するのではなく、確かめられる単純な形だけを読み飛ばす。それ以外は今までどおり読むので、人だけが実行できるという制限は緩まない。git と gh のサブコマンドを限るのは、別名や rebase -x のような形で、パイプから受け取った本文がシェルで実行されるのを防ぐため。python と python3 は本文を実行するが、-c などの引数が無ければ本文は Python のコードで、Python から起動するコマンドは今の字句でも見つけられないので含める"
+    touches:
+      context: gate
+      elements: [HookDecision, INV-0702-RECORDS, INV-0703-STAGE]
+      contracts: ["Claude Code のプラグインとフック"]
 acceptance:
   - id: AC-0017-01-DENY-JSON
     requirement: REQ-0017-01-RESPONSE
@@ -505,3 +512,33 @@ acceptance:
     given: "印のある委任をコミットした案件で、verify の合議と承認の記録がある。Bash の実行の間に、委任の記録へ、承認の記録と違う日時の confirmed_at を足した場合、confirmed_at と一緒に completed_at も足した場合、until を消した場合、古いほうの委任に confirmed_at を足した場合がある"
     when: "それぞれで sdh hook post-tool-use を呼ぶ"
     then: "どれも decision が block で、理由に spec/delegations.yaml が入る"
+  - id: AC-0017-75-HEREDOC-QUOTED
+    requirement: REQ-0017-19-HEREDOC
+    given: "確認の記録がある案件がある。本文は、バッククォートの中と行頭の sdh delegate --story STORY-0001 である"
+    when: "区切りを <<'E'・<<\"E\"・<<\\E・<<-'E'（本文と区切りの行はタブで字下げ）にした cat > x.md、cat <<'E' | tee x.md、cd a && cat > x.md、git commit -F -、gh pr create --body-file -、python3 -、1 行にヒアドキュメント 2 つの cat <<'A' <<'B' で、それぞれ sdh hook pre-tool-use を呼ぶ"
+    then: "どれも何も出力せず、終了コード 0"
+  - id: AC-0017-76-HEREDOC-UNQUOTED
+    requirement: REQ-0017-19-HEREDOC
+    given: "確認の記録がある案件がある"
+    when: "cat > x.md <<E の本文に、(1) 行頭の sdh approve model だけ、(2) $(sdh approve model)、(3) バッククォートで囲んだ sdh approve model、(4) don't と同じ行の $(sdh approve model)、(5) 行末が \\ の E と次の空行の後の行頭の sdh approve model、を書いて、それぞれ sdh hook pre-tool-use を呼ぶ"
+    then: "(1) は何も出力しない。(2)〜(5) は拒否し、理由に sdh approve が入る"
+  - id: AC-0017-77-HEREDOC-AFTER
+    requirement: REQ-0017-19-HEREDOC
+    given: "確認の記録がある案件がある"
+    when: "cat > x.md <<'E' の区切りの行の後に sdh approve model を書いた場合と、cat > spec/approvals/model.yaml <<'E' で本文を書いた場合で、sdh hook pre-tool-use を呼ぶ"
+    then: "どちらも拒否する。1 つ目の理由には sdh approve が、2 つ目の理由には spec/approvals/model.yaml が入る"
+  - id: AC-0017-78-HEREDOC-WRITE-EXAMPLE
+    requirement: REQ-0017-19-HEREDOC
+    given: "確認の記録がある案件がある"
+    when: "cat > x.md <<'E' の本文に、rm spec/approvals/model.yaml と echo x > spec/approvals/model.yaml の行を書いて sdh hook pre-tool-use を呼ぶ"
+    then: "何も出力せず、終了コード 0"
+  - id: AC-0017-79-HEREDOC-EXECUTED
+    requirement: REQ-0017-19-HEREDOC
+    given: "確認の記録がある案件がある。本文はどれも行頭の sdh approve model である"
+    when: "bash <<'E'、sh <<E、ssh host <<'E'、cat <<'E' | bash、cat <<'E' | の次の行が本文で区切りの後に bash、cat <<'E' の行末が \\ で次の行が | bash、(cat <<'E' の区切りの後に ) | bash、{ の次の行に cat <<'E' と区切りの後に } | bash、eval \"$( の次の行に cat <<'E' と区切りの後に )\"、前の行が exec > >(bash) の cat <<'E'、git -c alias.x='!sh' x <<'E'、git x <<'E'、cat <<'E' # の書き方、cat <<'E' | git x、cat <<'E' | git rebase -x sh HEAD~1、cat <<'E' | gh x、cat <<'E' | python3、python3 -c 'x' <<'E'、で、それぞれ sdh hook pre-tool-use を呼ぶ"
+    then: "どれも拒否し、理由に sdh approve が入る"
+  - id: AC-0017-80-HEREDOC-NOT-ONE
+    requirement: REQ-0017-19-HEREDOC
+    given: "確認の記録がある案件がある。どれも、次の行に sdh approve model がある"
+    when: "区切りだけの行が無い cat <<'E'、混ざった区切りの cat <<E'' と cat <<'E'x、git commit -m \"<<E\" の後に行 E、echo $((1<<E)) の後に行 E、cat <<<E の後に行 E、echo $'a\\'<<E ' の後に行 E、cat ${x:-<<E } の後に行 E、cat $[1<<E ] の後に行 E、cat \"${x:-\" <<E \"}\" の後に行 E、で、それぞれ sdh hook pre-tool-use を呼ぶ"
+    then: "どれも拒否し、理由に sdh approve が入る"

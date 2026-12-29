@@ -48,3 +48,13 @@ delegations:
       cycle: new
       by: 16815485+perorin0418@users.noreply.github.com
       at: "2026-12-29T09:26:05Z"
+    - story: STORY-0X5JH0GB-HEREDOC
+      cycle: new
+      by: 16815485+perorin0418@users.noreply.github.com
+      at: "2026-12-29T13:37:27Z"
+      until: completed
+      confirmed_at: "2026-12-29T14:04:12Z"
+      completed_at: "2026-12-29T14:22:06Z"
+      completed:
+          - bundle: verify
+            at: "2026-12-29T14:04:12Z"

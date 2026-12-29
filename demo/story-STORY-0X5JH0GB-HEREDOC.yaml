@@ -1,0 +1,65 @@
+format: sdh/demo@1
+kind: story
+story: STORY-0X5JH0GB-HEREDOC
+title: 文を書くだけで拒否されないようにする
+summary: "AI が PR の説明などを書くとき、本文にコマンドの名前があるだけで拒否されていました。今は、実行されないと確かめられる書き方なら、そのまま書けます。"
+readings:
+  - { word: "sdh", say: エスディーエイチ }
+  - { word: AI, say: エーアイ }
+  - { word: PR, say: ピーアール }
+scenes:
+  - title: "sdh とは"
+    lines:
+      - { text: "sdh は、AI と一緒にソフトウェアを作る開発者のためのツールです。" }
+      - { text: "AI がコマンドを実行する前に、sdh のフックが中身を調べます。", focus: "a" }
+      - { text: "人が確認するコマンドを、AI が勝手に実行しないようにします。", focus: "b" }
+      - { text: "仕様や記録も、この仕組みで守ります。", focus: "c" }
+    points: ["AI の操作は、実行の前に調べます", "人の確認は、AI には代われません"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}code{font-family:monospace;overflow-wrap:anywhere}pre{font-family:monospace;white-space:pre-wrap;margin:6px 0 0;color:#1d2a44}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}}</style><div class=\"w\"><div class=\"b \" data-k=\"a\"><b>AI が実行しようとする</b>コマンドや書き込み</div><div class=\"a\">→</div><div class=\"b \" data-k=\"b\"><b>sdh が調べる</b>人だけの操作は止める</div><div class=\"a\">→</div><div class=\"b good\" data-k=\"c\"><b>守る</b>仕様と確認の記録</div></div>"
+      caption: "sdh のフックが調べること"
+  - title: "文を書くだけで止められる"
+    lines:
+      - { text: "困っていたのは、AI と一緒に作業する開発者です。" }
+      - { text: "AI が PR の説明を、ファイルに書こうとします。", focus: "a" }
+      - { text: "本文にコマンドの名前があると、書くだけでも拒否されました。", focus: "b" }
+      - { text: "同じ命令の、ほかの作業も止まってしまいました。", focus: "c" }
+    points: ["文を書くだけで、拒否されていました", "ほかの作業も、止まりました"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}code{font-family:monospace;overflow-wrap:anywhere}pre{font-family:monospace;white-space:pre-wrap;margin:6px 0 0;color:#1d2a44}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}}</style><div class=\"w\"><div class=\"b \" data-k=\"a\"><b>説明を書く</b>PR の本文</div><div class=\"a\">→</div><div class=\"b bad\" data-k=\"b\"><b>拒否される</b>名前があるだけ</div><div class=\"a\">→</div><div class=\"b bad\" data-k=\"c\"><b>作業が止まる</b>ほかの命令も</div></div>"
+      caption: "前の sdh で、文を書いたとき"
+  - title: "本文は、書いた文として扱う"
+    lines:
+      - { text: "今の sdh では、本文を書いた文として扱います。" }
+      - { text: "説明を書く命令は、そのまま通ります。", focus: "1-4" }
+      - { text: "本文を実行する命令は、今までどおり拒否します。", focus: "5-9" }
+      - { text: "判断に迷う書き方も、今までどおり拒否します。", focus: "5-9" }
+    points: ["文を書くだけなら、通ります", "実行される形は、拒否します"]
+    screen:
+      kind: terminal
+      body: |
+        【文を書く】
+        cat > pr.md <<'E'
+        sdh delegate --story STORY-0001
+        E
+        → 拒否されません
+        【本文を実行する】
+        bash <<'E'
+        sdh delegate --story STORY-0001
+        E
+        → sdh delegate は人の端末でしか実行できません。
+      caption: "例の案件で、フックに実際に渡した結果"
+  - title: "まとめ"
+    lines:
+      - { text: "最後に、前と後を並べます。" }
+      - { text: "前は、本文にコマンドの名前があるだけで、拒否されました。", focus: "a" }
+      - { text: "今は、単純な書き方なら、そのまま書けます。", focus: "b" }
+      - { text: "複雑な書き方は、今までどおり拒否することがあります。", focus: "c" }
+      - { text: "そのときは、ファイルに書いて渡してください。", focus: "c" }
+    points: ["文は、そのまま書けます", "迷う形は、ファイルに分けます"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}code{font-family:monospace;overflow-wrap:anywhere}pre{font-family:monospace;white-space:pre-wrap;margin:6px 0 0;color:#1d2a44}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}}</style><div class=\"w\"><div class=\"b bad\" data-k=\"a\"><b>前</b>名前があると拒否</div><div class=\"a\">→</div><div class=\"b good\" data-k=\"b\"><b>今</b>単純な形は通る</div><div class=\"a\">→</div><div class=\"b \" data-k=\"c\"><b>気をつけること</b>同じ命令に<br>ほかのコマンドを足さない</div></div>"
+      caption: "前と後と、気をつけること"
