@@ -62,7 +62,7 @@ relations:
     upstream: foundation
     downstream: confirmation
     pattern: conformist
-    rationale: "AI が決めた：記録の YAML の読み書き、書いた人の確認（git）、基点の時点のファイルを git から取り出すこと、git のマージの途中かと、両側・分かれる前のコミットの記録を読むこと、git の履歴から前の合議の記録を読むこと、CI のイベントの読み取りに使う"
+    rationale: "AI が決めた：記録の YAML の読み書き、書いた人の確認（git）、基点の時点のファイルを git から取り出すこと、git のマージの途中かと、両側・分かれる前のコミットの記録を読むこと、CI のイベントの読み取りに使う"
   - id: REL-0006-BASE-GATE
     upstream: foundation
     downstream: gate
@@ -202,13 +202,13 @@ relations:
     upstream: confirmation
     downstream: gate
     pattern: customer-supplier
-    rationale: "AI が決めた：審査・承認が有効か、確認した回数、任せ方、一人で通した工程成果物とその不備の訂正を受け取り、先の工程の成果物を書いてよいかを決める。Bash で書かれた合議の記録と審査・承認の記録については、sdh panel が書いたものかを確かめ直した結果と、読めない記録のパスと理由を受け取り、書き込みを取り消させるかと、その理由に使う。git のマージの途中では、記録の合わせ方で決まる内容を受け取り、マージで変わっただけの記録を AI の書き換えとみなさないために使う。作業の終わりの検査は、審査・承認を通して判定を呼ぶ"
+    rationale: "AI が決めた：審査・承認が有効か、確認した回数、任せ方（委任の状態と期限、承諾待ちの作業）、一人で通した工程成果物とその不備の訂正を受け取り、先の工程の成果物を書いてよいかを決める。Bash で書かれた合議の記録と審査・承認の記録については、sdh panel が書いたものかを確かめ直した結果と、読めない記録のパスと理由を受け取り、書き込みを取り消させるかと、その理由に使う。git のマージの途中では、記録の合わせ方で決まる内容を受け取り、マージで変わっただけの記録を AI の書き換えとみなさないために使う。作業の終わりの検査は、審査・承認を通して判定を呼ぶ"
     carries: [BundleName]
   - id: REL-0027-CONFIRM-SHOWCASE
     upstream: confirmation
     downstream: showcase
     pattern: customer-supplier
-    rationale: "AI が決めた：審査・承認の状態と、前の対処、前回の確認から変わった所を示すための記録のハッシュ値を受け取って見せる。要判断事項と、変更要求の影響範囲（関わるストーリーを選ぶために使う）は、審査・承認を通して判定に求める"
+    rationale: "AI が決めた：審査・承認の状態と、前の対処、前回の確認から変わった所を示すための記録のハッシュ値を受け取って見せる。委任の状態と期限も受け取って、人がすることに出す（承諾待ちなら承諾を案内する）。状態と期限は審査・承認の 1 か所で決め、工程の制御も資料も求め直さないので、表示が食い違わない。要判断事項と、変更要求の影響範囲（関わるストーリーを選ぶために使う）は、審査・承認を通して判定に求める"
     carries: [ResolutionKey, BundleName, ContentDigest]
   - id: REL-0028-SHOWCASE-GATE
     upstream: showcase
@@ -223,20 +223,20 @@ public_contracts:
     items:
       - name: "sdh examine・sdh approve <工程成果物>"
         description: "人の端末で審査・承認を記録する"
-        data: "引数は工程成果物の名前（field・strategy・model・feature・verify・change:<ID>）、--root、--today（YYYY-MM-DD）、-y。標準入力で確認（y/N）と、要判断事項ごとの理由を受け取る。spec/examinations/・spec/approvals/ と、理由を残す spec/resolutions/ に記録を書き、終了コードを返す"
+        data: "引数は工程成果物の名前（field・strategy・model・feature・verify・change:<ID>）、--root、--today（YYYY-MM-DD）、-y。標準入力で確認（y/N）と、要判断事項ごとの理由を受け取る。spec/examinations/・spec/approvals/ と、理由を残す spec/resolutions/ に記録を書く。任されている作業の最後の工程成果物を初めて確認したときは、spec/delegations.yaml の委任にその日時も書く。終了コードを返す"
         change_risk: "工程成果物の名前を変えると、手順書どおりに実行した人のコマンドが失敗する。人の端末の判定をゆるめると、AI が審査・承認を記録できてしまう"
       - name: "sdh delegate・sdh undo・sdh restart・sdh accept"
         description: "人の端末で、委任・取り消し・見直し・警告の受容を記録する"
-        data: "--root と、delegate は --story・--change・--revoke、restart は工程の名前と --reason、accept は --law・--at・--reason・--until、undo は -y。spec/delegations.yaml・spec/restarts.yaml・spec/acceptances.yaml を書き、undo は 1 つ前の記録に戻し、その確認で残した対処も削除する"
+        data: "--root と、delegate は --story・--change・--revoke、restart は工程の名前と --reason、accept は --law・--at・--reason・--until、undo は -y。spec/delegations.yaml・spec/restarts.yaml・spec/acceptances.yaml を書き、undo は 1 つ前の記録に戻し、その確認で残した対処も削除する。undo は、委任の期限と承諾を元に戻さない。delegate は、任せている作業が承諾待ちなら、次の作業を受け付ける"
         change_risk: "--at の位置の書き方を変えると、sdh check の出力をコピーした受容が指摘に当たらなくなる。委任の範囲を変えると、人が任せた覚えのない作業まで AI が確認する"
       - name: "sdh complete"
         description: "人の端末で、AI に任せた作業の出来上がりを承諾し、作業を終わりにする"
-        data: "--root。引数は無い。標準入力で確認（y/N）を受け取る。承諾するのは、いちばん新しい委任の作業。spec/delegations.yaml のその委任に、承諾した日時を書き、終了コードを返す。承諾できるのは任せた人だけ"
+        data: "--root と --story（承諾する作業のストーリー。省くと、自分が任せた承諾待ちの作業。2 つ以上あれば、--story を求めて拒否する）。ストーリー・任せた日時・最後に確認した日時を出し、標準入力で確認（y/N）を受け取る。spec/delegations.yaml のその委任に、承諾した日時と、承諾した確認の日時を書く。承諾できるのは、任せた人だけで、最後の工程成果物（実装と検証。変更要求の作業なら変更要求）の確認が有効なとき。委任の期限が過ぎた後も、次の作業を任せた後も承諾できる。承諾待ちの作業が無い・確認が有効でない・任せた人でない・git のマージの途中・n と答えたときは、記録せずに終了コード 1"
         change_risk: "人の端末の判定をゆるめると、AI が自分の作ったものを承諾できてしまう。承諾しなくても作業が終わるようにすると、人が使って足りないと気づいたときに、任せ直しが要る"
       - name: "sdh status"
         description: "工程の位置と、次にすることを表示する"
-        data: "日本語の文。工程成果物ごとの状態・回数・任せ方・デモの状態・次に実行するコマンド。AI の手順は「AI の合議」「人の承諾」「〜にまとめられます」「見直しの提案」「spec/ がありません」「次にすること」「すべての工程が確認済みです」の文を読む"
-        change_risk: "AI の手順がこの文を読んで次の工程を選ぶので、「次にすること」の言い回しを変えると、AI が作業を停止するか違う工程へ進む"
+        data: "日本語の文。工程成果物ごとの状態・回数・任せ方・デモの状態・承諾待ちの作業と委任の期限・次に実行するコマンド。確認するものが残っていなければ、承諾待ちの間は「人の承諾」、承諾待ちが無いときだけ「すべての工程が確認済みです」を出す。AI の手順は「AI の合議」「人の承諾」「〜にまとめられます」「見直しの提案」「spec/ がありません」「次にすること」「すべての工程が確認済みです」の文を読む"
+        change_risk: "AI の手順がこの文を読んで次の工程を選ぶので、「次にすること」の言い回しを変えると、AI が作業を停止するか違う工程へ進む。承諾待ちの間に「すべての工程が確認済みです」と出すと、AI は人が承諾していない作業を完了と伝える"
       - name: "sdh explain"
         description: "ブラウザーで資料とデモを見る。zip にも出力する"
         data: "--port（整数、既定 8765。使用中なら次の番号を 10 個まで試す）・--no-open・--url・--runtime・--wait（秒）・--kana・--stop・--export・--no-voice・--out。HTML のページ（/・/st/・/spec/・/demo/・/j/・/b/・/s/・/d/・/r/・/c/・/a/・/m/・/v/）と zip を出す"
@@ -268,12 +268,12 @@ public_contracts:
         change_risk: "採番の規則を変えると、同じ番号の ID が 2 つできる。external list の snapshot・source・status の名前を変えると、案件にコピー済みの CI が外部の仕様書のコピーを更新できず、相手の変更に気づけない"
       - name: "sdh review・sdh resolve・sdh panel"
         description: "AI レビューの結果・要判断事項への対処・合議の票を記録する"
-        data: "--from の YAML（reviews の reviewer・findings、votes の panelist・stance・vote・reason・concerns、items の key・reason）。resolve は --note と、項目の番号か鍵（規則:場所）。panel は --today も受け取る"
+        data: "--from の YAML（reviews の reviewer・findings、votes の panelist・stance・vote・reason・concerns、items の key・reason）。resolve は --note と、項目の番号か鍵（規則:場所）。panel は --today も受け取るが、委任の期限は --today によらず、記録に書く日時（実際の時刻）で決める。最後の工程成果物が初めて通ったときは、spec/delegations.yaml の委任にその日時を書く"
         change_risk: "鍵の作り方を変えると、前の対処が別の項目とみなされ、同じことを何度も人に問う。票の数や立場のルールを変えると、AI の手順が作る票が拒否される"
       - name: "sdh merge-records"
         description: "git のマージの途中で、両側が変えた確認の記録（git が衝突にせずに混ぜたものを含む）を、記録の合わせ方で決まる内容にする"
         data: "--root。引数は無い。spec/ の確認の記録だけを書き換え、書き換えた記録と、決め方（相手の側・自分の側・両方を合わせた）を 1 行ずつ出す。git のインデックスとコミットは変えない。マージの途中でなければ終了コード 2。どちらかの側の記録を読めず、内容を決められないものがあれば、その記録は書き換えずに理由を出し、終了コード 1"
-        change_risk: "合わせ方を変えると、だれも確認していない内容が有効な確認になるか、人が残した委任・受容・見直しが消える。続けて通らなかった合議の回数が消えると、AI だけで直し続けられる"
+        change_risk: "合わせ方を変えると、だれも確認していない内容が有効な確認になるか、人が残した委任・承諾・受容・見直しが消える。続けて通らなかった合議の回数が消えると、AI だけで直し続けられる"
       - name: "sdh attest・sdh recheck"
         description: "テストを実行して受領証を残し、CI で一部を再実行して照合する"
         data: "-- の後ろにテストのコマンド、--junit・--coverage・--lint のファイル、--n（整数、既定 10）。.sdh/attest/<コミット>.json を書く"
@@ -284,8 +284,8 @@ public_contracts:
         change_risk: "環境の名前の扱いを変えると、定期実行が残した結果が仕様の環境と一致せず、成り立っている前提がすべて「確認していない」になり、未観測に出る。状態の値を変えると、JSON を読む CI が崩れた前提を見落とす"
       - name: "sdh ci signoffs"
         description: "CI で、範囲の中の審査・承認の記録を検査する"
-        data: "--base・--head（git のコミット）。--base が無ければ、GitHub Actions ではイベントのファイルから読み、それ以外では全履歴を調べる。誤りは、GitHub Actions では ::error の注記、それ以外では [エラー] の行で出し、終了コード 1 を返す"
-        change_risk: "書いた人と承認した人を比較する規則を変えると、本人が承認した記録が CI を通る"
+        data: "--base・--head（git のコミット）。--base が無ければ、GitHub Actions ではイベントのファイルから読み、それ以外では全履歴を調べる。範囲の中で変わった委任の記録については、承諾を書いてコミットした人が任せた人と同じかと、履歴にある承諾・期限の始まり・やめた日時・終わり方の印を、後から消したり遅らせたりしていないかも調べる。時計は読まず、記録の日時だけで決める。誤りは、GitHub Actions では ::error の注記、それ以外では [エラー] の行で出し、終了コード 1 を返す"
+        change_risk: "書いた人と承認した人を比較する規則を変えると、本人が承認した記録が CI を通る。委任の記録の検査をゆるめると、AI が書いた承諾や、期限を延ばした委任が CI を通る"
       - name: "sdh visual verify・sdh visual plan"
         description: "AI の目視の誤りと、目視が必要な部分を出す"
         data: "--format。ファイルの場所・理由・今のハッシュ値（文字列）"
@@ -313,8 +313,8 @@ public_contracts:
         change_risk: "必須の項目を増やすと、今の案件の仕様が SPEC-SCHEMA のエラーになり、CI が停止する。番号の部分の読み方を変えると、テストと受入基準の結び付きが切れる"
       - name: "審査・承認・委任・合議・受容・見直し・対処・AI レビューの記録"
         description: "確認した内容と人を残す"
-        data: "YAML。format（sdh/signoff@1 など）・by（メールアドレスか ai-panel）・at（RFC 3339 の時刻）・files（path と、git のブロブ ID 40 桁の 16 進数）"
-        change_risk: "ハッシュ値の求め方や工程成果物に入るファイルを変えると、内容が同じでも今までの審査・承認がすべて失効し、人が確認し直すことになる。by はメールアドレスなので、画面や記録に出す範囲を広げると個人情報が漏れる"
+        data: "YAML。format（sdh/signoff@1 など）・by（メールアドレスか ai-panel）・at（RFC 3339 の時刻）・files（path と、git のブロブ ID 40 桁の 16 進数）。委任は、story・cycle・by・at と、終わり方の印（承諾で終わる委任だけに付く）、あれば、最後の工程成果物を最初に確認した日時・承諾した日時と承諾した確認の日時・やめた日時"
+        change_risk: "ハッシュ値の求め方や工程成果物に入るファイルを変えると、内容が同じでも今までの審査・承認がすべて失効し、人が確認し直すことになる。by はメールアドレスなので、画面や記録に出す範囲を広げると個人情報が漏れる。委任の終わり方の印の意味を変えると、前に任せて終わった委任がまた使えるようになるか、承諾の前に委任が終わる。印を知らない前のバージョンの sdh は、承諾で終わる委任も実装と検証の確認で終わったとみなし、その後の正しい合議を CI で誤りにする"
       - name: ".sdh/attest/ の受領証"
         description: "テストの結果を残す"
         data: "JSON。format・commit・dirty・command・exit_code・results（受入基準の ID ごとの pass・fail・not_run）・tests・links・evidence・sources・coverage・lint・env"
