@@ -37,11 +37,15 @@ terms:
   - term: 指摘のレベル
     code_name: FindingLevel
     meanings:
-      - { context: confirmation, definition: "AI レビューの指摘と、合議の票の気になったことに付ける重さ。Critical（データが失われる・漏れる、誤った結果を復元できない）・High（ストーリーの「何をしたい」ができない、通常の使い方で結果を誤る）・Medium（限られた条件で実際に誤る。回避する方法はある）・Low（結果に影響しない小さな不備）・None（起きても影響が無い。記録だけ）の 5 つ。反対票の根拠にできるのは Medium 以上。sdh コマンドのエラー・警告とは別のもの" }
+      - { context: confirmation, definition: "AI レビューの指摘と、合議の票の気になったことに付ける重さ。Critical（データが失われる・漏れる、誤った結果を復元できない）・High（ストーリーの「何をしたい」ができない、通常の使い方で結果を誤る）・Medium（限られた条件で実際に誤る。回避する方法の有無は問わない）・Low（結果に影響しない小さな不備）・None（起きても影響が無い。記録だけ）の 5 つ。反対票の根拠にできるのは Medium 以上。sdh コマンドのエラー・警告とは別のもの" }
   - term: 容認リスク
     code_name: AcceptedRisk
     meanings:
-      - { context: confirmation, definition: 人が理由を書いて、直さずに進めると決めた指摘のリスク。受容の 1 つで、内容・指摘のレベル・位置・理由・見直しの期限（任意）を持ち、一覧で見て、取り下げられる。工程成果物の内容ではないので、記録しても確認し直しは要らない。AI は容認しない }
+      - { context: confirmation, definition: 人が理由を書いて、直さずに進めると決めた、AI レビューの指摘か合議の票の気になったことのリスク。受容の 1 つで、内容・指摘のレベル・位置・理由・容認の期限（任意）を持ち、内容と位置の組で見分ける。一覧で見て、取り下げられる。警告の受容と違い、工程成果物の内容ではないので、ファイルのハッシュ値に入らず、記録しても確認し直しは要らない。期限を過ぎると容認していないリスクに戻り、一覧に期限切れと出る（作業は止めない）。AI は容認しない }
+  - term: 残ったリスク
+    code_name: RemainingRisk
+    meanings:
+      - { context: confirmation, definition: "工程成果物ごとのいちばん新しい AI レビューの記録で直さずに残した指摘（declined か open。false_positive は除く）と、いちばん新しい合議の記録の票の気になったことのうち、指摘のレベルが Medium 以上で、容認していないもの" }
   - term: 静的解析の指摘
     code_name: LintFinding
     meanings:
@@ -82,7 +86,7 @@ terms:
   - term: ファイルのハッシュ値
     code_name: ContentDigest
     meanings:
-      - { context: specification, definition: 工程成果物のファイルから求めた値。git のブロブ ID と同じ求め方。受容の記録だけは、その工程成果物の分を取り出して求める }
+      - { context: specification, definition: 工程成果物のファイルから求めた値。git のブロブ ID と同じ求め方。警告の受容の記録だけは、その工程成果物の分を取り出して求める。容認リスクの記録は入らない }
   - term: コード全体のハッシュ値
     code_name: CodeDigest
     meanings:
@@ -163,7 +167,7 @@ terms:
   - term: 受容
     code_name: Waiver
     meanings:
-      - { context: confirmation, definition: 人が理由を書いて、警告か指摘のリスク（容認リスク）を受け容れること。警告は受け容れても消えず、受容済みとして出る。受入基準とは別のもの }
+      - { context: confirmation, definition: 人が理由を書いて、警告か、AI レビューと合議で挙がったリスク（容認リスク）を受け容れること。警告は受け容れても消えず、受容済みとして出る。受入基準とは別のもの }
   - term: 基点
     code_name: Baseline
     meanings:
