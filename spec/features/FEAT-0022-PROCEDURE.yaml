@@ -68,7 +68,7 @@ requirements:
       context: procedure
       elements: [ProcedureDocument, POL-0901-LIST-GIVEN]
   - id: REQ-0022-11-TEST-SCOPE
-    ears: "プラグインを配布するとき、システムは、実装の工程の手順には書いた受入基準のテストと変えたコードに関係するテストだけを実行すること（範囲を決められないときはすべて）を、検証の工程の手順にはすべてのテストを実行して失敗を直すことを示さなければならない"
+    ears: "プラグインを配布するとき、システムは、実装の工程の手順には書いた受入基準のテストと変えたコードに関係するテストだけを実行すること（範囲を決められないときはすべて）を、検証の工程の手順には、受領証が要らない変更でもすべてのテストを実行して失敗を直すこと（移行で始める前から失敗していたテストは直さず記録する）を示さなければならない"
     rationale: "ストーリー STORY-0XAXK691-PANEL-FINDINGS から：毎回の全テストに時間とトークンがかかる"
     touches:
       context: procedure
@@ -86,12 +86,12 @@ acceptance:
     requirement: REQ-0022-11-TEST-SCOPE
     given: "配布する skills/sdh-implement/SKILL.md と skills/sdh-verify/SKILL.md"
     when: "内容を確かめる"
-    then: "sdh-implement には「関係するテスト」と、範囲を決められないときはすべて実行することが、sdh-verify には「すべてのテスト」を実行することがある"
+    then: "sdh-implement には「関係するテスト」と、範囲を決められないときはすべて実行することが、sdh-verify には「すべてのテスト」を実行すること、「受領証が要らない変更でも」、移行で始める前から失敗していたテストは直さず記録することがある"
   - id: AC-0022-28-FINDINGS
     requirement: REQ-0022-12-FINDINGS
     given: "配布する agents の spec-reviewer・domain-reviewer・flow-reviewer・code-reviewer・ui-reviewer・panel-advocate・panel-neutral・panel-skeptic と、skills/sdh-run/SKILL.md"
     when: "内容を確かめる"
-    then: "8 件の agents のどれにも「実際に起きる」と「論理的に」と、Critical・High・Medium・Low・None のレベルと、AI は容認しないことがあり、レビュアー 5 件には basis（confirmed か logical）もある。sdh-run の人が都度確認する所には、残ったリスクと sdh accept --risk がある"
+    then: "8 件の agents のどれにも「実際に起きる」と「論理的に」と、Critical・High・Medium・Low・None のレベルと、AI は容認しないことがあり、レビュアー 5 件には basis（confirmed か logical）もある。sdh-run の「人の確認が要るところ」の節には、sdh status が出す残ったリスクを、sdh accept --risk のコマンドと一緒に人に示すことがある"
   - id: AC-0022-01-SKILL-SET
     requirement: REQ-0022-01-SKILLS
     given: "配布するリポジトリがある"

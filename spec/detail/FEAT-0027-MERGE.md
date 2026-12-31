@@ -1,7 +1,7 @@
 ---
 format: sdh/detail@1
 derives_from:
-  - { id: FEAT-0027-MERGE, blob: a51e8ea6c8c7fbfbd326033dee651faa0bf5cb32 }
+  - { id: FEAT-0027-MERGE, blob: 7decad2f14f8b1a60b640205ba8f5b276c6b41dc }
 ---
 # FEAT-0027-MERGE の詳細
 
@@ -9,7 +9,7 @@ derives_from:
 
 - **マージの途中かどうか**：git の MERGE_HEAD があればマージの途中で、1 行のとき（相手のコミットが 1 つ）だけ、記録を合わせられる。2 行以上では、sdh merge-records は終了コード 2 になり、フックの例外も使わない。`git merge --squash`・rebase・cherry-pick には MERGE_HEAD が無いので、マージの途中とみなさない。
 - **比べる 3 つの内容**：自分の側は HEAD、相手の側は MERGE_HEAD、分かれる前は `git merge-base HEAD MERGE_HEAD` の最初の 1 つ。分かれる前のコミットが無ければ、どの記録も無かったものとして比べる。作業フォルダーとインデックスの内容は、決め方に使わない。両側が同じ内容なら、読まずにそのまま使う（POL-0605-RECORD-MERGE の「両側が変えた」は、両側の内容が違うときだけとする）。組では、組のファイルがすべて同じときに当たる。
-- **対象の記録**：spec/examinations・approvals・panels・reviews・resolutions の直下の YAML と、spec/acceptances.yaml・restarts.yaml・delegations.yaml。受領証（.sdh/attest/）と環境の記録（.sdh/env/）は変えない。
+- **対象の記録**：spec/examinations・approvals・panels・reviews・resolutions の直下の YAML と、spec/acceptances.yaml・risks.yaml・restarts.yaml・delegations.yaml。risks.yaml は、内容と位置の組を 1 件として、1 件ずつ合わせる（同じ組は受け容れた日時が新しいほうを残し、同じ日時なら相手の側を残す）。受領証（.sdh/attest/）と環境の記録（.sdh/env/）は変えない。
 - **組**：審査・承認・合議・AI レビューの記録のうち、ファイル名が同じもの。組のどれかを両側が変えていれば、1 つのファイルでは片側しか変えていなくても、組の全部を決め直す。
 - **書き方**：どちらかの側の内容を使うときは、そのコミットのバイト列を書く。今の内容が改行の違いだけなら、書き換えない（比べ方は、最後のコミットとの比較と同じ）。どちらの側も変えていない記録も、今の内容が違えば、最後のコミットの内容に戻す（フックがそう案内するため）。両側が同じ内容のものは「自分の側」と出す。3 つのどれにも無い記録は触らない。1 件ずつ合わせるときは、sdh がその記録を書くときと同じ形で書く。合わせた結果が 0 件なら、ファイルを削除する。同じ件の委任では、期限の始まり・承諾・やめた日時のそれぞれで早いほうを残し、承諾した確認の一覧は、残した承諾の側のものにする。ほか（任せた人・種類・印）が違えば、相手の側の値を使う。
 - **書き換えない場合**：今の内容が、決まる内容と同じなら書き換えず、出力にも出さない。衝突の印が付いたままのファイルは内容が違うので、必ず書き換わる。

@@ -69,7 +69,7 @@ requirements:
       elements: [Resolution, INV-0615-APPEND-ONLY, ResolutionKey]
       flows: [FLOW-0003-RESOLUTION-KEY]
   - id: REQ-0015-10-ACCEPT
-    ears: "sdh accept を実行したとき、システムは指定した法則と位置の警告だけを、理由と一緒に、位置のファイルが入る最初の工程成果物の受容として記録しなければならない"
+    ears: "--law を指定して sdh accept を実行したとき、システムは指定した法則と位置の警告だけを、理由と一緒に、位置のファイルが入る最初の工程成果物の受容として記録しなければならない"
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。人が受け容れていない警告まで、受容済みとして扱われる"
     touches:
       context: confirmation

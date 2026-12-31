@@ -2,7 +2,7 @@ format: sdh/feature@1
 id: FEAT-0010-RECEIPT
 title: "テストの結果をコミットごとの受領証に残す"
 purpose: "sdh を開発・保守する人の「変更すると別の所が壊れる」という困りごとに、テストの結果の読み方と受領証の引き継ぎを受入基準として残して応える。変えたときに、テストの結果や引き継ぎの判断が変わったことをテストで見つけられるようにする"
-stories: [STORY-0001, STORY-0010-NUMBERING]
+stories: [STORY-0001, STORY-0010-NUMBERING, STORY-0XAXK691-PANEL-FINDINGS]
 requirements:
   - id: REQ-0010-01-RUN
     ears: "sdh attest にテストのコマンドが渡されたとき、システムは、案件の根でコマンドを実行し、結果を受領証のファイルに書き、テストの失敗を終了コードで返さなければならない"
@@ -239,7 +239,7 @@ acceptance:
     then: "dirty は true で、標準出力の 1 行目は「[注意] コミットしていない変更があるので、この受領証は承認と照合には使えません。コミットしてから、sdh attest をやり直してください：n0、n1、n2、n3、n4 ほか 2 件」である"
   - id: AC-0010-28-DIRTY-CLEAN
     requirement: REQ-0010-11-DIRTY
-    given: "コミットしていない変更が、spec/approvals/verify.yaml・demo/product.html・.sdh/explain/readings.yaml だけのものと、spec/features/FEAT-0001.yaml だけのものがある"
+    given: "コミットしていない変更が、spec/approvals/verify.yaml・spec/risks.yaml・demo/product.html・.sdh/explain/readings.yaml だけのものと、spec/features/FEAT-0001.yaml だけのものがある"
     when: "それぞれで sdh attest -- true を実行する"
     then: "前のものは dirty が false で「[注意]」の行が無い。後のものは dirty が true である"
   - id: AC-0010-29-DIRTY-SUBDIR
@@ -269,7 +269,7 @@ acceptance:
     then: "順に、見つかる・dirty・見つからない・見つからない になる"
   - id: AC-0010-34-CARRIED
     requirement: REQ-0010-13-RECORD-PATH
-    given: ".sdh/attest/a.json・spec/approvals/a.yaml・spec/examinations/a.yaml・spec/reviews/a.yaml・spec/resolutions/a.yaml・.sdh/explain/readings.yaml・spec/acceptances.yaml・spec/restarts.yaml・spec/delegations.yaml・spec/panels/a.yaml・demo/product.yaml・demo/full.html・demo/story-STORY-0001.html・demo/change-CHG-0001.yaml・demo/.gitignore・demo/assets/a.PNG・demo/assets/b.jpg・demo/assets/c.jpeg・demo/assets/d.gif・demo/assets/e.webp・demo/assets/f.svg・demo/audio/x/1.mp3 がある"
+    given: ".sdh/attest/a.json・spec/approvals/a.yaml・spec/examinations/a.yaml・spec/reviews/a.yaml・spec/resolutions/a.yaml・.sdh/explain/readings.yaml・spec/acceptances.yaml・spec/risks.yaml・spec/restarts.yaml・spec/delegations.yaml・spec/panels/a.yaml・demo/product.yaml・demo/full.html・demo/story-STORY-0001.html・demo/change-CHG-0001.yaml・demo/.gitignore・demo/assets/a.PNG・demo/assets/b.jpg・demo/assets/c.jpeg・demo/assets/d.gif・demo/assets/e.webp・demo/assets/f.svg・demo/audio/x/1.mp3 がある"
     when: "それぞれを判定する"
     then: "すべて引き継げる"
   - id: AC-0010-35-NOT-CARRIED
