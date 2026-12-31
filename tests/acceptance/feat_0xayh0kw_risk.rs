@@ -189,6 +189,10 @@ fn ac_0xayh0kw_07_remove() {
     assert_eq!(accept(&c, &["--remove", "--risk", "1件目", "--at", "p", "-y"], "").code, 0);
     let left: Vec<String> = saved(&c).into_iter().map(|r| r.content).collect();
     assert_eq!(left, ["2件目"]);
+    // 改行を含む内容は、一覧に出る 1 行の形で指定できる
+    save(&c, vec![risk("上\n下", "p", "Low", "")]);
+    assert_eq!(accept(&c, &["--remove", "--risk", "上 下", "--at", "p", "-y"], "").code, 0);
+    assert_eq!(saved(&c).len(), 0);
 }
 
 #[test]

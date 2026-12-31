@@ -39,14 +39,14 @@ user-invocable: false
 - **Rust**：
 
   ```sh
-  sdh attest --coverage lcov.info --lint clippy.json -- sh -c 'cargo clippy --message-format=json > clippy.json; cargo llvm-cov --lcov --output-path lcov.info -- --show-output'
+  sdh attest --coverage lcov.info --lint clippy.json -- sh -c 'cargo clippy --message-format=json > clippy.json; cargo llvm-cov --no-fail-fast --lcov --output-path lcov.info -- --show-output'
   ```
 
   cargo-llvm-cov が無ければ入れます。`--show-output` は、合格したテストの出力も残すために付けます。テストの名前は、`cargo test` が出すパスです。`Cargo.lock` は先にコミットしておきます（受領証と一緒にコミットすると、受領証が使えなくなります）。
 - **Java**（Maven）：
 
   ```sh
-  sdh attest --junit 'target/surefire-reports/*.xml' --coverage target/site/jacoco/jacoco.xml --lint target/spotbugsSarif.json -- mvn -q verify
+  sdh attest --junit 'target/surefire-reports/*.xml' --coverage target/site/jacoco/jacoco.xml --lint target/spotbugsSarif.json -- mvn -q verify -Dmaven.test.failure.ignore=true
   ```
 
   JaCoCo と、SARIF を出す静的解析（SpotBugs・PMD など）を pom に入れます。Gradle は `--junit 'build/test-results/test/*.xml'` と、JaCoCo の XML を渡します。

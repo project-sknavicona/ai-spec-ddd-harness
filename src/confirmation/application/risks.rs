@@ -3,7 +3,7 @@
 use super::project::ConfirmedProject;
 use crate::confirmation::domain::delegation::{DelegationState, is_not_after};
 use crate::confirmation::domain::level::FindingLevel;
-use crate::confirmation::domain::risk::{AcceptedRisk, RiskRecords};
+use crate::confirmation::domain::risk::{one_line, AcceptedRisk, RiskRecords};
 use crate::foundation::infrastructure::clock::today;
 use crate::specification::domain::bundle::bundle_names;
 use crate::verdict::domain::confirmed::LeftFindingAnswer;
@@ -33,11 +33,6 @@ pub struct RiskReport {
 /// コマンドに貼れる、シェルの引用。
 pub fn shell_quote(text: &str) -> String {
     format!("'{}'", text.replace('\'', r"'\''"))
-}
-
-/// 一覧の 1 行に出すために、改行を空白にする。
-fn one_line(text: &str) -> String {
-    text.lines().collect::<Vec<_>>().join(" ")
 }
 
 /// 容認したリスク 1 件の表示。

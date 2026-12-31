@@ -199,7 +199,10 @@ fn ac_0012_89_level() {
         })
     };
     let with_level = judged();
+    let findings = || c.files().review(&bundle("model")).expect("記録が読める").expect("記録がある").reviews.iter().map(|r| r.findings.len()).sum::<usize>();
     let old = c.0.read(RECORD).lines().filter(|l| !["level:", "basis:"].iter().any(|k| l.trim().starts_with(k))).collect::<Vec<_>>().join("\n");
     c.0.write(RECORD, old + "\n");
     assert_eq!(judged(), with_level);
+    println!("実際: 指摘の件数={}", findings());
+    assert_eq!(findings(), 1);
 }

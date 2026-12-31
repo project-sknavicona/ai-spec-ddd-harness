@@ -533,7 +533,7 @@ fn ac_0022_28_findings() {
 #[test]
 fn ac_0022_29_panel_size() {
     assert_words(&skill_path("sdh-panel"), &["賛成派 1・中立 1・反対派 1", "2 票以上"], &[]);
-    let gone = ["5 体", "賛成派 2", "反対派 2"];
+    let gone = ["5 体", "賛成派 2", "反対派 2", "賛成 4"];
     for name in ["sdh-panel", "sdh-run", "sdh-story"] {
         assert_words(&skill_path(name), &[], &gone);
     }

@@ -99,12 +99,12 @@ impl RiskRecords {
 
     /// 内容と位置の合う容認。
     pub fn find(&self, content: &str, position: &str) -> Option<&AcceptedRisk> {
-        self.risks.iter().find(|r| r.content == content && r.position == position)
+        self.risks.iter().find(|r| one_line(&r.content) == one_line(content) && r.position == position)
     }
 
     pub fn remove(&mut self, content: &str, position: &str) {
         self.format = FORMAT.into();
-        self.risks.retain(|r| r.content != content || r.position != position);
+        self.risks.retain(|r| one_line(&r.content) != one_line(content) || r.position != position);
     }
 
     /// today に、この指摘を容認しているか。内容と位置が合い、指摘のレベルが容認したレベル以下で、期限内。
@@ -115,4 +115,9 @@ impl RiskRecords {
     pub fn to_yaml(&self) -> YamlValue {
         YamlValue::map([("format", FORMAT.into()), ("risks", YamlValue::Seq(self.risks.iter().map(AcceptedRisk::to_yaml).collect()))])
     }
+}
+
+/// 一覧の 1 行に出すときの形（改行を空白にする）。取り下げは、この形で指定しても一致する。
+pub fn one_line(text: &str) -> String {
+    text.lines().collect::<Vec<_>>().join(" ")
 }

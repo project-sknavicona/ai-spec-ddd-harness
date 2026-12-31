@@ -36,7 +36,7 @@ fn run(args: &[String], judging: &dyn Judging, console: &mut Console) -> Outcome
         .text("risk", "", "容認するリスクの内容（sdh status に出る文）")
         .text("level", "", "容認する指摘のレベル（このレベルまで）")
         .switch("list", "容認したリスクの一覧を出す")
-        .switch("remove", "容認したリスクを取り消す");
+        .switch("remove", "容認したリスクを取り下げる");
     let Some(given) = options.parse(&rest, console.stderr) else { return Err(Stopped(EXIT_USAGE)) };
     let (is_list, is_remove) = (given.is_on("list"), given.is_on("remove"));
     if is_list || is_remove || !given.text("risk").is_empty() || !given.text("level").is_empty() {
@@ -158,11 +158,11 @@ fn remove_risk(given: &ParsedArgs, yes: bool, console: &mut Console) -> Outcome 
         };
         console.say(risk_line(risk, &today()));
         if !yes {
-            console.ask_or_stop("この容認を取り消します。よいですか？", "やめました")?;
+            console.ask_or_stop("この容認を取り下げます。よいですか？", "やめました")?;
         }
         records.remove(content, at);
         let path = project.records.save_risks(&records).map_err(|reason| console.unusable(reason))?;
-        console.say(format_args!("取り消しました：{path}（この記録をコミットしてください）"));
+        console.say(format_args!("取り下げました：{path}（この記録をコミットしてください）"));
         Ok(())
     })
 }
