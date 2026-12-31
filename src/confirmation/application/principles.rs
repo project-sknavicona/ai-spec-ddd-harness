@@ -3,7 +3,7 @@
 use super::project::ConfirmedProject;
 use super::refusal::Refusal;
 use crate::confirmation::domain::panel::PANEL_BY;
-use crate::confirmation::domain::principle::{Principle, PrincipleReview, principle_of_entry};
+use crate::confirmation::domain::principle::{PrincipleFingerprint, PrincipleReview, principle_of_entry};
 use crate::confirmation::domain::signoff::{Evaluated, RecordedFile, SignedBy, Signoff, Stale, Standing, sorted_by_path};
 use crate::foundation::infrastructure::git;
 use crate::specification::domain::position::Problem;
@@ -15,8 +15,9 @@ use crate::verdict::domain::confirmed::SignoffKind;
 
 /// spec/principles.yaml の修正を求める、次にすること。
 const FIX_FILE: &str = "AI が spec/principles.yaml を直す";
-pub const EXAMINE: &str = "人が原則を審査する（sdh examine principles）";
+const EXAMINE: &str = "人が原則を審査する（sdh examine principles）";
 const ADD_REFERENCE: &str = "AI が、原則を参照する要求（principles）と受入基準を追加する";
+const UNCOUNTED: &str = "原則の審査の記録を確定に数えられません（読めないか、人の端末の審査の記録ではありません）";
 const RECONFIRM: &str = "失効した機能仕様と検証の確認をやり直す。どの工程からかは、sdh status に出ます";
 
 /// 原則が承諾を止める理由と、次にすること。
@@ -26,6 +27,8 @@ pub struct PrincipleBlock {
     pub next_step: &'static str,
     /// spec/principles.yaml の誤り。未確認の工程が残っていても、先に直す
     pub is_broken_file: bool,
+    /// 人の原則の審査が要る
+    pub needs_examination: bool,
 }
 
 impl ConfirmedProject<'_> {
@@ -45,9 +48,9 @@ impl ConfirmedProject<'_> {
     }
 
     /// 今の原則（ID と文のハッシュ値）。書いた順。
-    pub fn current_principles(&self) -> Vec<Principle> {
+    pub fn current_principles(&self) -> Vec<PrincipleFingerprint> {
         let declared = self.loaded.spec.principles.iter().flat_map(|d| &d.value.principles);
-        declared.map(|p| Principle::of_statement(p.principle_id(), &p.confirmed_text())).collect()
+        declared.map(|p| PrincipleFingerprint::of_statement(p.principle_id(), &p.confirmed_text())).collect()
     }
 
     /// 今の原則を、審査の記録と比べた結果。
@@ -76,16 +79,21 @@ impl ConfirmedProject<'_> {
             Ok(None) => return Evaluated { kind, standing: Standing::Missing, record: None },
             Err(reason) => return Evaluated { kind, standing: Standing::Stale(Stale::because(reason)), record: None },
         };
-        let reason = if record.by == PANEL_BY || !record.via.is_empty() {
+        let reason = self.principle_record_reason(&record);
+        Evaluated { kind, standing: reason.map_or(Standing::Valid, Standing::Stale), record: Some(record) }
+    }
+
+    /// 原則の審査の記録が有効でない理由。原則は番号で比べる（キーワードだけの変更は失効にしない）。
+    pub(super) fn principle_record_reason(&self, record: &Signoff) -> Option<Stale> {
+        if record.by == PANEL_BY || !record.via.is_empty() {
             Some(Stale::because("人の端末の審査でない記録は、原則の確定に数えない"))
-        } else if let Some(outdated) = self.outdated(&record) {
+        } else if let Some(outdated) = self.outdated(record) {
             Some(outdated)
         } else if self.loaded.spec.principles_unreadable {
             Some(Stale::because(format!("{PRINCIPLES_FILE} を読めない")))
         } else {
             self.pending_reason()
-        };
-        Evaluated { kind, standing: reason.map_or(Standing::Valid, Standing::Stale), record: Some(record) }
+        }
     }
 
     fn pending_reason(&self) -> Option<Stale> {
@@ -99,11 +107,11 @@ impl ConfirmedProject<'_> {
     pub(super) fn referenced_principle_entries(&self) -> Vec<RecordedFile> {
         let features = self.loaded.spec.features.iter();
         let written: Vec<&String> = features.flat_map(|f| &f.value.requirements).flat_map(|r| &r.principles).collect();
-        let mut referenced: Vec<Principle> = self.current_principles();
+        let mut referenced: Vec<PrincipleFingerprint> = self.current_principles();
         referenced.retain(|p| written.iter().any(|w| p.id.is_referred_by(w)));
         referenced.sort_by(|a, b| a.id.cmp(&b.id));
         referenced.dedup_by(|a, b| a.id.number() == b.id.number());
-        referenced.iter().map(Principle::referenced_by_stage).collect()
+        referenced.iter().map(PrincipleFingerprint::referenced_by_stage).collect()
     }
 
     /// 原則を直したか削除したことで失効した、機能仕様と検証の確認。
@@ -111,20 +119,29 @@ impl ConfirmedProject<'_> {
         let stages = [Stage::Feature, Stage::Verify].map(BundleName::of_stage);
         let is_changed = |bundle: &BundleName| {
             let record = self.evaluate(bundle).record;
-            let current = self.snapshot(bundle).unwrap_or_default();
-            record.is_some_and(|record| {
-                record.files.iter().any(|f| principle_of_entry(&f.path).is_some() && !current.contains(f))
-            })
+            record.is_some_and(|record| record.files.iter().any(|f| self.is_rewritten(f)))
         };
         stages.into_iter().filter(is_changed).collect()
     }
 
+    /// 確認の記録の項目が、記録の後に文を直したか削除した原則か。参照をやめただけの原則は含まない。
+    pub(super) fn is_rewritten(&self, entry: &RecordedFile) -> bool {
+        let is_same = |p: &PrincipleFingerprint| p.referenced_by_stage() == *entry;
+        principle_of_entry(&entry.path).is_some() && !self.current_principles().iter().any(is_same)
+    }
+
     /// 原則が承諾を止めているなら、その理由と次にすること。
     pub fn principle_block(&self) -> Option<PrincipleBlock> {
-        let block = |reason: String, next_step| Some(PrincipleBlock { reason, next_step, is_broken_file: false });
+        let block = |reason: String, next_step| {
+            Some(PrincipleBlock { reason, next_step, is_broken_file: false, needs_examination: next_step == EXAMINE })
+        };
         if self.has_principles() && self.principles_broken() {
             let reason = format!("{PRINCIPLES_FILE} に誤りがあります");
-            return Some(PrincipleBlock { reason, next_step: FIX_FILE, is_broken_file: true });
+            return Some(PrincipleBlock { reason, next_step: FIX_FILE, is_broken_file: true, needs_examination: false });
+        }
+        // 数えられない記録があると、削除した原則が分からないので、審査し直すまで止める
+        if !matches!(self.principle_record(), Ok(None)) && self.counted_record().is_none() {
+            return block(UNCOUNTED.to_string(), EXAMINE);
         }
         let stale = self.stages_stale_by_principles();
         if self.has_principles() {
@@ -203,7 +220,7 @@ impl ConfirmedProject<'_> {
             })
             .collect();
         let deleted = review.deleted.iter().map(|id| id.as_str().to_string()).collect();
-        let files = self.current_principles().iter().map(Principle::recorded).collect();
+        let files = self.current_principles().iter().map(PrincipleFingerprint::recorded).collect();
         Ok(PrincipleSigning { who, candidates, deleted, files })
     }
 

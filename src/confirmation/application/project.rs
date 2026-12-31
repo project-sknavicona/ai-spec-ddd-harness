@@ -1,6 +1,6 @@
 //! 案件の、確認の状態：記録と今の内容を読み、工程成果物ごとの有効・失効・まだと、確認の方法を求める。
 
-use crate::confirmation::domain::principle::{Principle, principle_of_entry};
+use crate::confirmation::domain::principle::{PrincipleFingerprint, principle_of_entry};
 use crate::confirmation::domain::review::Review;
 use crate::confirmation::domain::signoff::{Evaluated, RecordedFile, Signoff, Stale, Standing, choose_record, kind_of_stage};
 use crate::confirmation::domain::solo::Method;
@@ -34,7 +34,7 @@ impl<'a> ConfirmedProject<'a> {
             if self.loaded.spec.principles_unreadable {
                 return Err("spec/principles.yaml を読めない".to_string());
             }
-            return Ok(self.current_principles().iter().map(Principle::recorded).collect());
+            return Ok(self.current_principles().iter().map(PrincipleFingerprint::recorded).collect());
         }
         let mut files: Vec<RecordedFile> = bundles::digests(self.loaded, bundle)?.into_iter().map(RecordedFile::from).collect();
         files.extend(self.records.waivers().ok().and_then(|waivers| waivers.digest_for(bundle)));
@@ -114,6 +114,9 @@ impl<'a> ConfirmedProject<'a> {
     }
 
     fn stale_reason_in(&self, bundle: &BundleName, record: &Signoff, ignores_principles: bool) -> Option<Stale> {
+        if bundle.stage() == Stage::Principles {
+            return self.principle_record_reason(record);
+        }
         if let Some(outdated) = self.outdated(record) {
             return Some(outdated);
         }
@@ -126,15 +129,28 @@ impl<'a> ConfirmedProject<'a> {
         }
         if !changed.is_empty() {
             let principles: Vec<&str> = changed.iter().filter_map(|path| principle_of_entry(path)).collect();
-            if principles.len() == changed.len() {
+            let is_rewritten = |path: &String| record.files.iter().any(|f| f.path == *path && self.is_rewritten(f));
+            if changed.iter().all(is_rewritten) {
                 let reason = format!("参照する原則の文を直したか、原則を削除した：{}", principles.join("・"));
                 return Some(Stale { reason, changed });
             }
             return Some(Stale::by_changes(changed));
         }
+        // 読めない間に記録し直すと、記録にも今の内容にも原則の項目が無く、有効になるため（REQ-0X9RWDCN-06-STALE）
+        if !ignores_principles && self.is_unreadable_for(bundle) {
+            return Some(Stale::because("spec/principles.yaml を読めない"));
+        }
         let previous = bundle.previous()?;
         let state = self.evaluate_in(&previous, ignores_principles);
         (!state.is_valid()).then(|| Stale::by_previous(&previous, state.kind))
+    }
+
+    /// 原則を参照する機能仕様と検証で、spec/principles.yaml を読めないか。
+    fn is_unreadable_for(&self, bundle: &BundleName) -> bool {
+        let requirements = self.loaded.spec.features.iter().flat_map(|f| &f.value.requirements);
+        matches!(bundle.stage(), Stage::Feature | Stage::Verify)
+            && self.loaded.spec.principles_unreadable
+            && requirements.into_iter().any(|r| !r.principles.is_empty())
     }
 
     /// 判定に渡す「確認の状態」。工程の順。

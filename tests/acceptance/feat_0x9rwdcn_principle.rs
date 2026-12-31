@@ -128,6 +128,7 @@ fn ac_0x9rwdcn_01_valid_principle() {
 fn ac_0x9rwdcn_02_shape_errors() {
     let cases = [
         (principles(&[a()]).replace("    doubts: []\n", ""), "SPEC-SCHEMA"),
+        (principles(&[a()]).replace("    rationale: 削除したデータは復元できない\n", ""), "SPEC-RATIONALE"),
         (principles(&[a()]).replace("[STORY-0001]", "[]"), "SPEC-SCHEMA"),
         (principles(&[a()]).replace("STORY-0001", "STORY-0009"), "SPEC-ID"),
         (principles(&[a(), entry("PRN-0001-OTHER", "別の文", "[]")]), "SPEC-ID"),
@@ -172,6 +173,8 @@ fn ac_0x9rwdcn_05_unchecked_warning() {
         "acceptance:\n",
         "  - id: REQ-0001-02\n    ears: e\n    rationale: r\n    principles: [PRN-0002-STOP]\nacceptance:\n",
     );
+    // 法則の選択に PRINCIPLE-UNCHECKED が無くても、警告は出る
+    let spec = spec.replacing("spec/field.yaml", "laws: [builtin/*, project/*]", "laws: [project/*]");
     let c = Confirming::new(&spec);
     examined(&c);
     c.0.write(PRINCIPLES, principles(&[a(), b(), c_principle, entry("PRN-0004-NEW", "新しい文", "[]")]));
@@ -331,11 +334,15 @@ fn ac_0x9rwdcn_12_merge() {
     assert_eq!(output.code, 0);
     let record = c.0.read(RECORD);
     println!("実際: 記録\n{record}");
-    assert!(record.contains("PRN-0001") != record.contains("PRN-0002"));
+    // 相手の側の記録に無い原則は、未確定の項目として残る
+    assert!(record.contains("PRN-0001") && record.contains("unconfirmed"));
     c.commit_as(AUTHOR);
     let refused = complete(&c);
     assert_eq!(refused.code, 1);
     assert!(refused.stdout.contains("sdh examine principles"));
+    // 衝突を直すときに、自分の側で確定した原則を消しても、審査なしでは無くならない
+    c.0.write(PRINCIPLES, principles(&[b()]));
+    assert_eq!(complete(&c).code, 1);
 }
 
 /// AC-0X9RWDCN-13-REFUSE
@@ -386,6 +393,19 @@ fn ac_0x9rwdcn_14_ci() {
     }
 }
 
+/// AC-0X9RWDCN-14-CI
+#[test]
+fn ac_0x9rwdcn_14_keyword_renamed() {
+    let c = Confirming::new(&project("", &[a()]));
+    let base = c.0.git(&["rev-parse", "HEAD"]);
+    examined(&c);
+    c.0.write(PRINCIPLES, principles(&[entry("PRN-0001-HOLD", KEEP, "[]")]));
+    c.commit_as(AUTHOR);
+    let output = run_sdh(c.0.path(), &["ci", "signoffs", "--base", &base], &[("GITHUB_ACTIONS", ""), ("GITHUB_EVENT_PATH", "")]);
+    println!("実際: ci={}\n{}{}", output.code, output.stdout, output.stderr);
+    assert_eq!(output.code, 0);
+}
+
 /// 承諾できる作業のある案件で、原則の状態を prepare で作る。
 fn awaiting_work(referenced: &str, declared: &[String], prepare: impl Fn(&Confirming)) -> Confirming {
     let c = Confirming::new(&project(referenced, declared));
@@ -403,7 +423,8 @@ fn blocked_completion(c: &Confirming) -> String {
     let before = c.0.read(DELEGATIONS);
     let output = complete(c);
     assert_eq!(output.code, 1);
-    assert!(!output.stdout.is_empty() || !output.stderr.is_empty());
+    let shown = format!("{}{}", output.stdout, output.stderr);
+    assert!(shown.contains("原則") || shown.contains(PRINCIPLES), "{shown}");
     assert_eq!(c.0.read(DELEGATIONS), before);
     next
 }
@@ -427,6 +448,18 @@ fn ac_0x9rwdcn_15_block() {
         let output = check(c);
         assert!(!output.stdout.contains("[警告] PRINCIPLE-UNCHECKED"), "受容できていない");
     });
+    // 記録を読めないか、人の審査の記録でなければ、原則を削除しても止まる
+    for replaced in ["<<<<<<< HEAD\n", "via: delegation\n"] {
+        let c = awaiting_work("", &[a()], |c| {
+            examined(c);
+            let record = c.0.read(RECORD).replace("by: ", &format!("{replaced}by: "));
+            c.0.write(RECORD, record);
+            c.0.write(PRINCIPLES, principles(&[]));
+        });
+        assert!(blocked_completion(&c).contains("sdh examine principles"), "{replaced}");
+        examined(&c);
+        assert!(standing(&c).contains("有効"), "{replaced}");
+    }
     let next = blocked_completion(&unreferenced);
     assert!(next.contains("要求（principles）と受入基準を追加する"), "{next}");
 }
@@ -471,6 +504,19 @@ fn refused_as_stale(c: &Confirming) {
     assert_eq!(output.code, 1);
     let shown = format!("{}{}", output.stdout, output.stderr);
     assert!(shown.contains("原則") && shown.contains("失効"), "{shown}");
+}
+
+/// AC-0X9RWDCN-16-STALE
+#[test]
+fn ac_0x9rwdcn_16_reference_removed() {
+    let c = awaiting_work("PRN-0001-KEEP", &[a()], |c| {
+        examined(c);
+    });
+    c.0.write(FEATURE, c.0.read(FEATURE).replace("    principles: [PRN-0001-KEEP]\n", ""));
+    let output = complete(&c);
+    let shown = format!("{}{}", output.stdout, output.stderr);
+    assert_eq!(output.code, 1);
+    assert!(!shown.contains("原則を直したか削除した"), "{shown}");
 }
 
 /// AC-0X9RWDCN-17-BROKEN
@@ -605,7 +651,10 @@ fn ac_0x9rwdcn_26_unreadable_write() {
     for name in ["feature", "verify"] {
         assert!(line_of(&shown, name).contains("失効"), "{name}");
     }
-    assert!(!about_principles(refusal_of(&c, CODE)));
+    assert_eq!(refusal_of(&c, CODE), None);
+    // 読めない間に確認し直しても、有効にならない
+    c.signed(own_kind("feature"), "feature", APPROVER, "2026-01-01T07:00:00Z");
+    assert!(!c.is_valid("feature"));
 }
 
 /// AC-0X9RWDCN-27-FILE-CHANGED
@@ -627,7 +676,7 @@ fn ac_0x9rwdcn_28_reexamined_write() {
     let deleted = all_confirmed();
     deleted.0.write(PRINCIPLES, principles(&[b()]));
     for c in [revised, deleted] {
-        assert!(!about_principles(refusal_of(&c, CODE)));
+        assert_eq!(refusal_of(&c, CODE), None);
     }
 }
 
@@ -684,6 +733,10 @@ fn ac_0x9rwdcn_22_procedure() {
         "何も削除しない",
         "両方残す",
         "停止して通知する",
+        "確定した原則で答えが出る",
+        "まれな異常時",
+        "普段の使い方に関わる",
+        "何かが失われる",
     ];
     has("skills/sdh-story/SKILL.md", &procedure);
     has("docs/04-tool.md", &procedure);

@@ -1,6 +1,5 @@
 //! 判定の結果と、審査・承認・レビューの記録を、confirmation から受け取り、資料の型に直す。
 
-use crate::confirmation::application::principles;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
@@ -72,7 +71,7 @@ impl Confirmations for JudgedInputs {
                 CompletableWork { story: work.story().into(), deadline, is_expired }
             }),
             others: works.others.iter().map(|work| (work.story().to_string(), work.newest().by.clone())).collect(),
-            has_principles_to_examine: project.principle_block().is_some_and(|block| block.next_step == principles::EXAMINE),
+            has_principles_to_examine: project.principle_block().is_some_and(|block| block.needs_examination),
         }
     }
 

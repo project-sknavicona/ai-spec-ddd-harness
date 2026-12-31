@@ -5,7 +5,7 @@ purpose: "sdh で AI に作業を任せる人が、まれな異常時まで追�
 stories: [STORY-0X9QK4PA-PRINCIPLES]
 requirements:
   - id: REQ-0X9RWDCN-01-SHAPE
-    ears: "spec/principles.yaml があるとき、システムは、format が sdh/principles@1 で、原則ごとに ID・文・理由・もとになったストーリー（1 つ以上）・迷った点の欄があるかを検査し、満たさなければ SPEC-SCHEMA か SPEC-ID の誤りにしなければならない。ファイルも原則の審査の記録も無い案件は、今までと同じに扱わなければならない"
+    ears: "spec/principles.yaml があるとき、システムは、format が sdh/principles@1 で、原則ごとに ID・文・理由・もとになったストーリー（1 つ以上）・迷った点の欄があるかを検査し、満たさなければ SPEC-SCHEMA か SPEC-ID の誤り（理由の欄が無ければ SPEC-RATIONALE）にしなければならない。ファイルも原則の審査の記録も無い案件は、今までと同じに扱わなければならない"
     rationale: "ストーリー STORY-0X9QK4PA-PRINCIPLES から：人は、候補と迷った点を見せてもらって確定したい。AI が決めた：欄が欠けた原則は、人が何を確定するのかを判断できない"
     touches:
       context: specification
@@ -34,7 +34,7 @@ requirements:
       elements: [INV-0X9R4KFA-PRINCIPLE-HUMAN-ONLY]
       contracts: ["sdh コマンド（AI と CI が使うもの）"]
   - id: REQ-0X9RWDCN-05-BLOCK
-    ears: "原則の候補か、削除して審査し直していない原則か、受入基準を持つ要求が 1 件も参照していない確定した原則か、原則を直したか削除したことで失効した機能仕様か検証の確認がある間、システムは、sdh complete を拒否し、sdh status に完了と人の承諾を出さず、次にすることを出さなければならない。spec/principles.yaml を読めない間も同じに扱わなければならない。未確認の工程か変更要求が残る間の次にすることは今までと同じにし、残っていないときに、完了の代わりに原則についての次にすることを出さなければならない。ただし spec/principles.yaml を読めない間は、未確認の工程が残っていても、次にすることに spec/principles.yaml の修正を先に出さなければならない。spec/principles.yaml に SPEC-SCHEMA か SPEC-ID の誤りがある間も、完了の拒否と次にすることは読めない間と同じに扱わなければならない。工程の確認と合議は停止してはならない"
+    ears: "原則の候補か、削除して審査し直していない原則か、受入基準を持つ要求が 1 件も参照していない確定した原則か、原則を直したか削除したことで失効した機能仕様か検証の確認がある間、システムは、sdh complete を拒否し、sdh status に完了と人の承諾を出さず、次にすることを出さなければならない。spec/principles.yaml を読めない間と、原則の審査の記録があるのに確定に数えられない間も同じに扱わなければならない。未確認の工程か変更要求が残る間の次にすることは今までと同じにし、残っていないときに、完了の代わりに原則についての次にすることを出さなければならない。ただし spec/principles.yaml を読めない間は、未確認の工程が残っていても、次にすることに spec/principles.yaml の修正を先に出さなければならない。spec/principles.yaml に SPEC-SCHEMA か SPEC-ID の誤りがある間も、完了の拒否と次にすることは読めない間と同じに扱わなければならない。工程の確認と合議は停止してはならない"
     rationale: "人から聞いた（STORY-0X9QK4PA-PRINCIPLES の問い）：「作業は進め、完了は止める」。確定した原則を参照する要求がまだ無いときも、完了を停止する。AI が決めた：読めないファイルを「候補なし」とすると、ファイルを壊すだけで完了できる"
     touches:
       context: confirmation
@@ -42,7 +42,7 @@ requirements:
       flows: [FLOW-0X9RA05V-PRINCIPLE-BLOCK]
       contracts: ["sdh コマンド（人が使うもの）"]
   - id: REQ-0X9RWDCN-06-STALE
-    ears: "要求が参照する原則の文が変わるか、その原則が無くなったとき、システムは、機能仕様と検証の確認を失効させなければならない。どの要求も参照していない原則の変更と、理由や迷った点だけの変更では失効させてはならず、検査範囲・戦略設計・戦術設計・変更要求の確認も失効させてはならない。spec/principles.yaml を読めない間は参照する原則の文を読み取れないので、原則を参照する機能仕様と検証の確認を失効させなければならない"
+    ears: "要求が参照する原則の文が変わるか、その原則が無くなったとき、システムは、機能仕様と検証の確認を失効させなければならない。どの要求も参照していない原則の変更と、理由や迷った点だけの変更では失効させてはならず、検査範囲・戦略設計・戦術設計・変更要求の確認も失効させてはならない。spec/principles.yaml を読めない間は参照する原則の文を読み取れないので、原則を参照する機能仕様と検証の確認を失効させなければならず、読めない間は確認し直しても有効にしてはならない"
     rationale: "人から聞いた（STORY-0X9QK4PA-PRINCIPLES の問い）：直したら、関わる確認済みの分だけをやり直す"
     touches:
       context: confirmation
@@ -70,9 +70,9 @@ acceptance:
     then: "原則についての SPEC-SCHEMA と SPEC-ID の誤りは出ない"
   - id: AC-0X9RWDCN-02-INVALID
     requirement: REQ-0X9RWDCN-01-SHAPE
-    given: "spec/principles.yaml の原則が、迷った点の欄が無い・もとになったストーリーが空の一覧・無いストーリーを指す・ID が他の原則と重複する・format が sdh/principles@1 でない、の案件がそれぞれある"
+    given: "spec/principles.yaml の原則が、迷った点の欄が無い・もとになったストーリーが空の一覧・無いストーリーを指す・ID が他の原則と重複する・format が sdh/principles@1 でない・理由の欄が無い、の案件がそれぞれある"
     when: "sdh check を実行する"
-    then: "どの案件も終了コード 1 で、欄の不足と空の一覧は SPEC-SCHEMA、無いストーリーと重複は SPEC-ID の誤りになる。format が sdh/principles@1 でない案件も SPEC-SCHEMA の誤りになる"
+    then: "どの案件も終了コード 1 で、欄の不足と空の一覧は SPEC-SCHEMA、無いストーリーと重複は SPEC-ID の誤りになる。format が sdh/principles@1 でない案件も SPEC-SCHEMA の誤りになる。理由の欄が無い案件は SPEC-RATIONALE の誤りになる"
   - id: AC-0X9RWDCN-03-NO-FILE
     requirement: REQ-0X9RWDCN-01-SHAPE
     given: "spec/principles.yaml も原則の審査の記録も無い案件がある"
@@ -122,7 +122,7 @@ acceptance:
     requirement: REQ-0X9RWDCN-03-EXAMINE
     given: "分かれた 2 つのブランチで、別々の原則を追加して、それぞれ審査した。spec/principles.yaml には両方の原則がある状態にマージしている"
     when: "sdh merge-records を実行する"
-    then: "原則の審査の記録は 1 つに決まり、残った記録の一覧に無い原則は原則の候補になって、sdh complete は拒否される"
+    then: "原則の審査の記録は 1 つに決まり、相手の側の記録に無かった原則は原則の候補になって、sdh complete は拒否される。その原則を spec/principles.yaml から削除しても、審査し直すまで拒否される"
   - id: AC-0X9RWDCN-13-REFUSE
     requirement: REQ-0X9RWDCN-04-HUMAN-ONLY
     given: "原則の候補があり、作業は AI の合議に任されている"

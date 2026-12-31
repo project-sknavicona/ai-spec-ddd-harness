@@ -10,15 +10,15 @@ const RECORDED: &str = "spec/principles.yaml#";
 
 /// 原則 1 つの、確定の対象：ID と、文のハッシュ値。
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Principle {
+pub struct PrincipleFingerprint {
     pub id: PrincipleId,
     pub statement_hash: String,
 }
 
-impl Principle {
+impl PrincipleFingerprint {
     /// text は、改行を LF にし、前後の空白と改行を除いた文。
-    pub fn of_statement(id: PrincipleId, text: &str) -> Principle {
-        Principle { id, statement_hash: sha256_labeled(text.as_bytes()) }
+    pub fn of_statement(id: PrincipleId, text: &str) -> PrincipleFingerprint {
+        PrincipleFingerprint { id, statement_hash: sha256_labeled(text.as_bytes()) }
     }
 
     /// 原則の審査の記録に書く項目。
@@ -38,6 +38,19 @@ pub fn principle_of_entry(path: &str) -> Option<&str> {
     path.strip_prefix(RECORDED)
 }
 
+/// マージで相手の側の記録に無かった原則の項目に書く値。文のハッシュ値と一致しないので、確定に数えない。
+const UNCONFIRMED: &str = "unconfirmed";
+
+/// マージで両側が原則の審査の記録を変えたときに、相手の側の記録へ追加する項目（POL-0605-RECORD-MERGE）。
+/// 自分の側が追加か変更した原則で、相手の側の記録に無いもの。審査し直すまで、候補か削除した原則になる。
+/// 自分の側が分かれる前のままの項目は、相手の側で削除を審査したので、追加しない。
+pub fn carried_over(ours: &[RecordedFile], theirs: &[RecordedFile], base: &[RecordedFile]) -> Vec<RecordedFile> {
+    let number = |file: &RecordedFile| principle_of_entry(&file.path).map(|id| PrincipleId::new(id).number().to_string());
+    let is_in_theirs = |file: &RecordedFile| theirs.iter().any(|other| number(other) == number(file));
+    let kept = ours.iter().filter(|file| !is_in_theirs(file) && !base.contains(file));
+    kept.map(|file| RecordedFile { path: file.path.clone(), blob: UNCONFIRMED.to_string() }).collect()
+}
+
 /// 今の原則を、審査の記録と比べた結果。
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct PrincipleReview {
@@ -53,7 +66,7 @@ pub struct PrincipleReview {
 
 impl PrincipleReview {
     /// 記録が無ければ、recorded は空にする。
-    pub fn compare(current: &[Principle], recorded: &[RecordedFile]) -> PrincipleReview {
+    pub fn compare(current: &[PrincipleFingerprint], recorded: &[RecordedFile]) -> PrincipleReview {
         let entries: Vec<(PrincipleId, &str)> =
             recorded.iter().filter_map(|f| Some((PrincipleId::new(principle_of_entry(&f.path)?), f.blob.as_str()))).collect();
         let mut review = PrincipleReview::default();
@@ -61,6 +74,7 @@ impl PrincipleReview {
             let recorded = entries.iter().find(|(id, _)| id.number() == principle.id.number());
             let list = match recorded {
                 None => &mut review.added,
+                Some((_, hash)) if *hash == UNCONFIRMED => &mut review.added,
                 Some((_, hash)) if *hash == principle.statement_hash => &mut review.confirmed,
                 Some(_) => &mut review.revised,
             };
