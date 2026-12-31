@@ -2,7 +2,7 @@
 format: sdh/detail@1
 derives_from:
   - { id: FEAT-0001-SPECFORM, blob: ab11956dcd63ec41ff3fcd45c6123f2d73d25fd7 }
-  - { id: Spec, blob: 0b281d57bee3ef19c0adae6dacb17a74e032e2fa }
+  - { id: Spec, blob: 20276bdc6a4d1e63b53e4a0f9f467232a9aa288c }
 ---
 # 仕様の読み込みと形の検査の詳細
 

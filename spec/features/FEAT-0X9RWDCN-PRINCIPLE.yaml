@@ -122,7 +122,7 @@ acceptance:
     requirement: REQ-0X9RWDCN-03-EXAMINE
     given: "分かれた 2 つのブランチで、別々の原則を追加して、それぞれ審査した。spec/principles.yaml には両方の原則がある状態にマージしている"
     when: "sdh merge-records を実行する"
-    then: "原則の審査の記録は 1 つに決まり、相手の側の記録に無かった原則は原則の候補になって、sdh complete は拒否される。その原則を spec/principles.yaml から削除しても、審査し直すまで拒否される"
+    then: "原則の審査の記録は 1 つに決まり、相手の側の記録に無いか、分かれる前のままの原則は原則の候補になって、sdh complete は拒否される。その原則を spec/principles.yaml から削除しても、審査し直すまで拒否される"
   - id: AC-0X9RWDCN-13-REFUSE
     requirement: REQ-0X9RWDCN-04-HUMAN-ONLY
     given: "原則の候補があり、作業は AI の合議に任されている"

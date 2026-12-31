@@ -48,12 +48,14 @@ const UNCONFIRMED: &str = "unconfirmed";
 /// 入れる項目が無ければ None（相手の側の記録をそのまま使う）。
 pub fn merged_entries(ours: &[RecordedFile], theirs: &[RecordedFile], base: &[RecordedFile]) -> Option<Vec<RecordedFile>> {
     let number = |file: &RecordedFile| principle_of_entry(&file.path).map(|id| PrincipleId::new(id).number().to_string());
-    let is_left_by_theirs = |file: &RecordedFile| {
-        theirs.iter().find(|other| number(other) == number(file)).is_none_or(|other| base.contains(other))
-    };
+    // 分かれる前のままかは、番号と文で比べる（キーワードだけの変更は、同じ原則のまま）
+    let is_in_base =
+        |file: &RecordedFile| base.iter().any(|old| number(old) == number(file) && old.blob == file.blob);
+    let is_left_by_theirs =
+        |file: &RecordedFile| theirs.iter().find(|other| number(other) == number(file)).is_none_or(is_in_base);
     let carried: Vec<RecordedFile> = ours
         .iter()
-        .filter(|file| !base.contains(file) && is_left_by_theirs(file))
+        .filter(|file| !is_in_base(file) && is_left_by_theirs(file))
         .map(|file| RecordedFile { path: file.path.clone(), blob: UNCONFIRMED.to_string() })
         .collect();
     if carried.is_empty() {

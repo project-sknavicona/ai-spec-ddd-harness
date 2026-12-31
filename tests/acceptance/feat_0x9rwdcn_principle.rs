@@ -348,6 +348,38 @@ fn ac_0x9rwdcn_12_merge_revised() {
 
 /// AC-0X9RWDCN-12-MERGE
 #[test]
+fn ac_0x9rwdcn_12_merge_renamed() {
+    let c = Confirming::new(&project("", &[]));
+    verified(&c);
+    delegated(&c);
+    c.0.write(PRINCIPLES, principles(&[a()]));
+    examined(&c);
+    c.commit_as(AUTHOR);
+    c.0.git(&["branch", "other"]);
+    let renamed = entry("PRN-0001-RENAMED", KEEP, "[]");
+    let added = entry("PRN-0003-ADDED", "追加した原則", "[]");
+    c.0.write(PRINCIPLES, principles(&[renamed.clone(), added.clone()]));
+    examined(&c);
+    c.commit_as(AUTHOR);
+    c.0.git(&["checkout", "-q", "other"]);
+    c.0.write(PRINCIPLES, principles(&[a(), b()]));
+    examined(&c);
+    c.commit_as(AUTHOR);
+    c.0.git(&["checkout", "-q", "main"]);
+    // 自分の側がキーワードだけを変えた原則は、候補にしない
+    merging::start_merge(&c.0);
+    c.0.write(PRINCIPLES, principles(&[renamed, b(), added]));
+    let output = c.0.sdh(&["merge-records"]);
+    println!("実際: merge-records={}\n{}{}", output.code, output.stdout, output.stderr);
+    assert_eq!(output.code, 0);
+    let record = c.0.read(RECORD);
+    println!("実際: 記録\n{record}");
+    // 追加した原則だけが未確定になる
+    assert_eq!(record.matches("unconfirmed").count(), 1);
+}
+
+/// AC-0X9RWDCN-12-MERGE
+#[test]
 fn ac_0x9rwdcn_12_merge() {
     let c = Confirming::new(&project("", &[]));
     verified(&c);

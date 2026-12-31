@@ -1,7 +1,7 @@
 ---
 format: sdh/detail@1
 derives_from:
-  - { id: FEAT-0X9RWDCN-PRINCIPLE, blob: 5c45400f40ba6abc3d8a2604b899aa5b964329e4 }
+  - { id: FEAT-0X9RWDCN-PRINCIPLE, blob: 3857f4d03bfaf15c0905cc6674dd4b897fbe81a4 }
 ---
 # FEAT-0X9RWDCN-PRINCIPLE の詳細
 
@@ -46,5 +46,5 @@ principles:
 
 ## 限界
 
-- 両側が原則の審査の記録を変えたマージでは、相手の側の記録に無かった原則は候補になり、人が審査し直す。
+- 両側が原則の審査の記録を変えたマージでは、相手の側の記録に無いか、分かれる前のままの原則は候補になり、人が審査し直す。
 - 片側が審査した削除は、もう片側が同じ項目を変えていなければ、審査し直さない。
