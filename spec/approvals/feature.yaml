@@ -2,8 +2,8 @@ format: sdh/signoff@1
 kind: approval
 bundle: feature
 by: ai-panel
-at: "2026-12-31T04:50:29Z"
-tool_version: 0.12.9
+at: "2026-12-31T05:59:23Z"
+tool_version: 0.12.10
 files:
     - path: spec/contexts/attestation/model.yaml
       blob: 40b489b2cfabd21291aee75e7c71a4a6f9db5b1c
@@ -36,7 +36,7 @@ files:
     - path: spec/features/FEAT-0004-VISUAL.yaml
       blob: 1408020d1fb17ffb27c05a23ea5ccf4f628d45a3
     - path: spec/features/FEAT-0005-JUDGE.yaml
-      blob: 6ffbb5e99d6cc313b6c9d98749635514467aae55
+      blob: dac222d31d3628c26c6d07673f4d84317a71e2ae
     - path: spec/features/FEAT-0006-LAW.yaml
       blob: afcee987d694a35d779a2e5664c65ccd50105d45
     - path: spec/features/FEAT-0007-FLOW.yaml
@@ -84,7 +84,7 @@ files:
     - path: spec/features/FEAT-0028-COMPLETE.yaml
       blob: bb2cc969bb3428fa6a0b7f044904a3f22020f6de
     - path: spec/features/FEAT-0X9RWDCN-PRINCIPLE.yaml
-      blob: 7fb5b04c8d3657e112d593dabf4e1cfa1e112812
+      blob: 9821483299078e36d060af1c9170cc94b6d65289
     - path: spec/flows/FLOW-0001-CONTENT-DIGEST.yaml
       blob: 89fee727645ebb2b3976a226aee3b01de100d1ae
     - path: spec/flows/FLOW-0002-ACCEPTANCE-RESULT.yaml
@@ -113,5 +113,5 @@ files:
       blob: c85f4cdd536a73d05fac7da1f79b08c7900d8e8a
     - path: spec/flows/FLOW-0X9RA05V-PRINCIPLE-BLOCK.yaml
       blob: 9e9c258ebf8d49bf8565d9e036b86c4b21923101
-round: 2
+round: 3
 epoch: 0
