@@ -46,10 +46,10 @@ aggregates:
         statement: "入るファイルは、工程の名前（変更要求は ID も）と仕様の内容だけで決まる。環境や実行した人で変わらない"
         rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。変わると、別の環境で審査・承認が失効する"
       - id: INV-0207-ORDER
-        statement: "工程の順は field・strategy・model・feature・verify で、change は前の工程を持たない"
+        statement: "工程の順は field・strategy・model・feature・verify で、change は前の工程を持たない。原則の工程成果物 principles は順の外で、前の工程を持たず、どの工程の前の工程にもならない。入るファイルは spec/principles.yaml だけである"
         rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。順が変わると、確認していない工程の先へ進める"
       - id: INV-0208-NAME
-        statement: "change にだけ ID を付け、ほかの工程には ID を付けない"
+        statement: "change にだけ ID を付け、ほかの工程と principles には ID を付けない"
         rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。機能仕様と検証は、機能の全部をまとめて 1 回で確認するため"
 policies:
   - id: POL-0201-MIN-VERSION

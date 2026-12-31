@@ -53,20 +53,20 @@ aggregates:
 policies:
   - id: POL-0X9R4KJ7-PRINCIPLE-REFERENCE
     name: PrincipleReference
-    statement: "要求の principles の欄が、無い原則の ID を指せば、SPEC-ID の誤りにする。確定した原則を参照する要求が無いか、参照する要求に受入基準が無ければ、警告にする。原則の候補には、この警告を出さない。どの原則が確定しているかは、判定の入力として受け取る"
-    rationale: "ストーリー STORY-0X9QK4PA-PRINCIPLES から：確定した原則が、設計・実装・テストで守られているかを確認したい。AI が決めた：参照が無いことを警告にするのは、確定した直後は、まだ要求が無いのが普通で、エラーにすると関係の無い作業の確認まで停止するため"
+    statement: "要求の principles の欄が、無い原則の ID を指せば、SPEC-ID の誤りにする。確定した原則を参照する要求が無いか、参照する要求に受入基準が無ければ、PRINCIPLE-UNCHECKED の警告にする。原則の候補には、この警告を出さない。どの原則が確定しているかは、判定の入力として受け取る。警告は、承諾と工程の状態の完了を止めない"
+    rationale: "ストーリー STORY-0X9QK4PA-PRINCIPLES から：確定した原則が、設計・実装・テストで守られているかを確認したい。AI が決めた：参照が無いことを警告にするのは、確定した直後は、まだ要求が無いのが普通で、エラーにすると関係の無い作業の確認まで停止するため。新しく確定した原則を参照する要求がまだ無くても完了を停止しないのは、人が「以後の設計・実装・テストで守られているか」を確認したいと答えたため。以後の AI レビューと合議は、確定したすべての原則に照らす"
   - id: POL-0501-PURE
     name: PureJudgement
     statement: "判定は、ADR-0003-JUDGE-INPUT の表（ADR-0004-ENVIRONMENT-CONTRACT で加えた行を含む）の入力だけで決め、ファイル・git・時刻・ネットワークを読まない"
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。同じ入力なら同じ結果になる。今日の日付も、呼び出し元から受け取る"
   - id: POL-0502-INPUT-FROM-LATER
     name: InputFromLater
-    statement: "審査・承認の状態、確認の方法、受容、AI レビューで残した指摘は、判定が決めた入力の型で受け取る。審査・承認のコードを使わない"
+    statement: "審査・承認の状態、確認の方法、受容、AI レビューで残した指摘、確定した原則の ID は、判定が決めた入力の型で受け取る。審査・承認のコードを使わない"
     rationale: "AI が決めた：ADR-0001-ONE-WAY のとおり、循環を作らないため"
   - id: POL-0503-ALWAYS-ON
     name: AlwaysOnLaws
-    statement: "SPEC-SCHEMA・SPEC-ID・SPEC-RATIONALE・SIGNOFF-STALE・EXTERNAL-SNAPSHOT・EXTERNAL-ACL-FIELDS・EXTERNAL-PUBLISHED・EXTERNAL-REFRESH・ENV-ASSUMPTION は、検査範囲が選んでいなくても必ず実行する"
-    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。選び忘れて検査されないのを防ぐ。ENV-ASSUMPTION は、ストーリー STORY-0002 から：選び忘れると、崩れた前提が失敗にならない"
+    statement: "SPEC-SCHEMA・SPEC-ID・SPEC-RATIONALE・SIGNOFF-STALE・PRINCIPLE-UNCHECKED・EXTERNAL-SNAPSHOT・EXTERNAL-ACL-FIELDS・EXTERNAL-PUBLISHED・EXTERNAL-REFRESH・ENV-ASSUMPTION は、検査範囲が選んでいなくても必ず実行する"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。選び忘れて検査されないのを防ぐ。ENV-ASSUMPTION は、ストーリー STORY-0002 から：選び忘れると、崩れた前提が失敗にならない。PRINCIPLE-UNCHECKED は、AI が決めた：原則を書いた案件が選び忘れると、検査されない原則に気づけない"
   - id: POL-0504-NEW-ONLY
     name: NewOnly
     statement: "新しい指摘だけを求められたときの合否は、基点に無い指摘だけで決める"
