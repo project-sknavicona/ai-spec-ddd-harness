@@ -698,7 +698,12 @@ fn ac_0x9rwdcn_20_record_shown() {
     assert!(revised.contains("（参照する原則。前回の確認の後に文が変わった）\n    今の文：直した文\n"));
     let unreferenced = c.0.read(FEATURE).replace("    principles: [PRN-0001-KEEP]\n", "");
     c.0.write(FEATURE, unreferenced);
-    assert!(shown(&[a()]).contains("spec/principles.yaml#PRN-0001（前回は参照していた原則。"));
+    assert!(shown(&[a()]).contains("spec/principles.yaml#PRN-0001（前回は参照していた原則。原則を削除したか、参照する要求が無くなった）"));
+    c.0.write(PRINCIPLES, "principles: [\n");
+    c.0.commit_all("原則のファイルを壊す");
+    let output = c.run(APPROVER, &["approve", "feature"], "n\n");
+    println!("実際: {}{}", output.stdout, output.stderr);
+    assert!(output.stdout.contains("spec/principles.yaml#PRN-0001（前回は参照していた原則。spec/principles.yaml の誤りで、今の文を読めない）"));
 }
 
 const CODE: &str = "src/main/domain/loan.go";
