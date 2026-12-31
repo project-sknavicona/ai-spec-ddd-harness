@@ -122,7 +122,7 @@ acceptance:
     requirement: REQ-0005-02-SELECT
     given: "laws が [LAYER-DIRECTION] だけの検査範囲。不変条件の 1 つに rationale が無く、field の審査の記録を残した spec/field.yaml がその記録と違う内容になっている"
     when: "sdh check を実行する"
-    then: "SPEC-RATIONALE のエラーと SIGNOFF-STALE の警告が出る。必ず実行する法則は SPEC-SCHEMA・SPEC-ID・SPEC-RATIONALE・SIGNOFF-STALE・EXTERNAL-SNAPSHOT・EXTERNAL-ACL-FIELDS・EXTERNAL-PUBLISHED・EXTERNAL-REFRESH・ENV-ASSUMPTION の 9 つである"
+    then: "SPEC-RATIONALE のエラーと SIGNOFF-STALE の警告が出る。必ず実行する法則は SPEC-SCHEMA・SPEC-ID・SPEC-RATIONALE・SIGNOFF-STALE・EXTERNAL-SNAPSHOT・EXTERNAL-ACL-FIELDS・EXTERNAL-PUBLISHED・EXTERNAL-REFRESH・ENV-ASSUMPTION・PRINCIPLE-UNCHECKED の 10 個である"
   - id: AC-0005-05-PATTERN
     requirement: REQ-0005-02-SELECT
     given: "しきい値 2 秒以下の目標 QLT-0001 と、測った値が 2.8 で変更要求の無い観測記録がある。laws を [SPEC-*]、[SPEC-*, THRESHOLD-CHANGE]、[builtin/*]、[builtin/THRESHOLD-*] の 4 通りにする"

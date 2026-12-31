@@ -19,3 +19,4 @@ derives_from:
 ## AI が決めたこと
 
 - 基点を取り出すとき、リポジトリの index を使わず、一時フォルダーに作った index へ git read-tree で読み込み、git checkout-index でファイルにする。git archive は、export-ignore のファイルが抜けるので使わない。
+- **常に実行する法則の数**（#103）：AC-0005-04 の一覧に PRINCIPLE-UNCHECKED を追加し、10 個にした。verdict の戦術設計が「検査範囲が選んでいなくても必ず実行する」としているため。
