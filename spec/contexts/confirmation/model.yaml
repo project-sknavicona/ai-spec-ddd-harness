@@ -13,6 +13,8 @@ value_objects:
     convention: { form: "<規則>:<場所>" }
   - name: WaiverKey
     convention: { form: "<法則>+<先頭の位置（行番号があれば含む）>+<メッセージ>" }
+  - name: PrincipleId
+    convention: { form: "PRN-<番号>[-<キーワード>]" }
 aggregates:
   - name: Signoff
     root: Signoff
@@ -42,6 +44,15 @@ aggregates:
       - id: INV-0608-REASON-EACH
         statement: "人の審査・承認では、残っている要判断事項ごとに理由を求める。前にそのままでよいとした項目は聞き直さず、直したのにまた出た項目は聞く"
         rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。人が同じ問いに何度も答えずに済み、直っていない項目は見落とさない"
+      - id: INV-0X9R4KFA-PRINCIPLE-HUMAN-ONLY
+        statement: "工程成果物 principles（spec/principles.yaml）を確定するのは、人の端末での審査（sdh examine principles）だけである。書いた本人も審査でき、一人で通す条件（review.solo）と前の工程の確認は求めない。審査では、原則ごとに文・理由・迷った点を表示する。承認と合議は拒否し、合議の記録や委任を根拠にした記録は、確定に数えず、CI の記録の検査でエラーにする。審査で確定していない内容の原則は、原則の候補として扱う"
+        rationale: "ストーリー STORY-0X9QK4PA-PRINCIPLES から：人は「自分で確定する」と答えた。AI が候補を作って AI が確定すると、守ることを決めるのが人でなくなる。AI が決めた：審査にするのは、承認は書いた人以外しかできず、本人が確定できない場合があるため"
+      - id: INV-0X9R4KG9-PRINCIPLE-BLOCKS-COMPLETION
+        statement: "確定していない原則の候補がある間と、確定した後に原則を直すか削除して審査し直していない間は、承諾（sdh complete）を拒否し、工程の状態に完了と出さず、次にすることに審査を出す。原則を直したことで失効した機能仕様か検証の確認が残る間も、承諾を拒否する（変更要求の作業を含む）。工程の確認と合議、成果物の書き込みは停止しない。spec/principles.yaml も確定の記録も無ければ、何もしない"
+        rationale: "人から聞いた（STORY-0X9QK4PA-PRINCIPLES の問い）：「作業は進め、完了は止める」。直したら、関わる確認済みの分だけをやり直す。AI が決めた：削除も直しに数えるのは、ぶつかった原則を AI が削除すれば完了できる、という制限を避ける方法を作らないため"
+      - id: INV-0X9R4KH8-PRINCIPLE-STALE-RELATED
+        statement: "機能仕様と検証の確認の記録には、要求が参照する原則ごとの文のハッシュ値を含める。参照している原則の文が変わるか、その原則が無くなると、機能仕様と検証の確認は失効する。どの要求も参照していない原則の変更と、理由や迷った点だけの変更では失効しない。検査範囲・戦略設計・戦術設計と、変更要求の確認は失効させない。原則を参照しない案件の記録は、今までと同じ形にする"
+        rationale: "人から聞いた（STORY-0X9QK4PA-PRINCIPLES の問い）：直したら、関わる確認済みの分だけをやり直す。AI が決めた：ファイル全体ではなく参照する原則の文にするのは、関係の無い原則を追加するたびに、すべての確認をやり直さないため。変更要求の確認は、その変更の差分を確認した記録なので残す"
     commands:
       - { name: record, from: [missing, stale], to: valid }
       - { name: recordOtherKind, from: [valid], to: valid }

@@ -28,6 +28,10 @@ aggregates:
         statement: "仕様に書いてあることだけを集め、新しい規則を追加しない"
         rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。判定（sdh check）と違う規則を AI に渡さないため"
 policies:
+  - id: POL-0X9R5JTM-PRINCIPLE-NOT-BLOCKING
+    name: PrincipleNotBlocking
+    statement: "spec/principles.yaml は、どの工程でも書ける。原則の候補や直した原則があっても、ほかの成果物とコードの書き込みは拒否しない"
+    rationale: "人から聞いた（STORY-0X9QK4PA-PRINCIPLES の問い）：「作業は進め、完了は止める」。AI が決めた：原則の候補は作業の途中で見つかるので、工程の順に含めると、書く時点が無くなる"
   - id: POL-0701-ONCE-PER-SESSION
     name: OncePerSession
     statement: "同じセッションで、同じファイルに同じ約束は 1 回だけ渡し、本文は 6,000 文字までにする。セッションの ID が無いか、渡したことを記録できないときは、毎回渡す"

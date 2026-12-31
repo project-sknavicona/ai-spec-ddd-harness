@@ -9,7 +9,15 @@ value_objects:
     convention: { form: "<工程>[:<変更要求の ID>]" }
   - name: SnapshotDigest
     convention: { form: "sha256:<16 進 64 桁>", newline: "そのまま", source: "コピーのファイル全体。内容が sdh/model なら、公開するイベントを決まった順と形の JSON にしたもの" }
+  - name: PrincipleId
+    convention: { form: "PRN-<番号>[-<キーワード>]" }
 aggregates:
+  - name: Principle
+    root: Principle
+    invariants:
+      - id: INV-0X9R4KEB-PRINCIPLE-SHAPE
+        statement: "原則は spec/principles.yaml（format は sdh/principles@1）に書き、ID・文（何があっても守ること）・理由・もとになったストーリー（1 つ以上）・迷った点の欄を必ず持つ。迷った点が無ければ、空の一覧と書く。番号とキーワードの分け方は POL-0208-NUMBER-FORM に従う。ファイルが無い案件は、今までと同じに扱う"
+        rationale: "ストーリー STORY-0X9QK4PA-PRINCIPLES から：人は、候補と迷った点を見せてもらって確定したいと答えた。AI が決めた：迷った点の欄を必須にするのは、欄が無いと、迷った点が無いのか、書き忘れたのかを人が区別できないため。仕様の項目として持つのは、ほかの仕様と同じに、ID で参照して検査するため"
   - name: Spec
     root: Spec
     invariants:
