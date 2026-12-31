@@ -2,13 +2,13 @@ format: sdh/signoff@1
 kind: approval
 bundle: feature
 by: ai-panel
-at: "2026-12-31T05:59:23Z"
+at: "2026-12-31T06:55:30Z"
 tool_version: 0.12.10
 files:
     - path: spec/contexts/attestation/model.yaml
       blob: 40b489b2cfabd21291aee75e7c71a4a6f9db5b1c
     - path: spec/contexts/confirmation/model.yaml
-      blob: eb640dd84f7b79e0cd6eedc285c106bd66b33ad0
+      blob: b51eb2421586499a4b054b2d8bf901b40239a081
     - path: spec/contexts/foundation/model.yaml
       blob: a5ca763849108c32494ca363ec43b003f58ba920
     - path: spec/contexts/gate/model.yaml
@@ -16,11 +16,11 @@ files:
     - path: spec/contexts/observation/model.yaml
       blob: aac082fb98e747f635e33ffb53e862c2790ec8ad
     - path: spec/contexts/procedure/model.yaml
-      blob: b19f0b57ef0a1b39f5356c866ca8cf51a03a1833
+      blob: 74c26b4d6db4fcbf73ed4d29d8c241d9bd2b7a55
     - path: spec/contexts/showcase/model.yaml
       blob: b1756d19440ca9fb7bca8f93f0e9e4dc34cef368
     - path: spec/contexts/specification/model.yaml
-      blob: 0b281d57bee3ef19c0adae6dacb17a74e032e2fa
+      blob: 20276bdc6a4d1e63b53e4a0f9f467232a9aa288c
     - path: spec/contexts/verdict/model.yaml
       blob: 9f019bdb18f4c4ac8be345552111297352414765
     - path: spec/decisions/ADR-0001-ONE-WAY.md
@@ -84,7 +84,7 @@ files:
     - path: spec/features/FEAT-0028-COMPLETE.yaml
       blob: bb2cc969bb3428fa6a0b7f044904a3f22020f6de
     - path: spec/features/FEAT-0X9RWDCN-PRINCIPLE.yaml
-      blob: 9821483299078e36d060af1c9170cc94b6d65289
+      blob: 312827010c8c95b54cbdb91f5f7c72dea4493476
     - path: spec/flows/FLOW-0001-CONTENT-DIGEST.yaml
       blob: 89fee727645ebb2b3976a226aee3b01de100d1ae
     - path: spec/flows/FLOW-0002-ACCEPTANCE-RESULT.yaml
@@ -112,6 +112,6 @@ files:
     - path: spec/flows/FLOW-0X9R1279-PRINCIPLE-REVISE.yaml
       blob: c85f4cdd536a73d05fac7da1f79b08c7900d8e8a
     - path: spec/flows/FLOW-0X9RA05V-PRINCIPLE-BLOCK.yaml
-      blob: 9e9c258ebf8d49bf8565d9e036b86c4b21923101
-round: 3
+      blob: 1c01e38aad0a71352d244cb13375a74802844694
+round: 4
 epoch: 0
