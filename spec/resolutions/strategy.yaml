@@ -161,3 +161,11 @@ entries:
       by: ai-panel
       at: "2026-12-31T04:30:08Z"
       via: panel
+    - key: S4:sec-e2e-FLOW-0X9RA05V-PRINCIPLE-BLOCK
+      rule: S4
+      title: 流れ FLOW-0X9RA05V-PRINCIPLE-BLOCK（確定していない原則がある間の完了の扱い）の通しの約束 1 件は、この内容でよいですか。
+      how: accepted
+      note: 候補か、削除して審査し直していない原則がある間は完了と承諾を止めるので、人の答え「作業は進め、完了は止める」に合い、原則を消して通す抜け道も塞ぎます。
+      by: ai-panel
+      at: "2026-12-31T04:36:00Z"
+      via: panel
