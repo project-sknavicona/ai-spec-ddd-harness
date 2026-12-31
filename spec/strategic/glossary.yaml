@@ -205,7 +205,10 @@ terms:
   - term: 原則
     code_name: Principle
     meanings:
-      - { context: specification, definition: "案件で複数の要望に共通する、何があっても守ることで、人が確定したもの。AI が書いた未確定のものは原則の候補と呼び、迷った点を添える。要求が参照し、受入基準のテストと AI レビューで守られていることを検証する。判定の法則（Law）や集約の不変条件と違い、コードの観測事実だけからは判定しない。constitution の原則（sdh の手法の原則）とは別のもの" }
+      - { context: specification, definition: "案件で複数の要望に共通する、何があっても守ること。人が確定するまでは原則の候補と呼ぶ。要求が参照し、受入基準のテストと AI レビューで守られていることを検証する。判定の法則（Law）や集約の不変条件と違い、コードの観測事実だけからは判定しない。constitution の原則（sdh の手法の原則）とは別のもの" }
+  - term: 原則の候補
+    meanings:
+      - { context: specification, definition: "人がまだ確定していない原則。AI が新しく書いたものと、確定した後に文を直したものを含む。迷った点を添える" }
   - term: 原則の ID
     code_name: PrincipleId
     meanings:
