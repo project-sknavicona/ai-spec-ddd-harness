@@ -323,7 +323,7 @@ GLOSSARY-CODE-NAME と MODEL-CODE-NAME は、そのコンテキストのコー�
 | DETAIL-REF | AI の領域（`spec/detail/`）の `derives_from` が、人の領域にある要素を指しているか |
 | DETAIL-STALE | `derives_from` のハッシュ値が、今の人の領域のファイルと一致するか。違えば、その詳細は古い。警告 |
 
-**必ず実行する法則**：SPEC-SCHEMA・SPEC-ID・SPEC-RATIONALE・SIGNOFF-STALE・PRINCIPLE-UNCHECKED と、EXTERNAL- で始まる 4 つは、検査範囲の `laws` に書いていなくても実行します。ほかの法則は、`laws` に書いたものだけを実行します。
+**必ず実行する法則**：SPEC-SCHEMA・SPEC-ID・SPEC-RATIONALE・SIGNOFF-STALE・PRINCIPLE-UNCHECKED と、EXTERNAL- で始まる 4 つと、ENV-ASSUMPTION は、検査範囲の `laws` に書いていなくても実行します。ほかの法則は、`laws` に書いたものだけを実行します。
 
 **案件だけの法則**は、`spec/laws.yaml` で追加します（02 の「[法則：laws.yaml](02-spec-format.md#法則lawsyaml)」）。
 
