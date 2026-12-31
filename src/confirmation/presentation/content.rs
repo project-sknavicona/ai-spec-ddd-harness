@@ -4,13 +4,36 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use crate::confirmation::domain::line_diff::LineDiff;
+use crate::confirmation::domain::principle::principle_of_entry;
 use crate::confirmation::domain::signoff::RecordedFile;
 use crate::foundation::infrastructure::{files, git};
 
-/// ファイルごとに、previous（前回の記録）からの差分を文字にする。
-pub fn content_text(root: &Path, current: &[RecordedFile], previous: &[RecordedFile]) -> String {
+/// ファイルごとに、previous（前回の記録）からの差分を文字にする。statements は原則の番号と今の文。
+pub fn content_text(root: &Path, current: &[RecordedFile], previous: &[RecordedFile], statements: &BTreeMap<String, String>) -> String {
     let previous: BTreeMap<&str, &str> = previous.iter().map(|f| (f.path.as_str(), f.blob.as_str())).collect();
-    current.iter().map(|file| file_text(root, file, previous.get(file.path.as_str()).copied())).collect()
+    let shown = current.iter().map(|file| {
+        let before = previous.get(file.path.as_str()).copied();
+        match principle_of_entry(&file.path) {
+            Some(id) => principle_text(file, before, statements.get(id)),
+            None => file_text(root, file, before),
+        }
+    });
+    let is_dropped = |path: &&&str| principle_of_entry(path).is_some() && !current.iter().any(|f| f.path == **path);
+    let dropped = previous.keys().filter(is_dropped).map(|path| {
+        format!("  {path}（前回は参照していた原則。原則を削除したか、参照する要求が無くなった）\n")
+    });
+    shown.chain(dropped).collect()
+}
+
+/// 参照する原則の文の項目。
+fn principle_text(file: &RecordedFile, previous: Option<&str>, statement: Option<&String>) -> String {
+    let state = match previous {
+        None => "前回の確認では参照していない",
+        Some(blob) if blob == file.blob => "前回から変わっていない",
+        Some(_) => "前回の確認の後に文が変わった",
+    };
+    let statement = statement.map(|text| format!("    今の文：{}\n", text.replace('\n', "\n    "))).unwrap_or_default();
+    format!("  {}（参照する原則。{state}）\n{statement}", file.path)
 }
 
 fn file_text(root: &Path, file: &RecordedFile, previous: Option<&str>) -> String {

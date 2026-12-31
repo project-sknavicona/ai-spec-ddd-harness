@@ -1,5 +1,7 @@
 //! 原則の確定の状態と、原則が承諾を止める条件（INV-0X9R4KG9-PRINCIPLE-BLOCKS-COMPLETION）。
 
+use std::collections::BTreeMap;
+
 use super::project::ConfirmedProject;
 use super::refusal::Refusal;
 use crate::confirmation::domain::panel::PANEL_BY;
@@ -51,6 +53,12 @@ impl ConfirmedProject<'_> {
     pub fn current_principles(&self) -> Vec<PrincipleFingerprint> {
         let declared = self.loaded.spec.principles.iter().flat_map(|d| &d.value.principles);
         declared.map(|p| PrincipleFingerprint::of_statement(p.principle_id(), &p.confirmed_text())).collect()
+    }
+
+    /// 原則の番号と、今の文。
+    pub fn principle_statements(&self) -> BTreeMap<String, String> {
+        let declared = self.loaded.spec.principles.iter().flat_map(|d| &d.value.principles);
+        declared.map(|p| (p.principle_id().number().to_string(), p.confirmed_text())).collect()
     }
 
     /// 今の原則を、審査の記録と比べた結果。

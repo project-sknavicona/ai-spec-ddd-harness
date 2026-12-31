@@ -60,7 +60,7 @@ fn ac_0012_53_confirm() {
     w.write(FIELD, "a\nb\nc\nX\ne\nf\ng\n");
     let file = |path: &str| RecordedFile { path: path.into(), blob: blob_id(w.read(path).as_bytes()) };
     let previous = [RecordedFile { path: FIELD.into(), blob: old }, file("spec/same.yaml")];
-    let text = content_text(w.path(), &[file(FIELD), file("spec/same.yaml"), file("spec/new.yaml")], &previous);
+    let text = content_text(w.path(), &[file(FIELD), file("spec/same.yaml"), file("spec/new.yaml")], &previous, &Default::default());
     println!("実際: 内容={text}");
     let want = "  spec/field.yaml（+1 行 / -1 行）
     @@ 2 行目あたり @@

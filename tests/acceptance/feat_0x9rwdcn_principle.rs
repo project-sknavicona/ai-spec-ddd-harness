@@ -677,6 +677,30 @@ fn ac_0x9rwdcn_20_record() {
     }
 }
 
+/// AC-0X9RWDCN-20-RECORD（記録した原則の項目の、確認の画面での表示）
+#[test]
+fn ac_0x9rwdcn_20_record_shown() {
+    let c = Confirming::new(&project("PRN-0001-KEEP", &[a()]));
+    c.confirmed(&EARLIER);
+    // 承認が有効なままだと画面が出ないので、機能仕様を書き換える
+    c.0.write(FEATURE, format!("{}# 追記\n", c.0.read(FEATURE)));
+    let shown = |declared: &[String]| {
+        c.0.write(PRINCIPLES, principles(declared));
+        c.0.git(&["config", "user.email", AUTHOR]);
+        c.0.commit_all("原則と仕様の変更");
+        let output = c.run(APPROVER, &["approve", "feature"], "n\n");
+        println!("実際: {}{}", output.stdout, output.stderr);
+        assert!(!output.stdout.contains("受容した警告）"));
+        output.stdout
+    };
+    assert!(shown(&[a()]).contains(&format!("spec/principles.yaml#PRN-0001（参照する原則。前回から変わっていない）\n    今の文：{KEEP}\n")));
+    let revised = shown(&[entry("PRN-0001-KEEP", "直した文", "[]")]);
+    assert!(revised.contains("（参照する原則。前回の確認の後に文が変わった）\n    今の文：直した文\n"));
+    let unreferenced = c.0.read(FEATURE).replace("    principles: [PRN-0001-KEEP]\n", "");
+    c.0.write(FEATURE, unreferenced);
+    assert!(shown(&[a()]).contains("spec/principles.yaml#PRN-0001（前回は参照していた原則。"));
+}
+
 const CODE: &str = "src/main/domain/loan.go";
 
 /// path への書き込みを、実行の前のフックが拒否する理由。

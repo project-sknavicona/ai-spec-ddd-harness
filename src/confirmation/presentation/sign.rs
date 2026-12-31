@@ -54,7 +54,7 @@ fn run(kind: SignoffKind, args: &[String], tool_version: &str, judging: &dyn Jud
     let sheet = SignSheet { project: &project, signing: &signing, report: &report, findings: &findings, points: &own_points, receipt_unchecked };
     console.write(sheet.text());
     let snapshot = project.signing_snapshot(&signing).map_err(|refusal| console.refuse(refusal))?;
-    let content = content_text(&loaded.root, &snapshot.shown(), &project.previous_files(&signing));
+    let content = content_text(&loaded.root, &snapshot.shown(), &project.previous_files(&signing), &project.principle_statements());
     console.write(format_args!("\n■ 内容\n{content}"));
     if yes {
         console.say(format_args!("\n{}します（-y）", kind.text()));
