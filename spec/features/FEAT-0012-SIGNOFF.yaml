@@ -2,7 +2,7 @@ format: sdh/feature@1
 id: FEAT-0012-SIGNOFF
 title: "審査と承認"
 purpose: "人が確認した仕様とコードが、確認した時点の内容のままかを、工程成果物ごとの記録で分かるようにする。sdh を使う人が、確認していない変更に気づかず次の工程へ進み、「変更すると別の所が壊れる」ことを防ぐ"
-stories: [STORY-0001, STORY-0005-PLANNEDNAME, STORY-0007-HELP, STORY-0008-MERGE, STORY-0009-ACCEPT]
+stories: [STORY-0001, STORY-0005-PLANNEDNAME, STORY-0007-HELP, STORY-0008-MERGE, STORY-0009-ACCEPT, STORY-0XAXK691-PANEL-FINDINGS]
 requirements:
   - id: REQ-0012-01-BUNDLE
     ears: "工程成果物の名前を受け取ったとき、システムは field・strategy・model・feature・verify・change:<ID> だけを受け付け、名前ごとに決まったファイルを確認の対象にしなければならない"
@@ -76,11 +76,11 @@ requirements:
       elements: [Signoff, INV-0601-SAME-CONTENT]
       flows: [FLOW-0001-CONTENT-DIGEST, FLOW-0007-BUNDLE-NAME]
   - id: REQ-0012-11-REVIEW
-    ears: "sdh review に AI レビューの結果を渡したとき、システムは決まったレビュアー全員の結果があることを検査し、今の内容のハッシュ値と回数を付けて記録しなければならない"
-    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。レビューしていない内容や、対処していない指摘が残ったまま一人で通せると、誤りを見落とす"
+    ears: "sdh review に AI レビューの結果を渡したとき、システムは決まったレビュアー全員の結果があることと、指摘のそれぞれにレベル（level）と根拠（basis。確認した confirmed か、論理的に起きる logical）があることを検査し、今の内容のハッシュ値と回数を付けて記録しなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。レビューしていない内容や、対処していない指摘が残ったまま一人で通せると、誤りを見落とす。ストーリー STORY-0XAXK691-PANEL-FINDINGS から：起きるか分からない指摘の対応に時間とトークンがかかるので、指摘ごとに影響の大きさと、起きると言える根拠を残す"
     touches:
       context: confirmation
-      elements: [Review, INV-0616-ALL-REVIEWERS, INV-0617-CURRENT, CodeDigest]
+      elements: [Review, INV-0616-ALL-REVIEWERS, INV-0617-CURRENT, CodeDigest, INV-0XAY09TG-FINDING-LEVEL]
       flows: [FLOW-0001-CONTENT-DIGEST, FLOW-0006-CODE-DIGEST, FLOW-0007-BUNDLE-NAME]
   - id: REQ-0012-12-CONFIRM
     ears: "記録の条件を満たしたとき、システムは確認する内容と前回からの差分を示し、y か yes の答えか -y の指定があるときだけ記録しなければならない"
@@ -334,7 +334,12 @@ acceptance:
     requirement: REQ-0012-11-REVIEW
     given: "open の指摘が 1 件ある model の結果"
     when: "sdh review --from <ファイル> model を実行する"
-    then: "spec/reviews/model.yaml に format（sdh/review@1）・bundle・round・at・tool_version・files・reviews（reviewer と findings）を記録し、指摘は summary・at・resolution・reason の順で、at と reason は空なら書かない。そのうえで、「対処していない AI レビューの指摘が 1 件あります」を含む [未了] の行を出し、終了コード 1。open が無ければ「model の AI レビューの記録に問題はありません」を出し、終了コード 0"
+    then: "spec/reviews/model.yaml に format（sdh/review@1）・bundle・round・at・tool_version・files・reviews（reviewer と findings）を記録し、指摘は summary・at・level・basis・resolution・reason の順で、at と reason は空なら書かない。そのうえで、「対処していない AI レビューの指摘が 1 件あります」を含む [未了] の行を出し、終了コード 1。open が無ければ「model の AI レビューの記録に問題はありません」を出し、終了コード 0"
+  - id: AC-0012-89-LEVEL
+    requirement: REQ-0012-11-REVIEW
+    given: "指摘の level が無い・level が Big・basis が無い・basis が guess の、それぞれ 1 つだけが誤っている結果がある。別に、level と basis を持たない指摘のある以前の記録がある"
+    when: "それぞれの結果で sdh review --from を実行する。別に、以前の記録のある案件で sdh check と sdh status を実行する"
+    then: "前者はどれも終了コード 2 で記録せず、level の誤りでは「Critical・High・Medium・Low・None」、basis の誤りでは「confirmed か logical」を含む文が出る。後者は、以前の記録を読めないという指摘を出さず、今までと同じ判定になる"
   - id: AC-0012-47-REVIEW
     requirement: REQ-0012-11-REVIEW
     given: "model のレビューの round が 1"
