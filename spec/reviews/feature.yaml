@@ -1,7 +1,7 @@
 format: sdh/review@1
 bundle: feature
 round: 1
-at: "2026-12-31T04:48:07Z"
+at: "2026-12-31T04:50:01Z"
 tool_version: 0.12.9
 files:
     - path: spec/contexts/attestation/model.yaml
@@ -29,7 +29,7 @@ files:
     - path: spec/features/FEAT-0001-SPECFORM.yaml
       blob: ab11956dcd63ec41ff3fcd45c6123f2d73d25fd7
     - path: spec/features/FEAT-0002-TEMPLATE.yaml
-      blob: a7f359265a82ecaf11de75071ff807ae5ab4280c
+      blob: cdb85793b40f5dc9583dc13ebd77b90536ddc754
     - path: spec/features/FEAT-0003-OBSERVE.yaml
       blob: 9b1d2446515b127c55ea0efa96ae47d0a027e2cb
     - path: spec/features/FEAT-0004-VISUAL.yaml
@@ -83,7 +83,7 @@ files:
     - path: spec/features/FEAT-0028-COMPLETE.yaml
       blob: bb2cc969bb3428fa6a0b7f044904a3f22020f6de
     - path: spec/features/FEAT-0X9RWDCN-PRINCIPLE.yaml
-      blob: 405509e1f3817df5fe313c58b32a25de0d06010c
+      blob: 7fb5b04c8d3657e112d593dabf4e1cfa1e112812
     - path: spec/flows/FLOW-0001-CONTENT-DIGEST.yaml
       blob: 89fee727645ebb2b3976a226aee3b01de100d1ae
     - path: spec/flows/FLOW-0002-ACCEPTANCE-RESULT.yaml
