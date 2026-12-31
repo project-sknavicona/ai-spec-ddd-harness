@@ -4,13 +4,13 @@ story: STORY-0XAXK691-PANEL-FINDINGS
 delegation: "2026-12-31T15:25:31Z"
 round: 1
 result: approved
-at: "2026-12-31T15:37:48Z"
+at: "2026-12-31T15:39:39Z"
 tool_version: 0.12.9
 files:
     - path: spec/contexts/attestation/model.yaml
       blob: 40b489b2cfabd21291aee75e7c71a4a6f9db5b1c
     - path: spec/contexts/confirmation/model.yaml
-      blob: 5697709b1881fa19db45973ca667fd781ce0a421
+      blob: 91176000ec69b539ccb1bbec344f672377649a01
     - path: spec/contexts/foundation/model.yaml
       blob: a5ca763849108c32494ca363ec43b003f58ba920
     - path: spec/contexts/gate/model.yaml
@@ -18,7 +18,7 @@ files:
     - path: spec/contexts/observation/model.yaml
       blob: aac082fb98e747f635e33ffb53e862c2790ec8ad
     - path: spec/contexts/procedure/model.yaml
-      blob: f5cb86ef39448a45009ee8868ce205079d611bf3
+      blob: 7a26249dcab155eee4295a4ea28ae2baa539166a
     - path: spec/contexts/showcase/model.yaml
       blob: b1756d19440ca9fb7bca8f93f0e9e4dc34cef368
     - path: spec/contexts/specification/model.yaml
@@ -63,41 +63,43 @@ votes:
     - panelist: advocate-1
       stance: advocate
       vote: approve
-      reason: 「合議・指摘・テストを要る分に絞り、残るリスクは容認して一覧で管理したい」の各点が、3 票のうち 2 票で可決、指摘のレベルと根拠の限定、テスト範囲の手順(POL TestScope)、AcceptedRisk と RemainingRisk として model に決まっている。人の答え(5 体で記録済みの合議は有効、AI は容認しない)とも食い違わず、sdh check にエラーは無く、レビューの残した指摘も無いので、機能仕様へ進めます。
+      reason: ストーリーの「残るリスクは容認して一覧で管理したい」に照らし、期間の始まりを同じ作業のまだ終わっていないいちばん古い委任にしたことで、任せ直しても前の委任の間の残ったリスクを人が承諾の前に読めます（INV-0621-SAME-WORK の「同じ作業」、INV-0620-ACCEPTED-CONTENT の数え方と整合）。合議・指摘・テストを絞る点と、人の答え（3 体中 2 票、記録済みの 5 票は有効、容認は人だけ）にも食い違いはありません。
       concerns:
-          - 'Low: POL-0XAY68HT-REMAINING-RISK は、次の作業の記録で置き換わった未容認のリスクが出なくなります。「一覧で管理したい」に対する限界は rationale に書いてありますが、機能仕様の受入基準でもこの動きを明示してください。'
-          - 'Low: 残ったリスクを Medium 以上に限る理由は、model の rationale に直接は書いてありません。Low の指摘を一覧に出さないことを、機能仕様の受入基準で確定してください。'
-          - 'Low: テストを絞る動きは手順(POL-0XAY09YN-TEST-SCOPE)だけで担保します。機能仕様で、絞る場面と全テストを実行する場面を受入基準にしてください。'
-          - 'None: sdh check の SIGNOFF-STALE は今回の修正による想定内の失効です。ENV-DECLARED 3 件は今回の差分に関係しません。未観測 37 件と仮定 1 件の中身は確認していません。'
+          - 'Low: 次の作業の記録で置き換わった未容認のリスクは出ません（POL-0XAY68HT-REMAINING-RISK の rationale に限界として明記）。機能仕様の受入基準でも、この動きと、任せ直した場合に前の委任の間の分が出ることを確定してください。'
+          - 'Low: 人の審査・承認で停止するときの残ったリスクを、AI がどの出力から得るかと、容認リスクの一覧（sdh accept --list）を AI が実行できるかは、機能仕様で決めてください。'
+          - 'None: check.txt はエラーがありません。SIGNOFF-STALE は今回の変更による失効で、ENV-DECLARED 3 件は起動コマンドの環境契約の警告であり今回の差分とは関係ありません。未観測 37 件と仮定 1 件の中身は確認していません。'
     - panelist: advocate-2
       stance: advocate
       vote: approve
-      reason: ストーリーの「合議・指摘・テストを要る分に絞り、残るリスクは容認して一覧で管理したい」の 4 点が、model に決まっています（合議は INV-0XAY09RG/0611/0612/SF、指摘は INV-0XAY09TG と POL-0XAY09ZN、テストは POL-0XAY09YN、容認と一覧は AcceptedRisk と POL-0XAY68HT）。人の答え（3 体のうち 2 票以上で可決、5 体の記録は有効、AI は容認しない）とも食い違わず、check.txt にエラーは無く、残る警告は起動コマンドの環境契約と、model を変えたことによる承認の失効だけです。
+      reason: ストーリーの「合議・指摘・テストを要る分に絞り、残るリスクは容認して一覧で管理したい」は、3 票の合議、指摘のレベルと根拠の必須化、テスト範囲の手順、AcceptedRisk と RemainingRisk で model に決まっていて、人の答え 3 件とも食い違いません。前回の反対は、残ったリスクの期間を同じ作業のいちばん古い委任からにして直っており、「残るリスクを管理したい」に沿います。
       concerns:
-          - 'Low: INV-0603-HUMAN-TERMINAL は文に「リスクの容認と取り下げ」を足していますが、rationale に STORY-0XAXK691 の「容認できるのは人だけ」がありません。同じ根拠は INV-0XAY09VF と POL-0XAY09ZN にあるので、後の工程は迷いません。'
-          - 'Low: POL-0XAY68HT は、次の作業の記録で置き換わった未容認のリスクが一覧に出ないことを、限界として明記しています。「一覧で管理」は容認したリスクと直近の残ったリスクでは満たせるので、このまま進めてよいと判断しました。'
+          - 'Low: 承諾の前以外（人の審査・承認で停止するとき）に残ったリスクをどの出力で得るかは、POL-0XAY09ZN-REAL-FINDINGS では手順の指示だけです。機能仕様で決めてください。'
+          - 'Low: 容認リスクの一覧 sdh accept --list を AI が実行できるかが、INV-0603-HUMAN-TERMINAL と INV-0702-RECORDS の間で明示されていません。機能仕様で決めてください。'
+          - 'Low: 次の作業の記録で置き換わった、容認していないリスクは出ません。POL-0XAY68HT-REMAINING-RISK に限界として書かれているので、受入基準でもこの動きを明示すれば進めてよいと判断しました。'
+          - 'None: check.txt の SIGNOFF-STALE は今回の修正による失効です。ENV-DECLARED 3 件は今回の差分と関係のないコードの警告です。未観測 37 件と仮定 1 件の中身は見ていません。'
     - panelist: neutral-1
       stance: neutral
       vote: approve
-      reason: 「何をしたい」の 3 点は、戦術設計で決まっています。合議は 3 票で 2 票以上、指摘はレベルと根拠が必須で反対には Medium 以上が要り、テストは POL-0XAY09YN-TEST-SCOPE、残るリスクは AcceptedRisk と RemainingRisk で扱います。人の答え（3 体で 2 票以上、記録済みの 5 票は有効、AI は容認しない）とも食い違いは見当たらず、ストーリーに無い大きな追加もないので、次の工程へ進めると判断します。
+      reason: ストーリーの「合議・指摘・テストを要る分に絞り、残るリスクは容認して一覧で管理したい」の各点が戦術設計で決まっていて、人の答え 3 件とも食い違いません。前回の反対は、期間の始まりを同じ作業のいちばん古い委任にすることで直り、人が受け取る前に前の委任の間の残ったリスクも読めるので、機能仕様へ進めます。
       concerns:
-          - 'Low: INV-0603-HUMAN-TERMINAL の文に「リスクの容認と取り下げ」が加わりましたが、rationale は STORY-0001 と STORY-0009 のままです。根拠の「容認できるのは人だけ」は INV-0XAY09VF-RISK-ENTRY と POL-0XAY09ZN-REAL-FINDINGS にあるので、動きは変わりません。'
-          - 'Low: 容認リスクの一覧表示と取り下げのコマンドは、戦術設計では動きの列挙までです（用語集と INV-0XAY09VF）。コマンドの形と、容認していないリスクをいつでも見られるかは、機能仕様で決める必要があります。'
-          - 'Low: 残ったリスクは、いちばん新しい記録だけを見ます。次の作業の記録で置き換わると、未容認のものは一覧から消えます。POL-0XAY68HT-REMAINING-RISK に限界として書かれているので、そのまま進めます。'
-          - 'Low: check の ENV-DECLARED 3 件は、今回の model の差分とは関係のないコードの警告です。SIGNOFF-STALE は記録後の変更によるもので、確認し直せば解消します。未観測 37 件と仮定 1 件の中身は、見ていません。'
+          - 'Low: 人が delegate --revoke でやめてから同じストーリーを任せ直すと、やめた委任は終わっているので、その間に記録して置き換わっていない残ったリスクは、承諾の画面に出ません。人が自分でやめる限られた場面なので、そのまま進めます。機能仕様でこの動きを明示するとよいです。'
+          - 'Low: 人の審査・承認で停止するときに、AI が残ったリスクをどの出力から得るかは決まっていません。容認リスクの一覧 sdh accept --list を AI が実行できるか（INV-0702-RECORDS との関係）も同じです。どちらも機能仕様で決める必要があります。'
+          - 'Low: テストを絞る動きは手順（POL-0XAY09YN-TEST-SCOPE）だけで担保します。機能仕様で、絞る場面とすべて実行する場面を受入基準にしてください。'
+          - 'None: check.txt の ENV-DECLARED 3 件は今回の spec の差分と関係がなく、SIGNOFF-STALE は記録後の変更によるものです。未観測 37 件と仮定 1 件の中身は見ていません。'
     - panelist: skeptic-1
       stance: skeptic
       vote: approve
-      reason: STORY-0XAXK691 の「合議・指摘・テストを要る分に絞り、残るリスクは容認して一覧で管理したい」と、人の答え 2 件（3 体中 2 票で可決し記録済みの 5 体は有効、容認できるのは人だけ）は、戦術設計に食い違いなく反映されています。下の点は機能仕様で決められる範囲で、差し戻すほどの欠けは見つかりませんでした。
+      reason: ストーリー STORY-0XAXK691 の「合議・指摘・テストを要る分に絞り、残るリスクは容認して一覧で管理したい」と人の答え 2 件は、戦術設計に食い違いなく反映されています。前回の反対（任せ直すと前の委任の間のリスクが出ない）も、期間の始まりを同じ作業のいちばん古い未終了の委任にしたことで解消しており、差し戻すほどの欠けはありません。
       concerns:
-          - 'Medium: 残ったリスクを sdh が出すのは sdh complete の前だけです（POL-0XAY68HT-REMAINING-RISK）。人の審査・承認で停止するときは、AI がレベルの絞り込み・容認済みの除外・期限を記録から手で集めることになります（POL-0XAY09ZN-REAL-FINDINGS）。context-map の sdh accept --list は容認済みの一覧で、人だけのコマンドなので AI は実行できません（INV-0702-RECORDS）。どの出力で残ったリスクを得るかを、機能仕様で決めることを勧めます。'
-          - 'Low: Low・None の指摘や、Medium 以上の指摘を、AI が直すのか declined にして残すのかの目安が model にありません。あるのは反対票の条件（INV-0XAY09SF-CONCERN-LEVEL）だけです。「指摘を要る分に絞る」の効き目のために、手順の機能仕様で扱うとよいです。'
-          - 'Low: INV-0603-HUMAN-TERMINAL に「リスクの容認と取り下げ」を加えましたが、rationale は STORY-0001 の「同じに動かす」のままです。新しい動きの根拠は、STORY-0XAXK691 の人の答え「容認できるのは人だけ」を書き足すと正確です。'
-          - 'Low: check.txt にエラーは無く、SIGNOFF-STALE は今回の変更によるものです。ENV-DECLARED の 3 件は、今回の差分（spec のみ）が持ち込んだものではありません。spec/risks.yaml を書き込み保護の対象に加える実装は未着手なので、機能仕様と実装で落とさないでください（今の src/gate/domain/record_guard.rs は保存先の一覧 record_place を使っています）。'
+          - 'Low: 「同じ作業の委任」は INV-0621-SAME-WORK で印のある委任にだけ定義されているので、印の無い委任で人の審査・承認のために停止するときの、残ったリスクの期間（POL-0XAY68HT-REMAINING-RISK、POL-0XAY09ZN-REAL-FINDINGS）が決まっていません。機能仕様で決めてください。'
+          - 'Low: 人の審査・承認で停止するときに、AI がどの出力から残ったリスクを得るか、sdh accept --list を AI が実行できるか（INV-0702-RECORDS は人だけが使うコマンドを拒否する）を、機能仕様で決めてください。'
+          - 'None: check にエラーは無く、SIGNOFF-STALE は今回の変更によるもの、ENV-DECLARED 3 件は今回の差分と関係しません。未観測 37 件と仮定 1 件の中身は確認していません。'
     - panelist: skeptic-2
       stance: skeptic
-      vote: reject
-      reason: ストーリーの「残るリスクは容認して一覧で管理したい」に照らすと、承諾の前に残ったリスクを出す範囲（POL-0XAY68HT-REMAINING-RISK）が、同じ作業を任せ直した場合に前の委任の間の指摘を落とします。context-map の「この作業で記録した」とも食い違うので、機能仕様に写る前に直す必要があります。
+      vote: approve
+      reason: 前回の反対点（任せ直すと前の委任の間の残ったリスクが承諾の画面に出ない）は、期間の始まりを同じ作業のいちばん古い終わっていない委任にすることで直っています。ストーリーの「合議・指摘・テストを要る分に絞り、残るリスクは容認して一覧で管理したい」と人の答え 3 件に、戦術設計は食い違わず、機能仕様へ進めます。
       concerns:
-          - 'High ではなく Medium（限られた条件で実際に誤る。根拠は logical）: spec/contexts/confirmation/model.yaml の POL-0XAY68HT-REMAINING-RISK は「記録の日時がその委任の任せた日時以後の記録」に絞っています。INV-0621-SAME-WORK では、承諾待ち（期限切れを含む）の後に同じ作業を任せ直すと、委任がもう 1 件でき、前の委任はやめずに続きとみなします。承諾の対象はいちばん新しい委任なので、前の委任の間に記録した model や feature などのAI レビューと合議の残ったリスクが、sdh complete の画面に出ません。人は読まないまま受け取り、後の作業の記録で置き換わると二度と出ません。直し方は「同じ作業の、まだ終わっていない委任のうちいちばん古いものの任せた日時以後」にすることです（INV-0620 の変更要求の範囲と同じ数え方）。spec/strategic/context-map.yaml の sdh complete の「この作業で記録した」と一致させてください。'
-          - 'Low（反対の理由にはしない）: 容認リスクの一覧 sdh accept --list を AI が実行できるかが決まっていません。INV-0603 は容認と取り下げだけを人の端末に限りますが、INV-0702-RECORDS は「人だけが使うコマンド」の実行を、使い方のオプション以外は拒否します。次の機能仕様でどちらかに決めてください。'
+          - 'Medium: 人の審査・承認で停止するとき（POL-0XAY09ZN-REAL-FINDINGS）に、AI がどの出力で残ったリスクを得るかが決まっていません。AI が記録から手で集めると、レベル・容認済み・期限の絞り込みが漏れるおそれがあります。機能仕様で、sdh が出すコマンドか、手順で読む範囲を決めてください。'
+          - 'Low: 容認リスクの一覧（--list）を AI が実行できるかが決まっていません。INV-0603-HUMAN-TERMINAL は容認と取り下げだけを人の端末に限っています。INV-0702-RECORDS の人だけのコマンドの扱いと合わせて、機能仕様で決めてください。'
+          - 'Low: 別の作業を任せて前の作業にやめた日時が付くと、前の作業の未容認のリスクは、次の承諾の画面に出ません。前の作業を承諾せずに終えることは人に示されるので、差し戻しません。'
+          - 'Low: 残ったリスクを Medium 以上に限ることと、次の作業の記録で置き換わった未容認のリスクが出なくなることは、機能仕様の受入基準で明示してください。'
