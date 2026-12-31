@@ -4,7 +4,7 @@ value_objects:
   - name: ContentDigest
     convention: { algorithm: "git-blob-sha1", newline: "git-autocrlf" }
   - name: BundleName
-    convention: { form: "<工程>[:<変更要求の ID>]" }
+    convention: { form: "<工程成果物の種類>[:<変更要求の ID>]" }
   - name: FactId
     convention: { form: "F-<sha256 の先頭 16 桁>", source: "出どころ・種類・観点・主語・述語・値" }
   - name: AcceptanceId
@@ -53,8 +53,8 @@ aggregates:
 policies:
   - id: POL-0X9R4KJ7-PRINCIPLE-REFERENCE
     name: PrincipleReference
-    statement: "要求の principles の欄が、無い原則の ID を指せば、SPEC-ID の誤りにする。確定した原則を参照する要求が無いか、参照する要求に受入基準が無ければ、PRINCIPLE-UNCHECKED の警告にする。原則の候補には、この警告を出さない。どの原則が確定しているかは、判定の入力として受け取る。警告は、承諾と工程の状態の完了を止めない"
-    rationale: "ストーリー STORY-0X9QK4PA-PRINCIPLES から：確定した原則が、設計・実装・テストで守られているかを確認したい。AI が決めた：参照が無いことを警告にするのは、確定した直後は、まだ要求が無いのが普通で、エラーにすると関係の無い作業の確認まで停止するため。新しく確定した原則を参照する要求がまだ無くても完了を停止しないのは、人が「以後の設計・実装・テストで守られているか」を確認したいと答えたため。以後の AI レビューと合議は、確定したすべての原則に照らす"
+    statement: "要求の principles の欄が、無い原則の ID を指せば、SPEC-ID の誤りにする。確定した原則を参照する要求が無いか、参照する要求に受入基準が無ければ、PRINCIPLE-UNCHECKED の警告にする。原則の候補には、この警告を出さない。どの原則が確定しているかは、判定の入力として受け取る。判定は工程の確認を停止しない警告にし、承諾と完了の扱いは審査・承認が INV-0X9R4KG9-PRINCIPLE-BLOCKS-COMPLETION で決める"
+    rationale: "ストーリー STORY-0X9QK4PA-PRINCIPLES から：確定した原則が、設計・実装・テストで守られているかを確認したい。AI が決めた：参照が無いことを警告にするのは、確定した直後は、まだ要求が無いのが普通で、エラーにすると関係の無い作業の確認まで停止するため。人から聞いた（STORY-0X9QK4PA-PRINCIPLES の問い）：確定した原則を参照する要求がまだ無いときは、作業の完了と承諾を停止する。以後の AI レビューと合議は、確定したすべての原則に照らす"
   - id: POL-0501-PURE
     name: PureJudgement
     statement: "判定は、ADR-0003-JUDGE-INPUT の表（ADR-0004-ENVIRONMENT-CONTRACT で加えた行を含む）の入力だけで決め、ファイル・git・時刻・ネットワークを読まない"

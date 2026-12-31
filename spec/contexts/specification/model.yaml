@@ -6,7 +6,7 @@ value_objects:
   - name: ContentDigest
     convention: { algorithm: "git-blob-sha1", newline: "git-autocrlf" }
   - name: BundleName
-    convention: { form: "<工程>[:<変更要求の ID>]" }
+    convention: { form: "<工程成果物の種類>[:<変更要求の ID>]" }
   - name: SnapshotDigest
     convention: { form: "sha256:<16 進 64 桁>", newline: "そのまま", source: "コピーのファイル全体。内容が sdh/model なら、公開するイベントを決まった順と形の JSON にしたもの" }
   - name: PrincipleId

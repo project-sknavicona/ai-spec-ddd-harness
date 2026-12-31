@@ -4,7 +4,7 @@ value_objects:
   - name: ResolutionKey
     convention: { form: "<規則>:<場所>" }
   - name: BundleName
-    convention: { form: "<工程>[:<変更要求の ID>]" }
+    convention: { form: "<工程成果物の種類>[:<変更要求の ID>]" }
   - name: AcceptanceId
     convention: { form: "AC-<機能の番号>-<番号>[-<キーワード>]" }
   - name: ContentDigest
