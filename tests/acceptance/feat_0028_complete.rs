@@ -823,6 +823,33 @@ mod pages {
         }
     }
 
+    /// 原則 1 件の spec/principles.yaml。
+    const CANDIDATE: &str = "format: sdh/principles@1\nprinciples:\n  - id: PRN-0001-KEEP\n    statement: 利用者のデータは、確認なしに削除しない\n    rationale: 削除したデータは復元できない\n    stories: [STORY-0001]\n    doubts: []\n";
+
+    #[test]
+    fn ac_0028_37_principle_page() {
+        // AC-0028-37-PRINCIPLE-PAGE
+        let candidate = acceptable(&[awaiting(S1, A)]);
+        candidate.0.write("spec/principles.yaml", CANDIDATE);
+        candidate.commit_as(A);
+        let deleted = with(&[awaiting(S1, A)]);
+        deleted.0.write("spec/principles.yaml", CANDIDATE);
+        verified(&deleted);
+        let output = deleted.run(A, &["examine", "principles"], "y\n");
+        println!("実際: examine={} {}", output.code, output.stderr);
+        assert_eq!(output.code, 0);
+        deleted.0.write("spec/principles.yaml", "format: sdh/principles@1\nprinciples: []\n");
+        deleted.commit_as(A);
+        for c in [candidate, deleted] {
+            let server = start(&c);
+            for target in ["/j/", "/spec/"] {
+                let page = server.page(target);
+                assert!(has(&page, "sdh examine principles") && !has(&page, "sdh complete"), "{target}");
+                assert!(!has(&page, NO_COMMAND) && !has(&page, NO_HUMAN), "{target}");
+            }
+        }
+    }
+
     #[test]
     fn ac_0028_34_redelegated() {
         let c = acceptable(&[expired(S1, A), marked(S1, A, 5)]);

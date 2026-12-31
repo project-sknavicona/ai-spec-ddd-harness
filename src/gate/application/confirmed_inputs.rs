@@ -20,7 +20,8 @@ struct Stages<'a>(ConfirmedProject<'a>);
 
 impl ConfirmedStages for Stages<'_> {
     fn state(&self, bundle: &BundleName) -> SignoffState {
-        self.0.evaluate(bundle).to_state(bundle)
+        // 原則の文の変更と削除だけで失効した確認は、書き込みの可否では有効と扱う
+        self.0.evaluate_ignoring_principles(bundle).to_state(bundle)
     }
 
     fn has_record(&self, bundle: &BundleName) -> bool {

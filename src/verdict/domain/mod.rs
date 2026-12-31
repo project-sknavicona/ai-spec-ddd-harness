@@ -22,6 +22,7 @@
 //! | 受容を警告に当てはめる | [`waiver::apply_waivers`] |
 //! | 指摘に設計判断（ADR）を添える | [`decision_link::link_decisions`]・[`decision_link::relates`] |
 
+pub mod principle;
 pub mod comparison;
 pub mod confirmed;
 pub mod correction;

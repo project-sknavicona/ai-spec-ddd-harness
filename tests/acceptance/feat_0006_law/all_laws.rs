@@ -6,6 +6,7 @@ use sdh::attestation::domain::environment_record::{EnvironmentRecord, Environmen
 use sdh::attestation::domain::outcome::TestOutcome;
 use sdh::foundation::domain::path::match_path;
 use sdh::specification::domain::builtin_law::builtin_ids;
+use sdh::specification::domain::principle::PrincipleId;
 use sdh::verdict::domain::finding::{Finding, Severity};
 use sdh::verdict::domain::input::JudgeInput;
 use sdh::verdict::domain::laws::polestar;
@@ -42,6 +43,9 @@ fn findings_of_every_law() -> BTreeMap<String, Vec<Finding>> {
     reports.push(judged(&signed(vec![examined(Stage::Field, FIELD_CHANGED, &["spec/field.yaml"])])));
     reports.push(judged_project(&detailed(&detail("[{ id: INV-0099, blob: x }, { id: INV-0001, blob: x }]"))));
     reports.push(judged(&JudgeInput { environments: broken_environment(), ..input_of(&with_environment()) }));
+    let principle = "format: sdh/principles@1\nprinciples:\n  - { id: PRN-0001, statement: s, rationale: r, stories: [STORY-0001], doubts: [] }\n";
+    let spec = SpecProject::new().with("spec/principles.yaml", principle);
+    reports.push(judged(&JudgeInput { confirmed_principles: vec![PrincipleId::new("PRN-0001")], ..input_of(&spec) }));
     let mut by_law: BTreeMap<String, Vec<Finding>> = BTreeMap::new();
     for finding in reports.into_iter().flat_map(|report| report.findings) {
         by_law.entry(finding.law.clone()).or_default().push(finding);

@@ -89,7 +89,9 @@ fn ac_0005_04_laws_that_always_run() {
     assert_eq!(of_law(&report, "SPEC-RATIONALE")[0].severity.name(), "error");
     assert_eq!(of_law(&report, "SIGNOFF-STALE")[0].severity.name(), "warning");
     let mut always = ALWAYS_ON.to_vec();
-    let mut want = ["SPEC-SCHEMA", "SPEC-ID", "SPEC-RATIONALE", "SIGNOFF-STALE", "EXTERNAL-SNAPSHOT", "EXTERNAL-ACL-FIELDS", "EXTERNAL-PUBLISHED", "EXTERNAL-REFRESH", "ENV-ASSUMPTION"];
+    let mut want = vec!["SPEC-SCHEMA", "SPEC-ID", "SPEC-RATIONALE", "SIGNOFF-STALE", "EXTERNAL-SNAPSHOT", "EXTERNAL-ACL-FIELDS", "EXTERNAL-PUBLISHED", "EXTERNAL-REFRESH", "ENV-ASSUMPTION"];
+    // FEAT-0X9RWDCN（原則）と判定の方針で足した法則。AC-0005-04 の文の「9 つ」には入っていない
+    want.push("PRINCIPLE-UNCHECKED");
     always.sort();
     want.sort();
     assert_eq!(always, want);

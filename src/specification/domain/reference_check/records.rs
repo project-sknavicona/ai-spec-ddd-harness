@@ -6,6 +6,7 @@ use super::ReferenceChecker;
 use crate::foundation::domain::text::quote;
 use crate::specification::domain::builtin_law::is_builtin;
 use crate::specification::domain::position::Position;
+use crate::specification::domain::principle::PrincipleId;
 use crate::specification::domain::vocabulary::{CHANGE_CAUSES, CHANGE_KINDS, STATUSES};
 
 impl ReferenceChecker<'_> {
@@ -60,6 +61,30 @@ impl ReferenceChecker<'_> {
             for measured in observation.value.measurements.iter().map(|m| &m.target) {
                 if !measured.is_empty() && !targets.contains(measured.as_str()) {
                     self.id(&at, format!("目標 {} は quality.yaml・operations.yaml にありません", quote(measured)));
+                }
+            }
+        }
+    }
+
+    /// 原則の ID の形、もとになったストーリー、要求が指す原則を調べる（POL-0X9R4KJ7）。
+    /// 原則のファイルが読めない間は、要求が指す先を調べられないので、調べない。
+    pub(super) fn principles(&mut self) {
+        let spec = self.spec;
+        let declared = spec.principles.iter().flat_map(|d| d.value.principles.iter().map(move |p| (d, p)));
+        for (document, principle) in declared {
+            let at = spec.position_of_id(&principle.id, &document.path);
+            self.top_id(&at, &principle.id, "PRN");
+            principle.stories.iter().for_each(|story| self.known_story(&at, story));
+        }
+        if spec.principles_unreadable {
+            return;
+        }
+        let known: Vec<PrincipleId> = spec.principle_ids();
+        for feature in &spec.features {
+            for requirement in &feature.value.requirements {
+                let at = spec.position_of_id(&requirement.id, &feature.path);
+                for written in requirement.principles.iter().filter(|w| !known.iter().any(|id| id.is_referred_by(w))) {
+                    self.id(&at, format!("原則 {} は principles.yaml にありません", quote(written)));
                 }
             }
         }

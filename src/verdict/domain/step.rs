@@ -20,7 +20,7 @@ impl Step {
             Stage::Strategy => Some(Step::Strategy),
             Stage::Model => Some(Step::Model),
             Stage::Feature => Some(Step::Feature),
-            Stage::Verify | Stage::Change => None,
+            Stage::Verify | Stage::Change | Stage::Principles => None,
         }
     }
 

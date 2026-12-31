@@ -35,7 +35,7 @@ fn is_main_file(stage: Stage, path: &str) -> bool {
         Stage::Model => &["spec/contexts/", "spec/laws.yaml", "spec/polestars.yaml"],
         Stage::Feature | Stage::Verify => &["spec/features/"],
         Stage::Change => &["spec/changes/"],
-        Stage::Field | Stage::Strategy => &[],
+        Stage::Field | Stage::Strategy | Stage::Principles => &[],
     };
     places.iter().any(|place| path.starts_with(place))
 }
@@ -44,7 +44,7 @@ fn is_main_file(stage: Stage, path: &str) -> bool {
 pub fn detail_parts(given: &Materials, stage: &StageMaterial) -> Vec<DetailPart> {
     let of_stage = stage.name.stage();
     let (mut parts, previous) = match of_stage {
-        Stage::Field | Stage::Strategy | Stage::Change => return vec![DetailPart::new(WHOLE, "本文")],
+        Stage::Field | Stage::Strategy | Stage::Change | Stage::Principles => return vec![DetailPart::new(WHOLE, "本文")],
         Stage::Model => (vec![DetailPart::new(MAIN, "戦術設計")], "前の工程の再掲（検査範囲と戦略設計）"),
         Stage::Feature | Stage::Verify => {
             let features = given.spec.features.iter().filter(|d| stage.has_file(&d.path)).map(|d| &d.value);

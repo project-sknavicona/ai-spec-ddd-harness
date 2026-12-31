@@ -195,7 +195,7 @@ pub fn signoff_dir(kind: SignoffKind) -> &'static str {
 /// 工程の、もとからの確認の種類。一人で通す条件を満たす工程成果物では、承認の代わりに審査でもよい。
 pub fn kind_of_stage(stage: Stage) -> SignoffKind {
     match stage {
-        Stage::Field | Stage::Strategy => SignoffKind::Examination,
+        Stage::Field | Stage::Strategy | Stage::Principles => SignoffKind::Examination,
         Stage::Model | Stage::Feature | Stage::Verify | Stage::Change => SignoffKind::Approval,
     }
 }

@@ -75,7 +75,7 @@ crate::yaml_fields!(ReviewInput { reviews: "reviews" });
 /// 工程ごとの、結果が要るレビュアー。空なら、その工程にレビューの記録は要らない。
 pub fn required_reviewers(stage: Stage) -> &'static [&'static str] {
     match stage {
-        Stage::Field | Stage::Strategy => &[],
+        Stage::Field | Stage::Strategy | Stage::Principles => &[],
         Stage::Model => &["spec-reviewer", "domain-reviewer", "flow-reviewer"],
         Stage::Feature => &["spec-reviewer", "domain-reviewer"],
         Stage::Verify => &["code-reviewer", "domain-reviewer"],

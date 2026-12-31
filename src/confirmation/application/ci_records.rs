@@ -16,7 +16,7 @@ use crate::foundation::domain::git::{GitCommand, prefix, under};
 use crate::foundation::domain::yaml_decode::from_str;
 use crate::foundation::domain::yaml_write::emit;
 use crate::foundation::infrastructure::{files, git};
-use crate::specification::domain::bundle::{BundleName, name_in_record_file};
+use crate::specification::domain::bundle::{BundleName, Stage, name_in_record_file};
 use crate::specification::domain::record_place::{APPROVALS_DIR, DELEGATIONS_FILE, EXAMINATIONS_DIR, PANELS_DIR};
 use crate::verdict::domain::confirmed::SignoffKind;
 
@@ -49,7 +49,9 @@ impl CiRecords<'_> {
     /// 範囲の中で変わった記録。案件のルートからのパス。
     fn changed_records(&self) -> Result<Vec<String>, String> {
         // -c：マージコミットの中で変えた記録も受け取る。付けないと、マージコミットのファイルは 1 つも出ない
-        let log = (self.git)(&["log", "-c", "--format=", "--name-only", "-z", &self.range(), "--", APPROVALS_DIR, EXAMINATIONS_DIR])?;
+        // 原則の合議の記録は使えないので、置かれていれば誤りにする
+        let principles_panel = named_file(PANELS_DIR, Stage::Principles.name());
+        let log = (self.git)(&["log", "-c", "--format=", "--name-only", "-z", &self.range(), "--", APPROVALS_DIR, EXAMINATIONS_DIR, &principles_panel])?;
         let (prefix, mut seen) = (prefix(self.git), BTreeSet::new());
         let records = log.split(['\0', '\n']).filter_map(|path| under(&prefix, path.trim())).filter(|path| path.ends_with(".yaml"));
         Ok(records.filter(|path| seen.insert(path.to_string())).map(str::to_string).collect())
@@ -60,6 +62,10 @@ impl CiRecords<'_> {
         let is_examination = file.starts_with(&format!("{EXAMINATIONS_DIR}/"));
         let kind = if is_examination { SignoffKind::Examination } else { SignoffKind::Approval };
         let name = name_in_record_file(file);
+        if name == Stage::Principles.name() && !is_examination {
+            let is_removed = !files::join(&self.project.loaded.root, file).exists();
+            return if is_removed { vec![] } else { vec!["原則は人が審査で確定します。原則の承認の記録と合議の記録は使えません".into()] };
+        }
         let record = match self.project.records.signoff_at(&named_file(signoff_dir(kind), &name)) {
             Ok(Some(record)) => record,
             Ok(None) => return vec![],

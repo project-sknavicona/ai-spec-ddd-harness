@@ -118,6 +118,7 @@ impl OneCollector {
             environments: environment_records(&loaded.root, &loaded.spec),
             signoffs: project.signoff_states(),
             signoff_methods: project.signoff_methods(),
+            confirmed_principles: project.confirmed_principles(),
             waivers: project.waiver_entries(),
             left_findings: project.left_findings(),
             today: today.map(str::to_string),

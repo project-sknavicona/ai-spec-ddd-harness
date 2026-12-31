@@ -112,6 +112,7 @@ pub fn purpose(stage: Stage) -> &'static str {
         Stage::Feature => "機能ごとの要求と、合格の条件",
         Stage::Verify => "機能仕様のとおりに実装して、テストが通ったか",
         Stage::Change => "稼働中の仕様の、何を・なぜ変えるか",
+        Stage::Principles => "複数の要望に共通して、何があっても守ること",
     }
 }
 
@@ -124,6 +125,7 @@ pub fn stage_title(stage: Stage) -> &'static str {
         Stage::Feature => "機能仕様",
         Stage::Verify => "実装と検証",
         Stage::Change => "変更要求",
+        Stage::Principles => "原則",
     }
 }
 
@@ -136,7 +138,7 @@ pub fn bundle_title(name: &BundleName) -> String {
 /// 工程のもとからの、確認の種類。一人で通すときの審査は含まない。
 pub fn usual_signoff(stage: Stage) -> SignoffKind {
     match stage {
-        Stage::Field | Stage::Strategy => SignoffKind::Examination,
+        Stage::Field | Stage::Strategy | Stage::Principles => SignoffKind::Examination,
         Stage::Model | Stage::Feature | Stage::Verify | Stage::Change => SignoffKind::Approval,
     }
 }

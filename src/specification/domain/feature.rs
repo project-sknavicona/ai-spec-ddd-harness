@@ -28,9 +28,13 @@ pub struct Requirement {
     pub rationale: String,
     pub basis: Vec<Basis>,
     pub touches: Option<Touches>,
+    /// この要求が守る原則の ID
+    pub principles: Vec<String>,
 }
 
-spec_form!(Requirement "requirement" { id: Required, ears: Required, rationale: Rationale, basis: Optional, touches: Optional });
+spec_form!(Requirement "requirement" {
+    id: Required, ears: Required, rationale: Rationale, basis: Optional, touches: Optional, principles: Optional,
+});
 
 /// 要求が触れる要素。
 #[derive(Debug, Clone, Default, PartialEq)]

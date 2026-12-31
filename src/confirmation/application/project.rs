@@ -1,5 +1,6 @@
 //! 案件の、確認の状態：記録と今の内容を読み、工程成果物ごとの有効・失効・まだと、確認の方法を求める。
 
+use crate::confirmation::domain::principle::{Principle, principle_of_entry};
 use crate::confirmation::domain::review::Review;
 use crate::confirmation::domain::signoff::{Evaluated, RecordedFile, Signoff, Stale, Standing, choose_record, kind_of_stage};
 use crate::confirmation::domain::solo::Method;
@@ -28,34 +29,59 @@ impl<'a> ConfirmedProject<'a> {
 
     /// 工程成果物の、今の内容のハッシュ値。属する受容があれば、最後に加える。
     pub fn snapshot(&self, bundle: &BundleName) -> Result<Vec<RecordedFile>, String> {
+        // 原則の審査は、ファイル全体ではなく、原則ごとの文のハッシュ値を記録する
+        if bundle.stage() == Stage::Principles {
+            if self.loaded.spec.principles_unreadable {
+                return Err("spec/principles.yaml を読めない".to_string());
+            }
+            return Ok(self.current_principles().iter().map(Principle::recorded).collect());
+        }
         let mut files: Vec<RecordedFile> = bundles::digests(self.loaded, bundle)?.into_iter().map(RecordedFile::from).collect();
         files.extend(self.records.waivers().ok().and_then(|waivers| waivers.digest_for(bundle)));
+        if matches!(bundle.stage(), Stage::Feature | Stage::Verify) {
+            files.extend(self.referenced_principle_entries());
+        }
         Ok(files)
     }
 
     /// 工程成果物を確認する方法。
     pub fn method(&self, bundle: &BundleName) -> Method {
+        if bundle.stage() == Stage::Principles {
+            return Method::Examination;
+        }
         let round = self.records.review(bundle).ok().flatten().map(|review: Review| review.round);
         Method::decide(&self.loaded.spec, bundle, &self.files_of(bundle), round)
     }
 
     /// 確認の状態。前の工程が有効でなければ、この工程も失効とする（INV-0601-SAME-CONTENT）。
     pub fn evaluate(&self, bundle: &BundleName) -> Evaluated {
+        self.evaluate_in(bundle, false)
+    }
+
+    /// 原則の文の変更と削除を除いた確認の状態。成果物の書き込みの可否に使う（INV-0703-STAGE）。
+    pub fn evaluate_ignoring_principles(&self, bundle: &BundleName) -> Evaluated {
+        self.evaluate_in(bundle, true)
+    }
+
+    fn evaluate_in(&self, bundle: &BundleName, ignores_principles: bool) -> Evaluated {
+        if bundle.stage() == Stage::Principles {
+            return self.evaluate_principles();
+        }
         if kind_of_stage(bundle.stage()) == SignoffKind::Examination {
-            return self.evaluate_record(SignoffKind::Examination, bundle);
+            return self.evaluate_record(SignoffKind::Examination, bundle, ignores_principles);
         }
         // ID の空の変更要求（形の誤りとして出る）には、記録を作れない
         if bundle.stage() == Stage::Change && bundle.change().is_empty() {
             return Evaluated { kind: SignoffKind::Approval, standing: Standing::Missing, record: None };
         }
-        let approval = self.evaluate_record(SignoffKind::Approval, bundle);
+        let approval = self.evaluate_record(SignoffKind::Approval, bundle, ignores_principles);
         if approval.is_valid() {
             return approval;
         }
         match self.method(bundle) {
             Method::Examination | Method::Approval => approval,
-            Method::Solo => choose_record(approval, self.evaluate_record(SignoffKind::Examination, bundle), None),
-            Method::ApprovalNeeded(reasons) => choose_record(approval, self.evaluate_record(SignoffKind::Examination, bundle), Some(&reasons)),
+            Method::Solo => choose_record(approval, self.evaluate_record(SignoffKind::Examination, bundle, ignores_principles), None),
+            Method::ApprovalNeeded(reasons) => choose_record(approval, self.evaluate_record(SignoffKind::Examination, bundle, ignores_principles), Some(&reasons)),
         }
     }
 
@@ -64,10 +90,10 @@ impl<'a> ConfirmedProject<'a> {
     }
 
     /// 審査か承認の一方の記録だけで、状態を求める。
-    fn evaluate_record(&self, kind: SignoffKind, bundle: &BundleName) -> Evaluated {
+    fn evaluate_record(&self, kind: SignoffKind, bundle: &BundleName, ignores_principles: bool) -> Evaluated {
         match self.records.signoff(kind, bundle) {
             Ok(Some(record)) => {
-                let standing = self.stale_reason(bundle, &record).map_or(Standing::Valid, Standing::Stale);
+                let standing = self.stale_reason_in(bundle, &record, ignores_principles).map_or(Standing::Valid, Standing::Stale);
                 Evaluated { kind, standing, record: Some(record) }
             }
             Ok(None) => Evaluated { kind, standing: Standing::Missing, record: None },
@@ -84,18 +110,30 @@ impl<'a> ConfirmedProject<'a> {
 
     /// 記録が失効した理由。有効なら None。
     pub(super) fn stale_reason(&self, bundle: &BundleName, record: &Signoff) -> Option<Stale> {
+        self.stale_reason_in(bundle, record, false)
+    }
+
+    fn stale_reason_in(&self, bundle: &BundleName, record: &Signoff, ignores_principles: bool) -> Option<Stale> {
         if let Some(outdated) = self.outdated(record) {
             return Some(outdated);
         }
-        let changed = match self.snapshot(bundle) {
+        let mut changed = match self.snapshot(bundle) {
             Ok(current) => record.changed_files(&current),
             Err(reason) => return Some(Stale::because(reason)),
         };
+        if ignores_principles {
+            changed.retain(|path| principle_of_entry(path).is_none());
+        }
         if !changed.is_empty() {
+            let principles: Vec<&str> = changed.iter().filter_map(|path| principle_of_entry(path)).collect();
+            if principles.len() == changed.len() {
+                let reason = format!("参照する原則の文を直したか、原則を削除した：{}", principles.join("・"));
+                return Some(Stale { reason, changed });
+            }
             return Some(Stale::by_changes(changed));
         }
         let previous = bundle.previous()?;
-        let state = self.evaluate(&previous);
+        let state = self.evaluate_in(&previous, ignores_principles);
         (!state.is_valid()).then(|| Stale::by_previous(&previous, state.kind))
     }
 
