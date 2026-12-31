@@ -46,7 +46,7 @@ requirements:
       elements: [INV-0702-RECORDS]
       contracts: ["Claude Code のプラグインとフック"]
   - id: REQ-0XAYH0KW-07-STATUS
-    ears: "sdh status を実行したとき、システムは、残ったリスク（sdh complete で表示するものと同じ範囲。作業は sdh status が審査・承認の任せ方を表示する作業とし、その作業に委任が無ければ、記録の日時で絞らない）があれば、レベル・内容・位置・記録の日時を、容認する sdh accept --risk のコマンドの形と一緒に表示しなければならない"
+    ears: "sdh status を実行したとき、システムは、残ったリスク（sdh complete で表示するものと同じ範囲。作業は sdh status が審査・承認の任せ方を表示する作業とし、その作業に終わっていない委任が無ければ（委任が一度も無い・承諾した・やめた・使い終わった）、記録の日時で絞らない）があれば、レベル・内容・位置・記録の日時を、容認する sdh accept --risk のコマンドの形と一緒に表示しなければならない"
     rationale: "ストーリー STORY-0XAXK691-PANEL-FINDINGS から：残るリスクは人が容認して管理する。AI が決めた：AI は sdh accept を実行できないので、人の審査・承認で停止するときに示すものを sdh status から読めるようにする"
     touches:
       context: confirmation
@@ -143,8 +143,8 @@ acceptance:
   - id: AC-0XAYH0KW-17-STATUS
     requirement: REQ-0XAYH0KW-07-STATUS
     given: "委任の無い作業と、任せた作業の 2 つの案件がある。どちらも、いちばん古い委任より前の日時の strategy の AI レビューの記録に declined の High の指摘があり、任せた後の日時の model の AI レビューの記録に declined の Medium の指摘がある"
-    when: "それぞれで sdh status を実行する"
-    then: "委任の無いほうは High と Medium の 2 件、任せたほうは Medium の 1 件が、レベル・内容・位置・記録の日時と一緒に出て、「sdh accept --risk」が出る。容認すると、その指摘は出なくなる"
+    when: "それぞれと、任せた方を sdh complete で承諾した後とで sdh status を実行する"
+    then: "委任の無いほうと承諾した後は High と Medium の 2 件、任せている間は Medium の 1 件が、レベル・内容・位置・記録の日時と一緒に出て、「sdh accept --risk」が出る。容認すると、その指摘は出なくなる"
   - id: AC-0XAYH0KW-18-UNREADABLE
     requirement: REQ-0XAYH0KW-08-UNREADABLE
     given: "spec/risks.yaml に衝突マーカーがある。承諾待ちの作業があり、残ったリスクが 1 件ある"
