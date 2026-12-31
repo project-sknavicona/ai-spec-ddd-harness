@@ -64,7 +64,7 @@ requirements:
       context: confirmation
       elements: [Delegation, INV-0609-ONE-CYCLE, INV-0203-UNIQUE-NUMBER]
   - id: REQ-0013-10-LEVEL
-    ears: "票のファイルを受け取ったとき、システムは気になったことがすべて指摘のレベル名（Critical・High・Medium・Low・None のどれか。大文字小文字も同じ）と半角か全角のコロンで始まり、反対の票が Medium 以上の気になったことを 1 件以上持つことを検査し、満たさなければ何も記録せずに拒否しなければならない"
+    ears: "票のファイルを受け取ったとき、システムは気になったことがすべて指摘のレベル名（Critical・High・Medium・Low・None のどれか。大文字小文字もこの表記のとおりとし、「low」は指摘のレベル名にしない）と半角か全角のコロンで始まり、反対の票が Medium 以上の気になったことを 1 件以上持つことを検査し、満たさなければ何も記録せずに拒否しなければならない"
     rationale: "ストーリー STORY-0XAXK691-PANEL-FINDINGS から：起きても影響が小さい指摘で差し戻すと、直しと合議のやり直しに時間とトークンがかかる。AI が決めた：合議役への文の指示だけでは守られたか分からないので、sdh panel が検査する"
     touches:
       context: confirmation
@@ -317,7 +317,7 @@ acceptance:
     then: "新しいほうの委任だけに revoked_at が付き、終了コード 0"
   - id: AC-0013-50-LEVEL
     requirement: REQ-0013-10-LEVEL
-    given: "3 つの票のファイル。1 つ目は賛成の票の concerns に「言い回しが長い」（指摘のレベル無し）と「Mediumの期限が無い」（コロン無し）がある。2 つ目は反対の票の concerns が「Low: 言い回しが長い」だけである。3 つ目は反対の票に concerns が無い。どれも、ほかの点は正しい"
+    given: "3 つの票のファイル。1 つ目は賛成の票の concerns に「言い回しが長い」（指摘のレベル無し）と「Mediumの期限が無い」（コロン無し）と「low: 表の順」（小文字）がある。2 つ目は反対の票の concerns が「Low: 言い回しが長い」だけである。3 つ目は反対の票に concerns が無い。どれも、ほかの点は正しい"
     when: "それぞれで sdh panel を実行する"
     then: "1 つ目は「concerns は、指摘のレベル（Critical・High・Medium・Low・None）で始めます」を含む文を出し、2 つ目と 3 つ目は「反対の票には、Medium 以上の concerns が 1 件以上要ります」を含む文を出す。どれも終了コード 2 で、票も審査・承認も記録しない"
   - id: AC-0013-51-LEVEL
