@@ -785,6 +785,8 @@ fn ac_0x9rwdcn_22_procedure() {
         assert!(missing.is_empty(), "{path}");
     };
     let procedure = [
+        "ストーリーを残したときと、人の答えが増えたときに",
+        "比較し",
         "原則の候補と迷った点を人に見せ",
         "聞かずに決める",
         "理由を書",
@@ -806,6 +808,10 @@ fn ac_0x9rwdcn_22_procedure() {
     ];
     has("skills/sdh-story/SKILL.md", &procedure);
     has("docs/04-tool.md", &procedure);
+    for skill in ["change", "feature", "field", "implement", "model", "observe", "repair", "status", "strategy", "verify"] {
+        has(&format!("skills/sdh-{skill}/SKILL.md"), &["「原則の扱い」で聞かずに決められる"]);
+    }
+    has("skills/sdh-run/SKILL.md", &["原則の候補を探します"]);
     for agent in ["spec-reviewer", "domain-reviewer", "code-reviewer", "panel-advocate", "panel-neutral", "panel-skeptic"] {
         has(&format!("agents/{agent}.md"), &["確定した原則", "要求が参照する原則の候補", "直して確定し直していない原則", "反していないか"]);
     }
