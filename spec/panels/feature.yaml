@@ -1,34 +1,34 @@
 format: sdh/panel@1
 bundle: feature
-story: STORY-0X5JH0GB-HEREDOC
-delegation: "2026-12-29T13:37:27Z"
+story: STORY-0X9QK4PA-PRINCIPLES
+delegation: "2026-12-31T04:22:31Z"
 round: 1
 result: approved
-at: "2026-12-29T13:46:50Z"
-tool_version: 0.12.7
+at: "2026-12-31T04:49:21Z"
+tool_version: 0.12.9
 files:
     - path: spec/contexts/attestation/model.yaml
       blob: 40b489b2cfabd21291aee75e7c71a4a6f9db5b1c
     - path: spec/contexts/confirmation/model.yaml
-      blob: f23e48e870f4069076f1eb205448807b3617e4b8
+      blob: eb640dd84f7b79e0cd6eedc285c106bd66b33ad0
     - path: spec/contexts/foundation/model.yaml
       blob: a5ca763849108c32494ca363ec43b003f58ba920
     - path: spec/contexts/gate/model.yaml
-      blob: 13f5218abc1975db1acddd5d8b9fcaad4619d861
+      blob: 37290ccdcc8189ddd732f772afeeb1d3dc69fa31
     - path: spec/contexts/observation/model.yaml
       blob: aac082fb98e747f635e33ffb53e862c2790ec8ad
     - path: spec/contexts/procedure/model.yaml
-      blob: a464081b0567a63b850e1d9e9c6d0ab13f6c3380
+      blob: b19f0b57ef0a1b39f5356c866ca8cf51a03a1833
     - path: spec/contexts/showcase/model.yaml
-      blob: 1681db9661861fdd67484db0b0c39bd455677099
+      blob: b1756d19440ca9fb7bca8f93f0e9e4dc34cef368
     - path: spec/contexts/specification/model.yaml
-      blob: 867bfcc6921c9d8f03c8c8a82c362a2e633303f1
+      blob: 0b281d57bee3ef19c0adae6dacb17a74e032e2fa
     - path: spec/contexts/verdict/model.yaml
-      blob: 205b47ebb8cf25df731ecf66cd094a4ea2072dfd
+      blob: 9f019bdb18f4c4ac8be345552111297352414765
     - path: spec/decisions/ADR-0001-ONE-WAY.md
       blob: 4f3d775837995d2fff5e72d9e198b483f4af6f77
     - path: spec/decisions/ADR-0003-JUDGE-INPUT.md
-      blob: 0dd1e196486a665cfc21d6fcfd7ea827909b3c68
+      blob: 9bf2deaf10f0746145b12267dc1ab9e072780d75
     - path: spec/features/FEAT-0001-SPECFORM.yaml
       blob: ab11956dcd63ec41ff3fcd45c6123f2d73d25fd7
     - path: spec/features/FEAT-0002-TEMPLATE.yaml
@@ -84,7 +84,9 @@ files:
     - path: spec/features/FEAT-0027-MERGE.yaml
       blob: 5eedf6e52afcccf1992baec9ab11c00c2fb7ce77
     - path: spec/features/FEAT-0028-COMPLETE.yaml
-      blob: b7b4ca814e8e22f71c87804907def9cc4b7c970a
+      blob: bb2cc969bb3428fa6a0b7f044904a3f22020f6de
+    - path: spec/features/FEAT-0X9RWDCN-PRINCIPLE.yaml
+      blob: 405509e1f3817df5fe313c58b32a25de0d06010c
     - path: spec/flows/FLOW-0001-CONTENT-DIGEST.yaml
       blob: 89fee727645ebb2b3976a226aee3b01de100d1ae
     - path: spec/flows/FLOW-0002-ACCEPTANCE-RESULT.yaml
@@ -107,52 +109,58 @@ files:
       blob: 8fe1fbaf0b3ffe83a900d593fd92caafebda5e42
     - path: spec/flows/FLOW-0011-DETAIL-DIGEST.yaml
       blob: 0124130c6d754cad66623964a9a205e149f0b1e4
+    - path: spec/flows/FLOW-0X9QYPVW-PRINCIPLE-ID.yaml
+      blob: 707ea53d0e1c024c74e64e8b76069acac0d63399
+    - path: spec/flows/FLOW-0X9R1279-PRINCIPLE-REVISE.yaml
+      blob: c85f4cdd536a73d05fac7da1f79b08c7900d8e8a
+    - path: spec/flows/FLOW-0X9RA05V-PRINCIPLE-BLOCK.yaml
+      blob: 9e9c258ebf8d49bf8565d9e036b86c4b21923101
 votes:
     - panelist: advocate-1
       stance: advocate
       vote: approve
-      reason: 'STORY-0X5JH0GB-HEREDOC の「人だけが使うコマンドの名前を含む文を止められずにファイルへ書きたい」に対し、issue #93 の再現表で拒否された 3 形（引用符ありの区切りのバッククォート内と行頭、引用符無しの行頭）は AC-0017-75・76(1) で通ります。本文が実行されうる形と区切りの後のコマンドは AC-0017-76〜80 で拒否のままなので、次の工程へ進めてよいです（仕様と差分を読んだ判断で、bash での実行確認はしていません）。'
+      reason: STORY-0X9QK4PA-PRINCIPLES の「候補と迷った点を見て自分で確定し、守られているか確かめたい」と、問いの答え（作業は進めて完了は止める、直したら関わる分だけやり直す、ぶつかれば停止して人が選ぶ、参照の無い確定原則は完了を止める）が、REQ-0X9RWDCN-01 から 08 と受入基準にそのまま対応している。まれな異常時の質問を減らすことも REQ-0X9RWDCN-08 と AC-0X9RWDCN-22 で扱っていて、次の工程へ進めてよい。
       concerns:
-          - '`git commit -m "$(cat <<''E'' … E)"` や `gh pr create --body "$(cat <<''E'' … E)"` は条件 (2) により今までどおり拒否される。AI がよく使う形なので、`-F -`・`--body-file` に言い換える必要があることを詳細の限界に書くとよい。'
-          - 条件 (3) に無いコマンド（ls や wc など）を同じ Bash に足すと読み飛ばされず、拒否が残る。安全側の制限なので妨げないが、詳細の限界に書くとよい。
-          - 引用符の無い区切りで本文に $( やバッククォートがあると本文全体を読むため、issue の直し方の案（置き換えの中だけを調べる）より拒否が広い。制限を緩めない側なので妨げない。
-          - 最後の 2 件の直し（本文の引用符の中の $( )、$' の引用）は再確認されていないので、実装の工程で AC-0017-76(4) と AC-0017-80 の該当する形をテストで確かめること。
+          - 原則と後からの要望がぶつかる場合は、REQ-0X9RWDCN-08 の手順（skill とエージェントの定義、文書）で守らせる形で、sdh の判定では検出しない。実装と検証では AC-0X9RWDCN-22 の文面がそろっていることを確かめてほしい。
+          - 原則を直すと、参照する要求の分だけでなく機能仕様と検証の工程全体が失効する（REQ-0X9RWDCN-06）。人の答え「関わる確認済みの分だけ」には工程の単位で応えていると読めるが、やり直しの量が多く感じられる可能性はある。
+          - check.txt の SIGNOFF-STALE は確認待ちによるもの。ENV-DECLARED の警告 3 件は起動コマンドの前提に関するもので、今回の原則の仕様を進める妨げにはしなかった。
     - panelist: advocate-2
       stance: advocate
       vote: approve
-      reason: ストーリーの「人だけが使うコマンドの名前を含む文を、止められずにファイルへ書きたい」は REQ-0017-19 と AC-0017-75・76 で満たされ、issue の再現例（引用符のある区切りと無い区切り）と本文の書き込み例（AC-0017-78）も通る形です。制限を緩めない側は、読み飛ばす形を限り、AC-0017-77・79・80 で確かめるようになっていて、実装の工程が迷わず進めます。
+      reason: ストーリーの「何をしたい」である候補と迷った点の提示、人による確定、以後の確認が REQ-01〜08 と受入基準で実現でき、人の答え（作業は進め完了は止める、直したら関わる確認だけやり直す、参照の無い確定原則は完了を止める、衝突は人が選ぶ）とも食い違いは見当たりません。「なぜなら」の困りごとも、安全側に決めて理由とテストを残し、人に聞く場面を絞る REQ-08 で解ける形です。
       concerns:
-          - git commit -m "$(cat <<'EOF' … EOF)" や gh pr create --body "$(cat <<'EOF' …)" の形は条件 (2) で今までどおり拒否されるので、ファイルに書いて -F や --body-file で渡す回避と合わせて、詳細の限界に書くとよい（ストーリーの「ファイルへ書く」は満たすので反対の理由にはしない）
-          - 一覧に無いコマンド（ls・grep・git -C <dir> commit など）が同じ Bash にあると本文は読み飛ばされず拒否されるので、これも詳細の限界に書くとよい
-          - AI レビューの最後の 2 件（本文の引用符の中の $( )、$' の引用）は再確認されていないので、実装の工程で AC-0017-76 (4) と AC-0017-80 をテストにして確かめる
-          - spec/detail/FEAT-0017-GATE.md:33 の「本文も字句として読む」という限界は、実装の工程で改める必要がある
+          - 人の答えの「どこがぶつかるかを示す」は REQ-08 と AC-22 に明記がありません。skill と docs/04-tool.md を書くときに含めてください。
+          - 原則と要望がぶつかった答えをストーリーに残すことは AC-22 にはありますが、REQ-08 の文にはありません。進行を止めるほどの欠けではありません。
+          - R8 は現在 16 件ですが、前の対処の理由は 9 件の補足について述べています。差の分の中身は今回確かめていません。
+          - sdh check の SIGNOFF-STALE は確認待ちによるもので、ENV-DECLARED の 3 件は今回の機能仕様の差分に関わる指摘ではないと判断しました。
     - panelist: neutral-1
       stance: neutral
       vote: approve
-      reason: 「人だけが使うコマンドの名前を含む文を、止められずにファイルへ書きたい」という want は、issue の再現例（引用符付きの区切りと、展開を含まない <<E）が AC-0017-75・76 で通る形になり、PR の説明や文書を cat・tee・git commit -F -・gh pr --body-file - で書けるので応えている。読み飛ばしを単純な形に限り、区切りの後のコマンドや承認記録への書き込みは拒否したまま（AC-0017-77）で、次の実装へ迷わず進める。
+      reason: ストーリーの「候補と迷った点を見て自分で確定し、守られているかを確かめたい」は REQ-01〜07 と受入基準で、「細かい確認で作業が止まる」は REQ-08 の手順で実現に向かっている。人の答え（作業は進めて完了は止める、参照の無い確定原則も完了を止める、直したら関わる分だけやり直す、ランダムな停止や時刻ずれのテストは含めない）とも食い違いがなく、次の工程へ進める。
       concerns:
-          - AI がよく使う git commit -m "$(cat <<'E' … E)" と gh pr create --body "$(cat <<'E' … E)" は条件 (2) で読み飛ばさず拒否が残るので、実装の詳細の限界に、代わりの書き方（-F -・--body-file -）とあわせて書くとよい。
-          - '同じ Bash に ls・grep・tail・sdh check など一覧に無いコマンドが 1 つでもあると、文を書くだけでも拒否が残る（例: cat > x.md <<''E'' の後に wc -l x.md）ので、これも限界に書くとよい。'
-          - issue の直し方の案と違い、<<E の本文に $( )・${ ・バッククォートがあると本文全体を読むので、$(date) と行頭の sdh delegate が同じ本文にあると誤って拒否する（安全側なので可）。
-          - AI レビューの最後の 2 件の修正は再確認されていない（私は仕様の文面と AC-0017-76・80 を読んだだけで、bash では実行していない）ので、実装ではこの 2 件のテストを実際の bash の動きと突き合わせてほしい。
-          - spec/detail/FEAT-0017-GATE.md の 33 行目「本文も字句として読む」は新しい要求と食い違うので、実装の工程で必ず改める（DETAIL-STALE の警告もこの時に解く）。
+          - 人の答え「どこがぶつかるかを示し、原則を直すか、要望を変えるかを人が決める」のうち、ぶつかる箇所を示すことと二つの選択肢が、REQ-08 にも AC-0X9RWDCN-22-TEXT にも書かれていない。実装する skill と docs/04-tool.md の文には入れるのが望ましい。
+          - 直した原則は直した後の文だけを示すため、人が何を変えたかを確定の画面で比べられない（詳細では git の履歴で見るとしている）。「迷った点を見せてもらって自分で確定する」には、直す前の文も出る方が親切である。
+          - 迷わず削除・両方残す・停止して通知するで決めた場合の確認は、手順の文の検査だけで、AI が実際にそう動くかは受入基準で確かめられない。
+          - PRINCIPLE-UNCHECKED は受入基準を持つ要求が参照していれば消えるので、守られているかの中身の確認は通常のテストとレビュー（人の答えのとおり）に頼る。
+          - sdh check の SIGNOFF-STALE（feature・verify）は確認のし直しが要る。ENV-DECLARED の警告 3 件は今回の差分の仕様が扱う内容ではない。未観測 38 件と仮定 1 件の中身は確認していない。
     - panelist: skeptic-1
       stance: skeptic
-      vote: approve
-      reason: ストーリーの「人だけが使うコマンドの名前を含む文を、止められずにファイルへ書きたい」は、issue の再現例と cat・tee・git commit -F -・gh の --body-file の形について REQ-0017-19 と AC-0017-75・76・78 で満たされ、読み飛ばせない形を今までどおり読むので制限も緩まない。差し戻すほどの抜け道や欠けは見つからなかった（仕様と今の shell.rs を読んだ確認で、bash での実行はしていない）。
+      vote: reject
+      reason: ストーリーの「自分で確定し、守られているか確かめたい」には概ね応えていますが、原則の ID を作る入口が機能仕様の中で矛盾しています。AC-0X9RWDCN-01-VALID は `sdh new id PRN --key KEEP` を使う一方、FEAT-0002 の REQ-0002-11-ID と AC-0002-38-ID-USAGE は PRN を含まない種類だけを受け付けると定めていて、実装と検証で両方を満たせません。
       concerns:
-          - 読み飛ばせる形が狭く、同じ Bash に sdh check・ls・wc を続ける、git -C を使う、git commit の出力を | tail に渡す、などでは本文を読むので拒否が残る。作業が中断する困りごとは一部残るため、詳細の限界にこの例を書き、AI が避け方（ファイルを書く呼び出しを分ける）を分かるようにするとよい。
-          - AI がよく使う gh pr create --body "$(cat <<'EOF' …)" と git commit -m "$(cat <<'EOF' …)" は条件 (2) で対象外。今の字句は二重引用符の中を 1 語として読むので、実装では「本文もコマンドとして読む」を今の読み方のままと解し、この形を新たに拒否しないこと（本文に " が無い場合が今も通ることをテストで固定するとよい）。
-          - 区切りの行より前に、引用符の中の改行がある形（cat <<'E'; echo "（改行）E（改行）"; sdh approve model）では、bash の本文は引用符の外の最初の改行の後から始まる。生の改行で本文を始める実装だと抜け道になるので、実装のテストに足すとよい。\<<E（ヒアドキュメントではない）の後の行も同じ。
-          - 条件 (4)（echo・mkdir・git add などがヒアドキュメントを受け取る形）と、条件 (5) の本文の ${ には、拒否を確かめる受入基準が無い。
+          - '[要修正] spec/features/FEAT-0002-TEMPLATE.yaml の REQ-0002-11-ID（75 行目）の種類の一覧に PRN を加えてください。今回の差分では FEAT-0002 が変わっていません。'
+          - '[要修正] 同じファイルの AC-0002-37-ID に PRN を加え、AC-0002-38-ID-USAGE の使い方の文を PRN を含む形に直してください（並び順も決めてください）。tests/acceptance/feat_0002_template.rs は今の使い方の文を完全一致で検査しています。'
+          - '[要修正] spec/detail/FEAT-0002-TEMPLATE.md の 16 行目（`sdh new id` が受け付ける種類の一覧）にも PRN を加えてください。docs/02-spec-format.md と docs/04-tool.md の一覧は実装の工程で合わせる必要があります。'
+          - '[任意] REQ-0X9RWDCN-08-PROCEDURE と AC-0X9RWDCN-22-TEXT には、原則に関わる要求の principles 欄に ID を書き、受入基準とテストを付けるという AI の手順がありません。完了時の停止は参照が 1 件あれば解けるので、ストーリーの「以後の設計・実装・テストで守られているか」のために手順へ加えることを勧めます。'
+          - '[任意] 確定する候補が無いときに sdh examine principles が終了コード 1 で拒否することは、AC-0X9RWDCN-06-CONFIRM にだけあり、REQ-0X9RWDCN-03-EXAMINE の文にはありません。'
+          - '[確認範囲] 要判断事項は前回より件数が増えています（R4 は 83 件から 92 件、R6 は 250 件から 249 件、R8 は 9 件から 16 件）。R8 で増えた 7 件の中身は個別には確かめていません。'
+          - '[確認範囲] sdh check の SIGNOFF-STALE は確認待ちによるものです。ENV-DECLARED の 3 件は今回のストーリーに関わる差し戻し理由にしていません。'
     - panelist: skeptic-2
       stance: skeptic
       vote: approve
-      reason: ストーリーの困りごと（PR の説明や文書を書くだけで拒否され、作業が中断する）は、issue の再現の形である cat > ファイル <<'E' と、--body-file -・-F - で解けます（AC-0017-75）。読み飛ばせない形は今までどおり読むので、差し戻すほどの新しい抜け道や、次の工程を止める曖昧さは見つかりませんでした。
+      reason: ストーリーの want（候補と迷った点を見て人が自分で確定し、守られているかを確かめる）と so_that（細かい確認で止めない）に、REQ-01 から 08 と受入基準が対応しています。人の答え（作業は進めて完了は止める、直したら関わる分だけやり直す、参照する要求が無くても完了を止める、ぶつかれば人が選ぶ）との食い違いも見当たらず、差し戻すほどの欠けはありません。
       concerns:
-          - git commit -m "$(cat <<'EOF' … EOF)" と gh pr create --body "$(cat <<'EOF' … )" は AI がよく使う形だが、条件 (2) で今までどおり拒否される。詳細の限界に、代わりの書き方（-F -・--body-file -）と一緒に書くとよい。
-          - '同じ Bash に ls・grep・rm・git switch・| tail などや、行頭の # コメントがあるだけで読み飛ばさなくなり、「ほかのコマンドも止まる」中断は残る。これも限界として詳細に書くとよい。'
-          - cat > /tmp/s <<'E' の後に git push --receive-pack='sh /tmp/s' . を続けると、条件 (1)〜(5) を満たしたまま本文が実行されうる（未実行で確認）。意図した回避の範囲だが、残す限界の例に足すか、git push の引数を限るかを、実装で決めるとよい。
-          - 「引用符の外の $'…' は \' で閉じない」を直接確かめる受け入れ条件が無い。AC-0017-80 の $' の例は、この読み方をしなくても通りうるので、実装のテストに echo $'\'' の後の sdh approve model などを足すとよい。
-          - 条件 (3) は、VAR=値 を前に付けたコマンドの扱いを書いていない。実装では、一覧に無いコマンドとして読み飛ばさない側にするべき（GIT_EDITOR= などで本文を実行できるため）。
-          - issue は <<E について $( ) とバッククォートの中だけを調べる案だが、仕様は本文全体を読むので、置き換えを含む引用符無しの本文では、文中の行頭のコマンド名で拒否が残る。制限を緩めない側なので受け入れる。
+          - 人の答えは「どこがぶつかるかを示し、原則を直すか、要望を変えるかを人が決める」です。戦術設計の POL-0X9R4KK7 にはこのとおり書かれていますが、REQ-08 と AC-22 は「停止して人が選ぶ」までで、「ぶつかる所を示す」と二つの選択肢を検査しません。実装では POL の文に合わせて skill に書き、テストでも確かめてください。
+          - 原則を直しても、検査範囲・戦略設計・戦術設計の確認は失効しません（REQ-06、AC-19）。直した原則に設計が反していないかは、後の AI レビューと合議に頼ることになります。
+          - spec/principles.yaml が YAML としては読めるが形の誤りがある場合（確定済みの原則から迷った点の欄を消した場合など）に、sdh complete を拒否するかが REQ-05 と受入基準で決まっていません。REQ-05 は「読めない間」だけを定め、AC-02 は sdh check の誤りだけを定めています。実装で「読めない」に含めるかを決めてください。
+          - sdh ci が未確定の原則の候補をどう扱うかは書かれていません。REQ-04 と AC-14 は承認と合議の記録の誤りだけを定めており、完了を止めるのは sdh status と sdh complete です。
