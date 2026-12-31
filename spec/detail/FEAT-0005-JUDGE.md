@@ -1,7 +1,7 @@
 ---
 format: sdh/detail@1
 derives_from:
-  - { id: FEAT-0005-JUDGE, blob: 6ffbb5e99d6cc313b6c9d98749635514467aae55 }
+  - { id: FEAT-0005-JUDGE, blob: dac222d31d3628c26c6d07673f4d84317a71e2ae }
 ---
 # FEAT-0005-JUDGE の詳細
 
