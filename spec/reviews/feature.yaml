@@ -1,7 +1,7 @@
 format: sdh/review@1
 bundle: feature
-round: 1
-at: "2026-12-31T15:47:30Z"
+round: 2
+at: "2026-12-31T15:49:41Z"
 tool_version: 0.12.9
 files:
     - path: spec/contexts/attestation/model.yaml
@@ -69,7 +69,7 @@ files:
     - path: spec/features/FEAT-0021-WORDING.yaml
       blob: c91d402f2c07dd8e313c8d773fcf7984505f153a
     - path: spec/features/FEAT-0022-PROCEDURE.yaml
-      blob: d3fe97a5476a6a174b07200d363bf5374bbda6af
+      blob: a49e6869ba73594e18ebcf338fd7de3703cf4a8a
     - path: spec/features/FEAT-0023-DISTRIBUTE.yaml
       blob: a13860bbf0b64b0b2e4168f94cd942256e5912da
     - path: spec/features/FEAT-0024-COMPAT.yaml
