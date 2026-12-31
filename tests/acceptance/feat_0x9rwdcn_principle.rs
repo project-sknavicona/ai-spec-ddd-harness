@@ -787,6 +787,7 @@ fn ac_0x9rwdcn_22_procedure() {
     let procedure = [
         "ストーリーを残したときと、人の答えが増えたときに",
         "比較し",
+        "出し直しません",
         "原則の候補と迷った点を人に見せ",
         "聞かずに決める",
         "理由を書",
@@ -808,7 +809,7 @@ fn ac_0x9rwdcn_22_procedure() {
     ];
     has("skills/sdh-story/SKILL.md", &procedure);
     has("docs/04-tool.md", &procedure);
-    for skill in ["change", "feature", "field", "implement", "model", "observe", "repair", "status", "strategy", "verify"] {
+    for skill in ["change", "feature", "field", "implement", "migrate", "model", "observe", "panel", "repair", "status", "story", "strategy", "verify"] {
         has(&format!("skills/sdh-{skill}/SKILL.md"), &["「原則の扱い」で聞かずに決められる"]);
     }
     has("skills/sdh-run/SKILL.md", &["原則の候補を探します"]);
