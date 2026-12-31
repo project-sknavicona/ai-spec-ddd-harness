@@ -1,16 +1,16 @@
 format: sdh/panel@1
 bundle: feature
-story: STORY-0X9QK4PA-PRINCIPLES
-delegation: "2026-12-31T04:22:31Z"
+story: STORY-0XAXK691-PANEL-FINDINGS
+delegation: "2026-12-31T15:25:31Z"
 round: 1
 result: approved
-at: "2026-12-31T06:55:30Z"
-tool_version: 0.12.10
+at: "2026-12-31T15:50:29Z"
+tool_version: 0.12.9
 files:
     - path: spec/contexts/attestation/model.yaml
       blob: 40b489b2cfabd21291aee75e7c71a4a6f9db5b1c
     - path: spec/contexts/confirmation/model.yaml
-      blob: b51eb2421586499a4b054b2d8bf901b40239a081
+      blob: 91176000ec69b539ccb1bbec344f672377649a01
     - path: spec/contexts/foundation/model.yaml
       blob: a5ca763849108c32494ca363ec43b003f58ba920
     - path: spec/contexts/gate/model.yaml
@@ -18,7 +18,7 @@ files:
     - path: spec/contexts/observation/model.yaml
       blob: aac082fb98e747f635e33ffb53e862c2790ec8ad
     - path: spec/contexts/procedure/model.yaml
-      blob: 74c26b4d6db4fcbf73ed4d29d8c241d9bd2b7a55
+      blob: 7a26249dcab155eee4295a4ea28ae2baa539166a
     - path: spec/contexts/showcase/model.yaml
       blob: b1756d19440ca9fb7bca8f93f0e9e4dc34cef368
     - path: spec/contexts/specification/model.yaml
@@ -48,21 +48,21 @@ files:
     - path: spec/features/FEAT-0009-EXTERNAL.yaml
       blob: 1ae33ee6a5628e976a25cadcb981176851c72691
     - path: spec/features/FEAT-0010-RECEIPT.yaml
-      blob: 74986fc17dbba03d31cc244298b2ca6dc4470215
+      blob: b9df5e3e3bc964ced09a0651da3f83e91a4f2b1e
     - path: spec/features/FEAT-0011-RECHECK.yaml
       blob: ae9c2304b5c6314ab0a3528777069fb3a1877fe7
     - path: spec/features/FEAT-0012-SIGNOFF.yaml
-      blob: 9cd4574d39c28b3109f402f1a8e1eedd798ddb89
+      blob: a3939cf1d27f4d97b90e4c187e7913fcae381daf
     - path: spec/features/FEAT-0013-PANEL.yaml
-      blob: a454557b5743be2dd90eaae910d9387db72d2a3d
+      blob: 682abfc1a1e44c7875993e7e796402a5707bf940
     - path: spec/features/FEAT-0014-REWORK.yaml
       blob: bf9b7680bf82070e06920517f560b85fc7c9e985
     - path: spec/features/FEAT-0015-DECISION.yaml
-      blob: 526b62c52c408721b64444f33f5ea23bcb15b360
+      blob: 2be5d1fdd08671c79759be2bfc717d2a6848707e
     - path: spec/features/FEAT-0016-CIRECORD.yaml
       blob: f1fcb068361a89884e5ab6f5ca3f575e7f70cc2d
     - path: spec/features/FEAT-0017-GATE.yaml
-      blob: e1d459324f0e80c30cda62d605b46485150a7b17
+      blob: 55c3d1c32e6f6f3a6f69cd581ce0d74cd4ae8878
     - path: spec/features/FEAT-0018-CONTRACT.yaml
       blob: d0c9cdfbefff66abbea7c44e81275bffad34e5fd
     - path: spec/features/FEAT-0019-EXPLAIN.yaml
@@ -72,9 +72,9 @@ files:
     - path: spec/features/FEAT-0021-WORDING.yaml
       blob: c91d402f2c07dd8e313c8d773fcf7984505f153a
     - path: spec/features/FEAT-0022-PROCEDURE.yaml
-      blob: 7cf2b35ed02a1f7b1d99762827b1dd4d55c481d6
+      blob: a49e6869ba73594e18ebcf338fd7de3703cf4a8a
     - path: spec/features/FEAT-0023-DISTRIBUTE.yaml
-      blob: 8a63d34fe19b0c4a6ed1f30613b61e253f735718
+      blob: a13860bbf0b64b0b2e4168f94cd942256e5912da
     - path: spec/features/FEAT-0024-COMPAT.yaml
       blob: 3f5659a8d8c1f437f1dcce55eeb5ae8ac8c210f1
     - path: spec/features/FEAT-0025-ENVIRONMENT.yaml
@@ -82,11 +82,13 @@ files:
     - path: spec/features/FEAT-0026-MIGRATE.yaml
       blob: c424a8f408a46d3132c878648b3d1941db273b6e
     - path: spec/features/FEAT-0027-MERGE.yaml
-      blob: 5eedf6e52afcccf1992baec9ab11c00c2fb7ce77
+      blob: 7decad2f14f8b1a60b640205ba8f5b276c6b41dc
     - path: spec/features/FEAT-0028-COMPLETE.yaml
       blob: bb2cc969bb3428fa6a0b7f044904a3f22020f6de
     - path: spec/features/FEAT-0X9RWDCN-PRINCIPLE.yaml
-      blob: 312827010c8c95b54cbdb91f5f7c72dea4493476
+      blob: 561002041d8ae4688c490fcbc820b39e4ffd518f
+    - path: spec/features/FEAT-0XAYH0KW-RISK.yaml
+      blob: 54ebae2c35b8d575158272b161e93155a44b36af
     - path: spec/flows/FLOW-0001-CONTENT-DIGEST.yaml
       blob: 89fee727645ebb2b3976a226aee3b01de100d1ae
     - path: spec/flows/FLOW-0002-ACCEPTANCE-RESULT.yaml
@@ -119,43 +121,52 @@ votes:
     - panelist: advocate-1
       stance: advocate
       vote: approve
-      reason: ストーリーの候補と迷った点を見て人が確定する、守られているかを確かめる、細かい確認で止まらない、の 3 つは REQ-0X9RWDCN-01〜08 と受入基準に落ちています。人の答え（作業は進め完了は止める、参照の無い確定原則は完了を止める、直したら関わる分だけやり直す、ぶつかれば人が選ぶ）とも食い違いは見つかりません。承諾の案内は AC-0028-37-PRINCIPLE-PAGE があり、受領証で pass なので、差し戻すほどの欠けはありません。
+      reason: ストーリーの「合議・指摘・テストを要る分に絞り、残るリスクは容認して一覧で管理したい」は、合議の 3 体化、指摘のレベル、テスト範囲、リスクの容認と一覧のそれぞれで受入基準まで決まっていて、人の答え 2 件（3 体中 2 票で可決し記録済みの 5 体は有効、容認できるのは人だけ）と食い違いません。追加の REQ-0022-13-PANEL-SIZE と AC-0022-29 で、手順と合議役を 3 体にすることも約束され、任せた作業が 5 体の手順のまま票を拒否される穴が埋まりました。
       concerns:
-          - 承諾の案内（src/showcase/presentation/explain/completion.rs:18）は、原則の審査の記録を確定に数えられない場合にも「原則の候補か、削除して審査し直していない原則があります」と出し、理由を言い切れていません。次にすること（sdh examine principles）は合っていて、完了の拒否も別に効くので、差し戻すほどではありません。後で文言を直すとよいです。
-          - REQ-0028-07-EXPLAIN と AC-0028-37 は、原則の候補と削除の 2 つの場合だけを定め、記録を数えられない場合の頁の表示は定めていません。承諾を止める側は REQ-0X9RWDCN-05-BLOCK と AC-0X9RWDCN-23-HAND-RECORD にあります。
-          - sdh check はエラー 0 件です。未観測 33 件の中身は、テキスト出力に無いため確かめていません。SIGNOFF-STALE はこの合議の後に確認し直す対象です。ENV-DECLARED の警告 3 件は、このストーリーの範囲外と見ています。
+          - '実装の工程で直すもの（仕様の差し戻しまでは不要）: src/confirmation/presentation/delegate.rs:97 の委任の確認文と、src/gate/presentation/status_text.rs:166・169 の状態の文が「賛成派 2・中立 1・反対派 2」「5 体」のままで、これを直接直すことを約束する受入基準は見当たりません。残すと、任せる人に誤った体数を示します。'
+          - skills の sdh-change・sdh-feature・sdh-model・sdh-verify は上の状態の文を引用していて、AC-0022-29 の対象外です。状態の文を直すときに一緒に直してください（文がずれれば、引用の検査 AC-0022-23 で見つかる見込みです。テストは実行していません）。
+          - README.md と docs/00・01・04・05 にも 5 体・3 票以上の記述が残っています。実装の工程で直してください。
+          - AC-0022-29 は sdh-panel に「2 票以上」があることは見ますが、今の「3 票以上」が消えることは見ません。実装で消してください。
+          - sdh complete と sdh status が出すのは Medium 以上だけで、容認していない Low の指摘は件数にも出ません（AC-0XAYH0KW-09）。記録には残るので、直す理由にはしません。
+          - 直さずに残した AI レビューの指摘 1 件（round 2 でも同じ）は、振る舞いが REQ-0XAYH0KW-07-STATUS と AC-17 で決まっているので、進めてよいと考えます。
+          - sdh check の SIGNOFF-STALE は、feature はこの確認の対象で、verify は後の工程で確認し直すものです。ENV-DECLARED の 3 件は今回の差分（仕様だけ）で足したものではないと見ていますが、来歴は確かめていません。未観測 37 件と仮定 1 件の内容は見ていません。
     - panelist: advocate-2
       stance: advocate
       vote: approve
-      reason: ストーリー STORY-0X9QK4PA-PRINCIPLES の want（候補と迷った点を見て人が確定し、守られているか確かめる）と人の答え（AI は作業を進めて完了は止める、直したら関わる確認だけやり直す、参照の無い確定原則も完了を止める）が、FEAT-0X9RWDCN-PRINCIPLE の要求と受入基準、FEAT-0028-COMPLETE の承諾条件と案内の頁（AC-0028-37）に対応している。sdh check のエラーは 0 件で、残る点はまれな異常時の案内文と受入基準の不足にとどまる。
+      reason: ストーリーの「合議・指摘・テストを要る分に絞り、残るリスクは容認して一覧で管理したい」は FEAT-0012・0013・0022・0XAYH0KW の受入基準まで落ちていて、人の 3 つの答えとも食い違わない。今回足した REQ-0022-13 と AC-0022-29 で、手順が 5 体のままになって 3 票でないために任せた作業が止まる欠けも埋まった。sdh check にエラーはない。
       concerns:
-          - 承諾の案内の受入基準は AC-0028-37（原則の候補、削除して審査し直していない原則）にあります。審査の記録を確定に数えられない場合の受入基準は、FEAT-0028 にも REQ-0X9RWDCN-05-BLOCK にもありません。AC-0X9RWDCN-23 は、手で置いた承認と合議の記録を扱うもので、この場合とは別です。src と tests を UNCOUNTED の文言で検索した範囲では、定義と使用箇所（src/confirmation/application/principles.rs）以外にありませんでした。テストの有無は verify で確かめてください。
-          - src/showcase/presentation/explain/completion.rs の案内文は、確定に数えられない記録の場合に理由が実情と合いません。ただし次にすること（sdh examine principles）は正しく、status と complete は専用の理由を出すので、差し戻すほどではありません。直すなら文を 1 つ足し、受入基準を 1 件加えれば足ります。
-          - 文書とコードの食い違いがあります。spec/detail/FEAT-0X9RWDCN-PRINCIPLE.md の 45 行目と REQ-0028-07-EXPLAIN は、案内を出すのは候補か削除した原則があるときと書いています。コード（judged_inputs.rs の has_principles_to_examine）と spec/strategic/context-map.yaml は、確定に数えられないときも出します。
-          - 要判断事項の前の対処の件数（R8 は 9 件、R4 は 83 件）が、今の件数（16 件、92 件）と合いません。全件は確かめていません。
+          - 'Low: 合議の人数を表示する sdh の文言（sdh status の任せ方 src/gate/presentation/status_text.rs:166・169、sdh delegate の確認文 src/confirmation/presentation/delegate.rs:97、src/entry/usage.rs:26）を 3 体にする要求は、仕様を grep した範囲では見当たらない。sdh-change・sdh-feature・sdh-model・sdh-verify の SKILL.md もこの 5 体の文言を引用しているが、AC-0022-29 の対象外。sdh-run と sdh-story は「賛成派 2」が禁じられるので実装で一緒に直ると見込めるが、実装の工程で上の文言と 4 件の skill もまとめて 3 体にする。README と docs/ の「5 体」も同じ。'
+          - 'Low: AI は読むだけの sdh accept --list も拒否される（AC-0XAYH0KW-15）。sdh status は容認済みの一覧を出さないので、人が AI に一覧を尋ねたときは記録ファイルを読むことになる。'
+          - 'Low: 直さずに残した AI レビューの指摘（context-map と方針の文の抜け）は、振る舞いが REQ-0XAYH0KW-07 と AC-0XAYH0KW-17 で決まるので、そのままでよい。'
+          - 'None: ENV-DECLARED の警告 3 件は、このストーリーの範囲外と見た。SIGNOFF-STALE は今回の確認と後の verify で解ける。'
     - panelist: neutral-1
       stance: neutral
       vote: approve
-      reason: ストーリーの「候補と迷った点を見せてもらって自分で確定し、守られているかを確かめたい」は、FEAT-0X9RWDCN の REQ-01 から 08（形の検査、人だけの確定、参照と未参照の警告、完了の停止、直した原則による失効、手順）で実現でき、人の答え（作業は進め完了は止める、参照が無い原則も完了を止める、ぶつかれば人が選ぶ）とも食い違いません。承諾の案内の文言の不足は、案内するコマンドが正しく完了も止まるので、差し戻すほどではありません。
+      reason: STORY-0XAXK691 の「合議・指摘・テストを要る分に絞り、残るリスクは容認して一覧で管理したい」と人の答え 3 件に、要求と受入基準が応えています。前回気になった「手順を 3 体にする要求が無い」点は REQ-0022-13 と AC-0022-29 で埋まりました。sdh check にエラーは無く、AI レビュー（round 2）は今の FEAT-0022 の内容を対象にしているので、次の工程へ進めます。
       concerns:
-          - 承諾の案内（src/showcase/presentation/explain/completion.rs の PRINCIPLES）は、審査の記録を確定に数えられない場合も同じ文「原則の候補か、削除して審査し直していない原則があります」を出し、理由を言い当てていません（principle_block が UNCOUNTED でも needs_examination を true にするため）。打つコマンド sdh examine principles は正しく、examine はこの状態でも記録できるので、人は先へ進めます。次に直すなら、文に「審査の記録を数えられない」を足してください
-          - この場合のページ表示には受入基準がありません。REQ-0028-07-EXPLAIN と AC-0028-37 が挙げるのは、候補と削除の 2 つの場合だけです
-          - REQ-0X9RWDCN-05-BLOCK の「審査の記録があるのに確定に数えられない間」は、受入基準の文のどれにも書かれていません。テスト ac_0x9rwdcn_15_block（tests/acceptance/feat_0x9rwdcn_principle.rs の 517 行目以降）は確かめているので、AC-0X9RWDCN-15 の前提に書き足すと仕様とテストがそろいます
-          - sdh check の警告（起動するコマンドの環境契約が無い ENV-DECLARED 3 件、この後に確認し直す SIGNOFF-STALE 2 件）と、未観測 33 件、仮定 1 件は、この工程を止める理由ではないと判断しました。未観測と仮定の中身は確かめていません
+          - 'Low: sdh 本体の status・delegate・使い方の文は今も「賛成派 2・中立 1・反対派 2」です（src/gate/presentation/status_text.rs:166 と 169、src/confirmation/presentation/delegate.rs:97、src/entry/usage.rs:26）。新しい文言を決める要求はありません。skills はこの status の文を引用していて、AC-0022-29 は sdh-run と sdh-story から「賛成派 2」を無くすことを求めます。実装では本体の文と、引用している skills（sdh-change・sdh-feature・sdh-model・sdh-verify を含む 6 件）を一緒に直してください。引用の一致は REQ-0022-09-QUOTES で確かめられます。'
+          - 'Low: README.md と docs/00・01・04・05 にも「5 体」「3 票以上」の説明が残っていて、直すことを求める受入基準はありません。実装で一緒に直してください。'
+          - 'Low: Low や None の指摘は直さずに残してよい、という手順は REQ-0022-12 にありません。#108 の「指摘を要る分に絞る」効果は、実装で手順に何を書くかに左右されます。'
+          - 'Low: REQ-0XAYH0KW-02 は一覧を人の端末でなくても実行できるとしていますが、AC-0XAYH0KW-15 では AI の sdh accept --list を拒否します。矛盾ではありませんが、AI は容認済みの一覧を人に示せません。'
+          - 'Low: AI レビューで直さずに残した指摘（sdh status の出力が context-map と POL-0XAY68HT の文に無い）は、記述の抜けだけです。振る舞いは REQ-0XAYH0KW-07-STATUS と AC-0XAYH0KW-17-STATUS で決まるので、残してかまいません。'
     - panelist: skeptic-1
       stance: skeptic
       vote: approve
-      reason: STORY-0X9QK4PA-PRINCIPLES の候補と迷った点を見て人が確定すること、確定までは作業を進めて完了と承諾を止めること、原則を直したら関わる確認だけをやり直すこと、ぶつかれば人が選ぶことは、FEAT-0X9RWDCN の要求と受入基準で次の工程が迷わず進める形になっている。承諾の案内は REQ-0028-07 と AC-0028-37 で候補と削除の 2 つの場面を確かめられ、数えられない記録の場面の抜けは差し戻すほどではない。
+      reason: 「合議・指摘・テストを要る分に絞り、残るリスクは容認して一覧で管理したい」と、人の答え（3 体中 2 票以上で可決、5 体の記録は有効、容認は人だけ）は、要求と受入基準になっている。前に挙げた「手順を 3 体にする要求が無い」点は REQ-0022-13-PANEL-SIZE と AC-0022-29 で解消し、差し戻すほどの欠けや食い違いは残っていない。
       concerns:
-          - REQ-0X9RWDCN-05-BLOCK の「原則の審査の記録があるのに確定に数えられない間も同じに扱う」に、対応する受入基準がありません。AC-23 は手で置いた承認と合議の記録、AC-17 は principles.yaml が壊れた場面で、審査の記録そのものが読めないか人の審査でない場面ではありません。src と tests の検索では、この理由文は src にしか出ませんでした。実装は principles.rs:143 にあります。次に直すときは、審査の記録を壊して原則を削除し、complete が拒否する受入基準を足すことを勧めます。
-          - 承諾の案内（completion.rs）の文は、数えられない記録の場面では理由を言い切れていません。ただし、この場面では記録が空扱いになるので、ファイルにある原則はすべて候補になり、打つコマンド sdh examine principles も正しいです。原則が 1 件も無い場合だけ文がずれます。差し戻すほどではありません。REQ-0028-07 もこの場面を書いていません。
-          - REQ-0028-07-EXPLAIN は /b/change:<ID> の頁も対象ですが、AC-0028-37 は /j/ と /spec/ だけです。同じ案内の部品を使うと考えられるので、軽い指摘です。
-          - feature-since-panel.patch では FEAT-0X9RWDCN と FEAT-0028 の詳細などが新規ファイルとして出ていて、前回の合議の後に直した所だけを切り分けられませんでした。今回の中心の 2 機能は現物の全文で確かめ、ほかの機能仕様の差分は中身を確かめていません。
+          - 'Low: REQ-0022-13 は、skills 3 件と agents 3 件の全部に構成・2 票以上・レベル名の書き方を書くと読めますが、AC-0022-29 が構成と「2 票以上」を確かめるのは sdh-panel だけです。実装は AC のとおりで足ります。'
+          - 'Low: AC-0016-21-PANEL（FEAT-0016、未変更）の「賛成が 2 票」は、3 票の合議では通る値です。5 票の記録として読めば正しい内容です。'
+          - 'Low: CI（sdh ci signoffs）とフックが、3 票中 2 票の賛成を通し、1 票を拒否することを直接確かめる受入基準がありません。src/confirmation/domain/panel.rs の Tally::of を共用しているので、実装でテストを足せば足ります。'
+          - 'Low: docs/00・01・04・05 の「5 体」は、今回の受入基準の確認対象外です。実装の工程で合わせて直してください。'
+          - 'Low: 合議役と AI レビュアーが、容認済みのリスク（spec/risks.yaml）を理由に差し戻さないことは、どの要求にもありません。同じものがまた挙がると、時間とトークンの困りごとが一部残ります。'
+          - 'Low: AC-0XAYH0KW-17 の sdh accept --risk のコマンドの形は、内容に改行や引用符があるときに、そのまま貼って一致するかを確かめていません。'
     - panelist: skeptic-2
       stance: skeptic
       vote: approve
-      reason: STORY-0X9QK4PA-PRINCIPLES の「候補と迷った点を見て自分で確定し、守られているかを確かめたい」と、人の答え（作業は進め完了は止める、参照が無くても完了を止める、直したら関わる確認分だけやり直す）は、FEAT-0X9RWDCN-PRINCIPLE の REQ-01 から 08 と FEAT-0028-COMPLETE の REQ-05 から 07 に食い違いなく反映されている。前回挙がった承諾の案内は REQ-0028-07-EXPLAIN と AC-0028-37-PRINCIPLE-PAGE で受入基準とテストが付いたので、次の工程は迷わず進める。
+      reason: 前回の反対理由は、REQ-0022-13 と AC-0022-29 で解消しました。合議の手順が 3 体・2 票以上になり、concerns の書き方も手順に書くことが受入基準になっています。ストーリーの「合議・指摘・テストを要る分に絞り、残るリスクは容認して一覧で管理したい」と、人の 3 つの答えに応える要求がそろい、差し戻すほどの欠けは見つかりませんでした。
       concerns:
-          - REQ-0X9RWDCN-05-BLOCK の「原則の審査の記録があるのに確定に数えられない間も同じに扱う」に、受入基準が無い。実装は src/confirmation/application/principles.rs の principle_block にあるが、src と tests の検索でこの文言を確かめるテストは見つからなかった。AC-0X9RWDCN-23-HAND-RECORD は承認と合議の記録を置く場合で、審査の記録そのものが壊れた場合や人の審査でない場合は確かめていない。まれな異常時なので差し戻しはしないが、受入基準とテストを足すのが望ましい
-          - 同じ REQ の「spec/principles.yaml を読めない間は、未確認の工程が残っていても修正を先に出す」は、AC-17 と AC-29 の前提がどちらも承諾待ちの作業なので、未確認の工程が残る場合の受入基準が無い
-          - completion.rs の案内文「原則の候補か、削除して審査し直していない原則があります」は、審査の記録を数えられない場合の理由を言い切れていない。ただし原則がファイルにあれば全部が候補扱いになるので文は正しい。ずれるのはファイルが空か無い場合だけで、案内するコマンドは正しく、examine で記録し直せるので行き詰まらない。差し戻すほどではない
+          - 'Medium: sdh が出す文言を 1・1・1 に変えることは、受入基準で固定されていません。src の sdh status の任せ方の文（status_text.rs）、sdh delegate の確認の文（「5 体の多数決」）、usage と panel のヘルプ（「5 票」）が対象です。sdh-panel・sdh-story などは status の文を判断の目印として引用しているので、実装で出力と引用を同時に直す必要があります。'
+          - 'Medium: AC-0022-29 の対象外にも、旧い引用と説明が残っています。skills の sdh-change・sdh-feature・sdh-model・sdh-verify の status の引用と、README と docs（00・01・04・05）です。引用と出力の一致は REQ-0022-09 が求めるので、仕様は差し戻さず、実装で「5 体」「5 票」「賛成派 2」を全文検索して直すのがよいです。'
+          - 'Low: 指摘のレベルごとに直すかどうか（Low と None は理由を付けて残してよい、など）は、手順の要求にまだありません。'
+          - 'Low: AI レビューで直さずに残した 1 件は、振る舞いが REQ-0XAYH0KW-07 と AC-0XAYH0KW-17 で決まるので、残してよいです。AI レビューの記録は round 2 で、足した後の FEAT-0022 を対象にしています。'
+          - 'None: sdh check の SIGNOFF-STALE は仕様を変えたことによる想定どおりの失効です。ENV-DECLARED はこのストーリーの範囲外で、エラーはありません。'
