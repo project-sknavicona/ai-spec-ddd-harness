@@ -2,7 +2,7 @@
 format: sdh/detail@1
 derives_from:
   - { id: FEAT-0009-EXTERNAL, blob: 1ae33ee6a5628e976a25cadcb981176851c72691 }
-  - { id: POL-0204-SNAPSHOT-FORM, blob: 867bfcc6921c9d8f03c8c8a82c362a2e633303f1 }
+  - { id: POL-0204-SNAPSHOT-FORM, blob: 0b281d57bee3ef19c0adae6dacb17a74e032e2fa }
 ---
 # 外部のシステムの約束の詳細
 
