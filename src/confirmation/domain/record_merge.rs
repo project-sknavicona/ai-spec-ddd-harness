@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::delegation::{Delegation, DelegationRecords, earliest};
 use super::panel::Panel;
-use super::principle::carried_over;
+use super::principle::merged_entries;
 use super::resolution::ResolutionRecords;
 use super::restart::RestartRecords;
 use super::signoff::{Signoff, record_file, sorted_by_path};
@@ -150,8 +150,9 @@ impl RecordMerge {
     }
 }
 
-/// 原則の審査の記録。両側が変えていれば相手の側にそろえ、自分の側だけで確定した原則を、未確定の項目として残す。
-/// 片側にそろえるだけだと、マージで spec/principles.yaml から消えた原則が、審査なしで無くなるため。
+/// 原則の審査の記録。両側が変えていれば相手の側の記録にし、自分の側だけで確定した原則を、未確定の項目として残す。
+/// 片側が削除し、もう片側が変えたときは、残っている側の記録を使う。
+/// 相手の側の記録にするだけだと、マージで spec/principles.yaml から消えた原則が、審査なしで無くなるため。
 /// 片側の記録が無ければ、ある側を残す。
 fn decide_principles(path: &str, blobs: &Blobs, read: &ReadBlob) -> Result<MergedRecord, Vec<UnreadableSide>> {
     if let Some(source) = one_side(&blobs.ours, &blobs.theirs, &blobs.base) {
@@ -162,11 +163,10 @@ fn decide_principles(path: &str, blobs: &Blobs, read: &ReadBlob) -> Result<Merge
         return Ok(taken(source, blobs));
     }
     let sides = three::<Signoff>(path, blobs, read, &|_| Ok(()))?;
-    let carried = carried_over(&sides.ours.files, &sides.theirs.files, &sides.base.files);
-    if carried.is_empty() {
+    let Some(entries) = merged_entries(&sides.ours.files, &sides.theirs.files, &sides.base.files) else {
         return Ok(taken(MergeSource::Theirs, blobs));
-    }
-    let files = sorted_by_path([sides.theirs.files.clone(), carried].concat());
+    };
+    let files = sorted_by_path(entries);
     let composed = emit(&Signoff { files, ..sides.theirs }.to_yaml()).into_bytes();
     Ok(MergedRecord { source: MergeSource::Both, blob: Some(blob_id(&composed)), composed: Some(composed) })
 }

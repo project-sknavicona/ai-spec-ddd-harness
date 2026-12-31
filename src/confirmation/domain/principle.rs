@@ -41,14 +41,27 @@ pub fn principle_of_entry(path: &str) -> Option<&str> {
 /// マージで相手の側の記録に無かった原則の項目に書く値。文のハッシュ値と一致しないので、確定に数えない。
 const UNCONFIRMED: &str = "unconfirmed";
 
-/// マージで両側が原則の審査の記録を変えたときに、相手の側の記録へ追加する項目（POL-0605-RECORD-MERGE）。
-/// 自分の側が追加か変更した原則で、相手の側の記録に無いもの。審査し直すまで、候補か削除した原則になる。
-/// 自分の側が分かれる前のままの項目は、相手の側で削除を審査したので、追加しない。
-pub fn carried_over(ours: &[RecordedFile], theirs: &[RecordedFile], base: &[RecordedFile]) -> Vec<RecordedFile> {
+/// マージで両側が原則の審査の記録を変えたときの、項目の一覧（POL-0605-RECORD-MERGE）。
+/// 相手の側の一覧に、自分の側が追加か変更した原則のうち、相手の側に無いか分かれる前のままのものを、
+/// 未確定の項目にして入れる。審査し直すまで、候補か削除した原則になる。
+/// 自分の側が分かれる前のままの項目は、相手の側で削除を審査したので、入れない。
+/// 入れる項目が無ければ None（相手の側の記録をそのまま使う）。
+pub fn merged_entries(ours: &[RecordedFile], theirs: &[RecordedFile], base: &[RecordedFile]) -> Option<Vec<RecordedFile>> {
     let number = |file: &RecordedFile| principle_of_entry(&file.path).map(|id| PrincipleId::new(id).number().to_string());
-    let is_in_theirs = |file: &RecordedFile| theirs.iter().any(|other| number(other) == number(file));
-    let kept = ours.iter().filter(|file| !is_in_theirs(file) && !base.contains(file));
-    kept.map(|file| RecordedFile { path: file.path.clone(), blob: UNCONFIRMED.to_string() }).collect()
+    let is_left_by_theirs = |file: &RecordedFile| {
+        theirs.iter().find(|other| number(other) == number(file)).is_none_or(|other| base.contains(other))
+    };
+    let carried: Vec<RecordedFile> = ours
+        .iter()
+        .filter(|file| !base.contains(file) && is_left_by_theirs(file))
+        .map(|file| RecordedFile { path: file.path.clone(), blob: UNCONFIRMED.to_string() })
+        .collect();
+    if carried.is_empty() {
+        return None;
+    }
+    let is_replaced = |file: &RecordedFile| carried.iter().any(|other| number(other) == number(file));
+    let kept: Vec<RecordedFile> = theirs.iter().filter(|file| !is_replaced(file)).cloned().collect();
+    Some([kept, carried].concat())
 }
 
 /// 今の原則を、審査の記録と比べた結果。
