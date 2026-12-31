@@ -1,7 +1,7 @@
 format: sdh/review@1
 bundle: verify
-round: 2
-at: "2026-12-31T06:50:11Z"
+round: 1
+at: "2026-12-31T07:09:35Z"
 tool_version: 0.12.10
 files:
     - path: spec/contexts/attestation/model.yaml
@@ -113,7 +113,7 @@ files:
     - path: spec/flows/FLOW-0X9RA05V-PRINCIPLE-BLOCK.yaml
       blob: 1c01e38aad0a71352d244cb13375a74802844694
     - path: code#field
-      blob: bfb785bba08a34d732c8b1d9883d1942ff24184a
+      blob: 9e290c7d5055d77f1da5230c7bace4f6b988e847
 reviews:
     - reviewer: code-reviewer
       findings: []
