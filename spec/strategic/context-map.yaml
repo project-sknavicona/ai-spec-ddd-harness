@@ -102,14 +102,14 @@ relations:
     upstream: specification
     downstream: verdict
     pattern: customer-supplier
-    rationale: "AI が決めた：仕様の要素・法則の選択・案件の法則・詳細（spec/detail/）と、工程成果物の一覧・入るファイル・前の工程を受け取り、判定と影響範囲の計算をする。環境契約と、結果を古いとみなす日数も受け取る。確定した原則と、要求が参照する原則の ID も受け取る。ID の番号の読み方（番号とキーワードの分け方）は specification が決めたものを使い、自分では持たない"
+    rationale: "AI が決めた：仕様の要素・法則の選択・案件の法則・詳細（spec/detail/）と、工程成果物の一覧・入るファイル・前の工程を受け取り、判定と影響範囲の計算をする。環境契約と、結果を古いとみなす日数も受け取る。原則と、要求が参照する原則の ID も受け取る。どれが確定しているかは confirmation が記録から求め、ほかの判定の入力と一緒に渡す。ID の番号の読み方（番号とキーワードの分け方）は specification が決めたものを使い、自分では持たない"
     carries: [AcceptanceId, ContentDigest, BundleName, SnapshotDigest, PrincipleId]
   - id: REL-0012-SPEC-CONFIRM
     upstream: specification
     downstream: confirmation
     pattern: customer-supplier
-    rationale: "AI が決めた：工程成果物の名前と、入るファイルのハッシュ値、受入基準の ID、一人で通す条件、ストーリーを受け取って記録する。ID の番号の読み方（番号とキーワードの分け方）は specification が決めたものを使い、自分では持たない"
-    carries: [ContentDigest, BundleName, AcceptanceId]
+    rationale: "AI が決めた：工程成果物の名前と、入るファイルのハッシュ値、受入基準の ID、一人で通す条件、ストーリーを受け取って記録する。原則と原則の候補、要求が参照する原則の ID も受け取り、確定していないものがあるか、原則を直したときにどの確認が失効するかを決める。ID の番号の読み方（番号とキーワードの分け方）は specification が決めたものを使い、自分では持たない"
+    carries: [ContentDigest, BundleName, AcceptanceId, PrincipleId]
   - id: REL-0013-SPEC-GATE
     upstream: specification
     downstream: gate
@@ -203,7 +203,7 @@ relations:
     upstream: confirmation
     downstream: gate
     pattern: customer-supplier
-    rationale: "AI が決めた：審査・承認が有効か、確認した回数、任せ方（委任の状態と期限、承諾待ちか）、一人で通した工程成果物とその不備の訂正を受け取り、先の工程の成果物を書いてよいかを決める。Bash で書かれた合議の記録・審査・承認の記録と、委任の記録に足した期限の始まりについては、sdh panel が書いたものかを確認し直した結果と、読めない記録のパスと理由を受け取り、書き込みを取り消させるかと、その理由に使う。git のマージの途中では、記録の合わせ方で決まる内容を受け取り、マージで変わっただけの記録を AI の書き換えとみなさないために使う。作業の終わりの検査は、審査・承認を通して判定を呼ぶ"
+    rationale: "AI が決めた：審査・承認が有効か、確認した回数、任せ方（委任の状態と期限、承諾待ちか）、一人で通した工程成果物とその不備の訂正、確定していない原則や原則の候補があるかを受け取り、先の工程の成果物を書いてよいかを決める。Bash で書かれた合議の記録・審査・承認の記録と、委任の記録に足した期限の始まりについては、sdh panel が書いたものかを確認し直した結果と、読めない記録のパスと理由を受け取り、書き込みを取り消させるかと、その理由に使う。git のマージの途中では、記録の合わせ方で決まる内容を受け取り、マージで変わっただけの記録を AI の書き換えとみなさないために使う。作業の終わりの検査は、審査・承認を通して判定を呼ぶ"
     carries: [BundleName]
   - id: REL-0027-CONFIRM-SHOWCASE
     upstream: confirmation
@@ -224,7 +224,7 @@ public_contracts:
     items:
       - name: "sdh examine・sdh approve <工程成果物>"
         description: "人の端末で審査・承認を記録する"
-        data: "引数は工程成果物の名前（principles・field・strategy・model・feature・verify・change:<ID>）、--root、--today（YYYY-MM-DD）、-y。標準入力で確認（y/N）と、要判断事項ごとの理由を受け取る。principles は承認だけで確定する。確定した原則を直すと、その原則を参照する要求がある場合は feature と verify の確認が失効する。spec/examinations/・spec/approvals/ と、理由を残す spec/resolutions/ に記録を書く。任されている作業の最後の工程成果物を初めて確認したときは、spec/delegations.yaml の委任にその日時も書く。終了コードを返す"
+        data: "引数は工程成果物の名前（principles・field・strategy・model・feature・verify・change:<ID>）、--root、--today（YYYY-MM-DD）、-y。標準入力で確認（y/N）と、要判断事項ごとの理由を受け取る。principles は審査だけで確定し、書いた本人も確定できる。確定した原則を直すと、その原則を参照する要求がある場合は feature と verify の確認が失効する。変更要求の確認（change:<ID>）は、その変更の差分を確認した記録なので失効させない。spec/examinations/・spec/approvals/ と、理由を残す spec/resolutions/ に記録を書く。任されている作業の最後の工程成果物を初めて確認したときは、spec/delegations.yaml の委任にその日時も書く。終了コードを返す"
         change_risk: "工程成果物の名前を変えると、手順書どおりに実行した人のコマンドが失敗する。人の端末の判定をゆるめると、AI が審査・承認を記録できてしまう"
       - name: "sdh delegate・sdh undo・sdh restart・sdh accept"
         description: "人の端末で、委任・取り消し・見直し・警告の受容を記録する"
@@ -236,7 +236,7 @@ public_contracts:
         change_risk: "人の端末の判定をゆるめると、AI が自分の作ったものを承諾できてしまう。承諾しなくても作業が終わるようにすると、人が使って足りないと気づいたときに、任せ直しが要る"
       - name: "sdh status"
         description: "工程の位置と、次にすることを表示する"
-        data: "日本語の文。工程成果物ごとの状態・回数・任せ方・デモの状態・委任の期限・次に実行するコマンド。確定していない原則の候補か、直した後に確定していない原則があれば、次にすることに sdh approve principles を出し、「すべての工程が確認済みです」と「人の承諾」は出さない。確認するものが残っていないとき、自分（git の user.email）が任せた承諾待ちの委任が無ければ「すべての工程が確認済みです」を出す。あれば、sdh complete が受け付ける状態なら「人の承諾」、内容が変わっていて受け付けないなら、テストと AI レビューをやり直すことを出す。ほかの人の承諾待ちは、次にすることを変えずに知らせるだけにする。AI の手順は「AI の合議」「人の承諾」「〜にまとめられます」「見直しの提案」「spec/ がありません」「次にすること」「すべての工程が確認済みです」の文を読む"
+        data: "日本語の文。工程成果物ごとの状態・回数・任せ方・デモの状態・委任の期限・次に実行するコマンド。確定していない原則の候補か、直した後に確定していない原則があれば、次にすることに sdh examine principles を出し、「すべての工程が確認済みです」と「人の承諾」は出さない。確認するものが残っていないとき、自分（git の user.email）が任せた承諾待ちの委任が無ければ「すべての工程が確認済みです」を出す。あれば、sdh complete が受け付ける状態なら「人の承諾」、内容が変わっていて受け付けないなら、テストと AI レビューをやり直すことを出す。ほかの人の承諾待ちは、次にすることを変えずに知らせるだけにする。AI の手順は「AI の合議」「人の承諾」「〜にまとめられます」「見直しの提案」「spec/ がありません」「次にすること」「すべての工程が確認済みです」の文を読む"
         change_risk: "AI の手順がこの文を読んで次の工程を選ぶので、「次にすること」の言い回しを変えると、AI が作業を停止するか違う工程へ進む。承諾待ちの間に「すべての工程が確認済みです」と出すと、AI は人が承諾していない作業を完了と伝える"
       - name: "sdh explain"
         description: "ブラウザーで資料とデモを見る。zip にも出力する"

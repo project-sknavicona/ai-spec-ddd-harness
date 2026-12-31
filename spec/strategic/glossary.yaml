@@ -206,9 +206,13 @@ terms:
     code_name: Principle
     meanings:
       - { context: specification, definition: "案件で複数の要望に共通する、何があっても守ることで、人が確定したもの。AI が書いた未確定のものは原則の候補と呼び、迷った点を添える。要求が参照し、受入基準のテストと AI レビューで守られていることを検証する。判定の法則（Law）や集約の不変条件と違い、コードの観測事実だけからは判定しない。constitution の原則（sdh の手法の原則）とは別のもの" }
+  - term: 原則の ID
+    code_name: PrincipleId
+    meanings:
+      - { context: specification, definition: "原則を指す ID（PRN-<番号>-<キーワード>）。要求の principles の欄で参照する" }
   - term: 原則の確定
     meanings:
-      - { context: confirmation, definition: "人が端末で工程成果物 principles を承認すること。AI の合議と委任では確定できない。確定するまで、任せた作業は進められるが、完了の扱いにも承諾にもできない" }
+      - { context: confirmation, definition: "人が端末で工程成果物 principles を審査すること（sdh examine principles）。書いた本人が確定できるように、承認ではなく審査にする。AI の合議と委任では確定できない。確定するまで、任せた作業は進められるが、完了の扱いにも承諾にもできない" }
   - term: 原則との衝突
     meanings:
       - { context: procedure, definition: "確定した原則を守ると要望に応えられない状態。AI は作業を停止して衝突する箇所を示し、原則を直すか要望を変えるかを人が選び、答えをストーリーの questions に記録する" }
