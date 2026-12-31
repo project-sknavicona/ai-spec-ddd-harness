@@ -77,6 +77,9 @@ chapters:
   - story: STORY-0X5JH0GB-HEREDOC
     title: 文を書くだけで拒否されないようにする
     narration: "AI と作業する人は、AI が説明を書くだけで拒否され、作業が止まることに困っていました。今は、実行されないと確かめられる書き方なら、そのまま書けます。"
+  - story: STORY-0X9QK4PA-PRINCIPLES
+    title: "要望に共通する原則"
+    narration: "何があっても守ってほしいことは、複数の要望に、ばらばらに書かれています。めったに起きない異常は人が追いきれず、AI にお任せになっていました。"
 scenes:
   - title: "sdh とは"
     lines:
@@ -140,6 +143,11 @@ scenes:
   - from: { story: STORY-0010-NUMBERING, scene: 3 }
   - from: { story: STORY-0010-NUMBERING, scene: 4 }
   - from: { story: STORY-0X5JH0GB-HEREDOC, scene: 3 }
+  - from: { story: STORY-0X9QK4PA-PRINCIPLES, scene: 3 }
+  - from: { story: STORY-0X9QK4PA-PRINCIPLES, scene: 4 }
+  - from: { story: STORY-0X9QK4PA-PRINCIPLES, scene: 5 }
+  - from: { story: STORY-0X9QK4PA-PRINCIPLES, scene: 6 }
+  - from: { story: STORY-0X9QK4PA-PRINCIPLES, scene: 7 }
   - title: "まとめ"
     lines:
       - { text: "最後に、ここまでの内容をまとめます。" }
@@ -147,6 +155,7 @@ scenes:
       - { text: "人の確認が済むまで、AI は次の工程へ進めません。", focus: "b" }
       - { text: "環境が変わって前提が成り立たなくなったときも、不合格として分かります。", focus: "a" }
       - { text: "まだ確認していないこともあります。", focus: "c" }
+      - { text: "原則を確定する機能は、実際の作業では、まだ使っていません。", focus: "c" }
       - { text: "テストは 3 つの OS で合格していますが、実際の作業で使ったのは Linux だけです。", focus: "c" }
       - { text: "環境の毎日の確認は、GitHub の上では、まだ動かしていません。", focus: "c" }
       - { text: "既存のプロジェクトの移行も、設計から後は、まだ通して動かしていません。", focus: "c" }
