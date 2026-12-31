@@ -1,0 +1,13 @@
+format: sdh/flow@1
+id: FLOW-0X9QYPVW-PRINCIPLE-ID
+title: 要求が参照する原則の ID
+carries: PrincipleId
+steps:
+  - context: specification
+  - context: verdict
+    via: REL-0011-SPEC-VERDICT
+end_to_end:
+  - id: E2E-0X9QYPWT-PRINCIPLE-ID
+    statement: "要求が参照する原則の ID が spec/principles.yaml に無ければ、指摘する。確定した原則を参照する受入基準が 1 つも無ければ、指摘する。番号と後ろのキーワードの分け方はほかの ID と同じで、書き方の違いで別の原則として扱わない"
+    tolerance: 0
+    rationale: "ストーリー STORY-0X9QK4PA から：人は「以後の設計・実装・テストで守られているかを確かめたい」と答えた。参照先の無い ID や、どの受入基準にも結び付かない原則を見逃すと、守られていない原則が確認を通る"
