@@ -1,7 +1,7 @@
 ---
 format: sdh/detail@1
 derives_from:
-  - { id: FEAT-0028-COMPLETE, blob: 7ae4b30079fc807f489cd520337f5523402335c4 }
+  - { id: FEAT-0028-COMPLETE, blob: bb2cc969bb3428fa6a0b7f044904a3f22020f6de }
 ---
 # FEAT-0028-COMPLETE の詳細
 

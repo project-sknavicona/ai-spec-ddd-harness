@@ -5,14 +5,14 @@ purpose: "sdh で AI に作業を任せる人が、まれな異常時まで追�
 stories: [STORY-0X9QK4PA-PRINCIPLES]
 requirements:
   - id: REQ-0X9RWDCN-01-SHAPE
-    ears: "spec/principles.yaml があるとき、システムは、format が sdh/principles@1 で、原則ごとに ID・文・理由・もとになったストーリー（1 つ以上）・迷った点の欄があるかを検査し、満たさなければ SPEC-SCHEMA か SPEC-ID の誤りにしなければならない。ファイルが無い案件は、今までと同じに扱わなければならない"
+    ears: "spec/principles.yaml があるとき、システムは、format が sdh/principles@1 で、原則ごとに ID・文・理由・もとになったストーリー（1 つ以上）・迷った点の欄があるかを検査し、満たさなければ SPEC-SCHEMA か SPEC-ID の誤りにしなければならない。ファイルも原則の審査の記録も無い案件は、今までと同じに扱わなければならない"
     rationale: "ストーリー STORY-0X9QK4PA-PRINCIPLES から：人は、候補と迷った点を見せてもらって確定したい。AI が決めた：欄が欠けた原則は、人が何を確定するのかを判断できない"
     touches:
       context: specification
       elements: [Principle, INV-0X9R4KEB-PRINCIPLE-SHAPE]
       contracts: ["案件の仕様と記録のファイル"]
   - id: REQ-0X9RWDCN-02-REFERENCE
-    ears: "sdh check を実行したとき、システムは、要求の principles の欄が無い原則を指せば SPEC-ID の誤りにし、受入基準を持つ要求が 1 件も参照していない確定した原則を PRINCIPLE-UNCHECKED の警告にしなければならない。原則の候補には、この警告を出してはならない"
+    ears: "sdh check を実行したとき、システムは、要求の principles の欄が、spec/principles.yaml に無い原則の ID を指せば SPEC-ID の誤りにし、受入基準を持つ要求が 1 件も参照していない確定した原則を PRINCIPLE-UNCHECKED の警告にしなければならない。原則の候補には、この警告を出してはならない"
     rationale: "ストーリー STORY-0X9QK4PA-PRINCIPLES から：確定した原則が、設計・実装・テストで守られているかを確認したい"
     touches:
       context: verdict
@@ -20,7 +20,7 @@ requirements:
       flows: [FLOW-0X9QYPVW-PRINCIPLE-ID]
       contracts: ["sdh コマンド（AI と CI が使うもの）"]
   - id: REQ-0X9RWDCN-03-EXAMINE
-    ears: "sdh examine principles を人の端末で実行したとき、システムは、原則の候補（新しいものと文を直したもの）の文・理由・迷った点と、削除した原則の ID を示し、y と答えたら、今の原則の ID と文のハッシュ値の一覧を審査の記録に書かなければならない。書いた本人の審査も受け付け、AI レビューの記録・前の工程の確認・review.solo は求めてはならない"
+    ears: "sdh examine principles を人の端末で実行したとき、システムは、原則の候補（新しいものと文を直したもの）の文・理由・迷った点と、削除した原則の ID を示し、y と答えたら、今の原則の ID と文のハッシュ値の一覧を審査の記録に書かなければならない。書いた本人の審査も受け付け、AI レビューの記録・前の工程の確認・review.solo は求めてはならない。spec/principles.yaml に関わる SPEC-SCHEMA か SPEC-ID の誤りがある間は、記録してはならない"
     rationale: "ストーリー STORY-0X9QK4PA-PRINCIPLES から：人は「自分で確定する」と答えた"
     touches:
       context: confirmation
@@ -34,7 +34,7 @@ requirements:
       elements: [INV-0X9R4KFA-PRINCIPLE-HUMAN-ONLY]
       contracts: ["sdh コマンド（AI と CI が使うもの）"]
   - id: REQ-0X9RWDCN-05-BLOCK
-    ears: "原則の候補か、削除して審査し直していない原則か、受入基準を持つ要求が 1 件も参照していない確定した原則か、原則を直したか削除したことで失効した機能仕様か検証の確認がある間、システムは、sdh complete を拒否し、sdh status に完了と人の承諾を出さず、次にすることを出さなければならない。spec/principles.yaml を読めない間も同じに扱わなければならない。工程の確認と合議は停止してはならない"
+    ears: "原則の候補か、削除して審査し直していない原則か、受入基準を持つ要求が 1 件も参照していない確定した原則か、原則を直したか削除したことで失効した機能仕様か検証の確認がある間、システムは、sdh complete を拒否し、sdh status に完了と人の承諾を出さず、次にすることを出さなければならない。spec/principles.yaml を読めない間も同じに扱わなければならない。未確認の工程か変更要求が残る間の次にすることは今までと同じにし、残っていないときに、完了の代わりに原則についての次にすることを出さなければならない。工程の確認と合議は停止してはならない"
     rationale: "人から聞いた（STORY-0X9QK4PA-PRINCIPLES の問い）：「作業は進め、完了は止める」。確定した原則を参照する要求がまだ無いときも、完了を停止する。AI が決めた：読めないファイルを「候補なし」とすると、ファイルを壊すだけで完了できる"
     touches:
       context: confirmation
@@ -42,7 +42,7 @@ requirements:
       flows: [FLOW-0X9RA05V-PRINCIPLE-BLOCK]
       contracts: ["sdh コマンド（人が使うもの）"]
   - id: REQ-0X9RWDCN-06-STALE
-    ears: "要求が参照する原則の文が変わるか、その原則が無くなったとき、システムは、機能仕様と検証の確認を失効させなければならない。どの要求も参照していない原則の変更と、理由や迷った点だけの変更では失効させてはならず、検査範囲・戦略設計・戦術設計・変更要求の確認も失効させてはならない"
+    ears: "要求が参照する原則の文が変わるか、その原則が無くなったとき、システムは、機能仕様と検証の確認を失効させなければならない。どの要求も参照していない原則の変更と、理由や迷った点だけの変更では失効させてはならず、検査範囲・戦略設計・戦術設計・変更要求の確認も失効させてはならない。spec/principles.yaml を読めない間は参照する原則の文を読み取れないので、原則を参照する機能仕様と検証の確認を失効させなければならない"
     rationale: "人から聞いた（STORY-0X9QK4PA-PRINCIPLES の問い）：直したら、関わる確認済みの分だけをやり直す"
     touches:
       context: confirmation
@@ -50,14 +50,14 @@ requirements:
       flows: [FLOW-0X9R1279-PRINCIPLE-REVISE]
       contracts: ["案件の仕様と記録のファイル"]
   - id: REQ-0X9RWDCN-07-WRITE
-    ears: "原則の候補や直した原則があるとき、システムは、ほかの成果物とコードの書き込みを拒否してはならない。spec/principles.yaml の書き込みは、どの工程でも拒否してはならない"
+    ears: "原則の候補か、直した原則か、削除した原則があるとき、システムは、ほかの成果物とコードの書き込みを拒否してはならない。参照する原則の文の変化か削除だけで（spec/principles.yaml を読めない場合を含む）失効した機能仕様と検証の確認は、書き込みの可否では有効と同じに扱わなければならない。spec/principles.yaml の書き込みは、どの工程でも拒否してはならない"
     rationale: "人から聞いた（STORY-0X9QK4PA-PRINCIPLES の問い）：「作業は進め、完了は止める」"
     touches:
       context: gate
-      elements: [POL-0X9R5JTM-PRINCIPLE-NOT-BLOCKING]
+      elements: [POL-0X9R5JTM-PRINCIPLE-NOT-BLOCKING, INV-0703-STAGE]
       contracts: ["sdh コマンド（AI と CI が使うもの）"]
   - id: REQ-0X9RWDCN-08-PROCEDURE
-    ears: "システムは、原則の扱い（候補を迷った点と一緒に人に見せること、原則で答えが出ることと安全側に決められるまれな異常時は聞かずに決めて理由を書くこと、人に聞くのは普段の使い方に関わることとどれを選んでも何かが失われることだけであること、AI が単独で「起きない」と判断しないこと、原則と要望がぶつかれば停止して人が選ぶこと、AI レビュアーと合議役が原則に反していないかを確認すること）を、skill とエージェントの定義と docs/04-tool.md で示さなければならない"
+    ears: "システムは、原則の扱い（候補を迷った点と一緒に人に見せること、原則で答えが出ることと安全側に決められるまれな異常時は、何も削除しない・両方残す・停止して通知する、のどれかに決められれば聞かずに決めて理由を書くこと、聞かないときも安全側の動作とそのテストを残すこと、人に聞くのは普段の使い方に関わることとどれを選んでも何かが失われることだけであること、AI が単独で「起きない」と判断しないこと、原則と要望がぶつかれば停止して人が選ぶこと、AI レビュアーと合議役が、確定した原則と、要求が参照する原則の候補（直して確定し直していない原則を含む）に反していないかを確認すること）を、skill とエージェントの定義と docs/04-tool.md で示さなければならない"
     rationale: "ストーリー STORY-0X9QK4PA-PRINCIPLES から：細かい確認で作業が停止する。安全側の 3 つは GitHub の issue #103 の案に従う"
     touches:
       context: procedure
@@ -70,9 +70,9 @@ acceptance:
     then: "原則についての SPEC-SCHEMA と SPEC-ID の誤りは出ない"
   - id: AC-0X9RWDCN-02-INVALID
     requirement: REQ-0X9RWDCN-01-SHAPE
-    given: "spec/principles.yaml の原則が、迷った点の欄が無い・もとになったストーリーが空の一覧・無いストーリーを指す・ID が他の原則と重複する、の案件がそれぞれある"
+    given: "spec/principles.yaml の原則が、迷った点の欄が無い・もとになったストーリーが空の一覧・無いストーリーを指す・ID が他の原則と重複する・format が sdh/principles@1 でない、の案件がそれぞれある"
     when: "sdh check を実行する"
-    then: "どの案件も終了コード 1 で、欄の不足と空の一覧は SPEC-SCHEMA、無いストーリーと重複は SPEC-ID の誤りになる"
+    then: "どの案件も終了コード 1 で、欄の不足と空の一覧は SPEC-SCHEMA、無いストーリーと重複は SPEC-ID の誤りになる。format が sdh/principles@1 でない案件も SPEC-SCHEMA の誤りになる"
   - id: AC-0X9RWDCN-03-NO-FILE
     requirement: REQ-0X9RWDCN-01-SHAPE
     given: "spec/principles.yaml も原則の審査の記録も無い案件がある"
@@ -141,8 +141,8 @@ acceptance:
   - id: AC-0X9RWDCN-16-STALE
     requirement: REQ-0X9RWDCN-05-BLOCK
     given: "承諾待ちの作業があり、参照している原則の文を直して審査し直したが、機能仕様と検証は確認し直していない。実装と検証の作業の案件と、変更要求の作業の案件（変更要求の確認は有効で、機能仕様のファイルも変えた場合を含む）がある"
-    when: "sdh complete を実行する"
-    then: "どの案件も拒否し、原則を直したことで機能仕様か検証の確認が失効していることを出して、終了コード 1"
+    when: "sdh status と sdh complete を実行する"
+    then: "status は完了と人の承諾を出さず、次にすることに、失効した機能仕様か検証の確認を出す。complete はどの案件も拒否し、原則を直したことで機能仕様か検証の確認が失効していることを出して、終了コード 1"
   - id: AC-0X9RWDCN-17-BROKEN
     requirement: REQ-0X9RWDCN-05-BLOCK
     given: "承諾待ちの作業があり、spec/principles.yaml が YAML として読めない。原則の審査の記録がある案件と無い案件がある"
@@ -172,4 +172,34 @@ acceptance:
     requirement: REQ-0X9RWDCN-08-PROCEDURE
     given: "配布する skill・エージェントの定義と docs/04-tool.md がある"
     when: "内容を検査する"
-    then: "sdh-story か sdh-run の手順に、候補と迷った点を人に見せること・聞かずに決める 2 つの場合と理由を書くこと・人に聞く 2 つの場合・AI が単独で「起きない」と判断しないこと・原則と要望がぶつかれば停止して人が選び答えをストーリーに残すことがあり、spec-reviewer・domain-reviewer・code-reviewer・合議役の定義に、原則に反していないかの確認がある"
+    then: "sdh-story か sdh-run の手順に、候補と迷った点を人に見せること・聞かずに決める 2 つの場合と理由を書くこと・人に聞く 2 つの場合・AI が単独で「起きない」と判断しないこと・原則と要望がぶつかれば停止して人が選び答えをストーリーに残すことがあり、聞かないときも安全側の動作とそのテストを残すことがあり、安全側の 3 つ（何も削除しない・両方残す・停止して通知する）が挙がっている。docs/04-tool.md にも同じ内容がある。spec-reviewer・domain-reviewer・code-reviewer・合議役の定義に、確定した原則と、要求が参照する原則の候補（直して確定し直していない原則を含む）に反していないかの確認がある"
+  - id: AC-0X9RWDCN-23-HAND-RECORD
+    requirement: REQ-0X9RWDCN-04-HUMAN-ONLY
+    given: "原則の候補がある案件に、principles の承認の記録か合議の記録（委任を根拠にしたものを含む）が、手で置かれている"
+    when: "sdh status と sdh complete を実行する"
+    then: "status は principles を有効と出さず、complete は拒否して終了コード 1"
+  - id: AC-0X9RWDCN-24-ERROR
+    requirement: REQ-0X9RWDCN-03-EXAMINE
+    given: "spec/principles.yaml に、迷った点の欄が無い原則か、重複する ID の原則がある"
+    when: "人の端末で sdh examine principles を実行する"
+    then: "誤りを出して記録を書かず、終了コード 1"
+  - id: AC-0X9RWDCN-25-IN-PROGRESS
+    requirement: REQ-0X9RWDCN-05-BLOCK
+    given: "原則の候補がある。委任の無い案件で全工程が確認済みのものと、戦術設計まで確認済みで機能仕様が未確認のものがある"
+    when: "sdh status を実行する"
+    then: "前者は「すべての工程が確認済みです」を出さず、次にすることに sdh examine principles を出す。後者の次にすることは、機能仕様の作業のままである"
+  - id: AC-0X9RWDCN-26-UNREADABLE
+    requirement: REQ-0X9RWDCN-06-STALE
+    given: "原則を参照する要求があり、機能仕様と検証が確認済みで、spec/principles.yaml を YAML として読めなくした"
+    when: "sdh status を実行し、AI が検査範囲のコードを書く（フックが検査する）"
+    then: "機能仕様と検証は失効と出る。書き込みは原則を理由には拒否されない"
+  - id: AC-0X9RWDCN-27-FILE-CHANGED
+    requirement: REQ-0X9RWDCN-07-WRITE
+    given: "参照する原則の文を直し、機能仕様のファイルも確認の後に変えた案件がある"
+    when: "AI が検査範囲のコードを書く（フックが検査する）"
+    then: "機能仕様の確認が失効しているので、今までどおり拒否する"
+  - id: AC-0X9RWDCN-28-REVIEWED
+    requirement: REQ-0X9RWDCN-07-WRITE
+    given: "参照する原則の文を直して審査し直し、機能仕様と検証は確認し直していない案件と、参照する原則を削除した案件がある"
+    when: "AI が検査範囲のコードを書く（フックが検査する）"
+    then: "どちらも、原則を理由には拒否されない"
