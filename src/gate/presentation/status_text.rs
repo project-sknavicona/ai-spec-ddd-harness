@@ -37,6 +37,7 @@ pub fn status_text(status: &StatusReads) -> String {
     lines.push(format!("\n次にすること：{next}"));
 
     lines.push(entrusted_line(&entrusted));
+    lines.extend(status.remaining_risks());
     lines.extend(works.others.iter().map(others_line));
     lines.extend(works.left_behind.iter().map(|work| left_behind_line(work, &works)));
     if !spec.stories.is_empty() {
@@ -163,10 +164,10 @@ fn entrusted_line(entrusted: &Entrusted) -> String {
             let last = last.as_ref().map_or_else(|| format!("ストーリー {story} の変更要求"), |bundle| bundle.to_string());
             let until = if delegation.is_until_completed() { "し、人が承諾するまで" } else { "するまでの 1 回" };
             let scope = format!("ストーリー {story}。{last} を確認{until}。任せた人 {by}。やめるときは sdh delegate --revoke");
-            format!("AI の合議（賛成派 2・中立 1・反対派 2 の多数決）に任されています（{scope}）")
+            format!("AI の合議（賛成派 1・中立 1・反対派 1 の多数決）に任されています（{scope}）")
         }
         Entrusted::Awaiting { delegation, deadline } => format!(
-            "AI の合議（賛成派 2・中立 1・反対派 2 の多数決）に任されています（ストーリー {}。承諾待ち。直しを合議にかけられる期限は {deadline}。任せた人 {}）",
+            "AI の合議（賛成派 1・中立 1・反対派 1 の多数決）に任されています（ストーリー {}。承諾待ち。直しを合議にかけられる期限は {deadline}。任せた人 {}）",
             delegation.story, delegation.by
         ),
         Entrusted::Expired { delegation, deadline } => format!(

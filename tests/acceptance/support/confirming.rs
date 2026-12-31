@@ -260,13 +260,14 @@ pub fn review_input(name: &str, findings: &str) -> String {
     format!("reviews:\n{}", reviewers(name).iter().enumerate().map(one).collect::<String>())
 }
 
-/// 5 票。先頭から approvals 票が賛成。
+/// 3 票。先頭から approvals 票が賛成。反対の票には、Medium の concerns を付ける。
 pub fn votes(approvals: usize) -> String {
     let one = |(i, stance): (usize, &str)| {
-        let vote = if i < approvals { "approve" } else { "reject" };
-        format!("  - {{ panelist: p{i}, stance: {stance}, vote: {vote}, reason: 票の理由{i} }}\n")
+        let (vote, concerns) =
+            if i < approvals { ("approve", String::new()) } else { ("reject", format!(", concerns: [\"Medium: 直す点{i}\"]")) };
+        format!("  - {{ panelist: p{i}, stance: {stance}, vote: {vote}, reason: 票の理由{i}{concerns} }}\n")
     };
-    format!("votes:\n{}", ["advocate", "advocate", "neutral", "skeptic", "skeptic"].into_iter().enumerate().map(one).collect::<String>())
+    format!("votes:\n{}", ["advocate", "neutral", "skeptic"].into_iter().enumerate().map(one).collect::<String>())
 }
 
 /// 記録の YAML の、最上位のキー。書いた順。

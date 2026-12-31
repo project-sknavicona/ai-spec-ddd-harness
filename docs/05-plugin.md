@@ -29,7 +29,7 @@
 **確認の方法が変わる場合**
 
 - **一人で通す**：表の「承認」は、案件が決めた条件を満たす成果物では、書いた本人の審査になります（[04-tool.md](04-tool.md) の「一人で通す」）。どちらが要るかは `sdh status` が出します。skill は自分で決めず、その結果のとおりに人へ頼みます。
-- **AI に任せる**：人が作業の始めに `sdh delegate` を実行した作業では、5 体の AI の合議が確認します（04 の「AI に任せる」）。検証まで済んだら、人が `sdh complete` で承諾して終わりにします。
+- **AI に任せる**：人が作業の始めに `sdh delegate` を実行した作業では、3 体の AI の合議が確認します（04 の「AI に任せる」）。検証まで済んだら、人が `sdh complete` で承諾して終わりにします。
 - 稼働中の検査範囲・戦略設計を変えるときは、変更要求を通すので、承認が要ります。
 
 **工程の進め方**
@@ -66,7 +66,7 @@
 | sdh-observe | 障害・問い合わせ・計測の結果を、出典と関わる仕様の ID と一緒に観測記録にし、直すか仕様を変えるかを切り分ける（下の「直すか、仕様を変えるか」）。不備の訂正が集中している所も、観測記録にまとめる。既存プロジェクトの移行で残した観測記録の切り分けにも使う | new observation, check, status, attest |
 | sdh-change | 観測記録か課題を出典に、原因の種類を付けた変更要求を書き、影響範囲・見直し始める工程・再実行するテストを示す。承認の前に、影響する受入基準のテストを実行し直して受領証を作る | new change, impact, attest |
 | sdh-explain | 資料とデモを 1 つの zip に書き出す。koya の中なら、宅配ボックス（nagaya-box）で利用者に送る。図の読み上げの読み違いも直す。資料は sdh が仕様から作るので、AI が書くものは無い | explain --export, explain --kana |
-| sdh-panel | 任されている間、工程成果物を 5 体の合議にかけ、票を記録する。3 回続けて通らなければ、人に確認を頼む | panel, status, resolve |
+| sdh-panel | 任されている間、工程成果物を 3 体の合議にかけ、票を記録する。3 回続けて通らなければ、人に確認を頼む | panel, status, resolve |
 | sdh-demo | 検証（変更要求のときは変更要求）の確認が済んだら、製品・ストーリー・変更点のデモの台本を書き、HTML と音声を作る | demo, story tree, impact |
 
 **直すか、仕様を変えるか**：sdh-observe は、関わる受入基準のテストの結果で切り分けます。
@@ -113,7 +113,7 @@ skill の中では、決まった判断を AI にさせません（constitution 
 | 時点 | すること |
 |---|---|
 | ツールの実行前（ファイルの書き込み） | 工程の順に反する書き込みを拒否する（下の表） |
-| ツールの実行前（ファイルの書き込み） | sdh だけが書く記録の書き換えを拒否する。対象は `spec/examinations/`・`spec/approvals/`・`spec/reviews/`・`spec/resolutions/`・`spec/acceptances.yaml`・`spec/restarts.yaml`・`spec/delegations.yaml`・`spec/panels/`・`.sdh/attest/`・`.sdh/env/` |
+| ツールの実行前（ファイルの書き込み） | sdh だけが書く記録の書き換えを拒否する。対象は `spec/examinations/`・`spec/approvals/`・`spec/reviews/`・`spec/resolutions/`・`spec/acceptances.yaml`・`spec/risks.yaml`・`spec/restarts.yaml`・`spec/delegations.yaml`・`spec/panels/`・`.sdh/attest/`・`.sdh/env/` |
 | ツールの実行前（ファイルの書き込み） | 拒否しないとき、検査範囲のコードなら、そのファイルの約束を AI に渡す（04 の「ファイルごとの約束」） |
 | ツールの実行前（コマンド） | `sdh examine`・`sdh approve`・`sdh accept`・`sdh restart`・`sdh undo`・`sdh delegate`・`sdh complete` の実行を拒否する（引数が `--help` か `-h` の 1 つだけの実行は除く。`2>&1` などの出力の向け先は引数に数えない）。コマンドの書き込み先にも、ファイルの書き込みと同じ規則を当てはめる |
 | ツールの実行後（コマンド） | 実行の間に更新・削除されたファイルを調べ、規則に反するものがあれば、元に戻すよう AI に返す |

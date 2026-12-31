@@ -109,3 +109,45 @@ fn shift_rule_index(line: &str) -> String {
         n => line.replace(number, &(n + 1).to_string()),
     }
 }
+
+/// 使い方の出力 record に、合議の 3 票と、リスクの容認（FEAT-0XAYH0KW-RISK）の違いを加える。
+pub fn usage(title: &str, record: Vec<String>) -> Vec<String> {
+    let replaced = |from: &str, to: &str| {
+        assert_eq!(record.iter().filter(|l| l.contains(from)).count(), 1, "記録に {from:?} が 1 か所だけある");
+        record.iter().map(|l| l.replace(from, to)).collect()
+    };
+    match title {
+        "$ sdh help" => replaced("AI の合議（賛成派 2・中立 1・反対派 2）の票を検査し、過半数が賛成なら", "AI の合議（賛成派 1・中立 1・反対派 1）の票を検査し、2 票以上が賛成なら"),
+        "$ sdh panel -h" => replaced("votes: 5 票", "votes: 3 票"),
+        "$ sdh accept" => {
+            let mut lines = record.clone();
+            lines.extend(
+                [
+                    "2|　　　　　sdh accept --risk <内容> --at <位置> --level <レベル> --reason <理由> [--until <期限 YYYY-MM-DD>] [-y]",
+                    "2|　　　　　sdh accept --list",
+                    "2|　　　　　sdh accept --remove --risk <内容> --at <位置> [-y]",
+                ]
+                .map(String::from),
+            );
+            lines
+        }
+        "$ sdh accept -h" => {
+            let mut lines = record.clone();
+            lines.extend(
+                [
+                    "2|  -risk string",
+                    "2|    \t容認するリスクの内容（sdh status に出る文）",
+                    "2|  -level string",
+                    "2|    \t容認する指摘のレベル（このレベルまで）",
+                    "2|  -list",
+                    "2|    \t容認したリスクの一覧を出す",
+                    "2|  -remove",
+                    "2|    \t容認したリスクを取り消す",
+                ]
+                .map(String::from),
+            );
+            lines
+        }
+        _ => record,
+    }
+}

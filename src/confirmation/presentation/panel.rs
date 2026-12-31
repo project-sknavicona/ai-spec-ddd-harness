@@ -11,7 +11,7 @@ use crate::foundation::domain::args::CommandOptions;
 use crate::foundation::domain::yaml_decode::from_str;
 use crate::foundation::infrastructure::clock::now_rfc3339;
 
-const FROM_HELP: &str = "合議の票を書いた YAML のファイル（votes: 5 票、items: 残す要判断事項の理由）";
+const FROM_HELP: &str = "合議の票を書いた YAML のファイル（votes: 3 票、items: 残す要判断事項の理由）";
 const USAGE: &str = "使い方: sdh panel --from <票のファイル> <工程成果物>（field・strategy・model・feature・verify・change:<ID>）";
 
 /// tool_version は、記録に書く sdh のバージョン。

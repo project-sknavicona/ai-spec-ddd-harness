@@ -1,6 +1,6 @@
 //! `sdh complete`：AI に任せた作業の出来上がりを、任せた人が確かめて承諾する。
 
-use super::console::{Console, Outcome, Stopped, exit_code};
+use super::console::{Console, Outcome, Stopped, exit_code, take_yes};
 use super::{EXIT_USAGE, ROOT_HELP};
 use crate::confirmation::application::completing::Completion;
 use crate::confirmation::application::project::ConfirmedProject;
@@ -10,7 +10,7 @@ use crate::foundation::domain::args::CommandOptions;
 use crate::foundation::infrastructure::clock::now_rfc3339;
 use crate::foundation::infrastructure::git;
 
-const USAGE: &str = "使い方: sdh complete（AI に任せた作業を承諾する。ほかの引数は無い）";
+const USAGE: &str = "使い方: sdh complete [-y]（AI に任せた作業を承諾する。ほかの引数は無い）";
 const DECLINED: &str = "承諾しませんでした。足りない点を AI に伝えれば、同じ委任のまま直せます（期限が過ぎていれば、sdh delegate でもう一度任せます）";
 
 pub fn complete(args: &[String], console: &mut Console) -> i32 {
@@ -18,8 +18,9 @@ pub fn complete(args: &[String], console: &mut Console) -> i32 {
 }
 
 fn run(args: &[String], console: &mut Console) -> Outcome {
+    let (yes, rest) = take_yes(args);
     let options = CommandOptions::new("complete").text("root", ".", ROOT_HELP);
-    let given = options.parse(args, console.stderr).ok_or(Stopped(EXIT_USAGE))?;
+    let given = options.parse(&rest, console.stderr).ok_or(Stopped(EXIT_USAGE))?;
     if !given.positional().is_empty() {
         return Err(console.unusable(USAGE));
     }
@@ -45,7 +46,10 @@ fn run(args: &[String], console: &mut Console) -> Outcome {
         stopped
     })?;
     console.write(sheet_text(work, &completion));
-    if let Err(stopped) = console.ask_or_stop("承諾しますか？", DECLINED) {
+    let report = project.risk_report(Some(&work.oldest().at));
+    let lines = [report.remaining_lines(false), report.accepted_lines()].concat();
+    lines.iter().for_each(|line| console.say(line));
+    if !yes && let Err(stopped) = console.ask_or_stop("承諾しますか？", DECLINED) {
         console.write(&hint);
         return Err(stopped);
     }

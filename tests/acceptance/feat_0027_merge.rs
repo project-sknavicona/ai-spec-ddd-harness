@@ -5,6 +5,7 @@ use sdh::confirmation::application::project::ConfirmedProject;
 use sdh::confirmation::domain::delegation::{CompletedBundle, Delegation};
 use sdh::confirmation::domain::resolution::{Resolution, ResolutionRecords};
 use sdh::confirmation::domain::restart::{Restart, RestartRecords};
+use sdh::confirmation::domain::risk::{AcceptedRisk, RiskRecords};
 use sdh::confirmation::domain::signoff::{SignedBy, Signoff};
 use sdh::confirmation::domain::waiver::{Waiver, WaiverRecords};
 use sdh::confirmation::infrastructure::record_files::RecordFiles;
@@ -611,4 +612,29 @@ fn ac_0027_34_awaiting() {
             assert!(!output.stdout.contains("先に sdh delegate --revoke"));
         }
     }
+}
+
+fn risk(content: &str, level: &str, reason: &str, day: u32) -> AcceptedRisk {
+    let text = String::from;
+    AcceptedRisk { content: text(content), level: text(level), position: text("p"), reason: text(reason), by: text("h@x"), at: on(day), until: String::new() }
+}
+
+fn accepting(risks: Vec<AcceptedRisk>) -> impl Fn(&Workspace) {
+    move |w| {
+        let mut records = RiskRecords::default();
+        records.replace(risks.clone());
+        RecordFiles::new(w.path()).save_risks(&records).unwrap();
+    }
+}
+
+#[test]
+fn ac_0027_35_risks() {
+    let base = accepting(vec![risk("A", "Low", "前", 1), risk("B", "Low", "前", 1)]);
+    let ours = accepting(vec![risk("A", "High", "自分", 5), risk("C", "Low", "自分だけ", 2)]);
+    let theirs = accepting(vec![risk("A", "Low", "相手", 4), risk("B", "Low", "相手", 3), risk("D", "Low", "相手だけ", 2)]);
+    let (w, _) = merged(&base, &ours, &theirs);
+    let found = RecordFiles::new(w.path()).risks().unwrap().risks;
+    println!("実際: 容認={found:?}");
+    let found: Vec<_> = found.iter().map(|r| (r.content.as_str(), r.level.as_str(), r.reason.as_str())).collect();
+    assert_eq!(found, [("A", "High", "自分"), ("B", "Low", "相手"), ("C", "Low", "自分だけ"), ("D", "Low", "相手だけ")]);
 }

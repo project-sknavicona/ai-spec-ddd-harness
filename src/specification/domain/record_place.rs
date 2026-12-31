@@ -19,6 +19,8 @@ pub const RESOLUTIONS_DIR: &str = "spec/resolutions";
 pub const PANELS_DIR: &str = "spec/panels";
 /// 受容の記録。
 pub const ACCEPTANCES_FILE: &str = "spec/acceptances.yaml";
+/// 容認したリスクの記録。
+pub const RISKS_FILE: &str = "spec/risks.yaml";
 /// 見直しの記録。
 pub const RESTARTS_FILE: &str = "spec/restarts.yaml";
 /// 委任の記録。
@@ -37,17 +39,17 @@ pub const DETAIL_DIR: &str = "spec/detail";
 /// 工程成果物ごとに 1 つのファイルを置く、記録のフォルダー。
 const RECORD_DIRS: [&str; 5] = [EXAMINATIONS_DIR, APPROVALS_DIR, REVIEWS_DIR, RESOLUTIONS_DIR, PANELS_DIR];
 /// 案件に 1 つだけの記録。
-const RECORD_FILES: [&str; 3] = [ACCEPTANCES_FILE, RESTARTS_FILE, DELEGATIONS_FILE];
+const RECORD_FILES: [&str; 4] = [ACCEPTANCES_FILE, RISKS_FILE, RESTARTS_FILE, DELEGATIONS_FILE];
 
 /// AI の書き込みを拒否する場所。
 const WRITE_PROTECTED_DIRS: [&str; 7] =
     [EXAMINATIONS_DIR, APPROVALS_DIR, REVIEWS_DIR, RESOLUTIONS_DIR, PANELS_DIR, RECEIPTS_DIR, ENVIRONMENTS_DIR];
-const WRITE_PROTECTED_FILES: [&str; 3] = [ACCEPTANCES_FILE, RESTARTS_FILE, DELEGATIONS_FILE];
+const WRITE_PROTECTED_FILES: [&str; 4] = [ACCEPTANCES_FILE, RISKS_FILE, RESTARTS_FILE, DELEGATIONS_FILE];
 
 /// 変わっても、受領証を引き継げる場所。
 const RECEIPT_KEEPING_DIRS: [&str; 8] =
     [RECEIPTS_DIR, APPROVALS_DIR, EXAMINATIONS_DIR, REVIEWS_DIR, RESOLUTIONS_DIR, EXPLAIN_DIR, PANELS_DIR, ENVIRONMENTS_DIR];
-const RECEIPT_KEEPING_FILES: [&str; 3] = [ACCEPTANCES_FILE, RESTARTS_FILE, DELEGATIONS_FILE];
+const RECEIPT_KEEPING_FILES: [&str; 4] = [ACCEPTANCES_FILE, RISKS_FILE, RESTARTS_FILE, DELEGATIONS_FILE];
 
 /// デモの画像の拡張子。
 const DEMO_IMAGES: [&str; 6] = ["png", "jpg", "jpeg", "gif", "webp", "svg"];
@@ -94,6 +96,7 @@ mod tests {
         for (path, protected, keeps) in [
             ("spec/approvals/model.yaml", true, true),
             ("spec/acceptances.yaml", true, true),
+            ("spec/risks.yaml", true, true),
             (".sdh/attest/0a.json", true, true),
             (".sdh/env/linux.json", true, true),
             (".sdh/explain/index.html", false, true),

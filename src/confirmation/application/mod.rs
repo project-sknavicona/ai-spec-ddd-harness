@@ -35,6 +35,7 @@ pub mod project;
 pub mod readiness;
 pub mod refusal;
 pub mod review;
+pub mod risks;
 pub mod rounds;
 pub mod signing;
 pub mod undoing;

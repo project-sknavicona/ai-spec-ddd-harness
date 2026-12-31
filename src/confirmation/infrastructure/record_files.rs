@@ -9,6 +9,7 @@ use crate::confirmation::domain::panel::Panel;
 use crate::confirmation::domain::resolution::ResolutionRecords;
 use crate::confirmation::domain::restart::RestartRecords;
 use crate::confirmation::domain::review::Review;
+use crate::confirmation::domain::risk::RiskRecords;
 use crate::confirmation::domain::signoff::{Signoff, record_file};
 use crate::confirmation::domain::waiver::WaiverRecords;
 use crate::foundation::domain::yaml_decode::{FromNode, from_str};
@@ -16,7 +17,7 @@ use crate::foundation::domain::yaml_write::{YamlValue, emit};
 use crate::foundation::infrastructure::files;
 use crate::specification::domain::bundle::BundleName;
 use crate::specification::domain::record_place::{
-    ACCEPTANCES_FILE, APPROVALS_DIR, DELEGATIONS_FILE, EXAMINATIONS_DIR, PANELS_DIR, RESOLUTIONS_DIR, RESTARTS_FILE, REVIEWS_DIR,
+    ACCEPTANCES_FILE, APPROVALS_DIR, DELEGATIONS_FILE, EXAMINATIONS_DIR, PANELS_DIR, RESOLUTIONS_DIR, RESTARTS_FILE, REVIEWS_DIR, RISKS_FILE,
 };
 use crate::verdict::domain::confirmed::SignoffKind;
 
@@ -98,6 +99,15 @@ impl RecordFiles {
 
     pub fn save_waivers(&self, records: &WaiverRecords) -> Result<String, String> {
         self.write(ACCEPTANCES_FILE, &records.to_yaml())
+    }
+
+    /// 容認したリスクの記録。ファイルが無ければ空の記録。
+    pub fn risks(&self) -> Result<RiskRecords, String> {
+        self.read::<RiskRecords>(RISKS_FILE)?.unwrap_or_default().checked()
+    }
+
+    pub fn save_risks(&self, records: &RiskRecords) -> Result<String, String> {
+        self.write(RISKS_FILE, &records.to_yaml())
     }
 
     /// 工程成果物の、対処の記録。ファイルが無ければ空の記録。

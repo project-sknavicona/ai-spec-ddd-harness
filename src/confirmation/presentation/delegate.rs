@@ -94,7 +94,7 @@ fn confirm_entrusting(
     let until = if new.is_change() { format!("ストーリー {id} の変更要求（change:<ID>）") } else { "実装と検証（verify）".to_string() };
     console.say(format_args!("ストーリー {id}：{}として、{}。なぜなら、{}", story.who, story.want, story.so_that));
     console.say(format_args!(
-        "この作業の審査・承認を、AI の合議（賛成派 2・中立 1・反対派 2 の 5 体の多数決）に任せます。任せるのは、この 1 回の作業だけです。次の作業では、もう一度決めます"
+        "この作業の審査・承認を、AI の合議（賛成派 1・中立 1・反対派 1 の 3 体の多数決）に任せます。任せるのは、この 1 回の作業だけです。次の作業では、もう一度決めます"
     ));
     console.say(format_args!(
         "{until} を確認した後も、あなたが出来上がりを確かめて sdh complete で承諾するまで、同じ委任のまま直しを頼めます。AI の合議に使える期限は、{until} を最初に確認してから {DEADLINE_DAYS} 日です"

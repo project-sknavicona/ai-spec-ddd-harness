@@ -69,7 +69,7 @@ fn ac_0012_17_terminal() {
         asked.set(asked.get() + 1);
         Err(NOT_HUMAN_TEXT.to_string())
     };
-    c.0.write("votes.yaml", votes(5));
+    c.0.write("votes.yaml", votes(3));
     let votes = c.0.join("votes.yaml");
     for args in [&["review", "model"][..], &["resolve", "field"], &["panel", "--from", votes.to_str().unwrap(), "field"]] {
         let output = c.run_where(AUTHOR, args, "", &refuse);

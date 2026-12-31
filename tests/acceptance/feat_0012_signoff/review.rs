@@ -46,9 +46,9 @@ fn ac_0012_45_review() {
     let c = Confirming::new(&full_project());
     for finding in [
         "{ summary: s, resolution: fixed }",
-        "{ summary: \"\", resolution: open }",
-        "{ summary: s, resolution: declined }",
-        "{ summary: s, resolution: false_positive, reason: \" \" }",
+        "{ level: Low, basis: confirmed, summary: \"\", resolution: open }",
+        "{ level: Low, basis: confirmed, summary: s, resolution: declined }",
+        "{ level: Low, basis: confirmed, summary: s, resolution: false_positive, reason: \" \" }",
     ] {
         let output = record(&c, "model", &review_input("model", finding));
         assert_eq!(output.code, 2);
@@ -62,7 +62,7 @@ fn ac_0012_45_review() {
 #[test]
 fn ac_0012_46_review() {
     let c = Confirming::new(&full_project());
-    let findings = "{ reason: 意図どおり, resolution: declined, at: \"spec/field.yaml:1\", summary: 広い }, { summary: 曖昧, resolution: open }";
+    let findings = "{ level: Low, basis: confirmed, reason: 意図どおり, resolution: declined, at: \"spec/field.yaml:1\", summary: 広い }, { level: Low, basis: confirmed, summary: 曖昧, resolution: open }";
     let output = c.reviewed("model", findings);
     let saved = c.0.read(RECORD);
     println!("実際: 記録={saved}");
@@ -74,9 +74,13 @@ fn ac_0012_46_review() {
         "findings:",
         "- summary: 広い",
         "at: spec/field.yaml:1",
+        "level: Low",
+        "basis: confirmed",
         "resolution: declined",
         "reason: 意図どおり",
         "- summary: 曖昧",
+        "level: Low",
+        "basis: confirmed",
         "resolution: open",
         "- reviewer: domain-reviewer",
         "findings: []",
@@ -165,4 +169,37 @@ fn ac_0012_79_review() {
     assert_eq!(output.code, 0);
     assert!(output.stdout.contains("model は、一人では通せません（書いた人以外の承認が要る）"));
     assert!(output.stdout.contains("工程 model が、一人で通してよい工程（review.solo.stages）に入っていない"));
+}
+
+#[test]
+fn ac_0012_89_level() {
+    let c = Confirming::new(&full_project());
+    let levels = "Critical・High・Medium・Low・None";
+    for (finding, wanted) in [
+        ("{ summary: s, basis: confirmed, resolution: open }", levels),
+        ("{ summary: s, level: Big, basis: confirmed, resolution: open }", levels),
+        ("{ summary: s, level: Low, resolution: open }", "confirmed か logical"),
+        ("{ summary: s, level: Low, basis: guess, resolution: open }", "confirmed か logical"),
+    ] {
+        let output = record(&c, "model", &review_input("model", finding));
+        println!("実際: {finding} 終了コード={} {}", output.code, output.stderr);
+        assert_eq!(output.code, 2);
+        assert!(output.stderr.contains(wanted));
+    }
+    assert_eq!(c.records(), []);
+
+    // level と basis の無い以前の記録
+    c.reviewed("model", "{ summary: s, level: Low, basis: confirmed, resolution: declined, reason: r }");
+    let judged = || {
+        let root = c.0.path().to_str().unwrap();
+        ["check", "status"].map(|command| {
+            let output = crate::support::enter(&[command, "--root", root], "");
+            println!("実際: sdh {command}\n{}{}", output.stdout, output.stderr);
+            (output.code, output.stdout.contains("Medium"), output.stderr)
+        })
+    };
+    let with_level = judged();
+    let old = c.0.read(RECORD).lines().filter(|l| !["level:", "basis:"].iter().any(|k| l.trim().starts_with(k))).collect::<Vec<_>>().join("\n");
+    c.0.write(RECORD, old + "\n");
+    assert_eq!(judged(), with_level);
 }

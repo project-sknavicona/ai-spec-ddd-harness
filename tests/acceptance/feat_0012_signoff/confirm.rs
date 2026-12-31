@@ -102,8 +102,8 @@ fn ac_0012_55_confirm() {
         output.stdout
     };
     let head = "  AI レビュー：1 回目。spec-reviewer・domain-reviewer・flow-reviewer\n";
-    let declined = "{ summary: 名前が広い, at: spec/contexts/a/model.yaml, resolution: declined, reason: 業務の用語 }";
-    let left = shown(&format!("{declined}, {{ summary: 理由が無い, resolution: false_positive, reason: 書いてある }}"));
+    let declined = "{ level: Low, basis: confirmed, summary: 名前が広い, at: spec/contexts/a/model.yaml, resolution: declined, reason: 業務の用語 }";
+    let left = shown(&format!("{declined}, {{ level: Low, basis: confirmed, summary: 理由が無い, resolution: false_positive, reason: 書いてある }}"));
     let want = "  [直さないとした] spec-reviewer spec/contexts/a/model.yaml 名前が広い\n    理由: 業務の用語\n  [指摘の誤りとした] spec-reviewer 理由が無い\n    理由: 書いてある\n";
     assert!(left.contains(&format!("{head}{want}")));
     assert!(shown("").contains(&format!("{head}  直さずに残した指摘はありません\n")));
@@ -256,7 +256,7 @@ fn ac_0012_74_confirm() {
     let expired = shown("3000-01-01");
     let (_, after) = expired.split_once("  [警告・受容の期限切れ（見直しの期限 2999-12-31）] AC-TEST spec/field.yaml ").expect("期限切れの行が無い");
     assert!(after.lines().nth(1).unwrap().starts_with("    問い: "));
-    c.0.write("votes.yaml", votes(5));
+    c.0.write("votes.yaml", votes(3));
     let from = c.0.join("votes.yaml");
     for args in [&["examine"][..], &["approve"], &["panel", "--from", from.to_str().unwrap()]] {
         let output = c.run(AUTHOR, &[args, &["--today", "3000-1-1", "field"]].concat(), "y\n");
