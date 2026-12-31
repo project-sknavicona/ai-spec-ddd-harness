@@ -3,7 +3,7 @@
 use super::project::ConfirmedProject;
 use crate::confirmation::domain::delegation::{DelegationState, is_not_after};
 use crate::confirmation::domain::level::FindingLevel;
-use crate::confirmation::domain::risk::{one_line, AcceptedRisk, RiskRecords};
+use crate::confirmation::domain::risk::{AcceptedRisk, RiskRecords, one_line};
 use crate::foundation::infrastructure::clock::today;
 use crate::specification::domain::bundle::bundle_names;
 use crate::verdict::domain::confirmed::LeftFindingAnswer;

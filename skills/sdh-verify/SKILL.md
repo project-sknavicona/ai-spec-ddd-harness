@@ -46,7 +46,7 @@ user-invocable: false
 - **Java**（Maven）：
 
   ```sh
-  sdh attest --junit 'target/surefire-reports/*.xml' --coverage target/site/jacoco/jacoco.xml --lint target/spotbugsSarif.json -- mvn -q verify -Dmaven.test.failure.ignore=true
+  sdh attest --junit 'target/surefire-reports/*.xml' --coverage target/site/jacoco/jacoco.xml --lint target/spotbugsSarif.json -- mvn -q verify --fail-at-end
   ```
 
   JaCoCo と、SARIF を出す静的解析（SpotBugs・PMD など）を pom に入れます。Gradle は `--junit 'build/test-results/test/*.xml'` と、JaCoCo の XML を渡します。
