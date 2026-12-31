@@ -142,7 +142,7 @@ pub fn usage(title: &str, record: Vec<String>) -> Vec<String> {
                     "2|  -list",
                     "2|    \t容認したリスクの一覧を出す",
                     "2|  -remove",
-                    "2|    \t容認したリスクを取り消す",
+                    "2|    \t容認したリスクを取り下げる",
                 ]
                 .map(String::from),
             );
