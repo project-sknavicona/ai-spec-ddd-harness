@@ -85,7 +85,7 @@ acceptance:
     then: "終了コード 1 で、その要求の位置に SPEC-ID の誤りが出る。番号が同じでキーワードだけが違う ID と、キーワードを省いた ID は、同じ原則を指すとみなし、誤りにしない"
   - id: AC-0X9RWDCN-05-UNCHECKED
     requirement: REQ-0X9RWDCN-02-REFERENCE
-    given: "確定した原則が 3 件（どの要求も参照しない A、受入基準の無い要求だけが参照する B、受入基準のある要求が参照する C）と、参照の無い原則の候補 D があり、検査範囲の checks は PRINCIPLE-UNCHECKED を選んでいない"
+    given: "確定した原則が 3 件（どの要求も参照しない A、受入基準の無い要求だけが参照する B、受入基準のある要求が参照する C）と、参照の無い原則の候補 D があり、検査範囲の laws は PRINCIPLE-UNCHECKED を選んでいない"
     when: "sdh check を実行する"
     then: "PRINCIPLE-UNCHECKED の警告が A と B に 1 件ずつ出て、C と D には出ず、終了コード 0"
   - id: AC-0X9RWDCN-06-CONFIRM
