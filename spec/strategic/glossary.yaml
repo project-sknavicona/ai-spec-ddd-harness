@@ -33,11 +33,11 @@ terms:
   - term: AI レビューの指摘
     code_name: ReviewFinding
     meanings:
-      - { context: confirmation, definition: AI レビュアーが返した指摘のうち、直さずに残したもの。指摘は、実際に起きることを確かめたものか、確かめるのが難しく、論理的に起きると確信できるものに限り、指摘のレベルと、どちらの根拠かを持つ。法則が見つけた指摘とは別のもの }
+      - { context: confirmation, definition: AI レビュアーが返した指摘のうち、直さずに残したもの。指摘は、実際に起きることを確認したものか、確認するのが難しく、論理的に起きると確信できるものに限り、指摘のレベルと、どちらの根拠かを持つ。法則が見つけた指摘とは別のもの }
   - term: 指摘のレベル
     code_name: FindingLevel
     meanings:
-      - { context: confirmation, definition: "AI レビューの指摘と、合議の票の気になったことに付ける重さ。Critical（データが失われる・漏れる、誤った結果を戻せない）・High（ストーリーの「何をしたい」ができない、通常の使い方で結果を誤る）・Medium（限られた条件で実際に誤る。回避する方法はある）・Low（結果に影響しない小さな不備）・None（起きても影響が無い。記録だけ）の 5 つ。反対票の根拠にできるのは Medium 以上。sdh コマンドのエラー・警告とは別のもの" }
+      - { context: confirmation, definition: "AI レビューの指摘と、合議の票の気になったことに付ける重さ。Critical（データが失われる・漏れる、誤った結果を復元できない）・High（ストーリーの「何をしたい」ができない、通常の使い方で結果を誤る）・Medium（限られた条件で実際に誤る。回避する方法はある）・Low（結果に影響しない小さな不備）・None（起きても影響が無い。記録だけ）の 5 つ。反対票の根拠にできるのは Medium 以上。sdh コマンドのエラー・警告とは別のもの" }
   - term: 容認リスク
     code_name: AcceptedRisk
     meanings:
