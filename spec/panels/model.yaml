@@ -1,16 +1,16 @@
 format: sdh/panel@1
 bundle: model
-story: STORY-0X9QK4PA-PRINCIPLES
-delegation: "2026-12-31T04:22:31Z"
+story: STORY-0XAXK691-PANEL-FINDINGS
+delegation: "2026-12-31T15:25:31Z"
 round: 1
 result: approved
-at: "2026-12-31T06:53:59Z"
-tool_version: 0.12.10
+at: "2026-12-31T15:37:48Z"
+tool_version: 0.12.9
 files:
     - path: spec/contexts/attestation/model.yaml
       blob: 40b489b2cfabd21291aee75e7c71a4a6f9db5b1c
     - path: spec/contexts/confirmation/model.yaml
-      blob: b51eb2421586499a4b054b2d8bf901b40239a081
+      blob: 5697709b1881fa19db45973ca667fd781ce0a421
     - path: spec/contexts/foundation/model.yaml
       blob: a5ca763849108c32494ca363ec43b003f58ba920
     - path: spec/contexts/gate/model.yaml
@@ -18,7 +18,7 @@ files:
     - path: spec/contexts/observation/model.yaml
       blob: aac082fb98e747f635e33ffb53e862c2790ec8ad
     - path: spec/contexts/procedure/model.yaml
-      blob: 74c26b4d6db4fcbf73ed4d29d8c241d9bd2b7a55
+      blob: f5cb86ef39448a45009ee8868ce205079d611bf3
     - path: spec/contexts/showcase/model.yaml
       blob: b1756d19440ca9fb7bca8f93f0e9e4dc34cef368
     - path: spec/contexts/specification/model.yaml
@@ -56,51 +56,48 @@ files:
     - path: spec/flows/FLOW-0X9RA05V-PRINCIPLE-BLOCK.yaml
       blob: 1c01e38aad0a71352d244cb13375a74802844694
     - path: spec/strategic/context-map.yaml
-      blob: c84554bda585128de5514845c6d06933a7a5fc7d
+      blob: 2e29e98f3f638eafc8fc238542f4dd1dc424c2bf
     - path: spec/strategic/glossary.yaml
-      blob: 36f152d1471d6f439d259822ce044c6ad0200758
+      blob: 819e0aee7a3af0b65d9061615204a299cf5a147e
 votes:
     - panelist: advocate-1
       stance: advocate
       vote: approve
-      reason: ストーリーの「候補と迷った点を見せてもらって自分で確定し、守られているかを確かめたい」は、人の端末だけでの原則ごとの確定、確定前や参照の無い原則がある間の完了と承諾の停止、直した原則に関わる機能仕様と検証だけの失効、という形で決まっており、人の答え（作業は進め完了は止める・完了を止める・止めて人が選ぶ）と食い違いません。今回の差分は、読めない・数えられない記録やマージで未確定の原則がすり抜ける穴を塞ぐもので、次の工程が迷う点は見つかりませんでした。
+      reason: 「合議・指摘・テストを要る分に絞り、残るリスクは容認して一覧で管理したい」の各点が、3 票のうち 2 票で可決、指摘のレベルと根拠の限定、テスト範囲の手順(POL TestScope)、AcceptedRisk と RemainingRisk として model に決まっている。人の答え(5 体で記録済みの合議は有効、AI は容認しない)とも食い違わず、sdh check にエラーは無く、レビューの残した指摘も無いので、機能仕様へ進めます。
       concerns:
-          - strategy の合議で挙がった件。spec/contexts/showcase/model.yaml には、原則の審査の案内（src/showcase/presentation/explain/completion.rs）の振る舞いが書かれていません。spec/strategic/context-map.yaml の confirmation から showcase への関係には書かれ、完了の停止と次にすることは confirmation の INV-0X9R4KG9 と sdh status で決まるので、直さなくても進められると判断しました。showcase の方針に 1 行足すと追いやすくなります。
-          - 資料の案内は原則の審査だけを出し、参照の無い原則や spec/principles.yaml の誤りで完了が止まる場合の次にすることは出しません。context-map の約束の範囲内で、sdh status には出ます。
-          - spec/contexts/procedure/model.yaml の POL-0X9R4KK7 の文には、REQ-0X9RWDCN-08-PROCEDURE にある「原則に関わる要求は principles の欄に ID を書いて受入基準とテストを付ける」がありません。要求と AC-22、skills/sdh-story/SKILL.md、docs/04-tool.md にはあるので、後の工程は迷いません。
+          - 'Low: POL-0XAY68HT-REMAINING-RISK は、次の作業の記録で置き換わった未容認のリスクが出なくなります。「一覧で管理したい」に対する限界は rationale に書いてありますが、機能仕様の受入基準でもこの動きを明示してください。'
+          - 'Low: 残ったリスクを Medium 以上に限る理由は、model の rationale に直接は書いてありません。Low の指摘を一覧に出さないことを、機能仕様の受入基準で確定してください。'
+          - 'Low: テストを絞る動きは手順(POL-0XAY09YN-TEST-SCOPE)だけで担保します。機能仕様で、絞る場面と全テストを実行する場面を受入基準にしてください。'
+          - 'None: sdh check の SIGNOFF-STALE は今回の修正による想定内の失効です。ENV-DECLARED 3 件は今回の差分に関係しません。未観測 37 件と仮定 1 件の中身は確認していません。'
     - panelist: advocate-2
       stance: advocate
       vote: approve
-      reason: ストーリーの「候補と迷った点を見せてもらって自分で確定し、守られているかを確かめる」は、原則の形、人だけの確定、完了と承諾の停止、直した原則に関わる確認だけの失効、AI の手順として model に決まっている。今回の差分はマージや壊れたファイルを経て人の確定なしに完了できる抜けを塞ぐもので、人の答え（作業は進め完了は止める、参照の無い原則でも完了を止める、ぶつかれば人が選ぶ）と食い違わない。
+      reason: ストーリーの「合議・指摘・テストを要る分に絞り、残るリスクは容認して一覧で管理したい」の 4 点が、model に決まっています（合議は INV-0XAY09RG/0611/0612/SF、指摘は INV-0XAY09TG と POL-0XAY09ZN、テストは POL-0XAY09YN、容認と一覧は AcceptedRisk と POL-0XAY68HT）。人の答え（3 体のうち 2 票以上で可決、5 体の記録は有効、AI は容認しない）とも食い違わず、check.txt にエラーは無く、残る警告は起動コマンドの環境契約と、model を変えたことによる承認の失効だけです。
       concerns:
-          - showcase の model.yaml に、原則の審査の案内の振る舞いは書かれていない。書かれているのは context-map.yaml の confirmation から showcase への関係の説明だけで、機能仕様の受入基準も説明ページの案内を扱っていない（REQ-0X9RWDCN-05 は sdh status と sdh complete だけ）。completion.rs には実装があり、承諾の案内も同じ置き方なので model は止めないが、feature の確認で受入基準を足すか見るとよい
-          - src/showcase/presentation/explain/completion.rs の案内文は「原則の候補か、削除して審査し直していない原則があります」だけである。審査が要る場合には、記録を確定に数えられないとき（context-map の記述と principles.rs の UNCOUNTED）もあり、そのときは文が実情と合わない（軽微）
-          - POL-0X9R4KK7-PRINCIPLE-QUESTIONS の文に、原則に関わる要求は principles の欄に ID を書いて受入基準とテストを付けることが無い。REQ-0X9RWDCN-08 と AC-22 にはあり、参照の無い原則は完了を停止するので、実害は小さい
-          - 誤りのある spec/principles.yaml は審査を記録しないことが、INV-0X9R4KFA の文には無く、REQ-03 と AC-24 にだけある（実装はある）。また理由の欄の無い原則（SPEC-RATIONALE）は審査の拒否の対象外で、人が理由なしのまま確定できる（check ではエラーになる、軽微）
+          - 'Low: INV-0603-HUMAN-TERMINAL は文に「リスクの容認と取り下げ」を足していますが、rationale に STORY-0XAXK691 の「容認できるのは人だけ」がありません。同じ根拠は INV-0XAY09VF と POL-0XAY09ZN にあるので、後の工程は迷いません。'
+          - 'Low: POL-0XAY68HT は、次の作業の記録で置き換わった未容認のリスクが一覧に出ないことを、限界として明記しています。「一覧で管理」は容認したリスクと直近の残ったリスクでは満たせるので、このまま進めてよいと判断しました。'
     - panelist: neutral-1
       stance: neutral
       vote: approve
-      reason: 前回からの差分（完了を止める条件、候補を探す時機、マージで自分の側だけの原則を未確定に残す規則、理由の欄の検査）は、ストーリーの「候補と迷った点を見て自分で確定し、守られているかを確かめたい」と、人の答え「作業は進め、完了は止める」「完了を止める」に沿う。読んだ範囲のコード（principles.rs、record_merge.rs、principle.rs）とも食い違いは見つからず、次の工程が迷う未決定は無い。
+      reason: 「何をしたい」の 3 点は、戦術設計で決まっています。合議は 3 票で 2 票以上、指摘はレベルと根拠が必須で反対には Medium 以上が要り、テストは POL-0XAY09YN-TEST-SCOPE、残るリスクは AcceptedRisk と RemainingRisk で扱います。人の答え（3 体で 2 票以上、記録済みの 5 票は有効、AI は容認しない）とも食い違いは見当たらず、ストーリーに無い大きな追加もないので、次の工程へ進めると判断します。
       concerns:
-          - showcase の model.yaml には原則の審査の案内の振る舞いが無く、書いてあるのは context-map の confirmation から showcase への関係の説明だけです（コードは completion.rs）。委任の案内も同じ書き方なので反対の理由にはしませんが、機能仕様に案内の受入基準も見当たらないので、後の変更で抜けても気づきにくいです。
-          - POL-0X9R4KK7-PRINCIPLE-QUESTIONS の文に、REQ-0X9RWDCN-08 にある「原則に関わる要求は principles の欄に ID を書いて受入基準とテストを付ける」がありません。機能仕様と AC-22 にはあり、参照が無ければ完了も止まるので支障は小さいですが、合わせておくとよいです。
-          - spec/principles.yaml が壊れている間は、principle_block の needs_examination が false になるため、説明の資料には原則の次にすることが出ません。関係の説明の「審査が要るか」とは合っており、status には修正が出ます。
-          - sdh check の SIGNOFF-STALE（feature・model・verify）は、この合議とこの後の合議で確認し直す前提です。ENV-DECLARED の警告 3 件は、今回の差分とは関係ありません。
-          - 未観測 33 件と仮定 1 件の中身は確かめていません。
+          - 'Low: INV-0603-HUMAN-TERMINAL の文に「リスクの容認と取り下げ」が加わりましたが、rationale は STORY-0001 と STORY-0009 のままです。根拠の「容認できるのは人だけ」は INV-0XAY09VF-RISK-ENTRY と POL-0XAY09ZN-REAL-FINDINGS にあるので、動きは変わりません。'
+          - 'Low: 容認リスクの一覧表示と取り下げのコマンドは、戦術設計では動きの列挙までです（用語集と INV-0XAY09VF）。コマンドの形と、容認していないリスクをいつでも見られるかは、機能仕様で決める必要があります。'
+          - 'Low: 残ったリスクは、いちばん新しい記録だけを見ます。次の作業の記録で置き換わると、未容認のものは一覧から消えます。POL-0XAY68HT-REMAINING-RISK に限界として書かれているので、そのまま進めます。'
+          - 'Low: check の ENV-DECLARED 3 件は、今回の model の差分とは関係のないコードの警告です。SIGNOFF-STALE は記録後の変更によるもので、確認し直せば解消します。未観測 37 件と仮定 1 件の中身は、見ていません。'
     - panelist: skeptic-1
       stance: skeptic
       vote: approve
-      reason: ストーリーの「人が原則を確定し、守らせる」と人の答え（作業は進め完了は止める、参照の無い原則も完了を止める、ぶつかれば人が選ぶ）は、model の確定・停止・失効・手順の各要素でたどれます。今回の差分（停止条件、マージ時の原則の記録、理由欄、手順の文）は見た範囲のコードと食い違わず、残る気になる点は端の場合の記述漏れで、次の工程を止めるものではありません。
+      reason: STORY-0XAXK691 の「合議・指摘・テストを要る分に絞り、残るリスクは容認して一覧で管理したい」と、人の答え 2 件（3 体中 2 票で可決し記録済みの 5 体は有効、容認できるのは人だけ）は、戦術設計に食い違いなく反映されています。下の点は機能仕様で決められる範囲で、差し戻すほどの欠けは見つかりませんでした。
       concerns:
-          - 理由の欄が無い原則の扱いが model と実装でずれています。INV-0X9R4KEB-PRINCIPLE-SHAPE は SPEC-RATIONALE にすると書きますが、INV-0X9R4KG9-PRINCIPLE-BLOCKS-COMPLETION（と FEAT の REQ-03・REQ-05）が審査の記録と承諾を止める誤りは SPEC-SCHEMA か SPEC-ID だけです。コード（src/confirmation/application/principles.rs の principles_broken）は spec/principles.yaml の誤りなら SPEC-RATIONALE でも止めます。安全側はコードなので、直すなら文のほうに SPEC-RATIONALE を足してください。
-          - POL-0X9R4KK7-PRINCIPLE-QUESTIONS の statement に、REQ-0X9RWDCN-08-PROCEDURE と AC-22 にある「原則に関わる要求は principles の欄に ID を書いて受入基準とテストを付ける」がありません。完了の停止（BLOCKS-COMPLETION と PRINCIPLE-UNCHECKED）で強制されるので差し戻しません。
-          - spec/contexts/showcase/model.yaml には、原則の審査の案内（src/showcase/presentation/explain/completion.rs）を書いた要素がありません。承諾の案内も同じ model に要素が無く、REL-0027 と spec/detail/FEAT-0X9RWDCN-PRINCIPLE.md の 45 行目に記述があるので、差し戻しません。
-          - 案内の範囲が文書とコードで食い違います。REL-0027 とコードは、審査の記録を確定に数えられないときも案内を出します。詳細の 45 行目と completion.rs の案内の文は「原則の候補か、削除して審査し直していない原則がある」だけなので、その場合は画面の説明が実情と合いません。
+          - 'Medium: 残ったリスクを sdh が出すのは sdh complete の前だけです（POL-0XAY68HT-REMAINING-RISK）。人の審査・承認で停止するときは、AI がレベルの絞り込み・容認済みの除外・期限を記録から手で集めることになります（POL-0XAY09ZN-REAL-FINDINGS）。context-map の sdh accept --list は容認済みの一覧で、人だけのコマンドなので AI は実行できません（INV-0702-RECORDS）。どの出力で残ったリスクを得るかを、機能仕様で決めることを勧めます。'
+          - 'Low: Low・None の指摘や、Medium 以上の指摘を、AI が直すのか declined にして残すのかの目安が model にありません。あるのは反対票の条件（INV-0XAY09SF-CONCERN-LEVEL）だけです。「指摘を要る分に絞る」の効き目のために、手順の機能仕様で扱うとよいです。'
+          - 'Low: INV-0603-HUMAN-TERMINAL に「リスクの容認と取り下げ」を加えましたが、rationale は STORY-0001 の「同じに動かす」のままです。新しい動きの根拠は、STORY-0XAXK691 の人の答え「容認できるのは人だけ」を書き足すと正確です。'
+          - 'Low: check.txt にエラーは無く、SIGNOFF-STALE は今回の変更によるものです。ENV-DECLARED の 3 件は、今回の差分（spec のみ）が持ち込んだものではありません。spec/risks.yaml を書き込み保護の対象に加える実装は未着手なので、機能仕様と実装で落とさないでください（今の src/gate/domain/record_guard.rs は保存先の一覧 record_place を使っています）。'
     - panelist: skeptic-2
       stance: skeptic
-      vote: approve
-      reason: 今回の差分（原則ファイルの誤りや数えられない審査記録でも完了を止める、マージで自分の側の原則を未確定に戻す、候補を探す時点の明記）は、「自分で確定し、守られているかを確かめたい」と、人の答え「作業は進め、完了は止める」に沿っている。実装と検証へ進むのを妨げる欠落や矛盾は、確認した範囲では見つからなかった。
+      vote: reject
+      reason: ストーリーの「残るリスクは容認して一覧で管理したい」に照らすと、承諾の前に残ったリスクを出す範囲（POL-0XAY68HT-REMAINING-RISK）が、同じ作業を任せ直した場合に前の委任の間の指摘を落とします。context-map の「この作業で記録した」とも食い違うので、機能仕様に写る前に直す必要があります。
       concerns:
-          - showcase の model には原則の審査の案内が無い。振る舞いは context-map の関係と FEAT-0028 の要求（spec/features/FEAT-0028-COMPLETE.yaml の 54 行）にあり、承諾の案内全体も model に書かない扱いなので、差し戻しの理由にはしない。
-          - src/showcase/presentation/explain/completion.rs の案内文は「原則の候補か、削除して審査し直していない原則があります」だけである。審査の記録を確定に数えられない場合（principle_block が needs_examination を返し、context-map もこの場合を案内に含める）には、理由の説明が実態と合わない。次にすること（sdh examine principles）は正しい。FEAT-0028 の要求の文にもこの場合は無い。
-          - FLOW-0X9RA05V の end_to_end の文と、context-map の sdh complete の拒否理由の列挙には、INV-0X9R4KG9 に足した 2 つの場合（spec/principles.yaml の誤り、数えられない審査記録）が書かれていない。矛盾ではなく範囲が狭いだけで、受入基準 AC-0X9RWDCN-23 と 29 の名前から別に扱われていると読める（中身は読んでいない）。
+          - 'High ではなく Medium（限られた条件で実際に誤る。根拠は logical）: spec/contexts/confirmation/model.yaml の POL-0XAY68HT-REMAINING-RISK は「記録の日時がその委任の任せた日時以後の記録」に絞っています。INV-0621-SAME-WORK では、承諾待ち（期限切れを含む）の後に同じ作業を任せ直すと、委任がもう 1 件でき、前の委任はやめずに続きとみなします。承諾の対象はいちばん新しい委任なので、前の委任の間に記録した model や feature などのAI レビューと合議の残ったリスクが、sdh complete の画面に出ません。人は読まないまま受け取り、後の作業の記録で置き換わると二度と出ません。直し方は「同じ作業の、まだ終わっていない委任のうちいちばん古いものの任せた日時以後」にすることです（INV-0620 の変更要求の範囲と同じ数え方）。spec/strategic/context-map.yaml の sdh complete の「この作業で記録した」と一致させてください。'
+          - 'Low（反対の理由にはしない）: 容認リスクの一覧 sdh accept --list を AI が実行できるかが決まっていません。INV-0603 は容認と取り下げだけを人の端末に限りますが、INV-0702-RECORDS は「人だけが使うコマンド」の実行を、使い方のオプション以外は拒否します。次の機能仕様でどちらかに決めてください。'
