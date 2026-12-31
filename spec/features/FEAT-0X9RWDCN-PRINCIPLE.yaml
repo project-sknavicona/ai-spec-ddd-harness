@@ -34,7 +34,7 @@ requirements:
       elements: [INV-0X9R4KFA-PRINCIPLE-HUMAN-ONLY]
       contracts: ["sdh コマンド（AI と CI が使うもの）"]
   - id: REQ-0X9RWDCN-05-BLOCK
-    ears: "原則の候補か、削除して審査し直していない原則か、受入基準を持つ要求が 1 件も参照していない確定した原則か、原則を直したか削除したことで失効した機能仕様か検証の確認がある間、システムは、sdh complete を拒否し、sdh status に完了と人の承諾を出さず、次にすることを出さなければならない。spec/principles.yaml を読めない間も同じに扱わなければならない。未確認の工程か変更要求が残る間の次にすることは今までと同じにし、残っていないときに、完了の代わりに原則についての次にすることを出さなければならない。工程の確認と合議は停止してはならない"
+    ears: "原則の候補か、削除して審査し直していない原則か、受入基準を持つ要求が 1 件も参照していない確定した原則か、原則を直したか削除したことで失効した機能仕様か検証の確認がある間、システムは、sdh complete を拒否し、sdh status に完了と人の承諾を出さず、次にすることを出さなければならない。spec/principles.yaml を読めない間も同じに扱わなければならない。未確認の工程か変更要求が残る間の次にすることは今までと同じにし、残っていないときに、完了の代わりに原則についての次にすることを出さなければならない。ただし spec/principles.yaml を読めない間は、未確認の工程が残っていても、次にすることに spec/principles.yaml の修正を先に出さなければならない。工程の確認と合議は停止してはならない"
     rationale: "人から聞いた（STORY-0X9QK4PA-PRINCIPLES の問い）：「作業は進め、完了は止める」。確定した原則を参照する要求がまだ無いときも、完了を停止する。AI が決めた：読めないファイルを「候補なし」とすると、ファイルを壊すだけで完了できる"
     touches:
       context: confirmation
@@ -145,7 +145,7 @@ acceptance:
     then: "status は完了と人の承諾を出さず、次にすることに、失効した機能仕様か検証の確認を出す。complete はどの案件も拒否し、原則を直したことで機能仕様か検証の確認が失効していることを出して、終了コード 1"
   - id: AC-0X9RWDCN-17-BROKEN
     requirement: REQ-0X9RWDCN-05-BLOCK
-    given: "承諾待ちの作業があり、spec/principles.yaml が YAML として読めない。原則の審査の記録がある案件と無い案件がある"
+    given: "承諾待ちの作業があり、spec/principles.yaml が YAML として読めない。原則の審査の記録がある案件と無い案件と、原則を参照する要求がある案件がある"
     when: "sdh status と sdh complete を実行する"
     then: "status は完了と人の承諾を出さず、次にすることに spec/principles.yaml の修正を出す。complete は終了コード 1"
   - id: AC-0X9RWDCN-18-PROCEED
