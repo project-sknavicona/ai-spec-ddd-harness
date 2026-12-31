@@ -4,13 +4,13 @@ story: STORY-0X9QK4PA-PRINCIPLES
 delegation: "2026-12-31T04:22:31Z"
 round: 1
 result: approved
-at: "2026-12-31T04:43:11Z"
-tool_version: 0.12.9
+at: "2026-12-31T06:53:59Z"
+tool_version: 0.12.10
 files:
     - path: spec/contexts/attestation/model.yaml
       blob: 40b489b2cfabd21291aee75e7c71a4a6f9db5b1c
     - path: spec/contexts/confirmation/model.yaml
-      blob: eb640dd84f7b79e0cd6eedc285c106bd66b33ad0
+      blob: b51eb2421586499a4b054b2d8bf901b40239a081
     - path: spec/contexts/foundation/model.yaml
       blob: a5ca763849108c32494ca363ec43b003f58ba920
     - path: spec/contexts/gate/model.yaml
@@ -18,11 +18,11 @@ files:
     - path: spec/contexts/observation/model.yaml
       blob: aac082fb98e747f635e33ffb53e862c2790ec8ad
     - path: spec/contexts/procedure/model.yaml
-      blob: b19f0b57ef0a1b39f5356c866ca8cf51a03a1833
+      blob: 74c26b4d6db4fcbf73ed4d29d8c241d9bd2b7a55
     - path: spec/contexts/showcase/model.yaml
       blob: b1756d19440ca9fb7bca8f93f0e9e4dc34cef368
     - path: spec/contexts/specification/model.yaml
-      blob: 0b281d57bee3ef19c0adae6dacb17a74e032e2fa
+      blob: 20276bdc6a4d1e63b53e4a0f9f467232a9aa288c
     - path: spec/contexts/verdict/model.yaml
       blob: 9f019bdb18f4c4ac8be345552111297352414765
     - path: spec/field.yaml
@@ -54,57 +54,53 @@ files:
     - path: spec/flows/FLOW-0X9R1279-PRINCIPLE-REVISE.yaml
       blob: c85f4cdd536a73d05fac7da1f79b08c7900d8e8a
     - path: spec/flows/FLOW-0X9RA05V-PRINCIPLE-BLOCK.yaml
-      blob: 9e9c258ebf8d49bf8565d9e036b86c4b21923101
+      blob: 1c01e38aad0a71352d244cb13375a74802844694
     - path: spec/strategic/context-map.yaml
-      blob: e7e2efd67161ce98f67550a281496de0324c56ff
+      blob: c84554bda585128de5514845c6d06933a7a5fc7d
     - path: spec/strategic/glossary.yaml
       blob: 36f152d1471d6f439d259822ce044c6ad0200758
 votes:
     - panelist: advocate-1
       stance: advocate
       vote: approve
-      reason: STORY-0X9QK4PA の「候補と迷った点を見て自分で確定し、設計・実装・テストで守られているかを確かめたい」は、原則の形、人だけの確定、要求からの参照と指摘、失効、完了の停止、AI の手順に分けて決まっている。人の答え（止めて人が選ぶ、作業は進め完了は止める、直したら関わる分だけやり直す、参照の無い原則は完了を止める）との食い違いは見つからず、次の工程が迷う所もない。
+      reason: ストーリーの「候補と迷った点を見せてもらって自分で確定し、守られているかを確かめたい」は、人の端末だけでの原則ごとの確定、確定前や参照の無い原則がある間の完了と承諾の停止、直した原則に関わる機能仕様と検証だけの失効、という形で決まっており、人の答え（作業は進め完了は止める・完了を止める・止めて人が選ぶ）と食い違いません。今回の差分は、読めない・数えられない記録やマージで未確定の原則がすり抜ける穴を塞ぐもので、次の工程が迷う点は見つかりませんでした。
       concerns:
-          - FLOW-0X9RA05V-PRINCIPLE-BLOCK の E2E の文は、原則を直すか削除して失効した機能仕様・検証の確認が残る間の承諾拒否に触れていない。INV-0X9R4KG9 と sdh complete の公開契約には書かれているので進行は妨げないが、次の工程ではこの場合の受入基準があることを確認したい。
-          - resolve.txt の「前の対処」の件数（74・5・20 件）は今の件数（72・7・37 件）と違うので、前の承認をそのまま引き継がず、今の一覧に対する判断として記録するのがよい。今回追加された原則の要素には、それぞれ理由が書かれている。私は 72・7・37 件の全要素の一覧は照合していない。
-          - sdh check にエラーは無い。SIGNOFF-STALE はこの確認で解ける。DETAIL-STALE（FEAT-0001・FEAT-0009）は後の工程で詳細を直すかを決めれば足り、ENV-DECLARED は今回のストーリーと関係が無い。
-          - flow の E2E の文と steps の最後の小さな直しは再レビューされていないが、読んだ範囲では model の決定と食い違わない。
+          - strategy の合議で挙がった件。spec/contexts/showcase/model.yaml には、原則の審査の案内（src/showcase/presentation/explain/completion.rs）の振る舞いが書かれていません。spec/strategic/context-map.yaml の confirmation から showcase への関係には書かれ、完了の停止と次にすることは confirmation の INV-0X9R4KG9 と sdh status で決まるので、直さなくても進められると判断しました。showcase の方針に 1 行足すと追いやすくなります。
+          - 資料の案内は原則の審査だけを出し、参照の無い原則や spec/principles.yaml の誤りで完了が止まる場合の次にすることは出しません。context-map の約束の範囲内で、sdh status には出ます。
+          - spec/contexts/procedure/model.yaml の POL-0X9R4KK7 の文には、REQ-0X9RWDCN-08-PROCEDURE にある「原則に関わる要求は principles の欄に ID を書いて受入基準とテストを付ける」がありません。要求と AC-22、skills/sdh-story/SKILL.md、docs/04-tool.md にはあるので、後の工程は迷いません。
     - panelist: advocate-2
       stance: advocate
       vote: approve
-      reason: STORY-0X9QK4PA-PRINCIPLES の「候補と迷った点を見て人が確定し、守らせる」が、原則の形と人の端末の審査だけでの確定、PRINCIPLE-UNCHECKED、完了と承諾の停止、原則を直したときの失効、手順の問いの絞り込みと衝突時の停止で実現に向かっています。人の答え（作業は進め完了は止める、参照する要求が無くても完了を止める、関わる分だけやり直す）とも食い違いは見つからず、check に残るのは警告だけでエラーはありません。
+      reason: ストーリーの「候補と迷った点を見せてもらって自分で確定し、守られているかを確かめる」は、原則の形、人だけの確定、完了と承諾の停止、直した原則に関わる確認だけの失効、AI の手順として model に決まっている。今回の差分はマージや壊れたファイルを経て人の確定なしに完了できる抜けを塞ぐもので、人の答え（作業は進め完了は止める、参照の無い原則でも完了を止める、ぶつかれば人が選ぶ）と食い違わない。
       concerns:
-          - 失効するのは機能仕様と検証だけで、戦術設計などは失効させません。「関わる確認済みの分だけをやり直す」に対する AI の解釈で、INV-0X9R4KH8-PRINCIPLE-STALE-RELATED に理由はありますが、要求が原則を参照する前の設計は、以後の AI レビューと合議で照らすことに頼ります。
-          - flow の E2E の文と steps の最後の直しは再レビューされていません。読んだ範囲では model の INV と矛盾はありませんが、E2E-0X9RA06W-PRINCIPLE-BLOCK の文には、原則を直して失効した機能仕様か検証が残る間の承諾拒否が入っておらず、そこは INV-0X9R4KG9 の受入基準で検査する必要があります。
-          - DETAIL-STALE が 2 件（FEAT-0001-SPECFORM、FEAT-0009-EXTERNAL）残っています。実装と検証の段階で詳細を書き直すのがよいです。ENV-DECLARED の 3 件は今回の原則の作業とは別の警告とみなし、SIGNOFF-STALE はこの確認で解消する見込みです。
-          - resolve.txt の前の対処の理由にある件数（74・5・20 件）は、今の項目の件数（72・7・37 件）と違います。記録する理由は、今の件数に合わせて書くのがよいです。増えた要素を 1 件ずつは照合していません。
+          - showcase の model.yaml に、原則の審査の案内の振る舞いは書かれていない。書かれているのは context-map.yaml の confirmation から showcase への関係の説明だけで、機能仕様の受入基準も説明ページの案内を扱っていない（REQ-0X9RWDCN-05 は sdh status と sdh complete だけ）。completion.rs には実装があり、承諾の案内も同じ置き方なので model は止めないが、feature の確認で受入基準を足すか見るとよい
+          - src/showcase/presentation/explain/completion.rs の案内文は「原則の候補か、削除して審査し直していない原則があります」だけである。審査が要る場合には、記録を確定に数えられないとき（context-map の記述と principles.rs の UNCOUNTED）もあり、そのときは文が実情と合わない（軽微）
+          - POL-0X9R4KK7-PRINCIPLE-QUESTIONS の文に、原則に関わる要求は principles の欄に ID を書いて受入基準とテストを付けることが無い。REQ-0X9RWDCN-08 と AC-22 にはあり、参照の無い原則は完了を停止するので、実害は小さい
+          - 誤りのある spec/principles.yaml は審査を記録しないことが、INV-0X9R4KFA の文には無く、REQ-03 と AC-24 にだけある（実装はある）。また理由の欄の無い原則（SPEC-RATIONALE）は審査の拒否の対象外で、人が理由なしのまま確定できる（check ではエラーになる、軽微）
     - panelist: neutral-1
       stance: neutral
       vote: approve
-      reason: STORY-0X9QK4PA-PRINCIPLES の「候補と迷った点を見て人が確定し、以後の設計・実装・テストで守られているか確かめたい」は、原則の形と人だけの確定、要求からの参照と検査、AI レビューと合議での確認、まれな異常時の質問を減らす手順として戦術設計で決まっている。人の答え（作業は進め完了は止める、直したら関わる分だけやり直す、衝突は人が選ぶ、参照の無い原則は完了を止める）とも食い違わず、check にエラーは無い。
+      reason: 前回からの差分（完了を止める条件、候補を探す時機、マージで自分の側だけの原則を未確定に残す規則、理由の欄の検査）は、ストーリーの「候補と迷った点を見て自分で確定し、守られているかを確かめたい」と、人の答え「作業は進め、完了は止める」「完了を止める」に沿う。読んだ範囲のコード（principles.rs、record_merge.rs、principle.rs）とも食い違いは見つからず、次の工程が迷う未決定は無い。
       concerns:
-          - 原則を直して失効するのは機能仕様と検証の確認だけで、戦術設計など設計の確認は失効しない（INV-0X9R4KH8）。参照は要求からだけなので一貫しているが、直す前の原則で作った設計は以後の AI レビューと合議が頼りになる
-          - POL-0605-RECORD-MERGE は審査の記録を相手の側にそろえるので、両ブランチで別々に原則を確定してマージすると、自分の側で確定した原則が候補に戻り、人の審査し直しが要る。安全側なので止めないが、機能仕様か利用者向けの説明に書いておくとよい
-          - INV-0X9R4KFA の「確定は原則ごとに決める」は、原則ごとに確定の状態を求める意味か、審査で原則ごとに確定するかを選べる意味かが読み分けにくい。機能仕様で審査の問い方（一部だけ確定できるか）をはっきりさせる必要がある
-          - E2E-0X9RA06W は、原則を直して失効した機能仕様か検証の確認が残る間の承諾の拒否（INV-0X9R4KG9）を文に含まない。実装と検証でそのテストが抜けないようにする
-          - flow の E2E の文と steps の最後の小さな直しは再レビューされていないが、読んだ範囲の E2E の文は不変条件と食い違わない
-          - check の警告（詳細の古さ 2 件、環境契約の書き漏れ 3 件、承認の失効）と未観測 38 件は、この工程を止めるものではないと判断した。詳細の古さは後の工程で書き直すのが望ましい
+          - showcase の model.yaml には原則の審査の案内の振る舞いが無く、書いてあるのは context-map の confirmation から showcase への関係の説明だけです（コードは completion.rs）。委任の案内も同じ書き方なので反対の理由にはしませんが、機能仕様に案内の受入基準も見当たらないので、後の変更で抜けても気づきにくいです。
+          - POL-0X9R4KK7-PRINCIPLE-QUESTIONS の文に、REQ-0X9RWDCN-08 にある「原則に関わる要求は principles の欄に ID を書いて受入基準とテストを付ける」がありません。機能仕様と AC-22 にはあり、参照が無ければ完了も止まるので支障は小さいですが、合わせておくとよいです。
+          - spec/principles.yaml が壊れている間は、principle_block の needs_examination が false になるため、説明の資料には原則の次にすることが出ません。関係の説明の「審査が要るか」とは合っており、status には修正が出ます。
+          - sdh check の SIGNOFF-STALE（feature・model・verify）は、この合議とこの後の合議で確認し直す前提です。ENV-DECLARED の警告 3 件は、今回の差分とは関係ありません。
+          - 未観測 33 件と仮定 1 件の中身は確かめていません。
     - panelist: skeptic-1
       stance: skeptic
       vote: approve
-      reason: ストーリー STORY-0X9QK4PA-PRINCIPLES の「候補と迷った点を見て自分で確定し、守られているかを確かめたい」と、人の答え（作業は進めて完了は止める、直したら関わる確認だけやり直す、ぶつかれば人が選ぶ、参照の無い原則は完了を止める）は、model の不変条件と方針、context-map、3 つの flow に反映されています。check.txt にエラーは無く、差し戻すほどの欠けは見つかりませんでした。
+      reason: ストーリーの「人が原則を確定し、守らせる」と人の答え（作業は進め完了は止める、参照の無い原則も完了を止める、ぶつかれば人が選ぶ）は、model の確定・停止・失効・手順の各要素でたどれます。今回の差分（停止条件、マージ時の原則の記録、理由欄、手順の文）は見た範囲のコードと食い違わず、残る気になる点は端の場合の記述漏れで、次の工程を止めるものではありません。
       concerns:
-          - FLOW-0X9RA05V の E2E の文には「原則を直すか削除して失効した機能仕様か検証の確認が残る間は承諾を拒否する」がありません。INV-0X9R4KG9 と sdh complete の公開契約にはあるので、機能仕様の受入基準で落とさないでください。
-          - FLOW-0X9RA05V の steps は参照の無い原則の経路だけで、候補と削除した原則を受け取る REL-0012 の経路は rationale にしかありません。テストは両方の経路を通してください。
-          - INV-0X9R4KG9 の「直すか削除したことで失効した」は、変更要求の作業で同じ機能仕様や検証がファイルの変更でも失効している場合の扱いが読み取りにくいです。原則の文のハッシュ値の違いがあれば他の原因と重なっても拒否するのかを、機能仕様で決めてください。
-          - INV-0X9R4KFA の審査では、直した原則は直した後の文だけを表示し、記録もハッシュ値だけです。人が何が変わったかを審査の画面で比べられないので、機能仕様で前の文の示し方を検討してもよいです。
+          - 理由の欄が無い原則の扱いが model と実装でずれています。INV-0X9R4KEB-PRINCIPLE-SHAPE は SPEC-RATIONALE にすると書きますが、INV-0X9R4KG9-PRINCIPLE-BLOCKS-COMPLETION（と FEAT の REQ-03・REQ-05）が審査の記録と承諾を止める誤りは SPEC-SCHEMA か SPEC-ID だけです。コード（src/confirmation/application/principles.rs の principles_broken）は spec/principles.yaml の誤りなら SPEC-RATIONALE でも止めます。安全側はコードなので、直すなら文のほうに SPEC-RATIONALE を足してください。
+          - POL-0X9R4KK7-PRINCIPLE-QUESTIONS の statement に、REQ-0X9RWDCN-08-PROCEDURE と AC-22 にある「原則に関わる要求は principles の欄に ID を書いて受入基準とテストを付ける」がありません。完了の停止（BLOCKS-COMPLETION と PRINCIPLE-UNCHECKED）で強制されるので差し戻しません。
+          - spec/contexts/showcase/model.yaml には、原則の審査の案内（src/showcase/presentation/explain/completion.rs）を書いた要素がありません。承諾の案内も同じ model に要素が無く、REL-0027 と spec/detail/FEAT-0X9RWDCN-PRINCIPLE.md の 45 行目に記述があるので、差し戻しません。
+          - 案内の範囲が文書とコードで食い違います。REL-0027 とコードは、審査の記録を確定に数えられないときも案内を出します。詳細の 45 行目と completion.rs の案内の文は「原則の候補か、削除して審査し直していない原則がある」だけなので、その場合は画面の説明が実情と合いません。
     - panelist: skeptic-2
       stance: skeptic
       vote: approve
-      reason: ストーリーの「候補と迷った点を見て自分で確定し、以後守られているかを確かめたい」は、人だけの審査（INV-0X9R4KFA）、参照と未参照の検出（POL-0X9R4KJ7）、完了の停止と関わる確認だけの失効（INV-0X9R4KG9・KH8）でそろい、人の答えとの食い違いは見つかりませんでした。「細かい確認で作業も止まる」も、聞き方の手順（POL-0X9R4KK7）と書き込みを止めない方針で応えています。残る点は機能仕様で決められるので、差し戻すほどではありません。
+      reason: 今回の差分（原則ファイルの誤りや数えられない審査記録でも完了を止める、マージで自分の側の原則を未確定に戻す、候補を探す時点の明記）は、「自分で確定し、守られているかを確かめたい」と、人の答え「作業は進め、完了は止める」に沿っている。実装と検証へ進むのを妨げる欠落や矛盾は、確認した範囲では見つからなかった。
       concerns:
-          - spec/principles.yaml が壊れて読めないとき（確定の記録がある場合と無い場合）の、完了・承諾・sdh status の扱いがモデルにありません。候補なしと読むと E2E-0X9RA06W（許容 0）に反するので、機能仕様で「読めなければ完了と承諾を拒否する」受入基準を置くべきです。
-          - INV-0X9R4KH8 は、原則を直しても検査範囲・戦略設計・戦術設計を失効させないと決めていますが、その理由が rationale に書かれていません。人の答え「関わる確認済みの分だけをやり直す」との関係（原則を参照するのは要求だけ、など）を一文足すと明確になります。
-          - INV-0703-STAGE に足した「原則だけで失効した確認は、書き込みでは有効と同じ」は 0.9.19 に無い新しい動きですが、共通の理由（今の sdh と同じに動かす）のままで、この一文の理由がありません。「作業は進め、完了は止める」を根拠として足すのが望ましいです。
-          - check の SIGNOFF-STALE（feature・model・verify）と DETAIL-STALE 2 件は、この後の確認し直しと詳細の更新で解消する必要があります。ENV-DECLARED の 3 件は、今回の原則の作業とは関係の無い警告とみました。
-          - 最後の flow の E2E の文と steps の直しは再レビューされていませんが、今のファイルを読んだ範囲では、INV-0X9R4KG9 と経路（REL-0011・0023・0026）に食い違いはありません。
+          - showcase の model には原則の審査の案内が無い。振る舞いは context-map の関係と FEAT-0028 の要求（spec/features/FEAT-0028-COMPLETE.yaml の 54 行）にあり、承諾の案内全体も model に書かない扱いなので、差し戻しの理由にはしない。
+          - src/showcase/presentation/explain/completion.rs の案内文は「原則の候補か、削除して審査し直していない原則があります」だけである。審査の記録を確定に数えられない場合（principle_block が needs_examination を返し、context-map もこの場合を案内に含める）には、理由の説明が実態と合わない。次にすること（sdh examine principles）は正しい。FEAT-0028 の要求の文にもこの場合は無い。
+          - FLOW-0X9RA05V の end_to_end の文と、context-map の sdh complete の拒否理由の列挙には、INV-0X9R4KG9 に足した 2 つの場合（spec/principles.yaml の誤り、数えられない審査記録）が書かれていない。矛盾ではなく範囲が狭いだけで、受入基準 AC-0X9RWDCN-23 と 29 の名前から別に扱われていると読める（中身は読んでいない）。
