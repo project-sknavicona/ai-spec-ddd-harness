@@ -82,7 +82,7 @@ requirements:
       elements: [ProcedureDocument, POL-0XAY09ZN-REAL-FINDINGS]
       contracts: ["Claude Code のプラグイン"]
   - id: REQ-0022-13-PANEL-SIZE
-    ears: "プラグインを配布するとき、システムは、AI の合議の手順と説明に、賛成派・中立・反対派を 1 体ずつ起動して 2 票以上の賛成で通ることと、concerns の各項目をレベル名とコロンで始めること、反対票には Medium 以上の項目が要ることを書かなければならない"
+    ears: "プラグインを配布するとき、システムは、AI の合議の手順（skills の sdh-panel・sdh-run・sdh-story と agents の合議役 3 件）に、賛成派・中立・反対派を 1 体ずつ起動して 2 票以上の賛成で通ることと、concerns の各項目をレベル名とコロンで始めること、反対票には Medium 以上の項目が要ることを書かなければならない"
     rationale: "ストーリー STORY-0XAXK691-PANEL-FINDINGS から：合議を要る分に絞りたい。人は「3 体のうち 2 票以上の賛成で可決する」と答えた。手順が 5 体のままだと、票が拒否されて、任せた作業が先へ進めない"
     touches:
       context: procedure
