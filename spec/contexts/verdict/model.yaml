@@ -53,7 +53,7 @@ aggregates:
 policies:
   - id: POL-0X9R4KJ7-PRINCIPLE-REFERENCE
     name: PrincipleReference
-    statement: "要求の principles の欄が、無い原則の ID を指せば、SPEC-ID の誤りにする。確定した原則を参照する要求が無いか、参照する要求に受入基準が無ければ、PRINCIPLE-UNCHECKED の警告にする。原則の候補には、この警告を出さない。どの原則が確定しているかは、判定の入力として受け取る。判定は工程の確認を停止しない警告にし、承諾と完了の扱いは審査・承認が INV-0X9R4KG9-PRINCIPLE-BLOCKS-COMPLETION で決める"
+    statement: "要求の principles の欄が、無い原則の ID を指せば、SPEC-ID の誤りにする。受入基準を持つ要求が 1 件も参照していない確定した原則は、PRINCIPLE-UNCHECKED の警告にする。原則の候補には、この警告を出さない。どの原則が確定しているかは、判定の入力として受け取る。判定は工程の確認を停止しない警告にし、承諾と完了の扱いは審査・承認が INV-0X9R4KG9-PRINCIPLE-BLOCKS-COMPLETION で決める"
     rationale: "ストーリー STORY-0X9QK4PA-PRINCIPLES から：確定した原則が、設計・実装・テストで守られているかを確認したい。AI が決めた：参照が無いことを警告にするのは、確定した直後は、まだ要求が無いのが普通で、エラーにすると関係の無い作業の確認まで停止するため。人から聞いた（STORY-0X9QK4PA-PRINCIPLES の問い）：確定した原則を参照する要求がまだ無いときは、作業の完了と承諾を停止する。以後の AI レビューと合議は、確定したすべての原則に照らす"
   - id: POL-0501-PURE
     name: PureJudgement
