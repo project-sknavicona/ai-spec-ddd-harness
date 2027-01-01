@@ -1,0 +1,97 @@
+format: sdh/demo@1
+kind: story
+story: STORY-0XAXK691-PANEL-FINDINGS
+title: "確認にかかる時間を要る分に絞る"
+summary: "AI に作業を任せると、毎回の大人数の投票と軽い指摘を何度も直すことと全テストに、時間がかかっていました。今は要る分に絞り、残るリスクは人が一覧で管理できます。"
+readings:
+  - { word: "sdh", say: エスディーエイチ }
+  - { word: AI, say: エーアイ }
+scenes:
+  - title: "sdh とは"
+    lines:
+      - { text: "sdh は、AI と一緒にソフトウェアを作る開発者のためのツールです。", focus: "a" }
+      - { text: "作る工程を進むたびに、内容を確認します。", focus: "a" }
+      - { text: "その確認は、複数の AI の投票に任せることもできます。", focus: "b" }
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}@media (max-width:560px){.w{flex-direction:column}}</style><div class='w'><div class='b' data-k='a'><b>工程ごとの確認</b>仕様・設計・実装を順に確認する</div><div class='b' data-k='b'><b>AI に任せる</b>複数の AI が投票して決める</div></div>"
+      caption: "sdh の確認の進め方"
+  - title: "確認に時間がかかりすぎる"
+    lines:
+      - { text: "困っていたのは、AI に作業を任せる人です。" }
+      - { text: "投票には毎回 5 体の AI が参加していました。", focus: "a" }
+      - { text: "実際には起きないような軽い指摘にも、直しと再確認が繰り返されました。", focus: "b" }
+      - { text: "さらに、直すたびに全部のテストを実行していました。", focus: "c" }
+      - { text: "その分の時間と、AI の利用料にあたるトークンがかかります。" }
+    points: ["5 体の投票", "軽い指摘を何度も直すこと", "毎回の全テスト"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}@media (max-width:560px){.w{flex-direction:column}}</style><div class='w'><div class='b' data-k='a'><b>投票</b>5 体の AI</div><div class='b' data-k='b'><b>指摘</b>重さの区別が無い</div><div class='b' data-k='c'><b>テスト</b>毎回すべて</div></div>"
+      caption: "以前の進め方"
+  - title: "投票は 3 体に"
+    lines:
+      - { text: "今は、投票する AI は 3 体です。", focus: "a" }
+      - { text: "賛成、中立、反対の立場が 1 体ずつで、2 体が賛成すれば通ります。", focus: "a" }
+      - { text: "前に 5 体で決めた記録は、そのまま有効です。", focus: "b" }
+    points: ["3 体のうち 2 票で通ります"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}@media (max-width:560px){.w{flex-direction:column}}</style><div class='w'><div class='b' data-k='a'><b>これから</b>賛成 1・中立 1・反対 1<br>2 票以上で通る</div><div class='b' data-k='b'><b>以前の記録</b>5 体の記録もそのまま有効</div></div>"
+      caption: "投票の構成"
+  - title: "指摘に重さと根拠を付ける"
+    lines:
+      - { text: "AI レビューと投票の指摘には、重さを 5 段階で付けます。", focus: "a" }
+      - { text: "重いほうから Critical、High、Medium、Low、None です。", focus: "a" }
+      - { text: "根拠も分けて、確認した問題か、起こりうる問題かを書きます。", focus: "b" }
+      - { text: "実際に起きると言えないものは、指摘に挙げないように指示しています。", focus: "b" }
+    points: ["直す時間を、実際に起きる問題に使います"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}@media (max-width:560px){.w{flex-direction:column}}</style><div class='w'><div class='b' data-k='a'><b>重さ</b>Critical / High / Medium / Low / None</div><div class='b' data-k='b'><b>根拠</b>実際に起きると言えるものだけ</div></div>"
+      caption: "指摘の書き方"
+  - title: "残ったリスクを一覧で見る"
+    lines:
+      - { text: "直さずに残した Medium 以上の指摘は、残ったリスクとして表示します。" }
+      - { text: "端末で状態を表示する sdh status を実行した出力の一部です。", focus: "1" }
+      - { text: "重さと内容が並びます。", focus: "3" }
+      - { text: "その下には、記録した場所と、受け入れるためのコマンドが出ます。", focus: "4-5" }
+    points: ["残ったリスクを見落とさずに確認できます"]
+    screen:
+      kind: terminal
+      body: "$ sdh status\n【残ったリスクの部分】\n  - [Medium] sdh が出す文言を 1・1・1 に変えることは、受入基準で固定されていません。src の sdh status …\n      位置: feature　記録の日時: 2026-12-31T15:50:29Z\n      容認するなら: sdh accept --risk 'sdh が出す文言を 1・1・1 に変えることは、受入…"
+      caption: "このプロジェクトで実行した sdh status の出力（長い行は省略）"
+  - title: "受け入れるのは人だけ"
+    lines:
+      - { text: "残ったリスクを分かったうえで受け入れることを、容認と呼びます。" }
+      - { text: "容認は、人が自分の端末で、理由を書いて実行します。", focus: "2-3" }
+      - { text: "AI が実行しようとすると、拒否されます。" }
+      - { text: "容認したものは一覧で確認でき、後から取り下げることもできます。", focus: "4-5" }
+      - { text: "期限を付けると、過ぎたものには期限切れと表示します。" }
+    points: ["容認できるのは人だけです", "一覧と取り下げで管理します"]
+    screen:
+      kind: terminal
+      body: "$ sdh help\n【accept の部分】\n  accept --risk <内容> --at <位置> --level <レベル> --reason <理由> [--until <日付>] [-y]   AI が許容しなかったリスクを容認する（人の端末だけ）\n  accept --list   容認したリスクの一覧を出す（端末でなくても出る。AI のコマンド実行はフックが拒否する）\n  accept --remove --risk <内容> --at <位置> [-y]   容認したリスクを取り下げる（人の端末だけ）"
+      caption: "sdh accept の使い方"
+  - title: "テストは要る分だけ"
+    lines:
+      - { text: "テストも、工程に合わせて分けました。" }
+      - { text: "実装の途中では、変えた所に関係するテストだけを実行します。", focus: "a" }
+      - { text: "最後の検証では、すべてのテストを実行します。", focus: "b" }
+      - { text: "途中の待ち時間が短くなり、最後の確かさは変わりません。" }
+    points: ["途中は関係するテストだけ", "検証ではすべてのテスト"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}@media (max-width:560px){.w{flex-direction:column}}</style><div class='w'><div class='b' data-k='a'><b>実装の途中</b>関係するテストだけ</div><div class='b' data-k='b'><b>検証</b>すべてのテスト</div></div>"
+      caption: "テストを実行する範囲"
+  - title: "まとめ"
+    lines:
+      - { text: "以前は、5 体の投票と、軽い指摘を何度も直すことと、毎回の全テストに時間がかかっていました。", focus: "a" }
+      - { text: "今は、3 体の投票と、実際に起きる指摘と、要る分のテストで進みます。", focus: "b" }
+      - { text: "残したリスクは、人が一覧で見て、受け入れるかを決めます。", focus: "b" }
+      - { text: "どれだけ時間とトークンが減るかは、まだ測っていません。", focus: "b" }
+      - { text: "また、AI が軽い指摘を直さず残してよいかは、手順に書いていません。", focus: "b" }
+    points: ["確認にかける量を絞りました", "減った量はまだ測っていません"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}@media (max-width:560px){.w{flex-direction:column}}</style><div class='w'><div class='b' data-k='a'><b>以前</b>5 体・重さの区別なし・毎回全テスト</div><div class='b' data-k='b'><b>今</b>3 体・実際に起きる指摘・要る分のテスト</div></div>"
+      caption: "以前と今"

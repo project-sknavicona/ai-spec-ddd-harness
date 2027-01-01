@@ -12,9 +12,9 @@ scenes:
       - { text: "sdh は、AI と一緒にソフトウェアを作る開発者のためのツールです。" }
       - { text: "作るときは、いくつもの工程を、1 つずつ確認して進みます。", focus: "a" }
       - { text: "その確認は、自分でする代わりに、AI に任せることもできます。", focus: "b" }
-      - { text: "5 体の AI が投票し、過半数が賛成すれば、次の工程へ進みます。", focus: "b" }
+      - { text: "3 体の AI が投票し、2 体が賛成すれば、次の工程へ進みます。", focus: "b" }
       - { text: "最後まで進むと、出来上がったものが届きます。", focus: "c" }
-    points: ["確認は、5 体の AI の投票に任せられます", "最後に、出来上がったものを受け取ります"]
+    points: ["確認は、3 体の AI の投票に任せられます", "最後に、出来上がったものを受け取ります"]
     screen:
       kind: html
       body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}code{font-family:monospace;overflow-wrap:anywhere}pre{font-family:monospace;white-space:pre-wrap;margin:6px 0 0;color:#1d2a44}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}}</style><div class=\"w\"><div class=\"b \" data-k=\"a\"><b>工程ごとに確認する</b>設計・機能・テストなど</div><div class=\"a\">→</div><div class=\"b \" data-k=\"b\"><b>AI に任せる</b>5 体の投票で、過半数なら進む</div><div class=\"a\">→</div><div class=\"b good\" data-k=\"c\"><b>受け取る</b>出来上がったものが届く</div></div>"
