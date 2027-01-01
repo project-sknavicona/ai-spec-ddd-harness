@@ -1,30 +1,30 @@
 format: sdh/panel@1
 bundle: model
-story: STORY-0010-NUMBERING
-delegation: "2026-12-29T09:26:05Z"
+story: STORY-0X9QK4PA-PRINCIPLES
+delegation: "2026-12-31T04:22:31Z"
 round: 1
 result: approved
-at: "2026-12-29T09:42:31Z"
-tool_version: 0.12.6
+at: "2026-12-31T06:53:59Z"
+tool_version: 0.12.10
 files:
     - path: spec/contexts/attestation/model.yaml
       blob: 40b489b2cfabd21291aee75e7c71a4a6f9db5b1c
     - path: spec/contexts/confirmation/model.yaml
-      blob: f23e48e870f4069076f1eb205448807b3617e4b8
+      blob: b51eb2421586499a4b054b2d8bf901b40239a081
     - path: spec/contexts/foundation/model.yaml
       blob: a5ca763849108c32494ca363ec43b003f58ba920
     - path: spec/contexts/gate/model.yaml
-      blob: 13f5218abc1975db1acddd5d8b9fcaad4619d861
+      blob: 37290ccdcc8189ddd732f772afeeb1d3dc69fa31
     - path: spec/contexts/observation/model.yaml
       blob: aac082fb98e747f635e33ffb53e862c2790ec8ad
     - path: spec/contexts/procedure/model.yaml
-      blob: a464081b0567a63b850e1d9e9c6d0ab13f6c3380
+      blob: 74c26b4d6db4fcbf73ed4d29d8c241d9bd2b7a55
     - path: spec/contexts/showcase/model.yaml
-      blob: 1681db9661861fdd67484db0b0c39bd455677099
+      blob: b1756d19440ca9fb7bca8f93f0e9e4dc34cef368
     - path: spec/contexts/specification/model.yaml
-      blob: 867bfcc6921c9d8f03c8c8a82c362a2e633303f1
+      blob: 20276bdc6a4d1e63b53e4a0f9f467232a9aa288c
     - path: spec/contexts/verdict/model.yaml
-      blob: 205b47ebb8cf25df731ecf66cd094a4ea2072dfd
+      blob: 9f019bdb18f4c4ac8be345552111297352414765
     - path: spec/field.yaml
       blob: 0c79f9de73646a778b7dc3e551b632f1baf60895
     - path: spec/flows/FLOW-0001-CONTENT-DIGEST.yaml
@@ -49,60 +49,58 @@ files:
       blob: 8fe1fbaf0b3ffe83a900d593fd92caafebda5e42
     - path: spec/flows/FLOW-0011-DETAIL-DIGEST.yaml
       blob: 0124130c6d754cad66623964a9a205e149f0b1e4
+    - path: spec/flows/FLOW-0X9QYPVW-PRINCIPLE-ID.yaml
+      blob: 707ea53d0e1c024c74e64e8b76069acac0d63399
+    - path: spec/flows/FLOW-0X9R1279-PRINCIPLE-REVISE.yaml
+      blob: c85f4cdd536a73d05fac7da1f79b08c7900d8e8a
+    - path: spec/flows/FLOW-0X9RA05V-PRINCIPLE-BLOCK.yaml
+      blob: 1c01e38aad0a71352d244cb13375a74802844694
     - path: spec/strategic/context-map.yaml
-      blob: 78dfbd595d65c05e9849543234778b992d00db5d
+      blob: c84554bda585128de5514845c6d06933a7a5fc7d
     - path: spec/strategic/glossary.yaml
-      blob: b72651ce98695540b05dc3743d2125f83ca46081
+      blob: 36f152d1471d6f439d259822ce044c6ad0200758
 votes:
     - panelist: advocate-1
       stance: advocate
       vote: approve
-      reason: STORY-0010-NUMBERING の「ほかのブランチと番号が重ならない ID で作りたい」に、INV-0204（時刻から求める採番）と POL-0208（8 文字の形）が直接応え、人の答え「重ならず、日付順に並び、短い。作った日時をミリ秒まで文字にし、後ろに単語」とも合う。今ある 4 桁の番号は付け替えず、新しい番号のテストの読み方（POL-0303・POL-0304）も決まっているので、困りごとの「付け替えと、審査・承認・委任のやり直し」を新しく起こさず、次の工程へ進める。
+      reason: ストーリーの「候補と迷った点を見せてもらって自分で確定し、守られているかを確かめたい」は、人の端末だけでの原則ごとの確定、確定前や参照の無い原則がある間の完了と承諾の停止、直した原則に関わる機能仕様と検証だけの失効、という形で決まっており、人の答え（作業は進め完了は止める・完了を止める・止めて人が選ぶ）と食い違いません。今回の差分は、読めない・数えられない記録やマージで未確定の原則がすり抜ける穴を塞ぐもので、次の工程が迷う点は見つかりませんでした。
       concerns:
-          - 同じミリ秒に同じ種類を作ったとき、時計を戻したとき、sdh new id の ID を書く前にもう一度実行したときの重複は残る。ただし、まれで、SPEC-ID の誤りで気づけると明記してあり、反対の理由にはしない
-          - INV・POL などの手で書く ID は、sdh new id を使わず従来どおり「最大の次」を手で付けると今までどおり重なる。このコマンドはモデルでは理由の中に出るだけなので、機能仕様で要求と受入基準にし、文書と skill の採番の説明も新しい方法に変えること
-          - 環境契約のテスト名は、8 文字の番号の後ろを _ で区切らないと読まれないか、別の番号と読まれ、未観測にも出ない。POL-0304 に書いたとおり、文書に区切りの決まりと限界を必ず書くこと
-          - 番号の形を templates/github/sdh-environment.yml が別に持つ。機能仕様か検証で、両方の形が食い違わないことを確かめるとよい
-          - 失効の警告（feature・model・verify の承認、詳細 FEAT-0001・FEAT-0009）は残っている。エラーは 0 件で、この後の工程で順に解く予定なので、この工程は進めてよい
+          - strategy の合議で挙がった件。spec/contexts/showcase/model.yaml には、原則の審査の案内（src/showcase/presentation/explain/completion.rs）の振る舞いが書かれていません。spec/strategic/context-map.yaml の confirmation から showcase への関係には書かれ、完了の停止と次にすることは confirmation の INV-0X9R4KG9 と sdh status で決まるので、直さなくても進められると判断しました。showcase の方針に 1 行足すと追いやすくなります。
+          - 資料の案内は原則の審査だけを出し、参照の無い原則や spec/principles.yaml の誤りで完了が止まる場合の次にすることは出しません。context-map の約束の範囲内で、sdh status には出ます。
+          - spec/contexts/procedure/model.yaml の POL-0X9R4KK7 の文には、REQ-0X9RWDCN-08-PROCEDURE にある「原則に関わる要求は principles の欄に ID を書いて受入基準とテストを付ける」がありません。要求と AC-22、skills/sdh-story/SKILL.md、docs/04-tool.md にはあるので、後の工程は迷いません。
     - panelist: advocate-2
       stance: advocate
       vote: approve
-      reason: ストーリー STORY-0010-NUMBERING の「ほかのブランチと番号が重ならない ID で作りたい」に、INV-0204 と POL-0208（端末の時刻のミリ秒を 32 進 8 文字にする）が応えており、人の答え（重ならない・日付順・短い・ミリ秒まで・後ろに単語）とも合う。今ある 4 桁の番号を付け替えずに使うので、「なぜなら」の付け替えと確認のやり直しも新たに起こさない。テストの読み取り（POL-0303・POL-0304）も決まっていて、sdh check のエラーは 0 件なので、機能仕様へ進める。
+      reason: ストーリーの「候補と迷った点を見せてもらって自分で確定し、守られているかを確かめる」は、原則の形、人だけの確定、完了と承諾の停止、直した原則に関わる確認だけの失効、AI の手順として model に決まっている。今回の差分はマージや壊れたファイルを経て人の確定なしに完了できる抜けを塞ぐもので、人の答え（作業は進め完了は止める、参照の無い原則でも完了を止める、ぶつかれば人が選ぶ）と食い違わない。
       concerns:
-          - 反対の理由ではない：ほぼ同じ時刻に作ったときと時計を戻したときは重複が残る。SPEC-ID の誤りで分かると書いてあるが、直し方は design.md の 8（文書に書く）が頼りなので、機能仕様で落とさないこと
-          - 反対の理由ではない：不変条件・方針など手で書く ID は、`sdh new id` を使わず今までどおり最大の次を付けると重なり続ける。モデルは「対象にしない」としているので、文書と skill の採番の案内を `sdh new id` に直すこと
-          - 反対の理由ではない：環境契約のテスト名で番号の後ろを _ で区切らないと、読まれないか、別の番号（ENV_1234AB5CRead は ENV-1234）と読まれ、未観測にも出ない。理由と限界は POL-0304 に書いてあるので、利用者向けの文書にも必ず書くこと
-          - 反対の理由ではない：0.12.6 以前の sdh は新しい番号を読めず、コピー済みの sdh-environment.yml も直す必要がある。版を上げる案内とコピーし直す案内を、後の工程で落とさないこと
-          - check.txt の警告のうち feature・model・verify の承認の失効と DETAIL-STALE 2 件は、今回の変更によるもので、順に確認し直せば解ける。ENV-DECLARED 3 件はプロセスの起動についての警告で、今回の差分とは関係が無い
+          - showcase の model.yaml に、原則の審査の案内の振る舞いは書かれていない。書かれているのは context-map.yaml の confirmation から showcase への関係の説明だけで、機能仕様の受入基準も説明ページの案内を扱っていない（REQ-0X9RWDCN-05 は sdh status と sdh complete だけ）。completion.rs には実装があり、承諾の案内も同じ置き方なので model は止めないが、feature の確認で受入基準を足すか見るとよい
+          - src/showcase/presentation/explain/completion.rs の案内文は「原則の候補か、削除して審査し直していない原則があります」だけである。審査が要る場合には、記録を確定に数えられないとき（context-map の記述と principles.rs の UNCOUNTED）もあり、そのときは文が実情と合わない（軽微）
+          - POL-0X9R4KK7-PRINCIPLE-QUESTIONS の文に、原則に関わる要求は principles の欄に ID を書いて受入基準とテストを付けることが無い。REQ-0X9RWDCN-08 と AC-22 にはあり、参照の無い原則は完了を停止するので、実害は小さい
+          - 誤りのある spec/principles.yaml は審査を記録しないことが、INV-0X9R4KFA の文には無く、REQ-03 と AC-24 にだけある（実装はある）。また理由の欄の無い原則（SPEC-RATIONALE）は審査の拒否の対象外で、人が理由なしのまま確定できる（check ではエラーになる、軽微）
     - panelist: neutral-1
       stance: neutral
       vote: approve
-      reason: 端末の時刻から求める 8 文字の番号（INV-0204・POL-0208）は、「ほかのブランチと番号が重ならない ID で作りたい」に応え、人の答え（重ならない・日付順・短い・ミリ秒まで・後ろに単語）とも合う。今ある 4 桁の番号は付け替えずに読むので、「なぜなら」にある審査・承認・委任のやり直しを新たに起こさない。残る重複の条件、使える期限、テストの名前の読み方も決まっていて、機能仕様へ進める。
+      reason: 前回からの差分（完了を止める条件、候補を探す時機、マージで自分の側だけの原則を未確定に残す規則、理由の欄の検査）は、ストーリーの「候補と迷った点を見て自分で確定し、守られているかを確かめたい」と、人の答え「作業は進め、完了は止める」「完了を止める」に沿う。読んだ範囲のコード（principles.rs、record_merge.rs、principle.rs）とも食い違いは見つからず、次の工程が迷う未決定は無い。
       concerns:
-          - INV・POL などの手で書く ID は、`sdh new id` を使わなければ重複が残る。モデルでは理由の中で触れているだけなので、機能仕様で要求と受入基準にし、並行するときの採番の決まりを文書に書くこと（issue の「期待すること」の 2 つ目）
-          - ENV_1234AB5CRead のように _ で区切らない名前は ENV-1234 と読まれ、ENV-1234 があれば別の環境契約に結び付く。AI が決めた限界として理由に書いてあるので止めないが、文書に加えて受入基準でも動きを固定するとよい
-          - POL-0304 が POL-0301-NEVER-SILENT の例外であることは、理由にだけあり、本文に無い。前例の POL-0305 も同じ書き方なので反対の理由にはしないが、機能仕様では、未観測に出さないことを明記すること
-          - 期限（2036-11-20 ごろ）を過ぎた後の形は決めていない。期限を過ぎると番号を付けずに失敗とするので、黙って重複することは無い。計算でも日付は合っていた
-          - 番号の形を templates/github/sdh-environment.yml が別に持つ。後の工程で直し忘れると、新しい番号の環境契約の記録が合わなくなるので、機能仕様で対象に入れること
-          - 0.12.6 以前の sdh は新しい形を読めない（design.md の 11）。チームで版がそろわないと困るので、版を上げる案内を必ず入れること
-          - check はエラー 0 件。詳細と承認の失効の警告は、今回の変更で起きるもので、順に確認し直せば解ける。ENV-DECLARED の 3 件は、src のプロセス起動に対するもので、今回の差分は src を変えていない
+          - showcase の model.yaml には原則の審査の案内の振る舞いが無く、書いてあるのは context-map の confirmation から showcase への関係の説明だけです（コードは completion.rs）。委任の案内も同じ書き方なので反対の理由にはしませんが、機能仕様に案内の受入基準も見当たらないので、後の変更で抜けても気づきにくいです。
+          - POL-0X9R4KK7-PRINCIPLE-QUESTIONS の文に、REQ-0X9RWDCN-08 にある「原則に関わる要求は principles の欄に ID を書いて受入基準とテストを付ける」がありません。機能仕様と AC-22 にはあり、参照が無ければ完了も止まるので支障は小さいですが、合わせておくとよいです。
+          - spec/principles.yaml が壊れている間は、principle_block の needs_examination が false になるため、説明の資料には原則の次にすることが出ません。関係の説明の「審査が要るか」とは合っており、status には修正が出ます。
+          - sdh check の SIGNOFF-STALE（feature・model・verify）は、この合議とこの後の合議で確認し直す前提です。ENV-DECLARED の警告 3 件は、今回の差分とは関係ありません。
+          - 未観測 33 件と仮定 1 件の中身は確かめていません。
     - panelist: skeptic-1
       stance: skeptic
       vote: approve
-      reason: STORY-0010-NUMBERING の「ほかのブランチと番号が重ならない ID で作りたい」に、INV-0204 と POL-0208 が応えている。人の答え（重ならない・日付順・短い・ミリ秒まで文字にして後ろに単語）とも食い違わない。時刻が範囲の外のとき、使えない値、同じ値、手で付けた番号、残る重複の扱いも決まっていて、次の機能仕様へ迷わず進める。
+      reason: ストーリーの「人が原則を確定し、守らせる」と人の答え（作業は進め完了は止める、参照の無い原則も完了を止める、ぶつかれば人が選ぶ）は、model の確定・停止・失効・手順の各要素でたどれます。今回の差分（停止条件、マージ時の原則の記録、理由欄、手順の文）は見た範囲のコードと食い違わず、残る気になる点は端の場合の記述漏れで、次の工程を止めるものではありません。
       concerns:
-          - 差し戻す理由ではない：FEAT-0002-TEMPLATE の 22 行目（最大に 1 を加え、4 桁以上の数字で付ける）は、INV-0204 と逆のまま残っている。機能仕様の工程で必ず直す。関連する受入基準と、4 行目の目的の「次の番号で作り」も一緒に見直す
-          - 差し戻す理由ではない：issue の不変条件・方針（INV・POL）の番号の重複は、`sdh new id` で ID を出すことで解く設計だが、モデルでは INV-0204 の理由に名前が出るだけである。機能仕様で、対象の種類・出力・ファイルに書かないことを要求と受入基準にし、手順の文書の「最大の次を使う」書き方も直す
-          - 差し戻す理由ではない：ENV_1234AB5CRead のように区切りを忘れた名前は、ENV-1234 と読まれる。ENV-1234 が実在すれば、別の環境契約の結果になる。POL-0304 に限界として書いてあるが、文書とテストのひな型に「8 文字の番号の後ろは _ で区切る」を必ず載せる
-          - 差し戻す理由ではない：端末の時刻が範囲の外で失敗するとき、理由（時計の誤りか、期限の 2036-11 を過ぎたか）が分かる文を、機能仕様で決める
-          - 確かめていないこと：resolve.txt には M5 の 6 件と M2 の 30 件の ID の一覧が無い。M5 と M2 の判断は、モデルの理由の欄を一部読んで対応を推定したもので、全件は照合していない
+          - 理由の欄が無い原則の扱いが model と実装でずれています。INV-0X9R4KEB-PRINCIPLE-SHAPE は SPEC-RATIONALE にすると書きますが、INV-0X9R4KG9-PRINCIPLE-BLOCKS-COMPLETION（と FEAT の REQ-03・REQ-05）が審査の記録と承諾を止める誤りは SPEC-SCHEMA か SPEC-ID だけです。コード（src/confirmation/application/principles.rs の principles_broken）は spec/principles.yaml の誤りなら SPEC-RATIONALE でも止めます。安全側はコードなので、直すなら文のほうに SPEC-RATIONALE を足してください。
+          - POL-0X9R4KK7-PRINCIPLE-QUESTIONS の statement に、REQ-0X9RWDCN-08-PROCEDURE と AC-22 にある「原則に関わる要求は principles の欄に ID を書いて受入基準とテストを付ける」がありません。完了の停止（BLOCKS-COMPLETION と PRINCIPLE-UNCHECKED）で強制されるので差し戻しません。
+          - spec/contexts/showcase/model.yaml には、原則の審査の案内（src/showcase/presentation/explain/completion.rs）を書いた要素がありません。承諾の案内も同じ model に要素が無く、REL-0027 と spec/detail/FEAT-0X9RWDCN-PRINCIPLE.md の 45 行目に記述があるので、差し戻しません。
+          - 案内の範囲が文書とコードで食い違います。REL-0027 とコードは、審査の記録を確定に数えられないときも案内を出します。詳細の 45 行目と completion.rs の案内の文は「原則の候補か、削除して審査し直していない原則がある」だけなので、その場合は画面の説明が実情と合いません。
     - panelist: skeptic-2
       stance: skeptic
       vote: approve
-      reason: STORY-0010-NUMBERING の「ほかのブランチと番号が重ならない ID で作りたい」に、INV-0204 と POL-0208 が人の答え（ミリ秒までの日時を文字にし、日付順で短く、後ろに単語）どおりに応えている。4 桁の番号を付け替えずに読み続けるので「なぜなら」（付け替えと確認のやり直し）も解ける。期限・使わない形・テストの名前の読み方まで決まっていて、差し戻すほどの欠けは見つからなかった。
+      reason: 今回の差分（原則ファイルの誤りや数えられない審査記録でも完了を止める、マージで自分の側の原則を未確定に戻す、候補を探す時点の明記）は、「自分で確定し、守られているかを確かめたい」と、人の答え「作業は進め、完了は止める」に沿っている。実装と検証へ進むのを妨げる欠落や矛盾は、確認した範囲では見つからなかった。
       concerns:
-          - 2 つのブランチが同じ機能仕様に受入基準・要求を足すと、後ろの 2 桁以上の番号（AC-<機能の番号>-NN）は今までどおり重なりうる。ストーリーの対象（ストーリーや機能仕様）の外なので反対の理由にはしないが、design.md の 7「残る重複」に入っていない。文書の「並行するときの採番の決まり」に、この場合と直し方を書くこと
-          - INV-0204 の「重なるのは…だけ」は、sdh が付けた番号どうしの話。手で 4 桁の番号を付け続けると、並行するブランチで重なる。機能仕様と skill の手順では、不変条件・方針などの ID も sdh new id で出すと明記すること
-          - ENV_0XVH4Y2MRead のように区切りの無い名前は、未観測にも出ずに読まれない（POL-0304 の理由に限界として記載済み）。機能仕様で、読まれない例・4 桁と読む例（ENV_1234AB5CRead）・区切った例を受入基準にし、文書にも書くこと
-          - 番号の形を別に持つ templates/github/sdh-environment.yml が、POL-0208 とずれないことを確かめるテストを、機能仕様か実装で用意するとよい
-          - 時刻の下限・上限（2026-01-01 より前、9ZZZZZZZ の後）と、使えない値を避けて上限を越える場合を、機能仕様の受入基準に入れること
+          - showcase の model には原則の審査の案内が無い。振る舞いは context-map の関係と FEAT-0028 の要求（spec/features/FEAT-0028-COMPLETE.yaml の 54 行）にあり、承諾の案内全体も model に書かない扱いなので、差し戻しの理由にはしない。
+          - src/showcase/presentation/explain/completion.rs の案内文は「原則の候補か、削除して審査し直していない原則があります」だけである。審査の記録を確定に数えられない場合（principle_block が needs_examination を返し、context-map もこの場合を案内に含める）には、理由の説明が実態と合わない。次にすること（sdh examine principles）は正しい。FEAT-0028 の要求の文にもこの場合は無い。
+          - FLOW-0X9RA05V の end_to_end の文と、context-map の sdh complete の拒否理由の列挙には、INV-0X9R4KG9 に足した 2 つの場合（spec/principles.yaml の誤り、数えられない審査記録）が書かれていない。矛盾ではなく範囲が狭いだけで、受入基準 AC-0X9RWDCN-23 と 29 の名前から別に扱われていると読める（中身は読んでいない）。

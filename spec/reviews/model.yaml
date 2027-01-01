@@ -1,27 +1,27 @@
 format: sdh/review@1
 bundle: model
 round: 1
-at: "2026-12-29T09:41:29Z"
-tool_version: 0.12.6
+at: "2026-12-31T06:47:14Z"
+tool_version: 0.12.10
 files:
     - path: spec/contexts/attestation/model.yaml
       blob: 40b489b2cfabd21291aee75e7c71a4a6f9db5b1c
     - path: spec/contexts/confirmation/model.yaml
-      blob: f23e48e870f4069076f1eb205448807b3617e4b8
+      blob: b51eb2421586499a4b054b2d8bf901b40239a081
     - path: spec/contexts/foundation/model.yaml
       blob: a5ca763849108c32494ca363ec43b003f58ba920
     - path: spec/contexts/gate/model.yaml
-      blob: 13f5218abc1975db1acddd5d8b9fcaad4619d861
+      blob: 37290ccdcc8189ddd732f772afeeb1d3dc69fa31
     - path: spec/contexts/observation/model.yaml
       blob: aac082fb98e747f635e33ffb53e862c2790ec8ad
     - path: spec/contexts/procedure/model.yaml
-      blob: a464081b0567a63b850e1d9e9c6d0ab13f6c3380
+      blob: 74c26b4d6db4fcbf73ed4d29d8c241d9bd2b7a55
     - path: spec/contexts/showcase/model.yaml
-      blob: 1681db9661861fdd67484db0b0c39bd455677099
+      blob: b1756d19440ca9fb7bca8f93f0e9e4dc34cef368
     - path: spec/contexts/specification/model.yaml
-      blob: 867bfcc6921c9d8f03c8c8a82c362a2e633303f1
+      blob: 20276bdc6a4d1e63b53e4a0f9f467232a9aa288c
     - path: spec/contexts/verdict/model.yaml
-      blob: 205b47ebb8cf25df731ecf66cd094a4ea2072dfd
+      blob: 9f019bdb18f4c4ac8be345552111297352414765
     - path: spec/field.yaml
       blob: 0c79f9de73646a778b7dc3e551b632f1baf60895
     - path: spec/flows/FLOW-0001-CONTENT-DIGEST.yaml
@@ -46,10 +46,16 @@ files:
       blob: 8fe1fbaf0b3ffe83a900d593fd92caafebda5e42
     - path: spec/flows/FLOW-0011-DETAIL-DIGEST.yaml
       blob: 0124130c6d754cad66623964a9a205e149f0b1e4
+    - path: spec/flows/FLOW-0X9QYPVW-PRINCIPLE-ID.yaml
+      blob: 707ea53d0e1c024c74e64e8b76069acac0d63399
+    - path: spec/flows/FLOW-0X9R1279-PRINCIPLE-REVISE.yaml
+      blob: c85f4cdd536a73d05fac7da1f79b08c7900d8e8a
+    - path: spec/flows/FLOW-0X9RA05V-PRINCIPLE-BLOCK.yaml
+      blob: 1c01e38aad0a71352d244cb13375a74802844694
     - path: spec/strategic/context-map.yaml
-      blob: 78dfbd595d65c05e9849543234778b992d00db5d
+      blob: c84554bda585128de5514845c6d06933a7a5fc7d
     - path: spec/strategic/glossary.yaml
-      blob: b72651ce98695540b05dc3743d2125f83ca46081
+      blob: 36f152d1471d6f439d259822ce044c6ad0200758
 reviews:
     - reviewer: spec-reviewer
       findings: []

@@ -26,6 +26,8 @@ pub fn decision_points(input: &JudgeInput, report: &Report, bundle: &BundleName)
             let (facts, left_findings) = (&input.observed.facts, &input.left_findings);
             verify_points(&VerifySources { spec, facts, receipt: input.receipt.as_ref(), left_findings })
         }
+        // 原則は工程の順の外にあり、要判断事項を出さない（迷った点は原則の欄に書く）
+        Stage::Principles => Vec::new(),
         Stage::Change => change_points(&sources(input, report), bundle.change())?,
     };
     add_cross_mentions(&mut points);

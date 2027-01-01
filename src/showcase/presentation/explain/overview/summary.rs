@@ -38,6 +38,7 @@ pub fn summary(page: &mut PageWriter, given: &Materials, stage: &StageMaterial) 
             largest_feature(page, given, stage);
         }
         Stage::Change => change(page, given, stage),
+        Stage::Principles => {}
     }
     if let Some(common) = page.common.clone() {
         common_note(page, given, stage, &common);
@@ -205,6 +206,7 @@ fn common_note(page: &mut PageWriter, given: &Materials, stage: &StageMaterial, 
         Stage::Model => &["不変条件", "方針"],
         Stage::Feature | Stage::Verify => &["要求"],
         Stage::Field | Stage::Strategy | Stage::Change => &["通しの約束", "変換"],
+        Stage::Principles => &[],
     };
     let mut elements = reasoned_elements(&given.spec, &stage.files);
     elements.retain(|element| own_kinds.contains(&element.kind));

@@ -1,6 +1,7 @@
 //! 方針 StatusReads：工程の状態を、記録と仕様から毎回求める。別のファイルに保存しない。
 
 use crate::confirmation::application::completing::{Completion, NotCompletable};
+use crate::confirmation::application::principles::PrincipleBlock;
 use crate::confirmation::application::project::ConfirmedProject;
 use crate::confirmation::domain::delegation::{Delegation, DelegationRecords, DelegationState, Work};
 use crate::confirmation::domain::panel::PANEL_BY;
@@ -16,6 +17,16 @@ use crate::specification::application::load::LoadedSpec;
 use crate::specification::domain::bundle::{BundleName, Stage, bundle_names};
 use crate::specification::domain::record_place::{APPROVALS_DIR, EXAMINATIONS_DIR};
 use crate::verdict::domain::confirmed::SignoffKind;
+
+type PrincipleId = crate::specification::domain::principle::PrincipleId;
+
+/// 工程成果物 principles の状態。
+pub struct PrinciplesStatus {
+    pub bundle: BundleName,
+    pub confirmed: Evaluated,
+    /// まだ確定していない新しい原則
+    pub candidates: Vec<PrincipleId>,
+}
 
 /// 案件の、工程の状態。
 pub struct StatusReads<'a> {
@@ -195,6 +206,21 @@ impl<'a> StatusReads<'a> {
             }),
             others: works.others,
         }
+    }
+
+    /// 工程成果物 principles の確認の状態。原則のファイルも確定の記録も無い案件では None
+    pub fn principles(&self) -> Option<PrinciplesStatus> {
+        let bundle = BundleName::of_stage(Stage::Principles);
+        self.project.has_principles().then(|| PrinciplesStatus {
+            confirmed: self.project.evaluate(&bundle),
+            candidates: self.project.principle_review().added,
+            bundle,
+        })
+    }
+
+    /// 原則が承諾を止めている理由と、次にすること
+    pub fn principle_block(&self) -> Option<PrincipleBlock> {
+        self.project.principle_block()
     }
 
     /// 次の工程の回数が目安に達していれば、まとめ先と、まとめた確認の量。達していなければ、次の工程の確認の量。

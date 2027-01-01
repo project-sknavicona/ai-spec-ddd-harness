@@ -4,7 +4,7 @@ value_objects:
   - name: ContentDigest
     convention: { algorithm: "git-blob-sha1", newline: "git-autocrlf" }
   - name: BundleName
-    convention: { form: "<工程>[:<変更要求の ID>]" }
+    convention: { form: "<工程成果物の種類>[:<変更要求の ID>]" }
   - name: FactId
     convention: { form: "F-<sha256 の先頭 16 桁>", source: "出どころ・種類・観点・主語・述語・値" }
   - name: AcceptanceId
@@ -17,6 +17,8 @@ value_objects:
     convention: { form: "<法則>+<先頭の位置（行番号があれば含む）>+<メッセージ>" }
   - name: ComparisonKey
     convention: { form: "<法則>+<メッセージ>+<すべての位置のファイル（行番号を除く）>" }
+  - name: PrincipleId
+    convention: { form: "PRN-<番号>[-<キーワード>]" }
 aggregates:
   - name: Report
     root: Report
@@ -49,18 +51,22 @@ aggregates:
         statement: "関係をたどれない部分は、影響が無いことにせず、たどれない部分として出す"
         rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。「変更すると別の所が壊れる」ことに気づけるようにする"
 policies:
+  - id: POL-0X9R4KJ7-PRINCIPLE-REFERENCE
+    name: PrincipleReference
+    statement: "要求の principles の欄が、無い原則の ID を指せば、SPEC-ID の誤りにする。受入基準を持つ要求が 1 件も参照していない確定した原則は、PRINCIPLE-UNCHECKED の警告にする。原則の候補には、この警告を出さない。どの原則が確定しているかは、判定の入力として受け取る。判定は工程の確認を停止しない警告にし、承諾と完了の扱いは審査・承認が INV-0X9R4KG9-PRINCIPLE-BLOCKS-COMPLETION で決める"
+    rationale: "ストーリー STORY-0X9QK4PA-PRINCIPLES から：確定した原則が、設計・実装・テストで守られているかを確認したい。AI が決めた：参照が無いことを警告にするのは、確定した直後は、まだ要求が無いのが普通で、エラーにすると関係の無い作業の確認まで停止するため。人から聞いた（STORY-0X9QK4PA-PRINCIPLES の問い）：確定した原則を参照する要求がまだ無いときは、作業の完了と承諾を停止する。以後の AI レビューと合議は、確定したすべての原則に照らす"
   - id: POL-0501-PURE
     name: PureJudgement
     statement: "判定は、ADR-0003-JUDGE-INPUT の表（ADR-0004-ENVIRONMENT-CONTRACT で加えた行を含む）の入力だけで決め、ファイル・git・時刻・ネットワークを読まない"
     rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。同じ入力なら同じ結果になる。今日の日付も、呼び出し元から受け取る"
   - id: POL-0502-INPUT-FROM-LATER
     name: InputFromLater
-    statement: "審査・承認の状態、確認の方法、受容、AI レビューで残した指摘は、判定が決めた入力の型で受け取る。審査・承認のコードを使わない"
+    statement: "審査・承認の状態、確認の方法、受容、AI レビューで残した指摘、確定した原則の ID は、判定が決めた入力の型で受け取る。審査・承認のコードを使わない"
     rationale: "AI が決めた：ADR-0001-ONE-WAY のとおり、循環を作らないため"
   - id: POL-0503-ALWAYS-ON
     name: AlwaysOnLaws
-    statement: "SPEC-SCHEMA・SPEC-ID・SPEC-RATIONALE・SIGNOFF-STALE・EXTERNAL-SNAPSHOT・EXTERNAL-ACL-FIELDS・EXTERNAL-PUBLISHED・EXTERNAL-REFRESH・ENV-ASSUMPTION は、検査範囲が選んでいなくても必ず実行する"
-    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。選び忘れて検査されないのを防ぐ。ENV-ASSUMPTION は、ストーリー STORY-0002 から：選び忘れると、崩れた前提が失敗にならない"
+    statement: "SPEC-SCHEMA・SPEC-ID・SPEC-RATIONALE・SIGNOFF-STALE・PRINCIPLE-UNCHECKED・EXTERNAL-SNAPSHOT・EXTERNAL-ACL-FIELDS・EXTERNAL-PUBLISHED・EXTERNAL-REFRESH・ENV-ASSUMPTION は、検査範囲が選んでいなくても必ず実行する"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。選び忘れて検査されないのを防ぐ。ENV-ASSUMPTION は、ストーリー STORY-0002 から：選び忘れると、崩れた前提が失敗にならない。PRINCIPLE-UNCHECKED は、AI が決めた：原則を書いた案件が選び忘れると、検査されない原則に気づけない"
   - id: POL-0504-NEW-ONLY
     name: NewOnly
     statement: "新しい指摘だけを求められたときの合否は、基点に無い指摘だけで決める"

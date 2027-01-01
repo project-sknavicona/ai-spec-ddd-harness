@@ -4,6 +4,7 @@
 use std::collections::BTreeSet;
 use std::fmt;
 
+use super::principle::PRINCIPLES_FILE;
 use super::project_files::ProjectFiles;
 use super::spec::Spec;
 use crate::foundation::domain::path::base;
@@ -24,6 +25,8 @@ pub enum Stage {
     Verify,
     /// 変更要求。ほかの工程と違い、前の工程を持たない
     Change,
+    /// 原則。工程の順の外にあり、前の工程を持たず、どの工程の前の工程にもならない。[`Stage::ALL`] には入れない
+    Principles,
 }
 
 impl Stage {
@@ -39,17 +42,18 @@ impl Stage {
             Stage::Feature => "feature",
             Stage::Verify => "verify",
             Stage::Change => "change",
+            Stage::Principles => "principles",
         }
     }
 
     pub fn from_name(name: &str) -> Option<Stage> {
-        Stage::ALL.into_iter().find(|stage| stage.name() == name)
+        Stage::ALL.into_iter().chain([Stage::Principles]).find(|stage| stage.name() == name)
     }
 
     /// 前の工程（INV-0207-ORDER）。field と change には無い。
     pub fn previous(self) -> Option<Stage> {
         match self {
-            Stage::Field | Stage::Change => None,
+            Stage::Field | Stage::Change | Stage::Principles => None,
             Stage::Strategy => Some(Stage::Field),
             Stage::Model => Some(Stage::Strategy),
             Stage::Feature => Some(Stage::Model),
@@ -158,6 +162,7 @@ impl Bundle {
             Stage::Model => [model_files(files), field_files(), strategy_files(files)].concat(),
             Stage::Feature | Stage::Verify => spec.features.iter().flat_map(|f| feature_files(spec, &f.value.id)).collect(),
             Stage::Change => change_files(spec, &name.change)?,
+            Stage::Principles => vec![PRINCIPLES_FILE.into()],
         };
         let existing: BTreeSet<String> = paths.into_iter().filter(|path| !path.is_empty() && files.exists(path)).collect();
         Ok(Bundle { name: name.clone(), files: existing.into_iter().collect() })

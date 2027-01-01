@@ -12,7 +12,7 @@ use crate::confirmation::domain::resolution::Resolution;
 use crate::confirmation::domain::signoff::SignedBy;
 use crate::foundation::domain::args::CommandOptions;
 use crate::foundation::infrastructure::clock::now_rfc3339;
-use crate::specification::domain::bundle::BundleName;
+use crate::specification::domain::bundle::{BundleName, Stage};
 use crate::verdict::domain::confirmed::SignoffKind;
 use crate::verdict::domain::decision_point::DecisionPoint;
 
@@ -38,6 +38,9 @@ fn run(kind: SignoffKind, args: &[String], tool_version: &str, judging: &dyn Jud
     let bundle = console.bundle(bundle)?;
     let loaded = console.load(given.text("root"))?;
     let project = ConfirmedProject::new(&loaded);
+    if bundle.stage() == Stage::Principles {
+        return sign_principles(kind, &project, yes, tool_version, console);
+    }
     let signing = project.start_signing(kind, &bundle).map_err(|refusal| console.refuse(refusal))?;
 
     let report = judging.report(&loaded, today);
@@ -51,7 +54,7 @@ fn run(kind: SignoffKind, args: &[String], tool_version: &str, judging: &dyn Jud
     let sheet = SignSheet { project: &project, signing: &signing, report: &report, findings: &findings, points: &own_points, receipt_unchecked };
     console.write(sheet.text());
     let snapshot = project.signing_snapshot(&signing).map_err(|refusal| console.refuse(refusal))?;
-    let content = content_text(&loaded.root, &snapshot.shown(), &project.previous_files(&signing));
+    let content = content_text(&loaded.root, &snapshot.shown(), &project.previous_files(&signing), (!project.principles_broken()).then(|| project.principle_statements()).as_ref());
     console.write(format_args!("\n■ 内容\n{content}"));
     if yes {
         console.say(format_args!("\n{}します（-y）", kind.text()));
@@ -71,6 +74,41 @@ fn run(kind: SignoffKind, args: &[String], tool_version: &str, judging: &dyn Jud
     let saved = project.save_signing(&signing, snapshot, &signed, answers).map_err(|reason| console.unusable(reason))?;
     let round = saved.round.map(|round| format!("。{bundle} は見直しの後 {round} 回目")).unwrap_or_default();
     console.say(format_args!("記録しました：{}（この記録をコミットしてください{round}）", saved.paths.join("・")));
+    Ok(())
+}
+
+/// 原則の審査。ファイルの差分ではなく、原則ごとの文・理由・迷った点を表示する。
+fn sign_principles(kind: SignoffKind, project: &ConfirmedProject, yes: bool, tool_version: &str, console: &mut Console) -> Outcome {
+    if kind != SignoffKind::Examination {
+        return Err(console.unusable("工程成果物 principles は審査で確定します（sdh examine principles）"));
+    }
+    let signing = project.start_principle_signing().map_err(|refusal| console.refuse(refusal))?;
+    let mut text = String::from("■ 原則の審査\n");
+    if signing.candidates.is_empty() && signing.deleted.is_empty() {
+        text.push_str("\n確定する原則はありません。空の一覧を記録します\n");
+    }
+    for principle in &signing.candidates {
+        let doubts = if principle.doubts.is_empty() { " なし".to_string() } else { principle.doubts.iter().map(|d| format!("\n    - {d}")).collect() };
+        text.push_str(&format!(
+            "\n【{}】{}\n  文：{}\n  理由：{}\n  迷った点：{}\n",
+            principle.label,
+            principle.id,
+            principle.statement,
+            principle.rationale,
+            doubts.trim_start()
+        ));
+    }
+    if !signing.deleted.is_empty() {
+        text.push_str(&format!("\n■ 削除した原則\n  {}\n", signing.deleted.join("\n  ")));
+    }
+    console.write(text);
+    if yes {
+        console.say(format_args!("\n{}します（-y）", kind.text()));
+    } else {
+        console.ask_or_stop(format_args!("\n{} しますか？", kind.text()), "やめました")?;
+    }
+    let path = project.save_principle_signing(signing, &now_rfc3339(), tool_version).map_err(|reason| console.unusable(reason))?;
+    console.say(format_args!("記録しました：{path}（この記録をコミットしてください）"));
     Ok(())
 }
 

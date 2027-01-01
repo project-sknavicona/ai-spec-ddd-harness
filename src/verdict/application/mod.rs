@@ -4,6 +4,7 @@
 //! 影響範囲は [`impact::impact`]、要判断事項は [`decision_points::decision_points`]。どちらも、判定の結果を値で受け取る。
 //! 値を集めて呼ぶのは confirmation の 1 か所だけである。
 
+pub mod principles;
 pub mod decision_points;
 pub mod impact;
 pub mod judge;

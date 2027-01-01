@@ -48,6 +48,8 @@ pub struct CompletionGuide {
     pub own: Option<CompletableWork>,
     /// ほかの人の承諾を待っている作業の、ストーリーと任せた人
     pub others: Vec<(String, String)>,
+    /// 人が審査する原則（原則の候補か、削除した原則）があるか
+    pub has_principles_to_examine: bool,
 }
 
 /// 承諾できる作業。

@@ -23,12 +23,14 @@ pub enum NotCompletable {
     NoChange(Refusal),
     /// 受領証か AI レビューの記録が、今の内容のものでないか、問題が残っている
     Unchecked(Refusal),
+    /// 原則が承諾を止めている。次にすることは、原則の状態で決まる
+    Principles(Refusal, &'static str),
 }
 
 impl NotCompletable {
     pub fn refusal(&self) -> &Refusal {
         match self {
-            NotCompletable::Unconfirmed(refusal) | NotCompletable::NoChange(refusal) | NotCompletable::Unchecked(refusal) => refusal,
+            NotCompletable::Unconfirmed(refusal) | NotCompletable::NoChange(refusal) | NotCompletable::Unchecked(refusal) | NotCompletable::Principles(refusal, _) => refusal,
         }
     }
 
@@ -37,6 +39,7 @@ impl NotCompletable {
         match self {
             NotCompletable::Unconfirmed(_) => "有効でない確認を済ませる。どの工程からかは、sdh status に出ます",
             NotCompletable::NoChange(_) => "この作業の変更要求を確認する",
+            NotCompletable::Principles(_, next_step) => next_step,
             NotCompletable::Unchecked(_) => "AI が問題を直し、sdh attest と sdh review をやり直す。済むまで承諾できません",
         }
     }
@@ -58,9 +61,19 @@ impl ConfirmedProject<'_> {
                 None => invalid.push(bundle.to_string()),
             }
         }
+        // 原則のファイルが読めないときと、原則を直したことで確認が失効しているときは、そのことを先に出す
+        let block = self.principle_block();
+        let is_stale_by_principles = !self.stages_stale_by_principles().is_empty();
+        if let Some(block) = block.as_ref().filter(|block| block.is_broken_file || is_stale_by_principles) {
+            return Err(NotCompletable::Principles(Refusal::not_ready(block.reason.clone()), block.next_step));
+        }
         if !invalid.is_empty() {
             let text = format!("{} の確認が有効ではありません", invalid.join("・"));
             return Err(NotCompletable::Unconfirmed(Refusal::not_ready(text)));
+        }
+        // 原則の候補などは、受領証と AI レビューの記録を調べる前に出す。先に直すと、この 2 つは再作成が必要になる
+        if let Some(block) = block {
+            return Err(NotCompletable::Principles(Refusal::not_ready(block.reason), block.next_step));
         }
         let verify = BundleName::of_stage(Stage::Verify);
         if !work.newest().is_change() {

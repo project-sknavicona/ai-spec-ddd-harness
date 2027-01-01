@@ -72,7 +72,7 @@ requirements:
       elements: [Story, INV-0203-UNIQUE-NUMBER]
       contracts: ["sdh コマンド（AI と CI が使うもの）"]
   - id: REQ-0002-11-ID
-    ears: "sdh new id に ID の種類（INV・POL・LAW・REL・TR・E2E・ENV・QLT・OPS のどれか）を渡したとき、システムは、ファイルを作らずに、REQ-0002-03-NUMBER の番号を付けた新しい ID だけを標準出力に 1 行で出さなければならない"
+    ears: "sdh new id に ID の種類（PRN・INV・POL・LAW・REL・TR・E2E・ENV・QLT・OPS のどれか）を渡したとき、システムは、ファイルを作らずに、REQ-0002-03-NUMBER の番号を付けた新しい ID だけを標準出力に 1 行で出さなければならない"
     rationale: "ストーリー STORY-0010-NUMBERING から：不変条件・方針などは、1 つのファイルの中に手で書くので、最大の番号の次を付けると、並行するブランチで重なる（issue #90 では、不変条件と方針の番号も重なった）。AI が決めた：機能仕様・ストーリーなど、ファイルを作る種類は対象にしない。ID だけを出すと、ひな型を使わずにファイルを書くことになるため。要求と受入基準は、機能仕様の番号の後ろに付けるので、対象にしない"
     touches:
       context: specification
@@ -262,13 +262,13 @@ acceptance:
   - id: AC-0002-37-ID
     requirement: REQ-0002-11-ID
     given: "sdh init を実行した直後の案件がある"
-    when: "sdh new id INV --key KEEP-ORDER と、残りの種類 POL・LAW・REL・TR・E2E・ENV・QLT・OPS を 1 つずつ渡した sdh new id を実行する"
+    when: "sdh new id INV --key KEEP-ORDER と、残りの種類 PRN・POL・LAW・REL・TR・E2E・ENV・QLT・OPS を 1 つずつ渡した sdh new id を実行する"
     then: "標準出力は、順に「INV-<番号>-KEEP-ORDER」と「<種類>-<番号>」の 1 行だけで、番号は先頭が数字の 8 文字である。どれも終了コード 0 で、ファイルは増えない"
   - id: AC-0002-38-ID-USAGE
     requirement: REQ-0002-11-ID
     given: "sdh init を実行した直後の案件がある"
     when: "種類を書かない sdh new id と、sdh new id FEAT・sdh new id REQ・sdh new id inv・sdh new id INV POL を実行する"
-    then: "どれも標準出力は空で、「使い方: sdh new id INV|POL|LAW|REL|TR|E2E|ENV|QLT|OPS [--key <キーワード>]」を標準エラーに出し、終了コード 2 で、ファイルは増えない"
+    then: "どれも標準出力は空で、「使い方: sdh new id PRN|INV|POL|LAW|REL|TR|E2E|ENV|QLT|OPS [--key <キーワード>]」を標準エラーに出し、終了コード 2 で、ファイルは増えない"
   - id: AC-0002-39-SHORTID-TIME
     requirement: REQ-0002-10-SHORTID
     given: "STORY-0X54G1A8-LIST と STORY-0X54G1A9-EXPORT がある"

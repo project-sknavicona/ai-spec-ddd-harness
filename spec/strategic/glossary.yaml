@@ -98,7 +98,7 @@ terms:
   - term: 工程成果物
     code_name: Bundle
     meanings:
-      - { context: specification, definition: 工程の終わりにまとめて確認するもの。field・strategy・model・feature・verify・change の 6 種類で、入るファイルが決まっている }
+      - { context: specification, definition: まとめて 1 回で確認するもの。principles は工程の順の外で、ほかは工程の終わりに確認する。principles・field・strategy・model・feature・verify・change の 7 種類で、入るファイルが決まっている }
   - term: 工程成果物の名前
     code_name: BundleName
     meanings:
@@ -136,7 +136,7 @@ terms:
   - term: 委任
     code_name: Delegation
     meanings:
-      - { context: confirmation, definition: 人が 1 回の作業の審査・承認を AI の合議に任せること。任せた人が出来上がりを承諾するか、やめるか（承諾しないまま次の作業を任せたときを含む）すると終わる。期限（最後の工程成果物を最初に確認してから 14 日）が過ぎると、AI の合議には使えなくなり、人の承諾だけを待つ。承諾を入れる前のバージョンで任せたものは、最後の工程成果物の確認で終わる }
+      - { context: confirmation, definition: 人が 1 回の作業の審査・承認を AI の合議に任せること（原則の確定は含まない）。任せた人が出来上がりを承諾するか、やめるか（承諾しないまま次の作業を任せたときを含む）すると終わる。期限（最後の工程成果物を最初に確認してから 14 日）が過ぎると、AI の合議には使えなくなり、人の承諾だけを待つ。承諾を入れる前のバージョンで任せたものは、最後の工程成果物の確認で終わる }
   - term: 承諾
     code_name: Completion
     meanings:
@@ -147,7 +147,7 @@ terms:
   - term: 合議
     code_name: Panel
     meanings:
-      - { context: confirmation, definition: 5 体の AI の多数決。3 票以上の賛成で通る }
+      - { context: confirmation, definition: 5 体の AI の多数決。3 票以上の賛成で通る。原則の確定には使えない }
   - term: 記録の合わせ方
     code_name: RecordMerge
     meanings:
@@ -202,3 +202,20 @@ terms:
   - term: 形式の移行
     meanings:
       - { context: specification, definition: 仕様のファイルの形式を、新しいバージョンの書き方に直すこと。sdh migrate が行う }
+  - term: 原則
+    code_name: Principle
+    meanings:
+      - { context: specification, definition: "案件で複数の要望に共通する、何があっても守ること。人が確定するまでは原則の候補と呼ぶ。要求が参照し、受入基準のテストと AI レビューで守られていることを検証する。判定の法則（Law）や集約の不変条件と違い、コードの観測事実だけからは判定しない。constitution の原則（sdh の手法の原則）とは別のもの" }
+  - term: 原則の候補
+    meanings:
+      - { context: specification, definition: "人がまだ確定していない原則。AI が新しく書いたものと、確定した後に文を直したものを含む。迷った点を添える" }
+  - term: 原則の ID
+    code_name: PrincipleId
+    meanings:
+      - { context: specification, definition: "原則を指す ID（PRN-<番号>-<キーワード>）。要求の principles の欄で参照する" }
+  - term: 原則の確定
+    meanings:
+      - { context: confirmation, definition: "人が端末で工程成果物 principles を審査すること（sdh examine principles）。書いた本人が確定できるように、承認ではなく審査にする。AI の合議と委任では確定できない。確定するまで、任せた作業は進められるが、完了の扱いにも承諾にもできない" }
+  - term: 原則との衝突
+    meanings:
+      - { context: procedure, definition: "確定した原則を守ると要望に応えられない状態。AI は作業を停止して衝突する箇所を示し、原則を直すか要望を変えるかを人が選び、答えをストーリーの questions に記録する" }

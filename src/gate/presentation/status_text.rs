@@ -1,9 +1,10 @@
 //! sdh status の表示。
 
+use crate::confirmation::application::principles::PrincipleBlock;
 use crate::confirmation::application::completing::{Completion, NotCompletable};
 use crate::confirmation::domain::delegation::{Delegation, Work};
 use crate::confirmation::domain::signoff::Standing;
-use crate::gate::application::status_reads::{Blocking, BundleStatus, Entrusted, Fold, OpenWorks, RestartNotice, SoloStatus, StatusReads};
+use crate::gate::application::status_reads::{Blocking, BundleStatus, Entrusted, Fold, OpenWorks, PrinciplesStatus, RestartNotice, SoloStatus, StatusReads};
 use crate::gate::domain::unclaimed_observation::UnclaimedObservation;
 use crate::verdict::domain::correction::Corrections;
 
@@ -18,12 +19,20 @@ pub fn status_text(status: &StatusReads) -> String {
     let is_entrusted = entrusted.is_to_panel();
     let works = status.open_works();
     let mut lines: Vec<String> = status.bundles.iter().map(bundle_line).collect();
+    lines.extend(status.principles().as_ref().map(principles_line));
+    let block = status.principle_block();
 
     let mut open_changes: Vec<String> = status.open_changes().map(|change| to_do(change, is_entrusted)).collect();
-    let next = match status.next() {
-        Some(next) => to_do(next, is_entrusted),
-        None if open_changes.is_empty() => works.own.as_ref().map_or_else(|| "すべての工程が確認済みです".into(), completion_text),
-        None => open_changes.remove(0),
+    // 原則のファイルの誤りは、未確認の工程が残っていても先に直す
+    let broken = block.as_ref().filter(|block| block.is_broken_file);
+    let next = match (broken, status.next()) {
+        (Some(broken), _) => principle_text(broken),
+        (None, Some(next)) => to_do(next, is_entrusted),
+        (None, None) if open_changes.is_empty() => match &block {
+            Some(block) => principle_text(block),
+            None => works.own.as_ref().map_or_else(|| "すべての工程が確認済みです".into(), completion_text),
+        },
+        (None, None) => open_changes.remove(0),
     };
     lines.push(format!("\n次にすること：{next}"));
 
@@ -73,6 +82,22 @@ fn bundle_line(status: &BundleStatus) -> String {
     format!("{:<22} {}：{label}{reason}{rounds}{by_panel}", status.bundle.to_string(), status.confirmed.kind.text())
 }
 
+/// 工程成果物 principles の行。一度も審査していなければ、審査の対象の ID を添える。
+fn principles_line(status: &PrinciplesStatus) -> String {
+    let PrinciplesStatus { bundle, confirmed, candidates } = status;
+    let (label, reason) = match &confirmed.standing {
+        Standing::Valid => ("有効", String::new()),
+        Standing::Stale(stale) => ("失効", format!("（{}）", stale.reason)),
+        Standing::Missing if candidates.is_empty() => ("まだ", String::new()),
+        Standing::Missing => ("まだ", format!("（新しい原則 {}）", candidates.iter().map(|id| id.as_str()).collect::<Vec<_>>().join("・"))),
+    };
+    format!("{:<22} {}：{label}{reason}", bundle.to_string(), confirmed.kind.text())
+}
+
+fn principle_text(block: &PrincipleBlock) -> String {
+    format!("{}。{}", block.next_step, block.reason)
+}
+
 /// 工程成果物を確認する方法。
 fn to_do(status: &BundleStatus, is_entrusted: bool) -> String {
     let (bundle, kind) = (&status.bundle, status.confirmed.kind);
@@ -93,6 +118,7 @@ fn completion_text((work, completion): &(Work, Result<Completion, NotCompletable
                 NotCompletable::NoChange(_) => "変更要求の確認",
                 NotCompletable::Unconfirmed(_) => "確認のやり直し",
                 NotCompletable::Unchecked(_) => "検証のやり直し",
+                NotCompletable::Principles(..) => "原則の対応",
             };
             format!("ストーリー {story} の{what}（{}）。{}", problem.next_step(), problem.refusal().text)
         }

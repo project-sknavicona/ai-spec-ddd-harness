@@ -1,5 +1,6 @@
 //! 判定の入力（ADR-0003-JUDGE-INPUT の表）。判定は、ここにある値だけで結果を決める（POL-0501-PURE）。
 
+use crate::specification::domain::principle::PrincipleId;
 use super::confirmed::{LeftFinding, SignoffMethod, SignoffState, SignoffStatus, WaiverEntries};
 use crate::attestation::domain::current_receipt::CurrentReceipt;
 use crate::attestation::domain::environment_record::EnvironmentRecords;
@@ -31,6 +32,8 @@ pub struct JudgeInput {
     pub environments: EnvironmentRecords,
     /// 工程成果物ごとの確認の状態。工程の順
     pub signoffs: Vec<SignoffState>,
+    /// 確定した原則の ID（POL-0502）
+    pub confirmed_principles: Vec<PrincipleId>,
     /// 工程成果物ごとの確認の方法
     pub signoff_methods: Vec<SignoffMethod>,
     pub waivers: WaiverEntries,
@@ -87,6 +90,7 @@ impl JudgeInput {
             environments: EnvironmentRecords::new(),
             signoffs: vec![],
             signoff_methods: vec![],
+            confirmed_principles: vec![],
             waivers: Ok(vec![]),
             left_findings: vec![],
             today: None,

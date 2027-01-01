@@ -15,7 +15,7 @@ const START: i64 = 1_767_225_600_000;
 const LAST: i64 = 10 * (1 << 35) - 1;
 
 /// ファイルの中に手で書く要素の、ID の種類。`sdh new id` が ID だけを出す。
-pub const HANDWRITTEN_KINDS: [&str; 9] = ["INV", "POL", "LAW", "REL", "TR", "E2E", "ENV", "QLT", "OPS"];
+pub const HANDWRITTEN_KINDS: [&str; 10] = ["PRN", "INV", "POL", "LAW", "REL", "TR", "E2E", "ENV", "QLT", "OPS"];
 
 /// 種類 kind（`FEAT` など）の、新しい ID（`FEAT-0X54G1A8` の形）。番号は時刻 now から求める。
 /// 同じ種類の番号と重なる値と、番号に使えない値は避け、次のミリ秒の値にする。paths は、同じ種類の番号で始まる名前のファイル。

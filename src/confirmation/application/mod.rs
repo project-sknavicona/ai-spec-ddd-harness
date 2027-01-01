@@ -30,6 +30,7 @@ pub mod judging;
 pub mod merging;
 pub mod one_collector;
 pub mod paneling;
+pub mod principles;
 pub mod project;
 pub mod readiness;
 pub mod refusal;

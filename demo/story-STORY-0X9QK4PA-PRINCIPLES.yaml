@@ -1,0 +1,132 @@
+format: sdh/demo@1
+kind: story
+story: STORY-0X9QK4PA-PRINCIPLES
+title: 要望に共通する原則
+summary: "守ってほしいことが要望にばらばらに書かれ、まれな異常時の対応は AI にお任せでした。今は、AI が出す原則の候補を人が確定し、以後の作業で守られているかを確認します。"
+readings:
+  - { word: "sdh", say: エスディーエイチ }
+  - { word: "examine principles", say: エグザミン プリンシプルズ }
+  - { word: AI, say: エーアイ }
+  - { word: ID, say: アイディー }
+scenes:
+  - title: "sdh とは"
+    lines:
+      - { text: "sdh は、AI と一緒にソフトウェアを作る開発者のためのツールです。" }
+      - { text: "はじめに、誰が何をしたいかを、要望として書きます。", focus: "a" }
+      - { text: "次に、何を作るかを、仕様として書きます。", focus: "b" }
+      - { text: "AI がコードを書き、sdh が、仕様とコードの食い違いを調べます。", focus: "c" }
+    points: ["開発者が、AI と一緒に使います", "sdh が、仕様とコードの食い違いを調べます"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}code{font-family:monospace;overflow-wrap:anywhere}pre{font-family:monospace;white-space:pre-wrap;margin:6px 0 0;color:#1d2a44}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}}</style><div class=\"w\"><div class=\"b \" data-k=\"a\"><b>要望</b>誰が、何をしたいか</div><div class=\"a\">→</div><div class=\"b \" data-k=\"b\"><b>仕様</b>何を作るか</div><div class=\"a\">→</div><div class=\"b \" data-k=\"c\"><b>コード</b>AI が書き、sdh が調べる</div></div>"
+      caption: "要望からコードまでの流れ"
+  - title: "守ってほしいことが、守られない"
+    lines:
+      - { text: "困っていたのは、AI に作業を任せる人です。" }
+      - { text: "守ってほしいことは、複数の要望に、ばらばらに書かれています。", focus: "a" }
+      - { text: "めったに起きない異常は、人が追いきれず、AI にお任せになります。", focus: "b" }
+      - { text: "一方で、細かい確認が多いと、そのたびに作業が停止します。", focus: "c" }
+    points: ["何があっても守ることが、まとまっていませんでした", "細かい確認で、作業が停止していました"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}code{font-family:monospace;overflow-wrap:anywhere}pre{font-family:monospace;white-space:pre-wrap;margin:6px 0 0;color:#1d2a44}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}}</style><div class=\"w\"><div class=\"b bad\" data-k=\"a\"><b>要望がいくつも</b>共通して守ることは、書かれていない</div><div class=\"a\">→</div><div class=\"b bad\" data-k=\"b\"><b>まれな異常</b>人が追いきれず、お任せになる</div><div class=\"a\">→</div><div class=\"b bad\" data-k=\"c\"><b>細かい確認</b>答えるまで作業が停止する</div></div>"
+      caption: "作る前の困りごと"
+  - title: "原則の候補を見る"
+    lines:
+      - { text: "原則とは、複数の要望に共通して、何があっても守ることです。" }
+      - { text: "AI が要望を比較して、原則の候補を出力します。", focus: "4-5" }
+      - { text: "人が端末で sdh examine principles を実行すると、候補が一覧で出ます。", focus: "1-2" }
+      - { text: "それぞれに、文と、理由が付いています。", focus: "5-6" }
+      - { text: "AI が迷った点も、一緒に出ます。ここでは、通知の相手が未定です。", focus: "9-12" }
+    points: ["AI が、原則の候補と迷った点を出します", "候補は、端末で一覧にして読めます"]
+    screen:
+      kind: terminal
+      body: |
+        $ sdh examine principles
+        ■ 原則の審査
+        
+        【新しい原則】PRN-0001-KEEP
+          文：利用者のデータは、確認なしに削除しない
+          理由：削除したデータは復元できない
+          迷った点：なし
+        
+        【新しい原則】PRN-0002-STOP
+          文：停止するときは通知する
+          理由：削除したデータは復元できない
+          迷った点：- 通知の相手が決まっていない
+        
+        審査 しますか？ [y/N]
+      caption: "テスト用の案件で実行した出力（原則の候補 2 つ）"
+  - title: "確定するのは、人だけ"
+    lines:
+      - { text: "内容がよければ、y と答えます。", focus: "2" }
+      - { text: "すると、確定したことが、ファイルに記録されます。", focus: "3" }
+      - { text: "この確定は、人だけができます。AI は、実行できません。" }
+      - { text: "違うと思えば、n と答えるか、AI に直してもらいます。", focus: "2" }
+    points: ["原則は、人が確定します", "確定は、ファイルに記録されます"]
+    screen:
+      kind: terminal
+      body: |
+        $ sdh examine principles
+        審査 しますか？ [y/N] y
+        記録しました：spec/examinations/principles.yaml（この記録をコミットしてください）
+      caption: "テスト用の案件で実行した出力（原則の一覧の行は省略）"
+  - title: "守っていることを確認するまで、完了しない"
+    lines:
+      - { text: "確定した原則には、対応する要求と、テストが必要です。" }
+      - { text: "どの要求も参照していない原則は、sdh check が警告します。", focus: "1-4" }
+      - { text: "要求は、原則の ID を書いて、参照します。", focus: "4" }
+      - { text: "参照の無い原則や、未確定の候補があるうちは、完了にできません。" }
+      - { text: "途中の作業は続けられ、完了と承諾だけは行えません。" }
+    points: ["参照の無い原則は、警告されます", "原則が片付くまで、完了できません"]
+    screen:
+      kind: terminal
+      body: |
+        $ sdh check
+        結果: 合格（pass）
+        
+        [警告] PRINCIPLE-UNCHECKED spec/principles.yaml:3  原則 PRN-0001-KEEP を、受入基準を持つ要求が 1 件も参照していません
+          問い: この原則を参照する要求と受入基準を追加しますか
+      caption: "テスト用の案件で実行した出力"
+  - title: "原則を直すと、確認し直す"
+    lines:
+      - { text: "原則は、後から直せます。直した原則は、もう一度、人が確定します。" }
+      - { text: "直した原則を参照する仕様は、確認し直しになります。" }
+      - { text: "確認の画面には、どの原則の文が変わったかが出ます。", focus: "2" }
+      - { text: "今の文も並ぶので、その場で読んで判断できます。", focus: "3" }
+      - { text: "関係の無い確認は、そのまま有効です。" }
+    points: ["直した原則に関わる分だけ、確認し直します", "確認の画面に、原則の今の文が出ます"]
+    screen:
+      kind: terminal
+      body: |
+        $ sdh approve feature
+          spec/principles.yaml#PRN-0001（参照する原則。前回の確認の後に文が変わった）
+            今の文：直した文
+        
+        承認 しますか？ [y/N]
+      caption: "テスト用の案件で実行した出力（原則の部分だけ）"
+  - title: "聞くことを、絞る"
+    lines:
+      - { text: "作業中の問いも、減らすようにしました。" }
+      - { text: "確定した原則で答えが出ることは、AI が聞かずに決めます。", focus: "a" }
+      - { text: "まれな異常は、削除しない、両方残す、停止して通知する、から選びます。", focus: "b" }
+      - { text: "普段の使い方と、どれを選んでも何かを失うことは、人に聞きます。", focus: "c" }
+      - { text: "原則と要望がぶつかれば、作業を停止して、人がどちらを直すかを選びます。", focus: "d" }
+    points: ["原則で答えが出ることは、聞きません", "ぶつかったときは、人が選びます"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}code{font-family:monospace;overflow-wrap:anywhere}pre{font-family:monospace;white-space:pre-wrap;margin:6px 0 0;color:#1d2a44}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}}</style><div class=\"g\"><div class=\"b good\" data-k=\"a\"><b>原則で答えが出る</b>聞かずに決めて、理由を書く</div><div class=\"b good\" data-k=\"b\"><b>まれな異常</b>安全な 3 つから選ぶ</div><div class=\"b \" data-k=\"c\"><b>普段の使い方・何かを失う</b>人に聞く</div><div class=\"b bad\" data-k=\"d\"><b>原則と要望がぶつかる</b>停止して、人が選ぶ</div></div>"
+      caption: "AI が人に聞くかどうかの分け方"
+  - title: "まとめ"
+    lines:
+      - { text: "最後に、前と後を並べます。" }
+      - { text: "前は、守ることがまとまらず、異常時の対応はお任せでした。", focus: "a" }
+      - { text: "今は、人が確定した原則に沿って、AI が作り、確認されます。", focus: "b" }
+      - { text: "問いを減らすのは AI への指示で、効果はまだ測っていません。", focus: "c" }
+      - { text: "停止や時刻のずれを、ランダムに起こすテストは、含めていません。", focus: "c" }
+      - { text: "原則の機能は、テスト用の案件で確認しただけです。", focus: "c" }
+    points: ["人が確定した原則が、以後の作業の基準になります", "実際の作業では、まだ使っていません"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}code{font-family:monospace;overflow-wrap:anywhere}pre{font-family:monospace;white-space:pre-wrap;margin:6px 0 0;color:#1d2a44}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}}</style><div class=\"w\"><div class=\"b bad\" data-k=\"a\"><b>前</b>守ることが、ばらばら</div><div class=\"a\">→</div><div class=\"b good\" data-k=\"b\"><b>今</b>人が確定した原則を守る</div><div class=\"a\">→</div><div class=\"b \" data-k=\"c\"><b>これから</b>実際の作業で使う<br>問いが減るかを確認する</div></div>"
+      caption: "前と後と、これから"

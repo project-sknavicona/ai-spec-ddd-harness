@@ -241,7 +241,7 @@ law(facts, field) → [ { law, degree, facts: [観測事実の ID…], message, 
 
 ### 組み込みの法則（初版）
 
-32 個あります。「主張しないこと」や案件の法則とは別に、sdh コマンドがいつも持っているものです。
+33 個あります。「主張しないこと」や案件の法則とは別に、sdh コマンドがいつも持っているものです。
 
 **仕様の形と変更を見る法則**
 
@@ -258,6 +258,7 @@ law(facts, field) → [ { law, degree, facts: [観測事実の ID…], message, 
 | STATE-DEAD-END | 終端でないのに、出る遷移の無い状態が無いか。終端と書いた状態から遷移が出ていないか |
 | THRESHOLD-CHANGE | 観測記録の測った値が目標のしきい値を外れているのに、その観測記録を出典にした変更要求が無いか。警告 |
 | SIGNOFF-STALE | 記録のある審査・承認が、その後の変更で失効していないか。警告 |
+| PRINCIPLE-UNCHECKED | 確定した原則を、受入基準を持つ要求が 1 件以上参照しているか。原則の候補は対象にしない。警告 |
 
 **外部のシステムを見る法則**（くわしくは 02 の「[外部のシステムとの約束](02-spec-format.md#外部のシステムとの約束)」）
 
@@ -322,7 +323,7 @@ GLOSSARY-CODE-NAME と MODEL-CODE-NAME は、そのコンテキストのコー�
 | DETAIL-REF | AI の領域（`spec/detail/`）の `derives_from` が、人の領域にある要素を指しているか |
 | DETAIL-STALE | `derives_from` のハッシュ値が、今の人の領域のファイルと一致するか。違えば、その詳細は古い。警告 |
 
-**必ず実行する法則**：SPEC-SCHEMA・SPEC-ID・SPEC-RATIONALE・SIGNOFF-STALE と、EXTERNAL- で始まる 4 つは、検査範囲の `laws` に書いていなくても実行します。ほかの法則は、`laws` に書いたものだけを実行します。
+**必ず実行する法則**：SPEC-SCHEMA・SPEC-ID・SPEC-RATIONALE・SIGNOFF-STALE・PRINCIPLE-UNCHECKED と、EXTERNAL- で始まる 4 つと、ENV-ASSUMPTION は、検査範囲の `laws` に書いていなくても実行します。ほかの法則は、`laws` に書いたものだけを実行します。
 
 **案件だけの法則**は、`spec/laws.yaml` で追加します（02 の「[法則：laws.yaml](02-spec-format.md#法則lawsyaml)」）。
 

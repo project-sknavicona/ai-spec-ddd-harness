@@ -10,9 +10,12 @@ pub fn completion_box(guide: &CompletionGuide) -> String {
         let (story, by) = (esc(story), esc(by));
         format!("<p>ストーリー {story} の作業は、任せた人（{by}）の承諾を待っています。承諾できるのは、任せた人だけです。</p>")
     });
-    let texts: String = own.chain(others).collect();
+    let principles = guide.has_principles_to_examine.then(|| PRINCIPLES.to_string());
+    let texts: String = principles.into_iter().chain(own).chain(others).collect();
     if texts.is_empty() { texts } else { format!("<div class=\"howbox\" id=\"completion\">{texts}</div>") }
 }
+
+const PRINCIPLES: &str = "<p><b>次にすること：原則の審査</b>　原則の候補か、削除して審査し直していない原則があります。内容を確認して、端末で <code>sdh examine principles</code> を打って記録します。</p>";
 
 fn own_text(work: &CompletableWork) -> String {
     let day: String = work.deadline.chars().take(10).collect();

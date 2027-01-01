@@ -1,7 +1,7 @@
 ---
 format: sdh/detail@1
 derives_from:
-  - { id: FEAT-0005-JUDGE, blob: 6ffbb5e99d6cc313b6c9d98749635514467aae55 }
+  - { id: FEAT-0005-JUDGE, blob: dac222d31d3628c26c6d07673f4d84317a71e2ae }
 ---
 # FEAT-0005-JUDGE の詳細
 
@@ -19,3 +19,4 @@ derives_from:
 ## AI が決めたこと
 
 - 基点を取り出すとき、リポジトリの index を使わず、一時フォルダーに作った index へ git read-tree で読み込み、git checkout-index でファイルにする。git archive は、export-ignore のファイルが抜けるので使わない。
+- **常に実行する法則の数**（#103）：AC-0005-04 の一覧に PRINCIPLE-UNCHECKED を追加し、10 個にした。verdict の戦術設計が「検査範囲が選んでいなくても必ず実行する」としているため。

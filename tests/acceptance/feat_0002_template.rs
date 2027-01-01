@@ -682,7 +682,7 @@ fn ac_0002_37_new_id() {
         assert!(is_time_number(number), "{number}");
     };
     of(&["INV", "--key", "KEEP-ORDER"], "INV-", "-KEEP-ORDER\n");
-    for kind in ["POL", "LAW", "REL", "TR", "E2E", "ENV", "QLT", "OPS"] {
+    for kind in ["PRN", "POL", "LAW", "REL", "TR", "E2E", "ENV", "QLT", "OPS"] {
         of(&[kind], &format!("{kind}-"), "\n");
     }
     assert_eq!(contents(&w), before);
@@ -694,7 +694,7 @@ fn ac_0002_38_usage_of_new_id() {
     let before = contents(&w);
     for args in [&[][..], &["FEAT"], &["REQ"], &["inv"], &["INV", "POL"]] {
         let output = command(&w, &[&["new", "id"], args].concat());
-        expect(&output, 2, "", "使い方: sdh new id INV|POL|LAW|REL|TR|E2E|ENV|QLT|OPS [--key <キーワード>]\n");
+        expect(&output, 2, "", "使い方: sdh new id PRN|INV|POL|LAW|REL|TR|E2E|ENV|QLT|OPS [--key <キーワード>]\n");
     }
     assert_eq!(contents(&w), before);
 }

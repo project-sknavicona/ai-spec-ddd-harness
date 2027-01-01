@@ -2,6 +2,7 @@ format: sdh/context-map@1
 name: sdh
 purpose: ストーリーから仕様・コード・デモまでを AI と作るときに、仕様とコードの食い違いを機械で検査し、工程ごとの確認を通らないと先へ進めないようにする
 background: |
+  sdh で AI に作業を任せる人は、まれな異常時の対応まで追いきれずお任せになり、細かい確認で作業も止まることに困っている（STORY-0X9QK4PA）。要望に共通する、何があっても守ること（原則）を人が確定し、以後の設計・実装・テストで守られているかを検証する。原則で答えが出ることと、まれな異常時で安全側（何も削除しない・両方残す・停止して通知する）に決められることは人に聞かず、AI が決めて理由を書く。後の要望が原則とぶつかれば、停止して人が選ぶ。
   sdh を開発・保守する人が、機能を変更すると別の所が壊れることに困っている（STORY-0001）。
   書き直す前の 0.9.19 を調べると、判定まわりの 9 モジュールと、画面まわりの 4 モジュールが、それぞれ循環して互いに依存していた。
   1 か所の変更がどこまで影響するかを、コードの構造から判断できない。
@@ -101,14 +102,14 @@ relations:
     upstream: specification
     downstream: verdict
     pattern: customer-supplier
-    rationale: "AI が決めた：仕様の要素・法則の選択・案件の法則・詳細（spec/detail/）と、工程成果物の一覧・入るファイル・前の工程を受け取り、判定と影響範囲の計算をする。環境契約と、結果を古いとみなす日数も受け取る。ID の番号の読み方（番号とキーワードの分け方）は specification が決めたものを使い、自分では持たない"
-    carries: [AcceptanceId, ContentDigest, BundleName, SnapshotDigest]
+    rationale: "AI が決めた：仕様の要素・法則の選択・案件の法則・詳細（spec/detail/）と、工程成果物の一覧・入るファイル・前の工程を受け取り、判定と影響範囲の計算をする。環境契約と、結果を古いとみなす日数も受け取る。原則と、要求が参照する原則の ID も受け取る。どれが確定しているかは confirmation が記録から求め、ほかの判定の入力と一緒に渡す。ID の番号の読み方（番号とキーワードの分け方）は specification が決めたものを使い、自分では持たない"
+    carries: [AcceptanceId, ContentDigest, BundleName, SnapshotDigest, PrincipleId]
   - id: REL-0012-SPEC-CONFIRM
     upstream: specification
     downstream: confirmation
     pattern: customer-supplier
-    rationale: "AI が決めた：工程成果物の名前と、入るファイルのハッシュ値、受入基準の ID、一人で通す条件、ストーリーを受け取って記録する。ID の番号の読み方（番号とキーワードの分け方）は specification が決めたものを使い、自分では持たない"
-    carries: [ContentDigest, BundleName, AcceptanceId]
+    rationale: "AI が決めた：工程成果物の名前と、入るファイルのハッシュ値、受入基準の ID、一人で通す条件、ストーリーを受け取って記録する。原則と原則の候補、要求が参照する原則の ID も受け取り、確定していないものがあるか、原則を直したときにどの確認が失効するかを決める。ID の番号の読み方（番号とキーワードの分け方）は specification が決めたものを使い、自分では持たない"
+    carries: [ContentDigest, BundleName, AcceptanceId, PrincipleId]
   - id: REL-0013-SPEC-GATE
     upstream: specification
     downstream: gate
@@ -185,8 +186,8 @@ relations:
     upstream: verdict
     downstream: confirmation
     pattern: customer-supplier
-    rationale: "AI が決めた：検査の結果（保留した指摘を含む）・要判断事項・影響範囲の受入基準を受け取り、受容・対処・審査・承認を記録する。判定が使う確認の状態は、判定が決めた入力の形に、審査・承認が合わせて渡す（ADR-0001-ONE-WAY）。環境契約の前提の状態も受け取り、sdh env list で出す"
-    carries: [WaiverKey, ResolutionKey, AcceptanceId]
+    rationale: "AI が決めた：検査の結果（保留した指摘を含む）・要判断事項・影響範囲の受入基準を受け取り、受容・対処・審査・承認を記録する。判定が使う確認の状態は、判定が決めた入力の形に、審査・承認が合わせて渡す（ADR-0001-ONE-WAY）。環境契約の前提の状態も受け取り、sdh env list で出す。確定した原則の ID は、判定が決めた入力の形で判定に渡す。受入基準を持つ要求が 1 件も参照していない確定した原則は、判定が PRINCIPLE-UNCHECKED の指摘と同じ規則で求めたものを受け取り、完了と承諾を停止するかに使う"
+    carries: [WaiverKey, ResolutionKey, AcceptanceId, PrincipleId]
   - id: REL-0024-VERDICT-GATE
     upstream: verdict
     downstream: gate
@@ -202,13 +203,13 @@ relations:
     upstream: confirmation
     downstream: gate
     pattern: customer-supplier
-    rationale: "AI が決めた：審査・承認が有効か、確認した回数、任せ方（委任の状態と期限、承諾待ちか）、一人で通した工程成果物とその不備の訂正を受け取り、先の工程の成果物を書いてよいかを決める。Bash で書かれた合議の記録・審査・承認の記録と、委任の記録に足した期限の始まりについては、sdh panel が書いたものかを確認し直した結果と、読めない記録のパスと理由を受け取り、書き込みを取り消させるかと、その理由に使う。git のマージの途中では、記録の合わせ方で決まる内容を受け取り、マージで変わっただけの記録を AI の書き換えとみなさないために使う。作業の終わりの検査は、審査・承認を通して判定を呼ぶ"
-    carries: [BundleName]
+    rationale: "AI が決めた：審査・承認が有効か、確認した回数、任せ方（委任の状態と期限、承諾待ちか）、一人で通した工程成果物とその不備の訂正、確定していない原則や原則の候補があるか、受入基準を持つ要求が 1 件も参照していない確定した原則があるかを受け取る。原則の有無は工程の状態の表示と次にすることにだけ使う。機能仕様と検証の失効が原則の文の変化か削除だけによるものかを受け取り、書き込みの可否に使う。先の工程の成果物を書いてよいかは、審査・承認と任せ方で決める。Bash で書かれた合議の記録・審査・承認の記録と、委任の記録に足した期限の始まりについては、sdh panel が書いたものかを確認し直した結果と、読めない記録のパスと理由を受け取り、書き込みを取り消させるかと、その理由に使う。git のマージの途中では、記録の合わせ方で決まる内容を受け取り、マージで変わっただけの記録を AI の書き換えとみなさないために使う。作業の終わりの検査は、審査・承認を通して判定を呼ぶ"
+    carries: [BundleName, PrincipleId]
   - id: REL-0027-CONFIRM-SHOWCASE
     upstream: confirmation
     downstream: showcase
     pattern: customer-supplier
-    rationale: "AI が決めた：審査・承認の状態と、前の対処、前回の確認から変わった所を示すための記録のハッシュ値を受け取って見せる。委任の状態と期限も受け取って、人がすることに出す（承諾待ちなら承諾を案内する）。状態と期限は審査・承認の 1 か所で決め、工程の制御も資料も求め直さないので、表示が食い違わない。要判断事項と、変更要求の影響範囲（関わるストーリーを選ぶために使う）は、審査・承認を通して判定に求める"
+    rationale: "AI が決めた：審査・承認の状態と、前の対処、前回の確認から変わった所を示すための記録のハッシュ値を受け取って見せる。委任の状態と期限も受け取って、人がすることに出す（承諾待ちなら承諾を案内する）。状態と期限は審査・承認の 1 か所で決め、工程の制御も資料も求め直さないので、表示が食い違わない。原則の審査が要るか（原則の候補か削除した原則があるか、記録を確定に数えられないか）も受け取り、人がすることに出す。要判断事項と、変更要求の影響範囲（関わるストーリーを選ぶために使う）は、審査・承認を通して判定に求める"
     carries: [ResolutionKey, BundleName, ContentDigest]
   - id: REL-0028-SHOWCASE-GATE
     upstream: showcase
@@ -223,19 +224,19 @@ public_contracts:
     items:
       - name: "sdh examine・sdh approve <工程成果物>"
         description: "人の端末で審査・承認を記録する"
-        data: "引数は工程成果物の名前（field・strategy・model・feature・verify・change:<ID>）、--root、--today（YYYY-MM-DD）、-y。標準入力で確認（y/N）と、要判断事項ごとの理由を受け取る。spec/examinations/・spec/approvals/ と、理由を残す spec/resolutions/ に記録を書く。任されている作業の最後の工程成果物を初めて確認したときは、spec/delegations.yaml の委任にその日時も書く。終了コードを返す"
+        data: "引数は工程成果物の名前（principles・field・strategy・model・feature・verify・change:<ID>）、--root、--today（YYYY-MM-DD）、-y。標準入力で確認（y/N）と、要判断事項ごとの理由を受け取る。principles は審査だけで確定し、書いた本人も確定できる。審査の記録には、原則ごとの ID と文のハッシュ値の一覧を書き、確定は原則ごとに決める。確定した原則を直すか削除すると、その原則を参照する要求がある場合は feature と verify の確認が失効する。変更要求の確認（change:<ID>）は、その変更の差分を確認した記録なので失効させない。spec/examinations/・spec/approvals/ と、理由を残す spec/resolutions/ に記録を書く。任されている作業の最後の工程成果物を初めて確認したときは、spec/delegations.yaml の委任にその日時も書く。終了コードを返す"
         change_risk: "工程成果物の名前を変えると、手順書どおりに実行した人のコマンドが失敗する。人の端末の判定をゆるめると、AI が審査・承認を記録できてしまう"
       - name: "sdh delegate・sdh undo・sdh restart・sdh accept"
         description: "人の端末で、委任・取り消し・見直し・警告の受容を記録する"
-        data: "--root と、delegate は --story・--change・--revoke、restart は工程の名前と --reason、accept は --law・--at・--reason・--until、undo は -y。spec/delegations.yaml・spec/restarts.yaml・spec/acceptances.yaml を書き、undo は 1 つ前の記録に戻し、その確認で残した対処も削除する。undo は、委任の期限と承諾を元に戻さない。delegate は、任せている作業が承諾待ちなら、前の作業を承諾しないまま終えることを示して確認し、次の作業を受け付ける。前の作業が自分の任せたものなら、その委任にやめた日時を書き、その後は承諾できない。--revoke は、承諾待ちと期限の過ぎた委任もやめられる"
+        data: "--root と、delegate は --story・--change・--revoke、restart は工程の名前と --reason、accept は --law・--at・--reason・--until、undo は -y。spec/delegations.yaml・spec/restarts.yaml・spec/acceptances.yaml を書き、undo は 1 つ前の記録に戻し、その確認で残した対処も削除する。undo は、委任の期限と承諾を元に戻さない。委任しても、原則の確定は AI に任せない。delegate は、任せている作業が承諾待ちなら、前の作業を承諾しないまま終えることを示して確認し、次の作業を受け付ける。前の作業が自分の任せたものなら、その委任にやめた日時を書き、その後は承諾できない。--revoke は、承諾待ちと期限の過ぎた委任もやめられる"
         change_risk: "--at の位置の書き方を変えると、sdh check の出力をコピーした受容が指摘に当たらなくなる。委任の範囲を変えると、人が任せた覚えのない作業まで AI が確認する"
       - name: "sdh complete"
         description: "人の端末で、AI に任せた作業の出来上がりを承諾し、作業を終わりにする"
-        data: "--root。ほかの引数は無い。対象は、自分が任せた承諾待ちの委任のうち、いちばん新しいもの（同じ人が並行して任せた作業があれば、1 つずつ承諾する）。ストーリー・任せた日時・最後に確認した日時を出し、標準入力で確認（y/N）を受け取る。spec/delegations.yaml のその委任に、承諾した日時と、承諾した確認の日時を書く。承諾できるのは、任せた人だけで、最後の工程成果物（実装と検証。変更要求の作業なら変更要求）の確認が有効で、受領証（実装と検証のとき）と AI レビューの記録（あれば）が、検査範囲のコードを含む今の内容のもののとき。委任の期限が過ぎた後も承諾できる。承諾待ちの委任が無い・確認が有効でない・テストか AI レビューの後に内容が変わった・git のマージの途中・n と答えたときは、記録せずに終了コード 1"
+        data: "--root。ほかの引数は無い。対象は、自分が任せた承諾待ちの委任のうち、いちばん新しいもの（同じ人が並行して任せた作業があれば、1 つずつ承諾する）。ストーリー・任せた日時・最後に確認した日時を出し、標準入力で確認（y/N）を受け取る。spec/delegations.yaml のその委任に、承諾した日時と、承諾した確認の日時を書く。承諾できるのは、任せた人だけで、最後の工程成果物（実装と検証。変更要求の作業なら変更要求）の確認が有効で、受領証（実装と検証のとき）と AI レビューの記録（あれば）が、検査範囲のコードを含む今の内容のもののとき。委任の期限が過ぎた後も承諾できる。承諾待ちの委任が無い・確認が有効でない・テストか AI レビューの後に内容が変わった・原則の候補か、削除して審査し直していない原則がある・受入基準を持つ要求が 1 件も参照していない確定した原則がある・原則を直すか削除して失効した機能仕様か検証の確認が残る（変更要求の作業を含む）・git のマージの途中・n と答えたときは、記録せずに終了コード 1"
         change_risk: "人の端末の判定をゆるめると、AI が自分の作ったものを承諾できてしまう。承諾しなくても作業が終わるようにすると、人が使って足りないと気づいたときに、任せ直しが要る"
       - name: "sdh status"
         description: "工程の位置と、次にすることを表示する"
-        data: "日本語の文。工程成果物ごとの状態・回数・任せ方・デモの状態・委任の期限・次に実行するコマンド。確認するものが残っていないとき、自分（git の user.email）が任せた承諾待ちの委任が無ければ「すべての工程が確認済みです」を出す。あれば、sdh complete が受け付ける状態なら「人の承諾」、内容が変わっていて受け付けないなら、テストと AI レビューをやり直すことを出す。ほかの人の承諾待ちは、次にすることを変えずに知らせるだけにする。AI の手順は「AI の合議」「人の承諾」「〜にまとめられます」「見直しの提案」「spec/ がありません」「次にすること」「すべての工程が確認済みです」の文を読む"
+        data: "日本語の文。工程成果物ごとの状態・回数・任せ方・デモの状態・委任の期限・次に実行するコマンド。原則の候補（直した後に確定していない原則を含む）か、削除して審査し直していない原則があれば、次にすることに sdh examine principles を出し、「すべての工程が確認済みです」と「人の承諾」は出さない。確定した原則で、受入基準を持つ要求が 1 件も参照していないものがあれば、次にすることに要求と受入基準の追加を出し、同じく 2 つの文は出さない。確認するものが残っていないとき、自分（git の user.email）が任せた承諾待ちの委任が無ければ「すべての工程が確認済みです」を出す。あれば、sdh complete が受け付ける状態なら「人の承諾」、内容が変わっていて受け付けないなら、テストと AI レビューをやり直すことを出す。ほかの人の承諾待ちは、次にすることを変えずに知らせるだけにする。AI の手順は「AI の合議」「人の承諾」「〜にまとめられます」「見直しの提案」「spec/ がありません」「次にすること」「すべての工程が確認済みです」の文を読む"
         change_risk: "AI の手順がこの文を読んで次の工程を選ぶので、「次にすること」の言い回しを変えると、AI が作業を停止するか違う工程へ進む。承諾待ちの間に「すべての工程が確認済みです」と出すと、AI は人が承諾していない作業を完了と伝える"
       - name: "sdh explain"
         description: "ブラウザーで資料とデモを見る。zip にも出力する"
@@ -264,11 +265,11 @@ public_contracts:
         change_risk: "contract の JSON の context・layer・upstream を変えると、AI に渡る約束が抜け、依存してはいけない先を使うコードが書かれる"
       - name: "sdh init・sdh new・sdh story・sdh migrate・sdh external list"
         description: "仕様のひな型を作るか、新しい ID だけを出し、ストーリーの一覧と関連・外部の仕様書のコピーの状態を出す"
-        data: "new の種類は story・feature・flow・change・observation・adr と、ファイルを作らずに ID だけを標準出力に 1 行で出す id で、--as・--want・--so-that・--key・--affects・--source・--cause・--story。id には、INV・POL・LAW・REL・TR・E2E・ENV・QLT・OPS のどれかを続けて渡す（要求と受入基準は、機能仕様の番号の後ろに付けるので対象外）。story は list と tree で、--format text か mermaid・--depth。migrate は --dry-run。external list --format json は externals の一覧（context・provider・version・snapshot・source・digest・actual・status）"
+        data: "new の種類は story・feature・flow・change・observation・adr と、ファイルを作らずに ID だけを標準出力に 1 行で出す id で、--as・--want・--so-that・--key・--affects・--source・--cause・--story。id には、PRN・INV・POL・LAW・REL・TR・E2E・ENV・QLT・OPS のどれかを続けて渡す（要求と受入基準は、機能仕様の番号の後ろに付けるので対象外）。story は list と tree で、--format text か mermaid・--depth。migrate は --dry-run。external list --format json は externals の一覧（context・provider・version・snapshot・source・digest・actual・status）"
         change_risk: "採番の規則を変えると、同じ番号の ID が 2 つできたり、ID の並びが作った順と違ったりする。並行するブランチが同じ番号を付けると、マージした後に ID の付け替えと確認のやり直しが要る。external list の snapshot・source・status の名前を変えると、案件にコピー済みの CI が外部の仕様書のコピーを更新できず、相手の変更に気づけない"
       - name: "sdh review・sdh resolve・sdh panel"
         description: "AI レビューの結果・要判断事項への対処・合議の票を記録する"
-        data: "--from の YAML（reviews の reviewer・findings、votes の panelist・stance・vote・reason・concerns、items の key・reason）。resolve は --note と、項目の番号か鍵（規則:場所）。panel は --today も受け取るが、委任の期限は --today によらず、記録に書く日時（実際の時刻）で決める。最後の工程成果物が初めて通ったときは、spec/delegations.yaml の委任にその日時を書く"
+        data: "--from の YAML（reviews の reviewer・findings、votes の panelist・stance・vote・reason・concerns、items の key・reason）。resolve は --note と、項目の番号か鍵（規則:場所）。panel は、工程成果物 principles を受け付けず、終了コード 1 を返す。panel は --today も受け取るが、委任の期限は --today によらず、記録に書く日時（実際の時刻）で決める。最後の工程成果物が初めて通ったときは、spec/delegations.yaml の委任にその日時を書く"
         change_risk: "鍵の作り方を変えると、前の対処が別の項目とみなされ、同じことを何度も人に問う。票の数や立場のルールを変えると、AI の手順が作る票が拒否される"
       - name: "sdh merge-records"
         description: "git のマージの途中で、両側が変えた確認の記録（git が衝突にせずに混ぜたものを含む）を、記録の合わせ方で決まる内容にする"
@@ -284,7 +285,7 @@ public_contracts:
         change_risk: "環境の名前の扱いを変えると、定期実行が残した結果が仕様の環境と一致せず、成り立っている前提がすべて「確認していない」になり、未観測に出る。状態の値を変えると、JSON を読む CI が崩れた前提を見落とす"
       - name: "sdh ci signoffs"
         description: "CI で、範囲の中の審査・承認の記録を検査する"
-        data: "--base・--head（git のコミット）。--base が無ければ、GitHub Actions ではイベントのファイルから読み、それ以外では全履歴を調べる。範囲の中で変わった委任の記録については、承諾を書いてコミットした人が任せた人と同じかと、履歴にある承諾・期限の始まり・やめた日時・終わり方の印を、後から消したり遅らせたりしていないかも調べる。合議の記録の根拠にした、終わり方の印のある委任に、最後の工程成果物を確認したのに期限の始まりが無いか、その確認より遅いときも誤りにする。時計は読まず、記録の日時だけで決める。誤りは、GitHub Actions では ::error の注記、それ以外では [エラー] の行で出し、終了コード 1 を返す"
+        data: "工程成果物 principles を ai-panel が確認した記録は誤りにする。--base・--head（git のコミット）。--base が無ければ、GitHub Actions ではイベントのファイルから読み、それ以外では全履歴を調べる。範囲の中で変わった委任の記録については、承諾を書いてコミットした人が任せた人と同じかと、履歴にある承諾・期限の始まり・やめた日時・終わり方の印を、後から消したり遅らせたりしていないかも調べる。合議の記録の根拠にした、終わり方の印のある委任に、最後の工程成果物を確認したのに期限の始まりが無いか、その確認より遅いときも誤りにする。時計は読まず、記録の日時だけで決める。誤りは、GitHub Actions では ::error の注記、それ以外では [エラー] の行で出し、終了コード 1 を返す"
         change_risk: "書いた人と承認した人を比較する規則を変えると、本人が承認した記録が CI を通る。委任の記録の検査をゆるめると、AI が書いた承諾や、期限を延ばした委任が CI を通る"
       - name: "sdh visual verify・sdh visual plan"
         description: "AI の目視の誤りと、目視が必要な部分を出す"
@@ -309,12 +310,12 @@ public_contracts:
     items:
       - name: "spec/ の仕様の YAML"
         description: "人と AI が書く仕様"
-        data: "先頭に format（sdh/<種類>@1）。種類は field・context-map・glossary・quality・model・flow・laws・polestars・story・feature・operations・observation・change・decision・harness・detail。ID は <種類>-<番号>-<キーワード> の文字列（キーワードは省ける）。番号は、2026-01-01T00:00:00Z からのミリ秒を 32 進（数字と、I・L・O・U を除く英大文字）で表した 8 文字（先頭は数字。2036-11 まで使える）か、4 桁以上の数字（0.12.6 までの採番と、手で付けた番号）。4 桁以上の数字の後ろが英字だけの 8 文字（例：0001READ）は、テストの名前で 4 桁の番号と見分けられないので、番号に使わない。sdh new は、使えない値なら次のミリ秒にする。要求と受入基準は REQ・AC-<機能の番号>-<2 桁以上の番号>-<キーワード>"
-        change_risk: "必須の項目を増やすと、今の案件の仕様が SPEC-SCHEMA のエラーになり、CI が停止する。番号の部分の読み方を変えると、テストと受入基準の結び付きが切れる。0.12.6 以前の sdh は 8 文字の番号を読めず、SPEC-ID のエラーにするので、チームと CI の sdh を同じ版に上げる必要がある"
+        data: "先頭に format（sdh/<種類>@1）。種類は principles・field・context-map・glossary・quality・model・flow・laws・polestars・story・feature・operations・observation・change・decision・harness・detail。ID は <種類>-<番号>-<キーワード> の文字列（キーワードは省ける）。番号は、2026-01-01T00:00:00Z からのミリ秒を 32 進（数字と、I・L・O・U を除く英大文字）で表した 8 文字（先頭は数字。2036-11 まで使える）か、4 桁以上の数字（0.12.6 までの採番と、手で付けた番号）。4 桁以上の数字の後ろが英字だけの 8 文字（例：0001READ）は、テストの名前で 4 桁の番号と見分けられないので、番号に使わない。sdh new は、使えない値なら次のミリ秒にする。原則の ID は PRN-<番号>-<キーワード>。要求と受入基準は REQ・AC-<機能の番号>-<2 桁以上の番号>-<キーワード>"
+        change_risk: "必須の項目を増やすと、今の案件の仕様が SPEC-SCHEMA のエラーになり、CI が停止する。番号の部分の読み方を変えると、テストと受入基準の結び付きが切れる。0.12.6 以前の sdh は 8 文字の番号を読めず、SPEC-ID のエラーにするので、チームと CI の sdh を同じ版に上げる必要がある。spec/principles.yaml と要求の principles の欄も、前の版の sdh は読めずにエラーにする"
       - name: "審査・承認・委任・合議・受容・見直し・対処・AI レビューの記録"
         description: "確認した内容と人を残す"
-        data: "YAML。format（sdh/signoff@1 など）・by（メールアドレスか ai-panel）・at（RFC 3339 の時刻）・files（path と、git のブロブ ID 40 桁の 16 進数）。委任は、story・cycle・by・at と、終わり方の印（承諾で終わる委任だけに付く）、あれば、最後の工程成果物を最初に確認した日時・承諾した日時と承諾した確認の日時・やめた日時"
-        change_risk: "ハッシュ値の求め方や工程成果物に入るファイルを変えると、内容が同じでも今までの審査・承認がすべて失効し、人が確認し直すことになる。by はメールアドレスなので、画面や記録に出す範囲を広げると個人情報が漏れる。委任の終わり方の印の意味を変えると、前に任せて終わった委任がまた使えるようになるか、承諾の前に委任が終わる。印を知らない前のバージョンの sdh は、承諾で終わる委任も実装と検証の確認で終わったとみなし、その後の正しい合議を CI で誤りにする"
+        data: "YAML。format（sdh/signoff@1 など）・by（メールアドレスか ai-panel）・at（RFC 3339 の時刻）・files（path と、git のブロブ ID 40 桁の 16 進数）。委任は、story・cycle・by・at と、終わり方の印（承諾で終わる委任だけに付く）、あれば、最後の工程成果物を最初に確認した日時・承諾した日時と承諾した確認の日時・やめた日時。principles の審査の記録は、files の代わりに、原則ごとの ID と文のハッシュ値の一覧を持つ。要求が原則を参照する機能仕様と検証の確認の記録は、files に加えて、参照する原則の ID と文のハッシュ値を持つ"
+        change_risk: "ハッシュ値の求め方や工程成果物に入るファイルを変えると、内容が同じでも今までの審査・承認がすべて失効し、人が確認し直すことになる。by はメールアドレスなので、画面や記録に出す範囲を広げると個人情報が漏れる。委任の終わり方の印の意味を変えると、前に任せて終わった委任がまた使えるようになるか、承諾の前に委任が終わる。principles の記録の一覧の形か、文のハッシュ値の求め方を変えると、確定した原則がすべて原則の候補に戻る。印を知らない前のバージョンの sdh は、承諾で終わる委任も実装と検証の確認で終わったとみなし、その後の正しい合議を CI で誤りにする"
       - name: ".sdh/attest/ の受領証"
         description: "テストの結果を残す"
         data: "JSON。format・commit・dirty・command・exit_code・results（受入基準の ID ごとの pass・fail・not_run）・tests・links・evidence・sources・coverage・lint・env"

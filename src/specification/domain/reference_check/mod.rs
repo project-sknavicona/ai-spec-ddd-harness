@@ -43,6 +43,7 @@ pub fn check_references(spec: &Spec, tool_version: &str) -> Vec<Problem> {
     checker.observations();
     checker.stories();
     checker.decisions();
+    checker.principles();
     checker.problems.sort_by(|a, b| a.at.cmp(&b.at));
     checker.problems
 }

@@ -47,6 +47,7 @@ pub mod migration;
 pub mod model;
 pub mod numbering;
 pub mod position;
+pub mod principle;
 pub mod project_files;
 pub mod project_law;
 pub mod project_root;

@@ -5,7 +5,7 @@ use super::project_law::Laws;
 use crate::foundation::domain::path::match_glob;
 
 /// 組み込みの法則の ID と短い説明。並びは、法則を実行する順の基になる。
-const BUILTIN: [(&str, &str); 32] = [
+const BUILTIN: [(&str, &str); 33] = [
     ("SPEC-SCHEMA", "仕様の形が形式どおりか"),
     ("SPEC-ID", "ID の形・重複・再利用と、参照先があるか"),
     ("SPEC-RATIONALE", "要求・不変条件・方針・変換に理由があるか"),
@@ -37,6 +37,7 @@ const BUILTIN: [(&str, &str); 32] = [
     ("DETAIL-REF", "AI の領域の derives_from が、人の領域にある要素を指しているか"),
     ("DETAIL-STALE", "AI の領域の derives_from のハッシュ値が、今の人の領域と一致するか"),
     ("SIGNOFF-STALE", "記録のある審査・承認が失効していないか"),
+    ("PRINCIPLE-UNCHECKED", "確定した原則を、受入基準を持つ要求が参照しているか"),
     ("THRESHOLD-CHANGE", "目標のしきい値を外れた観測記録に、変更要求があるか"),
 ];
 
@@ -76,8 +77,8 @@ mod tests {
 
     #[test]
     fn selects_by_pattern() {
-        assert_eq!(builtin_ids().count(), 32);
-        assert_eq!(laws_matching("builtin/*", None).len(), 32);
+        assert_eq!(builtin_ids().count(), 33);
+        assert_eq!(laws_matching("builtin/*", None).len(), 33);
         assert_eq!(laws_matching("DETAIL-*", None), ["DETAIL-REF", "DETAIL-STALE"]);
         assert!(laws_matching("project/*", None).is_empty());
         assert_eq!(builtin_title("AC-TEST"), Some("受入基準ごとに、それを名前に持つテストがあるか"));

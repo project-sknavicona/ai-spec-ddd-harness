@@ -85,6 +85,6 @@ fn stage_figures(given: &Materials, stage: &StageMaterial) -> String {
         Stage::Model => models::count_cards(given, stage) + &models::domain_figure(given, stage),
         Stage::Feature => features::use_case_figure(given) + &features::heat_table(given, stage),
         Stage::Verify => tested::result_meter(given, stage) + &tested::quality_figure(given, stage),
-        Stage::Change => String::new(),
+        Stage::Change | Stage::Principles => String::new(),
     }
 }

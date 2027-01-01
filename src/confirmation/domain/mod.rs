@@ -30,6 +30,7 @@ pub mod delegation;
 pub mod fold_earlier;
 pub mod line_diff;
 pub mod panel;
+pub mod principle;
 pub mod record_merge;
 pub mod resolution;
 pub mod restart;

@@ -5,13 +5,17 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::delegation::{Delegation, DelegationRecords, earliest};
 use super::panel::Panel;
+use super::principle::merged_entries;
 use super::resolution::ResolutionRecords;
 use super::restart::RestartRecords;
+use super::signoff::{Signoff, record_file, sorted_by_path};
 use super::waiver::{Waiver, WaiverRecords};
 use crate::foundation::domain::date::parse_rfc3339;
 use crate::foundation::domain::digest::blob_id;
 use crate::foundation::domain::yaml_decode::{FromNode, from_str};
 use crate::foundation::domain::yaml_write::{YamlValue, emit};
+use crate::specification::domain::bundle::{BundleName, Stage};
+use crate::verdict::domain::confirmed::SignoffKind;
 use crate::specification::domain::record_place::{
     ACCEPTANCES_FILE, APPROVALS_DIR, DELEGATIONS_FILE, EXAMINATIONS_DIR, PANELS_DIR, RESTARTS_FILE, REVIEWS_DIR, is_record_file,
 };
@@ -119,6 +123,10 @@ impl RecordMerge {
         for paths in groups.values() {
             outcome.extend(self.decide_group(paths, read));
         }
+        let principles = record_file(SignoffKind::Examination, &BundleName::of_stage(Stage::Principles));
+        if let Some(blobs) = self.records.get(&principles) {
+            outcome.insert(principles.clone(), decide_principles(&principles, blobs, read));
+        }
         outcome
     }
 
@@ -140,6 +148,27 @@ impl RecordMerge {
         };
         paths.iter().map(one).collect()
     }
+}
+
+/// 原則の審査の記録。両側が変えていれば相手の側の記録にし、自分の側だけで確定した原則を、未確定の項目として残す。
+/// 片側が削除し、もう片側が変えたときは、残っている側の記録を使う。
+/// 相手の側の記録にするだけだと、マージで spec/principles.yaml から消えた原則が、審査なしで無くなるため。
+/// 片側の記録が無ければ、ある側を残す。
+fn decide_principles(path: &str, blobs: &Blobs, read: &ReadBlob) -> Result<MergedRecord, Vec<UnreadableSide>> {
+    if let Some(source) = one_side(&blobs.ours, &blobs.theirs, &blobs.base) {
+        return Ok(taken(source, blobs));
+    }
+    if blobs.ours.is_none() || blobs.theirs.is_none() {
+        let source = if blobs.theirs.is_none() { MergeSource::Ours } else { MergeSource::Theirs };
+        return Ok(taken(source, blobs));
+    }
+    let sides = three::<Signoff>(path, blobs, read, &|_| Ok(()))?;
+    let Some(entries) = merged_entries(&sides.ours.files, &sides.theirs.files, &sides.base.files) else {
+        return Ok(taken(MergeSource::Theirs, blobs));
+    };
+    let files = sorted_by_path(entries);
+    let composed = emit(&Signoff { files, ..sides.theirs }.to_yaml()).into_bytes();
+    Ok(MergedRecord { source: MergeSource::Both, blob: Some(blob_id(&composed)), composed: Some(composed) })
 }
 
 /// まとめて決める記録なら、工程成果物ごとのファイルの名前。

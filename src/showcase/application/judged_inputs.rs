@@ -71,6 +71,7 @@ impl Confirmations for JudgedInputs {
                 CompletableWork { story: work.story().into(), deadline, is_expired }
             }),
             others: works.others.iter().map(|work| (work.story().to_string(), work.newest().by.clone())).collect(),
+            has_principles_to_examine: project.principle_block().is_some_and(|block| block.needs_examination),
         }
     }
 

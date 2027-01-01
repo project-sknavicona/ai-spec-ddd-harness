@@ -1,41 +1,41 @@
 format: sdh/review@1
 bundle: feature
-round: 3
-at: "2026-12-29T13:45:34Z"
-tool_version: 0.12.7
+round: 1
+at: "2026-12-31T06:47:15Z"
+tool_version: 0.12.10
 files:
     - path: spec/contexts/attestation/model.yaml
       blob: 40b489b2cfabd21291aee75e7c71a4a6f9db5b1c
     - path: spec/contexts/confirmation/model.yaml
-      blob: f23e48e870f4069076f1eb205448807b3617e4b8
+      blob: b51eb2421586499a4b054b2d8bf901b40239a081
     - path: spec/contexts/foundation/model.yaml
       blob: a5ca763849108c32494ca363ec43b003f58ba920
     - path: spec/contexts/gate/model.yaml
-      blob: 13f5218abc1975db1acddd5d8b9fcaad4619d861
+      blob: 37290ccdcc8189ddd732f772afeeb1d3dc69fa31
     - path: spec/contexts/observation/model.yaml
       blob: aac082fb98e747f635e33ffb53e862c2790ec8ad
     - path: spec/contexts/procedure/model.yaml
-      blob: a464081b0567a63b850e1d9e9c6d0ab13f6c3380
+      blob: 74c26b4d6db4fcbf73ed4d29d8c241d9bd2b7a55
     - path: spec/contexts/showcase/model.yaml
-      blob: 1681db9661861fdd67484db0b0c39bd455677099
+      blob: b1756d19440ca9fb7bca8f93f0e9e4dc34cef368
     - path: spec/contexts/specification/model.yaml
-      blob: 867bfcc6921c9d8f03c8c8a82c362a2e633303f1
+      blob: 20276bdc6a4d1e63b53e4a0f9f467232a9aa288c
     - path: spec/contexts/verdict/model.yaml
-      blob: 205b47ebb8cf25df731ecf66cd094a4ea2072dfd
+      blob: 9f019bdb18f4c4ac8be345552111297352414765
     - path: spec/decisions/ADR-0001-ONE-WAY.md
       blob: 4f3d775837995d2fff5e72d9e198b483f4af6f77
     - path: spec/decisions/ADR-0003-JUDGE-INPUT.md
-      blob: 0dd1e196486a665cfc21d6fcfd7ea827909b3c68
+      blob: 9bf2deaf10f0746145b12267dc1ab9e072780d75
     - path: spec/features/FEAT-0001-SPECFORM.yaml
       blob: ab11956dcd63ec41ff3fcd45c6123f2d73d25fd7
     - path: spec/features/FEAT-0002-TEMPLATE.yaml
-      blob: a7f359265a82ecaf11de75071ff807ae5ab4280c
+      blob: cdb85793b40f5dc9583dc13ebd77b90536ddc754
     - path: spec/features/FEAT-0003-OBSERVE.yaml
       blob: 9b1d2446515b127c55ea0efa96ae47d0a027e2cb
     - path: spec/features/FEAT-0004-VISUAL.yaml
       blob: 1408020d1fb17ffb27c05a23ea5ccf4f628d45a3
     - path: spec/features/FEAT-0005-JUDGE.yaml
-      blob: 6ffbb5e99d6cc313b6c9d98749635514467aae55
+      blob: dac222d31d3628c26c6d07673f4d84317a71e2ae
     - path: spec/features/FEAT-0006-LAW.yaml
       blob: afcee987d694a35d779a2e5664c65ccd50105d45
     - path: spec/features/FEAT-0007-FLOW.yaml
@@ -81,7 +81,9 @@ files:
     - path: spec/features/FEAT-0027-MERGE.yaml
       blob: 5eedf6e52afcccf1992baec9ab11c00c2fb7ce77
     - path: spec/features/FEAT-0028-COMPLETE.yaml
-      blob: b7b4ca814e8e22f71c87804907def9cc4b7c970a
+      blob: bb2cc969bb3428fa6a0b7f044904a3f22020f6de
+    - path: spec/features/FEAT-0X9RWDCN-PRINCIPLE.yaml
+      blob: 312827010c8c95b54cbdb91f5f7c72dea4493476
     - path: spec/flows/FLOW-0001-CONTENT-DIGEST.yaml
       blob: 89fee727645ebb2b3976a226aee3b01de100d1ae
     - path: spec/flows/FLOW-0002-ACCEPTANCE-RESULT.yaml
@@ -104,6 +106,12 @@ files:
       blob: 8fe1fbaf0b3ffe83a900d593fd92caafebda5e42
     - path: spec/flows/FLOW-0011-DETAIL-DIGEST.yaml
       blob: 0124130c6d754cad66623964a9a205e149f0b1e4
+    - path: spec/flows/FLOW-0X9QYPVW-PRINCIPLE-ID.yaml
+      blob: 707ea53d0e1c024c74e64e8b76069acac0d63399
+    - path: spec/flows/FLOW-0X9R1279-PRINCIPLE-REVISE.yaml
+      blob: c85f4cdd536a73d05fac7da1f79b08c7900d8e8a
+    - path: spec/flows/FLOW-0X9RA05V-PRINCIPLE-BLOCK.yaml
+      blob: 1c01e38aad0a71352d244cb13375a74802844694
 reviews:
     - reviewer: spec-reviewer
       findings: []

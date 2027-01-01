@@ -8,7 +8,7 @@ use crate::confirmation::domain::resolution::Resolution;
 use crate::confirmation::domain::review::required_reviewers;
 use crate::confirmation::domain::signoff::{RecordedFile, SignedBy, Signoff, kind_of_stage};
 use crate::foundation::infrastructure::git;
-use crate::specification::domain::bundle::BundleName;
+use crate::specification::domain::bundle::{BundleName, Stage};
 use crate::specification::domain::record_place::PANELS_DIR;
 use crate::verdict::domain::decision_point::DecisionPoint;
 
@@ -24,6 +24,9 @@ pub struct PanelTurn {
 impl ConfirmedProject<'_> {
     /// 合議にかけてよいかを、判定の結果が要らない範囲で調べる。
     pub fn start_panel(&self, bundle: &BundleName) -> Result<PanelTurn, Refusal> {
+        if bundle.stage() == Stage::Principles {
+            return Err(Refusal::not_allowed("原則は AI の合議で確定しません。人が審査で確定します（sdh examine principles）"));
+        }
         if git::is_merging(&self.loaded.root) {
             return Err(Refusal::not_allowed(
                 "git のマージの途中です。先にマージをコミットしてください（途中で書いた合議の記録は、sdh merge-records で置き換わって消えます）",

@@ -6,10 +6,18 @@ value_objects:
   - name: ContentDigest
     convention: { algorithm: "git-blob-sha1", newline: "git-autocrlf" }
   - name: BundleName
-    convention: { form: "<工程>[:<変更要求の ID>]" }
+    convention: { form: "<工程成果物の種類>[:<変更要求の ID>]" }
   - name: SnapshotDigest
     convention: { form: "sha256:<16 進 64 桁>", newline: "そのまま", source: "コピーのファイル全体。内容が sdh/model なら、公開するイベントを決まった順と形の JSON にしたもの" }
+  - name: PrincipleId
+    convention: { form: "PRN-<番号>[-<キーワード>]" }
 aggregates:
+  - name: Principle
+    root: Principle
+    invariants:
+      - id: INV-0X9R4KEB-PRINCIPLE-SHAPE
+        statement: "原則は spec/principles.yaml（format は sdh/principles@1）に書き、ID・文（何があっても守ること）・理由・もとになったストーリー（1 つ以上）・迷った点の欄を必ず持つ。迷った点が無ければ、空の一覧と書く。番号とキーワードの分け方は POL-0208-NUMBER-FORM に従う。理由の欄の無い原則は、ほかの仕様と同じに SPEC-RATIONALE にする。ファイルが無い案件は、今までと同じに扱う"
+        rationale: "ストーリー STORY-0X9QK4PA-PRINCIPLES から：人は、候補と迷った点を見せてもらって確定したいと答えた。AI が決めた：迷った点の欄を必須にするのは、欄が無いと、迷った点が無いのか、書き忘れたのかを人が区別できないため。仕様の項目として持つのは、ほかの仕様と同じに、ID で参照して検査するため"
   - name: Spec
     root: Spec
     invariants:
@@ -38,10 +46,10 @@ aggregates:
         statement: "入るファイルは、工程の名前（変更要求は ID も）と仕様の内容だけで決まる。環境や実行した人で変わらない"
         rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。変わると、別の環境で審査・承認が失効する"
       - id: INV-0207-ORDER
-        statement: "工程の順は field・strategy・model・feature・verify で、change は前の工程を持たない"
+        statement: "工程の順は field・strategy・model・feature・verify で、change は前の工程を持たない。原則の工程成果物 principles は順の外で、前の工程を持たず、どの工程の前の工程にもならない。入るファイルは spec/principles.yaml だけである"
         rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。順が変わると、確認していない工程の先へ進める"
       - id: INV-0208-NAME
-        statement: "change にだけ ID を付け、ほかの工程には ID を付けない"
+        statement: "change にだけ ID を付け、ほかの工程と principles には ID を付けない"
         rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。機能仕様と検証は、機能の全部をまとめて 1 回で確認するため"
 policies:
   - id: POL-0201-MIN-VERSION

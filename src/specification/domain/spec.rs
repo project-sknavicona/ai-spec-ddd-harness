@@ -14,6 +14,7 @@ use super::identifier::{is_number_only, number_part};
 use super::model::Model;
 use super::position::{Position, Positions, Problem};
 use super::project_files::ProjectFiles;
+use super::principle::{PRINCIPLES_FILE, Principle, PrincipleId, Principles};
 use super::project_law::{Laws, Polestars};
 use super::published::{EXTERNAL_DIR, PublishedEvent, Snapshot, is_snapshot_path};
 use super::record_place;
@@ -39,6 +40,10 @@ pub struct Spec {
     pub changes: Vec<Document<Change>>,
     pub observations: Vec<Document<Observation>>,
     pub stories: Vec<Document<Story>>,
+    /// 原則。ファイルが無いか、読めなければ None
+    pub principles: Option<Document<Principles>>,
+    /// 原則のファイルがあるのに、YAML として読めない
+    pub principles_unreadable: bool,
     /// 設計判断（ADR）のうち、先頭に YAML のあるもの。content は、ADR のファイル全体
     pub decisions: Vec<Document<Decision>>,
     /// 外部の仕様書のコピー。キーはコピーのパス。保存場所の誤ったパスは読まないので、入らない
@@ -69,6 +74,7 @@ const KNOWN_PLACES: &[&str] = &[
     "spec/observations/OBS-*.yaml",
     "spec/changes/CHG-*.yaml",
     "spec/stories/STORY-*.yaml",
+    "spec/principles.yaml",
 ];
 
 impl Spec {
@@ -91,6 +97,7 @@ impl Spec {
             changes: reader.all("spec/changes/CHG-*.yaml", "change"),
             observations: reader.all("spec/observations/OBS-*.yaml", "observation"),
             stories: reader.all("spec/stories/STORY-*.yaml", "story"),
+            principles: reader.optional(PRINCIPLES_FILE, "principles"),
             decisions: files.matching("spec/decisions/ADR-*.md").iter().filter_map(|path| reader.front_matter(path, "decision")).collect(),
             quality: reader.formatted("spec/strategic/quality.yaml", "quality", &mut unformatted),
             operations: reader.formatted("spec/operations.yaml", "operations", &mut unformatted),
@@ -99,6 +106,7 @@ impl Spec {
         for path in unknown_yaml(files) {
             reader.add(&path, 0, "決まった置き場所でない YAML です。検査されません（置き場所は 02 の「ファイルの置き方」）".into());
         }
+        spec.principles_unreadable = spec.principles.is_none() && files.exists(PRINCIPLES_FILE);
         spec.unformatted = unformatted;
         spec.snapshots = spec.read_snapshots(files);
         spec.missing_polestars = spec.read_missing_polestars(files);
@@ -124,6 +132,12 @@ impl Spec {
         let matching = |is_hit: &dyn Fn(&Story) -> bool| self.stories.iter().map(|s| &s.value).filter(|s| is_hit(s)).collect();
         let exact: Vec<&Story> = matching(&|story| story.id == id);
         if exact.is_empty() && is_number_only(id) { matching(&|story| number_part(&story.id) == id) } else { exact }
+    }
+
+    /// 原則のファイルに書いてある原則の ID（書いた順）。
+    pub fn principle_ids(&self) -> Vec<PrincipleId> {
+        let declared = self.principles.iter().flat_map(|d| &d.value.principles);
+        declared.map(Principle::principle_id).collect()
     }
 
     /// 目標（品質の目標と運用の項目）を、書いてあるファイルと一緒に、ファイル・並びの順で返す。

@@ -2,7 +2,7 @@
 format: sdh/detail@1
 derives_from:
   - { id: FEAT-0001-SPECFORM, blob: ab11956dcd63ec41ff3fcd45c6123f2d73d25fd7 }
-  - { id: Spec, blob: 867bfcc6921c9d8f03c8c8a82c362a2e633303f1 }
+  - { id: Spec, blob: 20276bdc6a4d1e63b53e4a0f9f467232a9aa288c }
 ---
 # 仕様の読み込みと形の検査の詳細
 
@@ -513,6 +513,7 @@ SPEC-SCHEMA と SPEC-ID の指摘は、どのメッセージでも次の値に�
 | `rationale` | 文字列 | 理由 |
 | `basis` | Basis の一覧 |  |
 | `touches` | Touches |  |
+| `principles` | 文字列 の一覧 |  |
 
 ### Touches
 
@@ -587,6 +588,23 @@ SPEC-SCHEMA と SPEC-ID の指摘は、どのメッセージでも次の値に�
 | `rollback` | 文字列 |  |
 | `rationale` | 文字列 | 理由 |
 | `story` | 文字列 |  |
+
+### Principles（spec/principles.yaml）
+
+| 項目 | 値 | 必須か |
+|---|---|---|
+| `format` | 文字列 | 必須 |
+| `principles` | Principle の一覧 | 必須 |
+
+### Principle
+
+| 項目 | 値 | 必須か |
+|---|---|---|
+| `id` | 文字列 | 必須 |
+| `statement` | 文字列 | 必須 |
+| `rationale` | 文字列 | 必須 |
+| `stories` | 文字列 の一覧 | 必須 |
+| `doubts` | 文字列 の一覧 | 必須 |
 
 ### Story（spec/stories/STORY-*.yaml）
 

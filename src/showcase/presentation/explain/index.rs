@@ -66,7 +66,7 @@ fn next_action(given: &Materials, bundle: &BundleName, changed: usize) -> String
             "前の工程（{}）が有効になるのを待つ（担当が別の人なら、その人に先に頼む）。右の「決めること」は、今から読んでよい",
             bundle_title(&previous)
         ),
-        _ if given.delegated && given.completion.own.is_some() => format!("AI の合議で{how}する（人が AI に任せている）"),
+        _ if given.delegated && (given.completion.own.is_some() || given.completion.has_principles_to_examine) => format!("AI の合議で{how}する（人が AI に任せている）"),
         _ if given.delegated => format!("AI の合議で{how}する（人が AI に任せている。人がすることは無い）"),
         (SignoffStatus::Stale, _) if changed > 0 => format!("要判断事項の一覧の「前回から変わったもの」{changed} 件を確認して、{how}し直す（{who}）"),
         (SignoffStatus::Stale, _) => format!("右の「決めること」を読んで、{how}し直す（{who}）"),

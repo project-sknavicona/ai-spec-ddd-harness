@@ -38,7 +38,7 @@ fn analogies_of(stage: Stage) -> &'static [Analogy] {
             Analogy { term: "受入基準", like: "検品の合格条件", same: "前提・操作・結果が揃えば合格。", different: "1 つでも不合格や未実行があれば、承認できない。" },
             Analogy { term: "AI レビュー", like: "社内の別の担当者による下読み", same: "書いた AI とは別の AI が、食い違いや抜けを指摘する。", different: "指摘を直さずに残すこともある。残すなら、その理由を人が受け入れるかを決める。" },
         ],
-        Stage::Change => &[],
+        Stage::Change | Stage::Principles => &[],
     }
 }
 
