@@ -1,0 +1,100 @@
+# sdh demo が残したストーリーのデモの初期版（demo/story-STORY-0006-SHORTID.yaml の最初の版）。書き直しません
+edition: initial
+date: 2026-12-29
+format: sdh/demo@1
+kind: story
+story: STORY-0006-SHORTID
+title: 番号だけでストーリーを選ぶ
+summary: "確認を AI に任せるとき、案内のとおりにストーリーの番号だけを入力すると「ありません」と失敗し、作業を始められませんでした。今は、番号だけで選べます。"
+readings:
+  - { word: "sdh", say: エスディーエイチ }
+  - { word: AI, say: エーアイ }
+scenes:
+  - title: "sdh とは"
+    lines:
+      - { text: "sdh は、AI と一緒にソフトウェアを作る開発者のためのツールです。" }
+      - { text: "はじめに、誰が何に困っているかを、「ストーリー」として書きます。", focus: "a" }
+      - { text: "ストーリーには、番号の付いた名前が付きます。", focus: "a" }
+      - { text: "次に、作業の確認を、自分でするか、AI に任せるかを決めます。", focus: "b" }
+      - { text: "その後は、AI がストーリーに沿って作ります。", focus: "c" }
+    points: ["困りごとを「ストーリー」に書いてから始めます", "確認は、AI に任せることもできます"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}code{font-family:monospace;overflow-wrap:anywhere}pre{font-family:monospace;white-space:pre-wrap;margin:6px 0 0;color:#1d2a44}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}}</style><div class=\"w\"><div class=\"b \" data-k=\"a\"><b>ストーリーを書く</b>番号の付いた名前が付く</div><div class=\"a\">→</div><div class=\"b \" data-k=\"b\"><b>任せ方を決める</b>自分で確認するか、AI に任せるか</div><div class=\"a\">→</div><div class=\"b good\" data-k=\"c\"><b>AI が作る</b>ストーリーに沿って進む</div></div>"
+      caption: "sdh を使った作業の始まり"
+  - title: "番号だけだと見つからない困りごと"
+    lines:
+      - { text: "困っていたのは、作業の確認を AI に任せる人です。" }
+      - { text: "ストーリーの名前には、番号の後ろに、内容を表す言葉が付きます。", focus: "a" }
+      - { text: "ところが、案内には、番号だけを入力するように書いてありました。", focus: "b" }
+      - { text: "そのとおりに入力すると、「ストーリーはありません」と失敗しました。", focus: "c" }
+      - { text: "あるはずのものが無いと言われ、作業を始められませんでした。", focus: "c" }
+    points: ["案内のとおりに番号だけを入力すると、失敗しました", "作業を始められませんでした"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}code{font-family:monospace;overflow-wrap:anywhere}pre{font-family:monospace;white-space:pre-wrap;margin:6px 0 0;color:#1d2a44}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}}</style><div class=\"w\"><div class=\"b \" data-k=\"a\"><b>本当の名前</b>STORY-0001-LIST</div><div class=\"a\">→</div><div class=\"b \" data-k=\"b\"><b>案内のとおりの入力</b>STORY-0001</div><div class=\"a\">→</div><div class=\"b bad\" data-k=\"c\"><b>失敗</b>ストーリー STORY-0001 はありません</div></div>"
+      caption: "前の sdh で、番号だけを入力したとき"
+  - title: "番号だけで AI に任せる"
+    lines:
+      - { text: "では、今の sdh で、番号だけを入力してみます。" }
+      - { text: "確認を AI に任せるコマンドを実行します。", focus: "1-2" }
+      - { text: "番号の後ろに言葉が付いたストーリーが、見つかりました。", focus: "4" }
+      - { text: "内容が出るので、合っているかを確かめられます。", focus: "4" }
+      - { text: "「はい」と答えると、記録ができます。", focus: "6-7" }
+      - { text: "記録には、番号の後ろの言葉まで含めた、本当の名前が残ります。", focus: "9" }
+    points: ["番号だけで、任せる作業を選べます", "記録には、本当の名前が残ります"]
+    screen:
+      kind: terminal
+      body: |
+        【1. 確認を AI に任せるコマンド】
+        $ sdh delegate --story STORY-0001
+        【結果】
+        ストーリー STORY-0001-LIST：司書として、一覧で見たい。なぜなら、漏れを防げる
+        この作業の審査・承認を、AI の合議（賛成派 2・中立 1・反対派 2 の 5 体の多数決）に任せます。任せるのは 実装と検証（verify） を確認するまでの 1 回だけです。次の作業では、もう一度決めます
+        任せますか？ [y/N] y
+        記録しました：spec/delegations.yaml（この記録をコミットしてください）
+        【記録に残った名前】
+        story: STORY-0001-LIST
+      caption: "番号だけを入力したときの出力。図書館の貸出の例"
+  - title: "番号だけで関連を見る"
+    lines:
+      - { text: "ストーリーが、どの機能と関連しているかも、番号だけで見られます。" }
+      - { text: "関連を木の形で出すコマンドを実行します。", focus: "1-2" }
+      - { text: "今お見せしている変更の、ストーリーが出ました。", focus: "4" }
+      - { text: "その下に、このストーリーに応える 2 つの機能が並びます。", focus: "5-6" }
+    points: ["関連を見るときも、番号だけで指せます"]
+    screen:
+      kind: terminal
+      body: |
+        【1. 関連を見るコマンド】
+        $ sdh story tree STORY-0006 --depth 1
+        【結果（長い文は省略）】
+        ストーリー STORY-0006-SHORTID  【番号だけの ID でストーリーを指せるようにする】…
+        ├─ 機能 FEAT-0002-TEMPLATE  ひな型の作成・採番・ストーリーの木・形式の移行
+        ├─ 機能 FEAT-0013-PANEL  審査と承認の委任と AI の合議
+        ├─ まとめ
+        └─ 人に聞いたこと：2 件
+      caption: "sdh 自身のストーリーで実行した出力"
+  - title: "間違いを防ぐルール"
+    lines:
+      - { text: "番号だけで選べると、別のものを選ばないかが気になります。" }
+      - { text: "言葉の部分を間違えて入力したときは、今までどおり失敗します。", focus: "a" }
+      - { text: "同じ番号のストーリーが 2 つあるときは、任せる作業を勝手に選びません。", focus: "b" }
+      - { text: "当たったストーリーの名前を並べて、選び直してもらいます。", focus: "b" }
+      - { text: "名前の全体が合うものがあれば、それを使います。", focus: "c" }
+    points: ["違う言葉を付けた名前は、受け付けません", "2 つ当たったときは、選び直してもらいます"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}code{font-family:monospace;overflow-wrap:anywhere}pre{font-family:monospace;white-space:pre-wrap;margin:6px 0 0;color:#1d2a44}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}}</style><div class=\"w\"><div class=\"b bad\" data-k=\"a\"><b>言葉が違う</b>「ありません」と失敗する</div><div class=\"a\">→</div><div class=\"b bad\" data-k=\"b\"><b>同じ番号が 2 つ</b>名前を並べて、選び直してもらう</div><div class=\"a\">→</div><div class=\"b good\" data-k=\"c\"><b>全体が合う</b>今までどおり、それを使う</div></div>"
+      caption: "確認を AI に任せるときのルール"
+  - title: "まとめ"
+    lines:
+      - { text: "最後に、前と後を並べます。" }
+      - { text: "前は、案内のとおりに番号だけを入力すると、失敗していました。", focus: "a" }
+      - { text: "今は、番号だけで、作業を始められます。", focus: "b" }
+      - { text: "ただし、変更の依頼を作るコマンドでは、今も名前の全体が要ります。", focus: "c" }
+    points: ["番号だけで、作業を始められます", "変更の依頼を作るときは、名前の全体を書きます"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}code{font-family:monospace;overflow-wrap:anywhere}pre{font-family:monospace;white-space:pre-wrap;margin:6px 0 0;color:#1d2a44}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}}</style><div class=\"w\"><div class=\"b bad\" data-k=\"a\"><b>前</b>番号だけでは失敗する</div><div class=\"a\">→</div><div class=\"b good\" data-k=\"b\"><b>今</b>番号だけで始められる</div><div class=\"a\">→</div><div class=\"b \" data-k=\"c\"><b>残ること</b>変更の依頼を作るときは、名前の全体を書く</div></div>"
+      caption: "前と後と、残ること"

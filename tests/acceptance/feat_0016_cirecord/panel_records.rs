@@ -26,7 +26,7 @@ fn entrusted(project: &SpecProject, committer: &str, name: &str) -> Confirming {
         c.commit_as(APPROVER);
         assert_eq!(c.reviewed("model", "").code, 0);
     }
-    assert_eq!(c.panel(name, &c.votes(name, 5)).code, 0);
+    assert_eq!(c.panel(name, &c.votes(name, 3)).code, 0);
     c
 }
 
@@ -58,9 +58,9 @@ fn ac_0016_21_panel() {
         (&|c| c.replace(FIELD_PANEL, "result: approved", "result: rejected"), "AI の合議の記録が、通った（approved）ものではありません"),
         (&|c| c.replace(FIELD_PANEL, &recorded(c), "sha1:0"), "AI の合議で確認した内容と、記録の内容が違います"),
         (&|c| {
-            let votes = c.0.read(FIELD_PANEL).replacen("vote: approve", "vote: reject", 3);
+            let votes = c.0.read(FIELD_PANEL).replacen("vote: approve", "vote: reject", 2);
             c.0.write(FIELD_PANEL, votes);
-        }, "賛成が 2 票で、過半数になっていません"),
+        }, "賛成が 1 票で、過半数になっていません"),
     ];
     for (change, want) in cases {
         assert_rejected(&changed(change), &[(FIELD_RECORD, &format!("{IN_PANEL}{want}"))]);
@@ -160,7 +160,7 @@ fn ac_0016_31_same_time() {
     let c = Confirming::new(&full_project());
     commit_delegation(&c, Delegation::new("STORY-0002", false, AUTHOR, DELEGATED_AT), true, AUTHOR);
     commit_delegation(&c, Delegation::new("STORY-0001", false, APPROVER, DELEGATED_AT), false, APPROVER);
-    assert_eq!(c.panel("field", &c.votes("field", 5)).code, 0);
+    assert_eq!(c.panel("field", &c.votes("field", 3)).code, 0);
     assert_accepted(&committed(&c));
 }
 
@@ -200,7 +200,7 @@ fn an_unreadable_version_is_not_skipped() {
     c.commit("spec/delegations.yaml", &format!("<<<<<<< HEAD\nat: {DELEGATED_AT}\n"));
     c.0.remove("spec/delegations.yaml");
     commit_delegation(&c, Delegation::new("STORY-0001", false, APPROVER, DELEGATED_AT), false, APPROVER);
-    assert_eq!(c.panel("field", &c.votes("field", 5)).code, 0);
+    assert_eq!(c.panel("field", &c.votes("field", 3)).code, 0);
     let output = committed(&c);
     assert!(output.code == 1 && output.stdout.contains("をコミットした人を確かめられません"));
 }
@@ -216,7 +216,7 @@ fn a_commit_without_an_author_address_is_not_skipped() {
         c.files().save_delegations(&records).unwrap();
         c.0.git(&["add", "-A"]);
         c.0.git(&["commit", "-qm", "写した委任", "--author=x <>"]);
-        assert_eq!(c.panel("field", &c.votes("field", 5)).code, 0);
+        assert_eq!(c.panel("field", &c.votes("field", 3)).code, 0);
         c.commit_as(AUTHOR);
         commit_delegation(&c, Delegation::new("STORY-0002", false, APPROVER, "2026-01-01T00:00:00Z"), true, APPROVER);
         let output = ci(&c.0, &["--base", "HEAD~2", "--head", "HEAD"]);

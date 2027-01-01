@@ -1,9 +1,10 @@
 # 案件のリポジトリの .github/CODEOWNERS にコピーし、@owner を案件の所有者に置き換える。
 # ブランチの保護で「所有者のレビューを必須」にすると、次のファイルの変更に所有者のレビューが要るようになる：
-# 審査・承認と受容の記録、一人で通す条件、AI への委任と合議・AI レビューの記録、受領証、環境の記録、ワークフロー。
+# 審査・承認と受容の記録、容認したリスク、一人で通す条件、AI への委任と合議・AI レビューの記録、受領証、環境の記録、ワークフロー。
 /spec/approvals/        @owner
 /spec/examinations/     @owner
 /spec/acceptances.yaml  @owner
+/spec/risks.yaml        @owner
 /spec/harness.yaml      @owner
 /spec/delegations.yaml  @owner
 /spec/panels/           @owner

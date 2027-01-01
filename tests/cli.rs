@@ -1527,7 +1527,7 @@ fn solo_setup(root: &Path, harness: &str) {
     assert_eq!(sdh(&yes_with_reasons(), &["examine", "--root", r, "strategy"]).0, 0);
 }
 
-const CLEAN_REVIEW: &str = "reviews:\n  - reviewer: spec-reviewer\n    findings: []\n  - reviewer: domain-reviewer\n    findings:\n      - summary: 集約の名前が広い\n        at: spec/contexts/a/model.yaml:4\n        resolution: declined\n        reason: 業務の言葉のとおり\n  - reviewer: flow-reviewer\n    findings: []\n";
+const CLEAN_REVIEW: &str = "reviews:\n  - reviewer: spec-reviewer\n    findings: []\n  - reviewer: domain-reviewer\n    findings:\n      - summary: 集約の名前が広い\n        at: spec/contexts/a/model.yaml:4\n        level: Low\n        basis: confirmed\n        resolution: declined\n        reason: 業務の言葉のとおり\n  - reviewer: flow-reviewer\n    findings: []\n";
 
 // 一人で通す：条件（review.solo）を満たす工程成果物は、信頼する作者が、AI レビューの記録を付けて、承認の代わりに審査で確かめられる。
 #[test]
@@ -1851,11 +1851,11 @@ fn contract_and_sarif() {
 // ---- ストーリー・AI に任せる審査と承認・デモ ----
 
 fn votes(approve: usize) -> String {
-    let stances = ["advocate", "advocate", "neutral", "skeptic", "skeptic"];
+    let stances = ["advocate", "neutral", "skeptic"];
     let mut s = "votes:\n".to_string();
     for (i, st) in stances.iter().enumerate() {
-        let v = if i < approve { "approve" } else { "reject" };
-        s += &format!("  - {{ panelist: {st}-{i}, stance: {st}, vote: {v}, reason: ストーリーに照らした理由{i} }}\n");
+        let (v, concerns) = if i < approve { ("approve", "") } else { ("reject", ", concerns: [\"Medium: 直す点\"]") };
+        s += &format!("  - {{ panelist: {st}-{i}, stance: {st}, vote: {v}, reason: ストーリーに照らした理由{i}{concerns} }}\n");
     }
     s
 }
@@ -1878,7 +1878,7 @@ fn panel(root: &Path, approve: usize, bundle: &str) -> (i32, String) {
     sdh("", &["panel", "--root", r, "--from", s(&f), bundle])
 }
 
-// 人が端末で任せたときだけ、AI の合議（5 体の多数決）で審査・承認を記録できる。過半数に届かなければ記録しない。
+// 人が端末で任せたときだけ、AI の合議（3 体の多数決）で審査・承認を記録できる。過半数に届かなければ記録しない。
 // 合議で書いた記録は、CI が委任と票から確かめ直す。
 #[test]
 fn delegate_and_panel() {
@@ -1904,7 +1904,7 @@ fn delegate_and_panel() {
     git(root, &["commit", "-q", "-m", "spec"]);
 
     // 任されていなければ、合議は使えない
-    let (code, out) = panel(root, 5, "field");
+    let (code, out) = panel(root, 3, "field");
     assert!(code != 0 && out.contains("任されていません"), "{out}");
     // 任せるのは人の端末だけ
     let (code, out) = run_with(&["delegate", "--root", r, "--story", story, "-y"], "", &|| Err("人の端末ではありません".into()));
@@ -1918,21 +1918,21 @@ fn delegate_and_panel() {
     let (_, out) = sdh("", &["status", "--root", r]);
     assert!(out.contains("AI の合議") && out.contains(story), "{out}");
 
-    // 過半数（3 票）で通る。2 票では通らず、記録しない
-    let (code, out) = panel(root, 3, "field");
+    // 過半数（2 票）で通る。1 票では通らず、記録しない
+    let (code, out) = panel(root, 2, "field");
     assert_eq!(code, 0, "{out}");
     let rec = std::fs::read_to_string(root.join("spec/examinations/field.yaml")).unwrap();
     assert!(rec.contains("by: ai-panel"), "{rec}");
-    let (code, out) = panel(root, 2, "strategy");
+    let (code, out) = panel(root, 1, "strategy");
     assert!(code != 0 && out.contains("通りませんでした"), "{out}");
     assert!(!root.join("spec/examinations/strategy.yaml").exists());
     let p = std::fs::read_to_string(root.join("spec/panels/strategy.yaml")).unwrap();
     assert!(p.contains("result: rejected") && p.contains("round: 1"), "{p}");
     // 構成が違う票は数えない
-    w(root, ".sdh/log/bad.yaml", &votes(5).replace("stance: skeptic", "stance: advocate"));
+    w(root, ".sdh/log/bad.yaml", &votes(3).replace("stance: skeptic", "stance: advocate"));
     let (code, out) = sdh("", &["panel", "--root", r, "--from", s(&root.join(".sdh/log/bad.yaml")), "strategy"]);
     assert!(code != 0 && out.contains("advocate"), "{out}");
-    let (code, out) = panel(root, 4, "strategy");
+    let (code, out) = panel(root, 2, "strategy");
     assert_eq!(code, 0, "{out}");
     let (_, out) = sdh("", &["status", "--root", r]);
     assert!(out.contains("AI の合議で確認した"), "{out}");
@@ -1956,7 +1956,7 @@ fn delegate_and_panel() {
     // やめた後は、合議は使えない
     let (code, out) = sdh("", &["delegate", "--root", r, "--revoke", "-y"]);
     assert_eq!(code, 0, "{out}");
-    let (code, out) = panel(root, 5, "model");
+    let (code, out) = panel(root, 3, "model");
     assert!(code != 0 && out.contains("任されていません"), "{out}");
 }
 

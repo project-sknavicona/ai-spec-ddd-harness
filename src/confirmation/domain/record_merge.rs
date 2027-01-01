@@ -8,6 +8,7 @@ use super::panel::Panel;
 use super::principle::merged_entries;
 use super::resolution::ResolutionRecords;
 use super::restart::RestartRecords;
+use super::risk::{AcceptedRisk, RiskRecords};
 use super::signoff::{Signoff, record_file, sorted_by_path};
 use super::waiver::{Waiver, WaiverRecords};
 use crate::foundation::domain::date::parse_rfc3339;
@@ -17,7 +18,7 @@ use crate::foundation::domain::yaml_write::{YamlValue, emit};
 use crate::specification::domain::bundle::{BundleName, Stage};
 use crate::verdict::domain::confirmed::SignoffKind;
 use crate::specification::domain::record_place::{
-    ACCEPTANCES_FILE, APPROVALS_DIR, DELEGATIONS_FILE, EXAMINATIONS_DIR, PANELS_DIR, RESTARTS_FILE, REVIEWS_DIR, is_record_file,
+    ACCEPTANCES_FILE, APPROVALS_DIR, DELEGATIONS_FILE, EXAMINATIONS_DIR, PANELS_DIR, RESTARTS_FILE, REVIEWS_DIR, RISKS_FILE, is_record_file,
 };
 
 /// 工程成果物ごとに、まとめて片側にそろえる記録のフォルダー。
@@ -232,6 +233,10 @@ fn decide_items(path: &str, blobs: &Blobs, read: &ReadBlob) -> Result<MergedReco
             let check = |r: &WaiverRecords| r.clone().checked().and_then(|r| dates(r.waivers.iter().map(|w| &w.at)));
             merged_waivers(&three(path, blobs, read, &check)?)
         }
+        RISKS_FILE => {
+            let check = |r: &RiskRecords| r.clone().checked().and_then(|r| dates(r.risks.iter().map(|r| &r.at)));
+            merged_risks(&three(path, blobs, read, &check)?)
+        }
         RESTARTS_FILE => {
             let check = |r: &RestartRecords| r.clone().checked().and_then(|r| dates(r.restarts.iter().map(|r| &r.at)));
             merged_restarts(&three(path, blobs, read, &check)?)
@@ -329,6 +334,14 @@ fn merged_waivers(sides: &Sides<WaiverRecords>) -> Option<YamlValue> {
     let mut records = WaiverRecords::default();
     records.replace(merged_items(items, Waiver::key, newer));
     (!records.waivers.is_empty()).then(|| records.to_yaml())
+}
+
+fn merged_risks(sides: &Sides<RiskRecords>) -> Option<YamlValue> {
+    let items = Sides { ours: &sides.ours.risks[..], theirs: &sides.theirs.risks, base: &sides.base.risks };
+    let newer = |ours: &AcceptedRisk, theirs: &AcceptedRisk| if parse_rfc3339(&ours.at) > parse_rfc3339(&theirs.at) { ours.clone() } else { theirs.clone() };
+    let mut records = RiskRecords::default();
+    records.replace(merged_items(items, AcceptedRisk::key, newer));
+    (!records.risks.is_empty()).then(|| records.to_yaml())
 }
 
 fn merged_restarts(sides: &Sides<RestartRecords>) -> Option<YamlValue> {

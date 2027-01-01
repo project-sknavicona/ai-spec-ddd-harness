@@ -146,6 +146,12 @@ impl<'a> StatusReads<'a> {
         tracked_audio(&self.loaded.root)
     }
 
+    /// 残るリスクの表示と、容認するコマンド。対象は、任せ方を示す作業が終わっていなければ、その作業の間の記録
+    pub fn remaining_risks(&self) -> Vec<String> {
+        let since = self.project.open_work_since();
+        self.project.risk_report(since.as_deref()).remaining_lines(true)
+    }
+
     pub fn new(loaded: &'a LoadedSpec) -> StatusReads<'a> {
         let project = ConfirmedProject::new(loaded);
         let has_policy = policy(&loaded.spec).is_some();

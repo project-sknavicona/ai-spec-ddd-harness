@@ -150,7 +150,7 @@ fn ac_0012_67_solo() {
     c.commit(MODEL, &(c.0.read(MODEL) + "# 変更\n"));
     refused(&c, "AI レビューの後に、内容が変わっています");
     let c = solo_project();
-    c.reviewed("model", "{ summary: 曖昧, resolution: open }");
+    c.reviewed("model", "{ level: Low, basis: confirmed, summary: 曖昧, resolution: open }");
     refused(&c, "対処していない AI レビューの指摘が 1 件あります");
 }
 

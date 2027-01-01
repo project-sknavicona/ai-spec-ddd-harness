@@ -37,6 +37,7 @@ spec/
   reviews/*.yaml                AI レビューの記録（一人で通すときの証拠）
   resolutions/*.yaml            要判断事項ごとの対処の記録
   acceptances.yaml              警告の受容の記録
+  risks.yaml                    人が容認したリスクの記録
   restarts.yaml                 工程の見直しの記録
   delegations.yaml              審査・承認を AI の合議に任せた記録
   panels/*.yaml                 AI の合議の票の記録

@@ -2,7 +2,7 @@ format: sdh/feature@1
 id: FEAT-0027-MERGE
 title: "ほかのブランチの作業の取り込み"
 purpose: "並行するブランチで別々のストーリーを AI に任せている人が、先に main に入った作業を、自分のブランチに AI に取り込んでもらえるようにする。両方のブランチが変えた確認の記録を sdh が 1 通りに合わせ、人が端末でやり直すことを減らす"
-stories: [STORY-0008-MERGE, STORY-0009-ACCEPT]
+stories: [STORY-0008-MERGE, STORY-0009-ACCEPT, STORY-0XAXK691-PANEL-FINDINGS]
 requirements:
   - id: REQ-0027-01-START
     ears: "sdh merge-records を実行したとき、システムは、相手のコミットが 1 つの git のマージの途中でなければ、記録を変えず、理由と、マージの始め方（git merge --no-commit --no-ff）を出して、終了コード 2 で終わらなければならない"
@@ -12,11 +12,11 @@ requirements:
       elements: [POL-0605-RECORD-MERGE]
       contracts: ["git コマンド", "sdh コマンド（AI と CI が使うもの）"]
   - id: REQ-0027-02-ITEMS
-    ears: "両側が委任・受容・見直し・対処の記録のファイルを変えているとき、システムは、両側で足された・変えられた・削除された件を 1 件ずつ合わせた内容を書かなければならない。両側が同じ件を違う内容にしたときと、片側が削除してもう片側が変えたときは、方針 POL-0605-RECORD-MERGE の決まりで 1 つに決め、合わせた結果が 0 件なら、ファイルを削除しなければならない"
+    ears: "両側が委任・警告の受容・見直し・対処・容認リスクの記録のファイルを変えているとき、システムは、両側で足された・変えられた・削除された件を 1 件ずつ合わせた内容を書かなければならない。両側が同じ件を違う内容にしたときと、片側が削除してもう片側が変えたときは、方針 POL-0605-RECORD-MERGE の決まりで 1 つに決め、合わせた結果が 0 件なら、ファイルを削除しなければならない"
     rationale: "ストーリー STORY-0008-MERGE から：確認の記録が衝突すると、AI は取り込みを終えられない。AI が決めた：片側の件を落とすと、合議の記録が根拠の委任を失って CI を通らず、人が残した受容・見直しは確認し直しても戻らない"
     touches:
       context: confirmation
-      elements: [POL-0605-RECORD-MERGE, Delegation, Waiver, Restart, Resolution]
+      elements: [POL-0605-RECORD-MERGE, Delegation, Waiver, Restart, Resolution, AcceptedRisk]
       contracts: ["案件の仕様と記録のファイル"]
   - id: REQ-0027-03-GROUP
     ears: "両側が同じ工程成果物の審査・承認・合議・AI レビューの記録のどれかを変えているとき、システムは、審査・承認・AI レビューの記録を相手の側の内容にし、合議の記録を、続けて通らなかった回数の多い側（同じなら相手の側）の内容にしなければならない"
@@ -69,6 +69,11 @@ acceptance:
     given: "分かれる前からある委任 A を、自分の側だけがやめた場合と、両側が違う日時にやめた場合があり、どちらの側も、ほかの委任を 1 件ずつ足している"
     when: "マージの途中で sdh merge-records を実行する"
     then: "1 つ目では A に自分の側の revoked_at が残る。2 つ目では、早いほうの revoked_at が残る"
+  - id: AC-0027-35-RISKS
+    requirement: REQ-0027-02-ITEMS
+    given: "分かれる前の容認リスクが A と B の 2 件で、自分の側は A のレベルを High に変えて（新しい日時）C を足し、B を削除した。相手の側は同じ A の理由を変え（古い日時）、B の理由を変え、D を足した"
+    when: "マージの途中で sdh merge-records を実行する"
+    then: "spec/risks.yaml は、位置と内容の順に A（自分の側）・B（相手の側の変更）・C・D の 4 件になり、終了コード 0"
   - id: AC-0027-04-WAIVERS
     requirement: REQ-0027-02-ITEMS
     given: "両側が、同じ警告の受容を違う理由で足し（自分の側の at が新しい）、別の警告の受容も 1 件ずつ足した"

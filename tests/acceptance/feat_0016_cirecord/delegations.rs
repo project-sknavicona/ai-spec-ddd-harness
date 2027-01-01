@@ -62,7 +62,7 @@ fn before_verify(delegation: &Delegation) -> Confirming {
 /// verify の合議が days 日前に通った案件。記録はコミットしていない。委任は given のとおりに戻す。
 fn passed(given: &Delegation, days: i64) -> Confirming {
     let c = before_verify(given);
-    assert_eq!(c.panel("verify", &c.votes("verify", 5)).code, 0);
+    assert_eq!(c.panel("verify", &c.votes("verify", 3)).code, 0);
     date_verify(&c, days);
     merging::write_delegations(&c.0, std::slice::from_ref(given));
     c
@@ -79,7 +79,7 @@ fn feature_again(c: &Confirming) {
     c.replace("spec/features/FEAT-0001.yaml", "given: g", "given: 変えた");
     c.commit_as(OWNER);
     assert_eq!(c.reviewed("feature", "").code, 0);
-    assert_eq!(c.panel("feature", &c.votes("feature", 5)).code, 0);
+    assert_eq!(c.panel("feature", &c.votes("feature", 3)).code, 0);
 }
 
 fn run(c: &Confirming) -> Output {
@@ -99,7 +99,7 @@ fn ac_0016_33_marked() {
     let c = again(&|given| started(given, 10));
     c.receipt(&[("0001-01", "pass")], false);
     assert_eq!(c.reviewed("verify", "").code, 0);
-    assert_eq!(c.panel("verify", &c.votes("verify", 5)).code, 0);
+    assert_eq!(c.panel("verify", &c.votes("verify", 3)).code, 0);
     c.commit_as(OWNER);
     assert_accepted(&run(&c));
     // feature を変えたので、verify の記録が有効でない誤りも出る

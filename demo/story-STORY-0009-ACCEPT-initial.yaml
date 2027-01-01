@@ -1,0 +1,106 @@
+# sdh demo が残したストーリーのデモの初期版（demo/story-STORY-0009-ACCEPT.yaml の最初の版）。書き直しません
+edition: initial
+date: 2026-12-29
+format: sdh/demo@1
+kind: story
+story: STORY-0009-ACCEPT
+title: 使って確かめてから終わりにする
+summary: "確認を AI に任せると、AI の投票が通っただけで作業が終わり、使って足りないと気づくと、任せ直しが必要でした。今は、人が承諾するまで終わりません。"
+readings:
+  - { word: "sdh", say: エスディーエイチ }
+  - { word: AI, say: エーアイ }
+scenes:
+  - title: "sdh とは"
+    lines:
+      - { text: "sdh は、AI と一緒にソフトウェアを作る開発者のためのツールです。" }
+      - { text: "作るときは、いくつもの工程を、1 つずつ確認して進みます。", focus: "a" }
+      - { text: "その確認は、自分でする代わりに、AI に任せることもできます。", focus: "b" }
+      - { text: "5 体の AI が投票し、過半数が賛成すれば、次の工程へ進みます。", focus: "b" }
+      - { text: "最後まで進むと、出来上がったものが届きます。", focus: "c" }
+    points: ["確認は、5 体の AI の投票に任せられます", "最後に、出来上がったものを受け取ります"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}code{font-family:monospace;overflow-wrap:anywhere}pre{font-family:monospace;white-space:pre-wrap;margin:6px 0 0;color:#1d2a44}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}}</style><div class=\"w\"><div class=\"b \" data-k=\"a\"><b>工程ごとに確認する</b>設計・機能・テストなど</div><div class=\"a\">→</div><div class=\"b \" data-k=\"b\"><b>AI に任せる</b>5 体の投票で、過半数なら進む</div><div class=\"a\">→</div><div class=\"b good\" data-k=\"c\"><b>受け取る</b>出来上がったものが届く</div></div>"
+      caption: "確認を AI に任せたときの進み方"
+  - title: "受け取った後に気づく困りごと"
+    lines:
+      - { text: "困っていたのは、確認を AI に任せて、出来上がりを受け取る人です。" }
+      - { text: "最後の投票が通ると、任せた作業は、そこで終わっていました。", focus: "a" }
+      - { text: "ところが、使ってみて初めて、足りない点に気づくことがあります。", focus: "b" }
+      - { text: "そのときには、もう AI に任せていないことになっています。", focus: "c" }
+      - { text: "直してもらうには、同じ作業を、もう一度任せる必要がありました。", focus: "c" }
+    points: ["AI の投票が通ると、作業が終わっていました", "足りないと気づくと、任せ直しが必要でした"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}code{font-family:monospace;overflow-wrap:anywhere}pre{font-family:monospace;white-space:pre-wrap;margin:6px 0 0;color:#1d2a44}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}}</style><div class=\"w\"><div class=\"b \" data-k=\"a\"><b>投票が通る</b>ここで作業が終わる</div><div class=\"a\">→</div><div class=\"b bad\" data-k=\"b\"><b>使って気づく</b>足りない点が見つかる</div><div class=\"a\">→</div><div class=\"b bad\" data-k=\"c\"><b>任せ直す</b>同じ作業をもう一度任せる</div></div>"
+      caption: "前の sdh で、出来上がりを受け取ったとき"
+  - title: "人の承諾を待つ"
+    lines:
+      - { text: "今の sdh で、AI の投票がすべて通った後を見てみます。" }
+      - { text: "今の状態を見るコマンドを実行します。", focus: "1-2" }
+      - { text: "次にすることは、人の承諾です。まだ終わっていません。", focus: "3" }
+      - { text: "AI が直しを続けられる期限も出ます。", focus: "4-5" }
+      - { text: "期限は、最後の工程を初めて確認してから 14 日です。", focus: "5" }
+    points: ["投票が通っても、人の承諾を待ちます", "AI が直しを続けられるのは、14 日の間です"]
+    screen:
+      kind: terminal
+      body: |
+        【今の状態を見る】
+        $ sdh status
+        次にすること：人の承諾（ストーリー STORY-0001。…）
+        審査・承認の任せ方：AI の合議に任されています
+        （承諾待ち。直しを合議にかけられる期限は 2027-01-09T08:30:54Z）
+      caption: "図書館の例での出力。工程の一覧と、長い文の一部は省略"
+  - title: "足りなければ、そのまま直せる"
+    lines:
+      - { text: "使ってみて、足りない点が見つかったとします。" }
+      - { text: "承諾するかを聞かれるので、「いいえ」と答えます。", focus: "1-3" }
+      - { text: "すると、足りない点を AI に伝えれば直せる、と案内が出ます。", focus: "4-5" }
+      - { text: "任せ直す必要はありません。", focus: "5" }
+      - { text: "AI は、必要な工程に戻って直し、もう一度承諾を頼みます。", focus: "5" }
+    points: ["承諾しなければ、作業は終わりません", "任せ直さずに、そのまま直してもらえます"]
+    screen:
+      kind: terminal
+      body: |
+        【足りないとき】
+        $ sdh complete
+        承諾しますか？ [y/N] n
+        承諾しませんでした。
+        足りない点を AI に伝えれば、同じ委任のまま直せます（期限が過ぎていれば、sdh delegate でもう一度任せます）
+      caption: "図書館の例での出力。承諾する作業の説明は省略"
+  - title: "承諾して終わりにする"
+    lines:
+      - { text: "よければ、自分の端末で承諾します。AI には、この操作はできません。" }
+      - { text: "承諾する作業と、確認した内容が出ます。", focus: "3-6" }
+      - { text: "承諾は取り消せないので、使って確かめてから答えます。", focus: "7" }
+      - { text: "「はい」と答えると、記録ができます。", focus: "8-9" }
+      - { text: "これで初めて、すべての工程が済んだと出ます。", focus: "10-12" }
+    points: ["承諾できるのは、任せた本人だけです", "承諾して初めて、作業が終わります"]
+    screen:
+      kind: terminal
+      body: |
+        【よいとき】
+        $ sdh complete
+        ストーリー STORY-0001 の作業（実装と検証まで）を承諾します
+          任せた日時：2026-12-09T08:30:54Z
+          承諾する確認：
+            - verify（2026-01-01T05:00:00Z）
+        承諾は取り消せません。出来上がりを使って確かめてから答えてください
+        承諾しますか？ [y/N] y
+        承諾しました：spec/delegations.yaml（この記録をコミットしてください）
+        【承諾の後の状態】
+        $ sdh status
+        次にすること：すべての工程が確認済みです
+      caption: "図書館の例での出力。日時は、テストの中で付けたもの"
+  - title: "まとめ"
+    lines:
+      - { text: "最後に、前と後を並べます。" }
+      - { text: "前は、AI の投票が通ると、作業が終わっていました。", focus: "a" }
+      - { text: "今は、使って確かめた人が承諾するまで、終わりません。", focus: "b" }
+      - { text: "14 日を過ぎると、AI に直しを続けさせるには、任せ直しが要ります。", focus: "c" }
+      - { text: "承諾しないまま別の作業を任せると、前の作業は、後から承諾できません。", focus: "c" }
+    points: ["使って確かめてから、終わりにできます", "期限と、別の作業を任せるときに注意します"]
+    screen:
+      kind: html
+      body: "<style>.w{display:flex;gap:14px;align-items:stretch;justify-content:center}.b{border:2px solid #7a8fb8;border-radius:10px;padding:12px 14px;flex:1;background:#f4f7fd;color:#1d2a44}.b b{display:block;margin-bottom:6px}.a{align-self:center;font-size:24px}.bad{border-color:#c05050;background:#fdf3f3}.good{border-color:#3d8b5f;background:#f1faf5}code{font-family:monospace;overflow-wrap:anywhere}pre{font-family:monospace;white-space:pre-wrap;margin:6px 0 0;color:#1d2a44}@media (max-width:560px){.w{flex-direction:column}.a{transform:rotate(90deg)}}</style><div class=\"w\"><div class=\"b bad\" data-k=\"a\"><b>前</b>投票が通ると終わる</div><div class=\"a\">→</div><div class=\"b good\" data-k=\"b\"><b>今</b>人が承諾すると終わる</div><div class=\"a\">→</div><div class=\"b \" data-k=\"c\"><b>気をつけること</b>14 日の期限がある<br>別の作業を任せる前に承諾する</div></div>"
+      caption: "前と後と、気をつけること"

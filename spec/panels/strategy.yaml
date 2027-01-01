@@ -1,11 +1,11 @@
 format: sdh/panel@1
 bundle: strategy
-story: STORY-0X9QK4PA-PRINCIPLES
-delegation: "2026-12-31T04:22:31Z"
+story: STORY-0XAXK691-PANEL-FINDINGS
+delegation: "2026-12-31T15:25:31Z"
 round: 1
 result: approved
-at: "2026-12-31T06:52:18Z"
-tool_version: 0.12.10
+at: "2026-12-31T15:31:31Z"
+tool_version: 0.12.9
 files:
     - path: spec/flows/FLOW-0001-CONTENT-DIGEST.yaml
       blob: 89fee727645ebb2b3976a226aee3b01de100d1ae
@@ -36,46 +36,47 @@ files:
     - path: spec/flows/FLOW-0X9RA05V-PRINCIPLE-BLOCK.yaml
       blob: 1c01e38aad0a71352d244cb13375a74802844694
     - path: spec/strategic/context-map.yaml
-      blob: c84554bda585128de5514845c6d06933a7a5fc7d
+      blob: 2e29e98f3f638eafc8fc238542f4dd1dc424c2bf
     - path: spec/strategic/glossary.yaml
-      blob: 36f152d1471d6f439d259822ce044c6ad0200758
+      blob: 819e0aee7a3af0b65d9061615204a299cf5a147e
 votes:
     - panelist: advocate-1
       stance: advocate
       vote: approve
-      reason: ストーリーの「人が原則を確定し、守らせる」と、人の答え「作業は進め、完了は止める」「参照する要求が無ければ完了を止める」「直したら関わる確認済みの分だけやり直す」は、原則の 3 つの流れと context-map の関係に反映されています。今回の差分 2 ファイルは、REL-0023 と REL-0027 の記述を実装（confirmation の principle_block、資料の「原則の審査」の案内）に合わせる直しで、ストーリーとの食い違いはありません。sdh check のエラーは 0 件で、次の工程へ進めます。
+      reason: ストーリーの「合議・指摘を要る分に絞り、残るリスクは容認して一覧で管理したい」に対し、3 体で 2 票の合議、指摘の根拠とレベルの限定、容認リスク（一覧・取り下げ・期限）が用語と公開契約に決まっています。人の答え（5 体の記録は有効、容認できるのは人だけ）とも食い違わないので、次の工程へ進めます。
       concerns:
-          - 反対の理由ではありません。E2E-0X9RA06W-PRINCIPLE-BLOCK の文は、止める条件として候補・削除・参照なしの 3 つだけを挙げています。INV-0X9R4KG9 と実装は、principles.yaml の誤り、確定に数えられない記録、原則の変更で失効した機能仕様と検証が残る場合も止めます。不変条件に書かれているので後の工程は迷いません。
-          - 私が実装と照合したのは、差分に関わる confirmation の原則の判定と、資料の承諾の案内だけです。ほかの流れは仕様の文を読んで判断し、0.9.19 のコードとは照合していません。
-          - SIGNOFF-STALE は strategy をこの合議で確認し直します。model・feature・verify の失効は後の工程で確認し直しが要ります。ENV-DECLARED の警告 3 件は今回の差分と関係がありません。
+          - 'Low: ストーリーの「テストを要る分に絞り」「毎回の全テスト」（#109）にあたる記述は、今回の戦略設計の差分に見当たりません。公開契約を変えず手順（skill）で絞る想定なら戦略設計の欠けではありませんが、次の工程で受入基準か手順に必ず入れてください。'
+          - 'Low: spec/contexts/confirmation/model.yaml（109・112 行）は 5 票・3 票以上のままです。戦術設計の工程で 3 体・2 票に直す必要があります。'
+          - 'None: sdh check の SIGNOFF-STALE は、戦略設計の用語と地図を変えたことによる失効で、確認し直せば解消します。ENV-DECLARED の 3 件は今回の戦略設計の差分とは関係のない警告です。'
     - panelist: advocate-2
       stance: advocate
       vote: approve
-      reason: ストーリーの「原則を人が確定し、守られているかを確かめたい」と、人の答え「作業は進め、完了は止める」「直した原則は関わる確認済みの分だけやり直す」「参照の無い原則は完了を止める」は、原則の 3 本の流れと文脈の関係でたどれます。差分の 2 ファイルは、参照の無い原則を指摘と同じ規則で求めることと、原則の審査が要るかを資料へ渡すことを書いたもので、src/confirmation/application/principles.rs と src/showcase の実装に合います。
+      reason: 3 体で 2 票以上の可決と 5 体の記録の有効維持、指摘のレベルと根拠の限定、人だけが容認して一覧・取り下げできる容認リスクが、用語集と公開契約に決まっていて、「合議・指摘を要る分に絞り、残るリスクは容認して一覧で管理したい」と questions の 2 つの答えに沿い、機能仕様へ進めます。
       concerns:
-          - E2E-0X9RA06W の statement が挙げる停止の条件は 3 つです。実装と INV-0X9R4KG9 は、記録を確定に数えられない・spec/principles.yaml の誤り・原則の変化で失効した確認でも承諾を停止します。約束より広く停止する向きなので、完了を見逃す欠けではなく、直さなくても進めます。
-          - sdh check の SIGNOFF-STALE のうち strategy はこの合議で確認し直す対象ですが、model・feature・verify の失効は残ります。後の工程での確認し直しが要ります。
+          - 'Low: 「テストを要る分に絞る」（#109、「毎回の全テスト」の困りごと）は、戦略設計の差分と spec/flows/ に記述がありません。sdh impact の「再実行するテスト」などの既存の契約で足り、手順の変更で済むと見ています。機能仕様で、全テストを実行する場面と絞る場面を必ず受入基準にしてください。'
+          - 'Low: spec/strategic/context-map.yaml の「審査・承認・委任・合議…の記録」の data は「合議の票は 3 票」とだけ書き、以前の 5 票の記録が有効なことは glossary.yaml の「合議」にしかありません。機能仕様で両方の読み方を受入基準にすれば足ります。'
+          - 'None: sdh check の SIGNOFF-STALE は戦略設計を直したことによる想定内の失効です。ENV-DECLARED の 3 件は今回の差分に関係しません。未観測 36 件と仮定 1 件の中身は確認していません。'
     - panelist: neutral-1
       stance: neutral
       vote: approve
-      reason: 差分の 2 ファイルは説明を実装の形（判定の PRINCIPLE-UNCHECKED と同じ規則で求める、原則の審査が要るかを資料へ渡す）に合わせたもので、src/confirmation と src/showcase のコードで裏付けが取れました。原則を人が確定し守られているかを確かめたいというストーリーと、作業は進め完了は止める、参照する要求が無くても完了を止める、という人の答えに沿っていて、次へ進めてよい内容です。
+      reason: ストーリーの「指摘を要る分に絞り、残るリスクは容認して一覧で管理したい」と人の 2 つの答え（3 体中 2 票で可決・5 体の記録は有効、容認できるのは人だけ）が、用語（指摘のレベル・容認リスク・残ったリスク・合議）と公開契約（sdh delegate ほか・sdh complete・sdh review ほか・記録の形式）に食い違いなく反映されており、次の工程へ進めます。sdh check にエラーは無く、警告は起動するコマンドの環境契約の指摘 3 件と、今回の変更で当然起きる審査・承認の失効です。
       concerns:
-          - 賛成に影響しない細部です。FLOW-0X9QYPVW-PRINCIPLE-ID の rationale は、ストーリーの want の文を「人は…と答えた」と書いていて、questions の答えではありません（今回の差分の外）。
-          - 原則が守られているかの確認は、要求の principles の欄に書いた ID と、受入基準のテストとレビューに頼ります。ある原則を参照する要求が 1 件でもあれば、ほかの要求への書き忘れは PRINCIPLE-UNCHECKED では分かりません。通常のテストとレビューで確かめるという人の答えの範囲内です。
-          - sdh check はエラー 0 件ですが、ENV-DECLARED の警告 3 件と未観測 33 件、仮定 1 件が残っています。今回の差分の 2 ファイルが原因ではなく、未観測と仮定の内容は開いて確かめていません。
-          - 古い 11 本の流れと 3 件の変換は、仕様の本文と理由を読んで判断しました。0.9.19 のコードとの照合は今回はしていません。
+          - 'Medium: ストーリーの「テストを要る分に絞る」（#109、「毎回の全テスト」の困りごと）に当たる決定が、戦略設計の差分に見当たりません。手順（skill）だけの変更なら戦略設計の欠けではありませんが、機能仕様の段階で要求と受入基準に必ず含めてください。sdh attest の引数や受領証の形を変える場合は、公開契約に戻って直す必要があります。'
+          - 'Low: level と basis の無い以前の AI レビューの記録と、レベルを先頭に書いていない以前の合議の concerns を、残ったリスクでどう扱うかは書かれていません。機能仕様で決めてください。'
+          - 'Low: リスクの容認の引数（--risk・--level など）は「sdh delegate・sdh undo・sdh restart・sdh accept」の項目にまとめて書かれ、どのコマンドの引数かが文からは分かりにくいです（sdh accept と読めます）。'
     - panelist: skeptic-1
       stance: skeptic
       vote: approve
-      reason: 差分 2 ファイルは、原則が参照されていないことと審査が要ることの受け渡しを実装に合わせて書き直したもので、ストーリーの答え（作業は進め、完了は止める。参照する要求が無いときも完了を止める）と食い違いません。src/confirmation/application/principles.rs の unchecked_principles・needs_examination と、src/showcase/application/judged_inputs.rs の受け取りで、記述のとおりであることを確かめました。
+      reason: 3 体の合議と可決の条件、5 体で記録済みの合議の扱い、AI は容認せず人だけが容認して一覧で管理することは、戦略設計（用語と公開契約）に反映され、人の答えと食い違わない。sdh check にエラーは無く、警告は起動コマンドの環境契約（ENV-DECLARED）と、今回の変更による確認の失効だけで、差し戻すほどの問題は見つからなかった。
       concerns:
-          - 差し戻す理由ではありません。spec/contexts/showcase/model.yaml には原則の語が無く、REL-0027 に足した「原則の審査が要るか」を受けて人がすることに出す振る舞いは、showcase のモデル側に書かれていません（コードは src/showcase/presentation/explain/completion.rs にあります）。model の確認し直しで見てください。
-          - sdh check には SIGNOFF-STALE が feature・model・verify にも残っています。この合議の後に、それぞれの確認し直しが要ります。
+          - 'Low: #109（毎回の全テストを絞る）に当たる変更が、戦略設計の差分に無い。公開契約の sdh attest・sdh recheck と手順の項目は変わっていない。手順（skill）の変更だけで済むなら問題は無い。機能仕様では必ず扱い、受領証の作り方を変える必要が出たら、context-map の sdh attest の項目も直す。'
+          - 'Low: level・basis の無い前の AI レビューの記録と合議の記録を、そのまま読めて有効とすることと、残ったリスクでの扱いが明記されていない。指摘のレベルが Medium 以上という定義のため、レベルの無い指摘は一覧から外れる。機能仕様で受入基準にする。'
+          - 'Low: AI は容認しないという約束を守るために、spec/risks.yaml への直接の書き込みと Bash での書き込みをどこまで止めるか（工程の制御、sdh ci signoffs）が、契約に書かれていない。機能仕様で決める。'
     - panelist: skeptic-2
       stance: skeptic
       vote: approve
-      reason: 差分の 2 ファイルの 3 か所は文の直しで、実装（confirmation/application/principles.rs、verdict/domain/principle.rs、showcase/application/judged_inputs.rs）と一致します。人の答え「作業は進め、完了は止める」と「参照の無い確定した原則も完了を止める」に沿い、戦略設計として差し戻す問題は見つかりませんでした。
+      reason: ストーリーの「指摘を要る分に絞り、残るリスクは容認して一覧で管理したい」と人の答え（2 票以上で可決、5 体で記録済みの合議は有効、AI は容認しない）は、用語集と公開契約に食い違いなく反映されています。戦略設計の段階で差し戻すほどの欠けや矛盾は見つかりませんでした。
       concerns:
-          - 差し戻さない指摘：E2E-0X9RA06W-PRINCIPLE-BLOCK の条件は、候補・削除・参照なしの 3 つです。INV-0X9R4KG9-PRINCIPLE-BLOCKS-COMPLETION とコードは、記録を確定に数えられない場合、spec/principles.yaml の誤り、原則の変更で失効した確認が残る場合も承諾を拒否します。通しの約束より広く止める側で、モデルに書かれているので、後の工程は困りません。
-          - REL-0027 が足した内容のうち、資料に出るのは原則の審査の案内だけです。参照の無い原則やファイルの誤りで止まる理由は sdh status で出ます。関係の説明とは食い違いません。
-          - S3 と S4（FLOW-0001 から 0011）の 0.9.19 との一致は、今回コードを照合し直していません。今回の差分に含まれないことと、通しの約束の文とストーリーの対応だけを確かめました。
+          - 'Medium: #109（テストを要る分に絞る）は、strategy の差分にも context-map の記述にも出てきません。手順（procedure）の変更だけなら公開契約は変わりませんが、機能仕様で「関係するテストだけを実行する場面」と「全テストを実行する場面」を必ず受入基準にしてください。sdh attest か sdh recheck の挙動を変える場合は、公開契約も直す必要があります。'
+          - 'Low: 容認リスクは内容と位置の組で見分けますが、合議の票の気になったことは「High: 文」の形で位置を持ちません。位置に何を書くか（工程成果物の名前など）と、AI が言い回しを変えて挙げ直した場合は未容認として再び出る限界を、機能仕様で決めてください。'
+          - 'Low: レベルを持たない以前の AI レビューの指摘と合議の票を、残ったリスクでどう扱うか（出さないのか、レベル不明として出すのか）は、機能仕様で決めてください。'

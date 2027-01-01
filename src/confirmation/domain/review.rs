@@ -1,6 +1,7 @@
 //! 集約 Review：AI レビュアーの結果の記録（spec/reviews/）。
 //! レビューした内容のハッシュ値を持ち、内容が変われば、今の内容のレビューとして扱わない（INV-0617-CURRENT）。
 
+use super::level::{LEVEL_NAMES, FindingLevel};
 use super::signoff::{RecordedFile, files_to_yaml};
 use crate::foundation::domain::yaml_write::YamlValue;
 use crate::specification::domain::bundle::{BundleName, Stage};
@@ -19,6 +20,8 @@ const DECLINED: &str = "declined";
 /// 指摘の誤り。
 const FALSE_POSITIVE: &str = "false_positive";
 const ANSWERS: [&str; 3] = [OPEN, DECLINED, FALSE_POSITIVE];
+/// 指摘の根拠：実際に確かめた（confirmed）か、論理的に起きる（logical）か。
+const BASES: [&str; 2] = ["confirmed", "logical"];
 
 /// AI レビューの記録。
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -47,6 +50,10 @@ pub struct ReviewFinding {
     pub summary: String,
     /// 指摘の位置。無ければ空
     pub at: String,
+    /// 指摘のレベル。前のバージョンの記録では空
+    pub level: String,
+    /// `confirmed` か `logical`。前のバージョンの記録では空
+    pub basis: String,
     /// `open`・`declined`・`false_positive` のどれか
     pub resolution: String,
     /// 直さない理由。`open` でなければ要る
@@ -59,7 +66,7 @@ pub struct ReviewInput {
     pub reviews: Vec<ReviewerResult>,
 }
 
-crate::yaml_fields!(ReviewFinding { summary: "summary", at: "at", resolution: "resolution", reason: "reason" });
+crate::yaml_fields!(ReviewFinding { summary: "summary", at: "at", level: "level", basis: "basis", resolution: "resolution", reason: "reason" });
 crate::yaml_fields!(ReviewerResult { reviewer: "reviewer", findings: "findings" });
 crate::yaml_fields!(Review {
     format: "format",
@@ -119,6 +126,10 @@ impl ReviewFinding {
     fn check(&self) -> Result<(), String> {
         if self.summary.trim().is_empty() {
             Err("summary（指摘の内容）が空です".into())
+        } else if FindingLevel::parse(&self.level).is_none() {
+            Err(format!("level（指摘のレベル）は {LEVEL_NAMES} のどれかです"))
+        } else if !BASES.contains(&self.basis.as_str()) {
+            Err(format!("basis（指摘の根拠）は {} です", BASES.join(" か ")))
         } else if !ANSWERS.contains(&self.resolution.as_str()) {
             Err(format!("resolution は {} のどれかです", ANSWERS.join("・")))
         } else if !self.is_open() && self.reason.trim().is_empty() {
@@ -146,6 +157,11 @@ impl ReviewFinding {
         let mut items: Vec<(&str, YamlValue)> = vec![("summary", self.summary.as_str().into())];
         if !self.at.is_empty() {
             items.push(("at", self.at.as_str().into()));
+        }
+        for (name, value) in [("level", &self.level), ("basis", &self.basis)] {
+            if !value.is_empty() {
+                items.push((name, value.as_str().into()));
+            }
         }
         items.push(("resolution", self.resolution.as_str().into()));
         if !self.reason.is_empty() {

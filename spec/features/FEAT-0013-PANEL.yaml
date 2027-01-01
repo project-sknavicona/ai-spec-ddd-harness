@@ -2,7 +2,7 @@ format: sdh/feature@1
 id: FEAT-0013-PANEL
 title: "審査と承認の委任と AI の合議"
 purpose: "人が 1 回の作業に限って審査・承認を AI に任せられるようにし、任せた範囲と票の結果を記録に残す。すべてを自分で確認できない人が、任せていない作業まで AI に進められて、別の所が壊れるのを防ぐ"
-stories: [STORY-0001, STORY-0004-MULTILINE, STORY-0005-PLANNEDNAME, STORY-0006-SHORTID, STORY-0008-MERGE, STORY-0009-ACCEPT]
+stories: [STORY-0001, STORY-0004-MULTILINE, STORY-0005-PLANNEDNAME, STORY-0006-SHORTID, STORY-0008-MERGE, STORY-0009-ACCEPT, STORY-0XAXK691-PANEL-FINDINGS]
 requirements:
   - id: REQ-0013-01-DELEGATE
     ears: "sdh delegate にストーリーを指定したとき、システムは人の答えを受けて、任せる作業の種類・任せた人・日時を記録しなければならない"
@@ -32,17 +32,17 @@ requirements:
       elements: [Panel, INV-0604-RECEIPT, INV-0606-NO-ERROR, INV-0607-NO-REPEAT, INV-0617-CURRENT, INV-0602-NOT-SELF, INV-0616-ALL-REVIEWERS, POL-0602-FOLD, POL-0510-PLANNED-NAME]
       flows: [FLOW-0007-BUNDLE-NAME, FLOW-0002-ACCEPTANCE-RESULT, FLOW-0008-CHANGE-ACCEPTANCE]
   - id: REQ-0013-05-VOTES
-    ears: "票のファイルを受け取ったとき、システムは賛成派 2・中立 1・反対派 2 の 5 票で、票ごとに名前・賛否・理由があることを検査しなければならない"
-    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。票が欠けたり 1 体が 2 票を入れたりすると、多数決にならない"
+    ears: "票のファイルを受け取ったとき、システムは賛成派・中立・反対派が 1 票ずつの 3 票で、票ごとに別々の名前と、賛否と、理由があることを検査しなければならない"
+    rationale: "ストーリー STORY-0XAXK691-PANEL-FINDINGS から：人は「3 体のうち 2 票以上の賛成で可決する」と答えた。合議の時間とトークンを減らすため。票が欠けたり 1 体が 2 票を入れたりすると多数決にならないのは、ストーリー STORY-0001 から引き継ぐ"
     touches:
       context: confirmation
-      elements: [Panel, INV-0611-FIVE-VOTES]
+      elements: [Panel, INV-0XAY09RG-THREE-VOTES, INV-0611-FIVE-VOTES]
   - id: REQ-0013-06-MAJORITY
-    ears: "票の形が正しいとき、システムは賛成が 3 票以上なら ai-panel の名前で審査か承認を記録し、2 票以下なら票だけを記録しなければならない"
-    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。過半数に満たない工程成果物が先へ進むのを防げない。ストーリー STORY-0004-MULTILINE から：票の文に改行があるだけで記録を読み直せないと、CI の検査が後から失敗し、確認のやり直しになる"
+    ears: "票の形が正しいとき、システムは賛成が 2 票以上なら ai-panel の名前で審査か承認を記録し、1 票以下なら票だけを記録しなければならない。5 票で記録済みの合議は、賛成が 3 票以上なら通ったものとして扱わなければならない"
+    rationale: "ストーリー STORY-0001 から：人は「今の sdh と同じに動かす」と答えた。過半数に満たない工程成果物が先へ進むのを防げない。ストーリー STORY-0004-MULTILINE から：票の文に改行があるだけで記録を読み直せないと、CI の検査が後から失敗し、確認のやり直しになる。ストーリー STORY-0XAXK691-PANEL-FINDINGS から：人は「5 体で記録済みの合議は、やり直さず有効とする」と答えた"
     touches:
       context: confirmation
-      elements: [Panel, Signoff, INV-0612-MAJORITY, POL-0102-SAME-BYTES]
+      elements: [Panel, Signoff, INV-0612-MAJORITY, INV-0611-FIVE-VOTES, POL-0102-SAME-BYTES]
       flows: [FLOW-0007-BUNDLE-NAME, FLOW-0001-CONTENT-DIGEST]
   - id: REQ-0013-07-ITEMS
     ears: "合議が通ったとき、システムは残っている要判断事項のすべてに理由があるときだけ記録しなければならない"
@@ -63,6 +63,12 @@ requirements:
     touches:
       context: confirmation
       elements: [Delegation, INV-0609-ONE-CYCLE, INV-0203-UNIQUE-NUMBER]
+  - id: REQ-0013-10-LEVEL
+    ears: "票のファイルを受け取ったとき、システムは気になったことがすべて指摘のレベル名（Critical・High・Medium・Low・None のどれか。大文字小文字もこの表記のとおりとし、「low」は指摘のレベル名にしない）と半角か全角のコロンで始まり、反対の票が Medium 以上の気になったことを 1 件以上持つことを検査し、満たさなければ何も記録せずに拒否しなければならない"
+    rationale: "ストーリー STORY-0XAXK691-PANEL-FINDINGS から：起きても影響が小さい指摘で差し戻すと、直しと合議のやり直しに時間とトークンがかかる。AI が決めた：合議役への文の指示だけでは守られたか分からないので、sdh panel が検査する"
+    touches:
+      context: confirmation
+      elements: [Panel, INV-0XAY09SF-CONCERN-LEVEL]
 acceptance:
   - id: AC-0013-01-DELEGATE
     requirement: REQ-0013-01-DELEGATE
@@ -122,7 +128,7 @@ acceptance:
   - id: AC-0013-12-GUARD
     requirement: REQ-0013-04-GUARD
     given: "委任の無い案件"
-    when: "5 票とも approve の票のファイルで sdh panel --from <票> field を実行する"
+    when: "3 票とも approve の票のファイルで sdh panel --from <票> field を実行する"
     then: "「AI に任されていません」を含む文を出し、終了コード 1。spec/panels/ には何もできない"
   - id: AC-0013-13-GUARD
     requirement: REQ-0013-04-GUARD
@@ -151,38 +157,38 @@ acceptance:
     then: "どれも終了コード 2"
   - id: AC-0013-18-VOTES
     requirement: REQ-0013-05-VOTES
-    given: "4 票のファイルと 6 票のファイル"
+    given: "2 票のファイルと、5 票（賛成派 2・中立 1・反対派 2）のファイル"
     when: "sdh panel を実行する"
-    then: "「票は 5 票要ります（賛成派 2・中立 1・反対派 2）。今は 4 票です」（6 票では「今は 6 票です」）を含む文を出し、終了コード 2"
+    then: "「票は 3 票要ります（賛成派 1・中立 1・反対派 1）。今は 2 票です」（5 票では「今は 5 票です」）を含む文を出し、終了コード 2"
   - id: AC-0013-19-VOTES
     requirement: REQ-0013-05-VOTES
-    given: "advocate が 3 票、skeptic が 1 票の 5 票"
+    given: "advocate が 2 票、neutral が 1 票の 3 票"
     when: "sdh panel を実行する"
     then: "立場ごとの票の数が違うことを示し、終了コード 2"
   - id: AC-0013-20-VOTES
     requirement: REQ-0013-05-VOTES
-    given: "panelist が「a」と「 a 」の 2 票を含む 5 票"
+    given: "panelist が「a」と「 a 」の 2 票を含む 3 票"
     when: "sdh panel を実行する"
     then: "「が重なっています。1 体が 1 票です」を含む文を出し、終了コード 2"
   - id: AC-0013-21-VOTES
     requirement: REQ-0013-05-VOTES
-    given: "vote が yes の票・reason が空の票・panelist が空の票を、それぞれ 1 つ含む 5 票"
+    given: "vote が yes の票・reason が空の票・panelist が空の票を、それぞれ 1 つ含む 3 票"
     when: "sdh panel を実行する"
     then: "終了コード 2。vote では「vote は approve（賛成）か reject（反対）です」、reason では「reason（票の理由）が空です」を含む。票も審査・承認も記録しない"
   - id: AC-0013-22-MAJORITY
     requirement: REQ-0013-06-MAJORITY
     given: "要判断事項の理由を items にすべて書いた field"
-    when: "3 票が approve の票で sdh panel を実行する"
+    when: "2 票が approve の票で sdh panel を実行する"
     then: "spec/panels/field.yaml の result が approved になり、by が ai-panel の spec/examinations/field.yaml ができる。終了コード 0"
   - id: AC-0013-23-MAJORITY
     requirement: REQ-0013-06-MAJORITY
     given: "field"
-    when: "2 票が approve、3 票が reject の票で sdh panel を実行する"
-    then: "「field は、AI の合議で通りませんでした（賛成 2 票・反対 3 票。1 回目）」と、反対の理由・concerns を出し、終了コード 1。result は rejected で、審査の記録はできない"
+    when: "1 票が approve、2 票が reject の票で sdh panel を実行する"
+    then: "「field は、AI の合議で通りませんでした（賛成 1 票・反対 2 票。1 回目）」と、反対の理由・concerns を出し、終了コード 1。result は rejected で、審査の記録はできない"
   - id: AC-0013-24-MAJORITY
     requirement: REQ-0013-06-MAJORITY
     given: "review.solo の条件を満たす model"
-    when: "3 票が approve の票で sdh panel を実行する"
+    when: "2 票が approve の票で sdh panel を実行する"
     then: "一人で通す条件にかかわらず、承認として spec/approvals/model.yaml に記録する"
   - id: AC-0013-25-MAJORITY
     requirement: REQ-0013-06-MAJORITY
@@ -192,27 +198,27 @@ acceptance:
   - id: AC-0013-26-ITEMS
     requirement: REQ-0013-07-ITEMS
     given: "F6:field-out が残る field"
-    when: "items に F6:field-out の理由が無い 5 票の賛成で sdh panel を実行する"
+    when: "items に F6:field-out の理由が無い 3 票の賛成で sdh panel を実行する"
     then: "「残っている要判断事項のうち、そのままでよいとする理由が items に無いものがあります」と「F6:field-out」を出し、終了コード 1。合議・審査・対処のどれも記録しない"
   - id: AC-0013-27-ITEMS
     requirement: REQ-0013-07-ITEMS
     given: "F6:field-out が残る field"
-    when: "items に F6:field-out の理由を書いた 5 票の賛成で sdh panel を実行する"
+    when: "items に F6:field-out の理由を書いた 3 票の賛成で sdh panel を実行する"
     then: "spec/resolutions/field.yaml に how が accepted、by が ai-panel、via が panel の対処が加わる"
   - id: AC-0013-28-ITEMS
     requirement: REQ-0013-07-ITEMS
     given: "F6:field-out の最後の対処が accepted の field"
-    when: "items を空にした 5 票の賛成で sdh panel を実行する"
+    when: "items を空にした 3 票の賛成で sdh panel を実行する"
     then: "その項目の理由を求めず、記録して終了コード 0"
   - id: AC-0013-29-ITEMS
     requirement: REQ-0013-07-ITEMS
     given: "F6:field-out が残る field"
-    when: "items が無く、賛成が 2 票の票で sdh panel を実行する"
+    when: "items が無く、賛成が 1 票の票で sdh panel を実行する"
     then: "items の不足を理由にせず、通らなかった合議として記録し、終了コード 1"
   - id: AC-0013-30-STOP
     requirement: REQ-0013-08-STOP
     given: "委任が有効な field"
-    when: "反対多数の票で 3 回、続けて 5 票とも賛成の票で 1 回 sdh panel を実行する"
+    when: "反対多数の票で 3 回、続けて 3 票とも賛成の票で 1 回 sdh panel を実行する"
     then: "round は 1・2・3 になる。4 回目は「field は、AI の合議で 3 回続けて通りませんでした。直し続けずに、人に確認してもらいます」を含む文を出し、終了コード 1 で、記録は変わらない"
   - id: AC-0013-31-STOP
     requirement: REQ-0013-08-STOP
@@ -252,12 +258,12 @@ acceptance:
   - id: AC-0013-38-GUARD
     requirement: REQ-0013-04-GUARD
     given: "委任が有効で、ほかの条件を満たす model。model.yaml を最後に書いた人は user.email と同じで、コミットしていない変更もある"
-    when: "5 票とも approve の票で sdh panel を実行する"
+    when: "3 票とも approve の票で sdh panel を実行する"
     then: "書いた人とコミットしていない変更を理由に拒否せず、承認を記録して終了コード 0"
   - id: AC-0013-39-GUARD
     requirement: REQ-0013-04-GUARD
     given: "委任が有効で、AI レビューの記録に問題が無い変更要求が 2 つある。CHG-0001 は影響範囲の受入基準が fail、CHG-0002 は影響範囲をたどれず受領証も無い"
-    when: "それぞれに、賛成が 5 票で、残っている要判断事項の理由を items にすべて書いた票で sdh panel を実行する"
+    when: "それぞれに、賛成が 3 票で、残っている要判断事項の理由を items にすべて書いた票で sdh panel を実行する"
     then: "CHG-0001 は「受領証で通っていないものがあります」を含む文を出し、終了コード 1 で、何も記録しない。CHG-0002 は記録して終了コード 0。受領証を検査していないことは出さない"
   - id: AC-0013-40-STOP
     requirement: REQ-0013-08-STOP
@@ -266,7 +272,7 @@ acceptance:
     then: "「3 回続けて通りませんでした」を含む文を出し、終了コード 1。人の確認では、続けて通らなかった回数は 0 にならない"
   - id: AC-0013-41-MULTILINE
     requirement: REQ-0013-06-MAJORITY
-    given: "委任が有効で、F6:field-out が残る field。票の reason に「直す点が 2 つある<LF>どちらも軽い」、concerns に「a を直す<LF>b: c」と「d を直す<LF>」、items の F6:field-out の理由に「外でよい<LF>次に見直す」がある、賛成 5 の票"
+    given: "委任が有効で、F6:field-out が残る field。票の reason に「直す点が 2 つある<LF>どちらも軽い」、concerns に「a を直す<LF>b: c」と「d を直す<LF>」、items の F6:field-out の理由に「外でよい<LF>次に見直す」がある、賛成 3 の票"
     when: "sdh panel を実行してコミットし、sdh ci signoffs を実行する"
     then: "どちらも終了コード 0。spec/panels/field.yaml を読み直すと、reason と concerns は票のファイルの文と一致する。spec/resolutions/field.yaml の対処の理由も、items の文と一致する"
   - id: AC-0013-42-MULTILINE-STOP
@@ -282,7 +288,7 @@ acceptance:
   - id: AC-0013-44-PLANNED
     requirement: REQ-0013-04-GUARD
     given: "審査・承認を AI に任せていて、コンテキスト ordering のコードには型 Order だけがある。1 つ目の案件は、検査範囲だけが有効で、用語集に、意味のコンテキストが ordering でコードに無い code_name の用語がある。2 つ目の案件は、検査範囲から機能仕様までが有効で、ordering のモデルにコードに無い集約 Coupon があり、すべての受入基準が pass の受領証と、verify の AI レビューの記録がある"
-    when: "5 票とも賛成で、残っている要判断事項の理由を items にすべて書いた票で、1 つ目は sdh panel --from <票> strategy、2 つ目は sdh panel --from <票> verify を実行する"
+    when: "3 票とも賛成で、残っている要判断事項の理由を items にすべて書いた票で、1 つ目は sdh panel --from <票> strategy、2 つ目は sdh panel --from <票> verify を実行する"
     then: "1 つ目は審査として記録し、終了コード 0 である。2 つ目は MODEL-CODE-NAME の Coupon のエラーで拒否し、票を記録せずに終了コード 1 である"
   - id: AC-0013-45-SHORTID
     requirement: REQ-0013-09-SHORTID
@@ -309,3 +315,18 @@ acceptance:
     given: "同じ人が同じストーリーを任せた、印の無い委任が 2 件あり、verify をまだ確認していない"
     when: "sdh delegate --revoke -y を実行する"
     then: "新しいほうの委任だけに revoked_at が付き、終了コード 0"
+  - id: AC-0013-50-LEVEL
+    requirement: REQ-0013-10-LEVEL
+    given: "3 つの票のファイル。1 つ目は賛成の票の concerns に「言い回しが長い」（指摘のレベル無し）と「Mediumの期限が無い」（コロン無し）と「low: 表の順」（小文字）がある。2 つ目は反対の票の concerns が「Low: 言い回しが長い」だけである。3 つ目は反対の票に concerns が無い。どれも、ほかの点は正しい"
+    when: "それぞれで sdh panel を実行する"
+    then: "1 つ目は「concerns は、指摘のレベル（Critical・High・Medium・Low・None）で始めます」を含む文を出し、2 つ目と 3 つ目は「反対の票には、Medium 以上の concerns が 1 件以上要ります」を含む文を出す。どれも終了コード 2 で、票も審査・承認も記録しない"
+  - id: AC-0013-51-LEVEL
+    requirement: REQ-0013-10-LEVEL
+    given: "field。反対の票の concerns が「Medium：期限の数え方が無い」（全角のコロン）と「None: 表の順」、賛成の票の 1 つに concerns が無く、もう 1 つは「Low: 言い回しが長い」"
+    when: "sdh panel を実行する"
+    then: "票を受け付けて通った合議として記録し、終了コード 0。spec/panels/field.yaml の concerns は票のファイルの文と一致する"
+  - id: AC-0013-52-OLD-VOTES
+    requirement: REQ-0013-06-MAJORITY
+    given: "2 つの案件に、前のバージョンの sdh が書いた 5 票の合議の記録（result は approved。concerns に指摘のレベルは無い）と、それを根拠にした審査の記録がコミットされている。1 つ目は賛成 3・反対 2、2 つ目は賛成 2・反対 3 である"
+    when: "それぞれで sdh ci signoffs を実行する"
+    then: "1 つ目は終了コード 0 で、その審査は有効のままである。2 つ目は合議の記録が賛成の数を満たさないことを出し、終了コード 1 である"

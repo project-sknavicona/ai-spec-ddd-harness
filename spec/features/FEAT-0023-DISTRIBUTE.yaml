@@ -2,7 +2,7 @@ format: sdh/feature@1
 id: FEAT-0023-DISTRIBUTE
 title: "配布と導入"
 purpose: "sdh を開発・保守する人が、作り直した sdh を今と同じ手順で配れるようにし、導入済みの人が /plugin update だけで更新できるようにする。バージョンの上げ忘れや、違うソースから作った実行ファイルが配られるのを防ぐ"
-stories: [STORY-0001]
+stories: [STORY-0001, STORY-0XAXK691-PANEL-FINDINGS]
 requirements:
   - id: REQ-0023-01-SELECT
     ears: "人か Claude Code が bin/sdh を実行したとき、システムは、環境変数 SDH_BIN、target/release/sdh、libexec/sdh-<ターゲット> の順で最初に見つかった実行ファイルを、引数・標準入出力・終了コードを変えずに実行しなければならない"
@@ -245,7 +245,7 @@ acceptance:
     requirement: REQ-0023-13-TEMPLATES
     given: "templates/github/CODEOWNERS がある"
     when: "行ごとのパスを読む"
-    then: "/spec/approvals/、/spec/examinations/、/spec/acceptances.yaml、/spec/harness.yaml、/spec/delegations.yaml、/spec/panels/、/spec/reviews/、/.sdh/attest/、/.github/workflows/、/.github/CODEOWNERS のすべてに所有者 @owner が付いている"
+    then: "/spec/approvals/、/spec/examinations/、/spec/acceptances.yaml、/spec/risks.yaml、/spec/harness.yaml、/spec/delegations.yaml、/spec/panels/、/spec/reviews/、/.sdh/attest/、/.github/workflows/、/.github/CODEOWNERS のすべてに所有者 @owner が付いている"
   - id: AC-0023-31-SSA-LAWS
     requirement: REQ-0023-13-TEMPLATES
     given: "role が stellar-core と orbital のコンテキストがあり、orbital のコードが stellar-core のドメイン層に依存している案件がある"

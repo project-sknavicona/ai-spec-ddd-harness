@@ -62,7 +62,7 @@ fn ac_0015_80_titles_of_verify() {
         let receipt = Receipt { commit, dirty: true, command: reading_a_file(), evidence: Default::default(), coverage: None, lint, ..good_receipt() };
         receipt_files::save(c.0.path(), &receipt).unwrap();
         c.0.write("src/a.rs", "");
-        assert_eq!(c.reviewed("verify", "{ summary: src/old-api が違う, resolution: declined, reason: 意図 }").code, 0);
+        assert_eq!(c.reviewed("verify", "{ level: Low, basis: confirmed, summary: src/old-api が違う, resolution: declined, reason: 意図 }").code, 0);
         assert_eq!(resolve_all(&c, "verify"), format!("V2・V3・V6・V10・V7・{eighth}・V5・V4"));
     }
 }

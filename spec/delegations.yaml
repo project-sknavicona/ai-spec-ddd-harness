@@ -68,3 +68,9 @@ delegations:
       completed:
           - bundle: verify
             at: "2026-12-31T06:57:40Z"
+    - story: STORY-0XAXK691-PANEL-FINDINGS
+      cycle: new
+      by: 16815485+perorin0418@users.noreply.github.com
+      at: "2026-12-31T15:25:31Z"
+      until: completed
+      confirmed_at: "2026-12-31T16:43:27Z"

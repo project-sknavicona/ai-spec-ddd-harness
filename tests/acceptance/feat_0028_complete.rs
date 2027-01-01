@@ -30,23 +30,23 @@ const S2: &str = "STORY-0002";
 const S3: &str = "STORY-0003";
 
 /// テストを始めた時刻から days 日前の日時。同じ days なら、いつ呼んでも同じ。
-fn ago(days: i64) -> String {
+pub(super) fn ago(days: i64) -> String {
     static NOW: OnceLock<DateTime<Utc>> = OnceLock::new();
     (*NOW.get_or_init(Utc::now) - Duration::days(days)).to_rfc3339_opts(SecondsFormat::Secs, true)
 }
 
 /// 印のある委任。days 日前に任せた。
-fn marked(story: &str, by: &str, days: i64) -> Delegation {
+pub(super) fn marked(story: &str, by: &str, days: i64) -> Delegation {
     Delegation::new(story, false, by, &ago(days)).until_completed()
 }
 
 /// 期限が days 日前に始まった委任。
-fn started(delegation: Delegation, days: i64) -> Delegation {
+pub(super) fn started(delegation: Delegation, days: i64) -> Delegation {
     Delegation { confirmed_at: ago(days), ..delegation }
 }
 
 /// 承諾待ちの委任。
-fn awaiting(story: &str, by: &str) -> Delegation {
+pub(super) fn awaiting(story: &str, by: &str) -> Delegation {
     started(marked(story, by, 20), 3)
 }
 
@@ -91,7 +91,7 @@ fn verified(c: &Confirming) -> &Confirming {
 }
 
 /// 承諾できる案件。
-fn acceptable(delegations: &[Delegation]) -> Confirming {
+pub(super) fn acceptable(delegations: &[Delegation]) -> Confirming {
     let c = with(delegations);
     verified(&c);
     c
@@ -106,7 +106,7 @@ fn before_verify(project: &SpecProject, delegations: &[Delegation]) -> Confirmin
 }
 
 fn pass(c: &Confirming, name: &str) -> Output {
-    c.panel(name, &c.votes(name, 5))
+    c.panel(name, &c.votes(name, 3))
 }
 
 fn delegations(c: &Confirming) -> Vec<Delegation> {
@@ -311,7 +311,7 @@ fn ac_0028_09_panel() {
         change_feature(&c);
         review_feature(&c);
         let before = c.records();
-        c.0.write(".git/votes.yaml", c.votes("feature", 5));
+        c.0.write(".git/votes.yaml", c.votes("feature", 3));
         let from = c.0.join(".git/votes.yaml");
         let output = c.run(A, &["panel", "--from", from.to_str().unwrap(), "--today", &ago(days)[..10], "feature"], "");
         assert_eq!(output.code, code);
@@ -472,7 +472,7 @@ fn ac_0028_18_content() {
             },
             "AI レビューの後に、内容が変わっています",
         ),
-        (|c| assert_eq!(c.reviewed("verify", "{ summary: 直す, resolution: open }").code, 1), "対処していない AI レビューの指摘が 1 件あります"),
+        (|c| assert_eq!(c.reviewed("verify", "{ level: Low, basis: confirmed, summary: 直す, resolution: open }").code, 1), "対処していない AI レビューの指摘が 1 件あります"),
         (|c| c.receipt(&[("0001-01", "fail")], false), "通っていない受入基準があります"),
     ];
     for (i, (break_it, want)) in cases.into_iter().enumerate() {
@@ -506,7 +506,7 @@ fn ac_0028_19_terminal() {
         let output = c.run_where(A, &["complete"], "y\n", check);
         assert!(output.code == 2 && output.stderr.contains("人の端末からしかできません"));
     }
-    for extra in ["model", "-y"] {
+    for extra in ["model", "--force"] {
         let output = c.run(A, &["complete", extra], "y\n");
         assert!(output.code == 2 && !output.stderr.is_empty(), "{extra}");
     }

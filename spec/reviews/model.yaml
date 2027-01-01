@@ -1,13 +1,13 @@
 format: sdh/review@1
 bundle: model
 round: 1
-at: "2026-12-31T06:47:14Z"
-tool_version: 0.12.10
+at: "2026-12-31T15:38:34Z"
+tool_version: 0.12.9
 files:
     - path: spec/contexts/attestation/model.yaml
       blob: 40b489b2cfabd21291aee75e7c71a4a6f9db5b1c
     - path: spec/contexts/confirmation/model.yaml
-      blob: b51eb2421586499a4b054b2d8bf901b40239a081
+      blob: 91176000ec69b539ccb1bbec344f672377649a01
     - path: spec/contexts/foundation/model.yaml
       blob: a5ca763849108c32494ca363ec43b003f58ba920
     - path: spec/contexts/gate/model.yaml
@@ -15,7 +15,7 @@ files:
     - path: spec/contexts/observation/model.yaml
       blob: aac082fb98e747f635e33ffb53e862c2790ec8ad
     - path: spec/contexts/procedure/model.yaml
-      blob: 74c26b4d6db4fcbf73ed4d29d8c241d9bd2b7a55
+      blob: 7a26249dcab155eee4295a4ea28ae2baa539166a
     - path: spec/contexts/showcase/model.yaml
       blob: b1756d19440ca9fb7bca8f93f0e9e4dc34cef368
     - path: spec/contexts/specification/model.yaml
@@ -53,9 +53,9 @@ files:
     - path: spec/flows/FLOW-0X9RA05V-PRINCIPLE-BLOCK.yaml
       blob: 1c01e38aad0a71352d244cb13375a74802844694
     - path: spec/strategic/context-map.yaml
-      blob: c84554bda585128de5514845c6d06933a7a5fc7d
+      blob: 2e29e98f3f638eafc8fc238542f4dd1dc424c2bf
     - path: spec/strategic/glossary.yaml
-      blob: 36f152d1471d6f439d259822ce044c6ad0200758
+      blob: 819e0aee7a3af0b65d9061615204a299cf5a147e
 reviews:
     - reviewer: spec-reviewer
       findings: []

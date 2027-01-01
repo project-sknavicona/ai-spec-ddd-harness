@@ -80,6 +80,9 @@ chapters:
   - story: STORY-0X9QK4PA-PRINCIPLES
     title: "要望に共通する原則"
     narration: "何があっても守ってほしいことは、複数の要望に、ばらばらに書かれています。めったに起きない異常は人が追いきれず、AI にお任せになっていました。"
+  - story: STORY-0XAXK691-PANEL-FINDINGS
+    title: "確認にかかる時間を要る分に絞る"
+    narration: "AI に作業を任せる人は、毎回の大人数の投票と、軽い指摘を何度も直すことと、全テストにかかる時間に困っていました。今は要る分に絞り、残るリスクは一覧で管理できます。"
 scenes:
   - title: "sdh とは"
     lines:
@@ -148,6 +151,11 @@ scenes:
   - from: { story: STORY-0X9QK4PA-PRINCIPLES, scene: 5 }
   - from: { story: STORY-0X9QK4PA-PRINCIPLES, scene: 6 }
   - from: { story: STORY-0X9QK4PA-PRINCIPLES, scene: 7 }
+  - from: { story: STORY-0XAXK691-PANEL-FINDINGS, scene: 3 }
+  - from: { story: STORY-0XAXK691-PANEL-FINDINGS, scene: 4 }
+  - from: { story: STORY-0XAXK691-PANEL-FINDINGS, scene: 5 }
+  - from: { story: STORY-0XAXK691-PANEL-FINDINGS, scene: 6 }
+  - from: { story: STORY-0XAXK691-PANEL-FINDINGS, scene: 7 }
   - title: "まとめ"
     lines:
       - { text: "最後に、ここまでの内容をまとめます。" }

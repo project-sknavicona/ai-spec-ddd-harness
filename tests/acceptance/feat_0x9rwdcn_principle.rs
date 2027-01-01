@@ -417,7 +417,7 @@ fn ac_0x9rwdcn_13_human_examination_only() {
     let c = Confirming::new(&project("", &[a()]));
     delegated(&c);
     let approve = c.run(AUTHOR, &["approve", "principles"], "y\n");
-    let panel = c.panel("principles", &votes(5));
+    let panel = c.panel("principles", &votes(3));
     for output in [approve, panel] {
         let shown = format!("{}{}", output.stdout, output.stderr);
         println!("実際: {}\n{shown}", output.code);
@@ -621,7 +621,7 @@ fn ac_0x9rwdcn_18_panel_proceeds() {
     c.confirmed(&["field", "strategy", "model"]);
     delegated(&c);
     assert_eq!(c.reviewed("feature", "").code, 0);
-    let output = c.panel("feature", &c.votes("feature", 3));
+    let output = c.panel("feature", &c.votes("feature", 2));
     println!("実際: {}\n{}{}", output.code, output.stdout, output.stderr);
     assert_eq!(output.code, 0);
     assert!(c.exists("spec/panels/feature.yaml") && c.exists("spec/approvals/feature.yaml"));

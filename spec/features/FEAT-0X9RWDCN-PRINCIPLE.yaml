@@ -151,7 +151,7 @@ acceptance:
   - id: AC-0X9RWDCN-18-PROCEED
     requirement: REQ-0X9RWDCN-05-BLOCK
     given: "AI の合議に任された作業に、原則の候補がある"
-    when: "前の工程が確認済みの工程成果物を sdh panel にかける（賛成 3 票以上）"
+    when: "前の工程が確認済みの工程成果物を sdh panel にかける（賛成 2 票以上）"
     then: "合議の記録と承認の記録ができ、終了コード 0"
   - id: AC-0X9RWDCN-19-RELATED
     requirement: REQ-0X9RWDCN-06-STALE

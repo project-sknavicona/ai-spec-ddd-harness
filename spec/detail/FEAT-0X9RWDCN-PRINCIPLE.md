@@ -1,7 +1,7 @@
 ---
 format: sdh/detail@1
 derives_from:
-  - { id: FEAT-0X9RWDCN-PRINCIPLE, blob: 312827010c8c95b54cbdb91f5f7c72dea4493476 }
+  - { id: FEAT-0X9RWDCN-PRINCIPLE, blob: 561002041d8ae4688c490fcbc820b39e4ffd518f }
 ---
 # FEAT-0X9RWDCN-PRINCIPLE の詳細
 

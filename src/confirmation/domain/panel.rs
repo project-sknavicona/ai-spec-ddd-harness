@@ -1,8 +1,9 @@
-//! 集約 Panel：5 体の AI の合議の、票と結果の記録（spec/panels/）。
+//! 集約 Panel：AI の合議の、票と結果の記録（spec/panels/）。
 
 use std::collections::BTreeSet;
 
 use super::delegation::Delegation;
+use super::level::{LEVEL_NAMES, FindingLevel};
 use super::signoff::{RecordedFile, SignedBy, Signoff, files_to_yaml, sorted_by_path};
 use crate::foundation::domain::yaml_write::YamlValue;
 use crate::specification::domain::bundle::BundleName;
@@ -13,9 +14,22 @@ pub const PANEL_BY: &str = "ai-panel";
 /// 続けて通らなかった合議の回数の上限。達したら、人に確認してもらう（INV-0613-STOP-AT-THREE）。
 pub const MAX_ROUNDS: i64 = 3;
 
-/// 立場と、その票の数：賛成派・中立・反対派（INV-0611-FIVE-VOTES）。
-const MEMBERS: [(&str, usize); 3] = [("advocate", 2), ("neutral", 1), ("skeptic", 2)];
-const VOTES: usize = 5;
+/// 立場と、その票の数の組。
+struct Members {
+    stances: [(&'static str, usize); 3],
+    text: &'static str,
+}
+
+/// 今の合議：賛成派・中立・反対派が 1 票ずつ（INV-0XAY09RG-THREE-VOTES）。
+const THREE: Members = Members { stances: [("advocate", 1), ("neutral", 1), ("skeptic", 1)], text: "賛成派 1・中立 1・反対派 1" };
+/// 前のバージョンが記録した合議（INV-0611-FIVE-VOTES）。根拠として確かめるときだけ使う。
+const FIVE: Members = Members { stances: [("advocate", 2), ("neutral", 1), ("skeptic", 2)], text: "賛成派 2・中立 1・反対派 2" };
+
+impl Members {
+    fn votes(&self) -> usize {
+        self.stances.iter().map(|(_, count)| count).sum()
+    }
+}
 
 const APPROVE: &str = "approve";
 const REJECT: &str = "reject";
@@ -105,6 +119,18 @@ impl Vote {
         }
     }
 
+    /// 気になったことのレベル（INV-0XAY09SF-CONCERN-LEVEL）。
+    fn check_levels(&self) -> Result<(), String> {
+        let levels: Option<Vec<FindingLevel>> = self.concerns.iter().map(|c| FindingLevel::split(c).map(|(level, _)| level)).collect();
+        let Some(levels) = levels else {
+            return Err(format!("concerns は、指摘のレベル（{LEVEL_NAMES}）で始めます（レベル名の後にコロン）"));
+        };
+        if self.is_reject() && !levels.iter().any(|level| *level >= FindingLevel::Medium) {
+            return Err("反対の票には、Medium 以上の concerns が 1 件以上要ります".into());
+        }
+        Ok(())
+    }
+
     fn to_yaml(&self) -> YamlValue {
         let mut items: Vec<(&str, YamlValue)> = vec![
             ("panelist", self.panelist.as_str().into()),
@@ -119,19 +145,36 @@ impl Vote {
     }
 }
 
-/// 形を確かめた 5 票の、賛成の数。
+/// 形を確かめた票の、賛成の数。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Tally {
     pub approvals: usize,
+    /// 票の数
+    pub total: usize,
 }
 
 impl Tally {
-    /// 票の数・立場ごとの数・名前の重なり・票と理由を確かめて、賛成を数える。
+    /// これから記録する票を確かめる。3 票で、気になったことはレベル名で始め、反対の票には Medium 以上が要る。
     pub fn of(votes: &[Vote]) -> Result<Tally, String> {
-        if votes.len() != VOTES {
-            return Err(format!("票は {VOTES} 票要ります（賛成派 2・中立 1・反対派 2）。今は {} 票です", votes.len()));
+        let tally = Tally::checked(votes, &THREE)?;
+        for (i, vote) in votes.iter().enumerate() {
+            vote.check_levels().map_err(|problem| format!("{} 票目：{problem}", i + 1))?;
         }
-        for (stance, want) in MEMBERS {
+        Ok(tally)
+    }
+
+    /// 記録してある票を確かめる。前のバージョンが記録した 5 票も使える。気になったことのレベルは調べない。
+    pub fn of_record(votes: &[Vote]) -> Result<Tally, String> {
+        Tally::checked(votes, if votes.len() == FIVE.votes() { &FIVE } else { &THREE })
+    }
+
+    /// 票の数・立場ごとの数・名前の重なり・票と理由を確かめて、賛成を数える。
+    fn checked(votes: &[Vote], members: &Members) -> Result<Tally, String> {
+        let total = members.votes();
+        if votes.len() != total {
+            return Err(format!("票は {total} 票要ります（{}）。今は {} 票です", members.text, votes.len()));
+        }
+        for (stance, want) in members.stances {
             let got = votes.iter().filter(|v| v.stance == stance).count();
             if got != want {
                 return Err(format!(
@@ -144,16 +187,16 @@ impl Tally {
             let is_new = names.insert(vote.panelist.trim());
             vote.check(is_new).map_err(|problem| format!("{} 票目：{problem}", i + 1))?;
         }
-        Ok(Tally { approvals: votes.iter().filter(|v| v.vote == APPROVE).count() })
+        Ok(Tally { approvals: votes.iter().filter(|v| v.vote == APPROVE).count(), total })
     }
 
     /// 過半数が賛成か（INV-0612-MAJORITY）。
     pub fn is_passed(self) -> bool {
-        self.approvals * 2 > VOTES
+        self.approvals * 2 > self.total
     }
 
     pub fn rejections(self) -> usize {
-        VOTES - self.approvals
+        self.total - self.approvals
     }
 }
 
@@ -217,7 +260,7 @@ impl Panel {
         if sorted_by_path(self.files.clone()) != sorted_by_path(record.files.clone()) {
             problems.push("AI の合議で確認した内容と、記録の内容が違います".into());
         }
-        match Tally::of(&self.votes) {
+        match Tally::of_record(&self.votes) {
             Ok(tally) if tally.is_passed() => {}
             Ok(tally) => problems.push(format!("賛成が {} 票で、過半数になっていません", tally.approvals)),
             Err(reason) => problems.push(format!("票の形が違います：{reason}")),

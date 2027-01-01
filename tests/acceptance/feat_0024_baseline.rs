@@ -341,6 +341,7 @@ fn difference(want: &[String], got: &[String]) -> Option<String> {
 /// 0.9.19 の記録を、その後に変えた出力に直す（詳細の「置き換え」）。
 fn with_changes(target: &str, title: &str, record: &[String]) -> Vec<String> {
     let record: Vec<String> = record.iter().map(|line| since_baseline::form(line)).collect();
+    let record = since_baseline::usage(title, record);
     if title == "$ sdh new" {
         // 種類の一覧に id を加えた
         return record.iter().map(|line| line.replace("|adr [", "|adr|id [")).collect();
@@ -378,7 +379,7 @@ impl Differences {
             let want = if exe.is_baseline() { want.clone() } else { with_changes(target, &title(c), want) };
             let mut got = result_lines(exe, root, &r);
             if title(c) == "$ sdh help" {
-                got.retain(|l| ["env", "complete", "merge-records"].iter().all(|name| !l.starts_with(&format!("1|  {name} "))));
+                got.retain(|l| ["env", "complete", "merge-records", "accept --risk", "accept --list", "accept --remove"].iter().all(|name| !l.starts_with(&format!("1|  {name} "))));
             }
             if let Some(d) = difference(&want, &got) {
                 self.found.push(format!("[{target}] {}\n  {d}", title(c)));

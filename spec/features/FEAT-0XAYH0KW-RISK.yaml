@@ -1,0 +1,152 @@
+format: sdh/feature@1
+id: FEAT-0XAYH0KW-RISK
+title: "リスクの容認と一覧"
+purpose: "直さずに残したリスクを、人が理由を付けて容認し、一覧で管理できるようにする。実際には起きにくいものや影響の小さいものまで直していると、時間とトークンがかかるのを防ぐ。残ったリスクを人が読まないまま、成果物を受け取ることも防ぐ"
+stories: [STORY-0XAXK691-PANEL-FINDINGS]
+requirements:
+  - id: REQ-0XAYH0KW-01-ACCEPT
+    ears: "人の端末で sdh accept --risk を実行したとき、システムは、内容・位置・指摘のレベル・理由がすべてあり、期限を指定するなら今日以後の日付であることを検査し、人の答えを受けて、容認した人と日時と一緒に spec/risks.yaml に記録しなければならない。内容と位置が同じ容認は、置き換えなければならない"
+    rationale: "ストーリー STORY-0XAXK691-PANEL-FINDINGS から：人は「AI は容認しない。容認できるのは人だけ」と答え、残るリスクを容認して一覧で管理したいとしている"
+    touches:
+      context: confirmation
+      elements: [AcceptedRisk, INV-0XAY09VF-RISK-ENTRY, INV-0603-HUMAN-TERMINAL]
+      contracts: ["sdh コマンド（人が使うもの）", "案件の仕様と記録のファイル", "git コマンド"]
+  - id: REQ-0XAYH0KW-02-LIST
+    ears: "sdh accept --list を実行したとき、システムは、容認したリスクのすべてを、内容・位置・指摘のレベル・理由・容認した人・日時・期限と一緒に表示し、期限の日を過ぎたものには期限切れと表示しなければならない。記録を変えてはならない"
+    rationale: "ストーリー STORY-0XAXK691-PANEL-FINDINGS から：人は残るリスクを一覧で管理したい。AI が決めた：読むだけなので、人の端末でなくても実行できる"
+    touches:
+      context: confirmation
+      elements: [AcceptedRisk, INV-0XAY09WF-RISK-EXPIRY]
+      contracts: ["sdh コマンド（人が使うもの）"]
+  - id: REQ-0XAYH0KW-03-REMOVE
+    ears: "人の端末で sdh accept --remove を実行したとき、システムは、内容と位置が一致する容認を示し、人の答えを受けて、その 1 件だけを削除しなければならない。一致する容認が無ければ、記録を変えずに拒否しなければならない"
+    rationale: "ストーリー STORY-0XAXK691-PANEL-FINDINGS から：人はリスクを一覧で管理したい。容認を取り下げられないと、状況が変わったリスクが容認済みのまま残る"
+    touches:
+      context: confirmation
+      elements: [AcceptedRisk, INV-0XAY09VF-RISK-ENTRY, INV-0603-HUMAN-TERMINAL]
+      contracts: ["sdh コマンド（人が使うもの）", "案件の仕様と記録のファイル"]
+  - id: REQ-0XAYH0KW-04-REMAINING
+    ears: "sdh complete で承諾するかを人に聞くとき、システムは、問いより上に、同じ作業の終わっていない委任のうちいちばん古いものの任せた日時かそれより新しい日時に記録した、工程成果物ごとのいちばん新しい AI レビューの記録と合議の記録から、指摘のレベルが Medium 以上で容認していないリスクを、記録の日時と一緒に表示し、直さずに残した指摘と気になったことのうちレベルの無いものの件数と、案件の容認リスクの一覧も表示しなければならない。残ったリスクを理由に、承諾を拒否してはならない"
+    rationale: "ストーリー STORY-0XAXK691-PANEL-FINDINGS から：残るリスクは容認して一覧で管理したい。AI が決めた：受け取るかを決める人が、残ったリスクを読めるようにする。容認を必須にすると、軽い指摘の対応に時間がかかるという困りごとが残るので、承諾は拒否しない"
+    touches:
+      context: confirmation
+      elements: [POL-0XAY68HT-REMAINING-RISK, AcceptedRisk, Delegation, Panel, Review]
+      contracts: ["sdh コマンド（人が使うもの）"]
+  - id: REQ-0XAYH0KW-05-MATCH
+    ears: "リスクが容認済みかを求めるとき、システムは、内容（合議の気になったことでは、指摘のレベル名とコロンを除き、前後の空白を取った文）と位置の組が一致し、指摘のレベルが容認したときのレベル以下で、期限の日を過ぎていない容認があるときだけ、容認済みとしなければならない"
+    rationale: "ストーリー STORY-0XAXK691-PANEL-FINDINGS から：残るリスクは容認して管理する。AI が決めた：人が読んで判断したものだけを容認済みにする。言い換えた内容や、より高いレベルで挙がったものは、人がまだ判断していない"
+    touches:
+      context: confirmation
+      elements: [AcceptedRisk, INV-0XAY09VF-RISK-ENTRY, INV-0XAY09WF-RISK-EXPIRY]
+  - id: REQ-0XAYH0KW-06-GUARD
+    ears: "AI が spec/risks.yaml を書くか、sdh accept を使い方の表示以外で実行しようとしたとき、システムは拒否しなければならない"
+    rationale: "ストーリー STORY-0XAXK691-PANEL-FINDINGS から：人は「AI は容認しない。容認できるのは人だけ」と答えた"
+    touches:
+      context: gate
+      elements: [INV-0702-RECORDS]
+      contracts: ["Claude Code のプラグインとフック"]
+  - id: REQ-0XAYH0KW-07-STATUS
+    ears: "sdh status を実行したとき、システムは、残ったリスク（sdh complete で表示するものと同じ範囲。作業は sdh status が審査・承認の任せ方を表示する作業とし、その作業に終わっていない委任が無ければ（委任が一度も無い・承諾した・やめた・使い終わった）、記録の日時で絞らない）があれば、レベル・内容・位置・記録の日時を、容認する sdh accept --risk のコマンドの形と一緒に表示しなければならない"
+    rationale: "ストーリー STORY-0XAXK691-PANEL-FINDINGS から：残るリスクは人が容認して管理する。AI が決めた：AI は sdh accept を実行できないので、人の審査・承認で停止するときに示すものを sdh status から読めるようにする"
+    touches:
+      context: confirmation
+      elements: [POL-0XAY68HT-REMAINING-RISK, AcceptedRisk, Delegation, Panel, Review]
+      contracts: ["sdh コマンド（人が使うもの）"]
+  - id: REQ-0XAYH0KW-08-UNREADABLE
+    ears: "spec/risks.yaml を読めないとき、システムは、sdh accept の --risk・--remove・--list では記録を変えずに拒否し、sdh complete と sdh status では、記録を読めないことを示し、どのリスクも容認していないものとして表示しなければならない"
+    rationale: "ストーリー STORY-0XAXK691-PANEL-FINDINGS から：残るリスクは一覧で管理する。AI が決めた：読めない記録を無いものとして書くと、それまでの容認がすべて消える"
+    touches:
+      context: confirmation
+      elements: [AcceptedRisk, INV-0XAY09VF-RISK-ENTRY]
+      contracts: ["sdh コマンド（人が使うもの）", "案件の仕様と記録のファイル"]
+acceptance:
+  - id: AC-0XAYH0KW-01-ACCEPT
+    requirement: REQ-0XAYH0KW-01-ACCEPT
+    given: "spec/risks.yaml の無い案件を、人の端末で使う"
+    when: "sdh accept --risk 期限の日が休日の場合を数えない --at spec/features/FEAT-0001.yaml --level Medium --reason 月に1回も起きない --until <30 日後の日付> -y を実行する"
+    then: "spec/risks.yaml（format は sdh/risks@1）に、内容・位置・レベル・理由・容認した人（user.email）・日時・期限を持つ 1 件ができ、記録したパスを出して終了コード 0。確認済みの工程は、実行の前と同じく有効のままである"
+  - id: AC-0XAYH0KW-02-ACCEPT
+    requirement: REQ-0XAYH0KW-01-ACCEPT
+    given: "内容と位置が同じ容認が 1 件（レベル Low、理由 a）ある"
+    when: "同じ内容と位置で --level High --reason b -y を付けて sdh accept --risk を実行する"
+    then: "容認は 1 件のままで、レベルは High、理由は b になり、期限は無くなる。終了コード 0"
+  - id: AC-0XAYH0KW-03-ACCEPT
+    requirement: REQ-0XAYH0KW-01-ACCEPT
+    given: "案件を人の端末で使う"
+    when: "--reason を省く・--at を省く・--level を省く・--level Big を指定する・--until 2000-01-01 を指定する・--until tomorrow を指定する・--until 2999-02-30 を指定する"
+    then: "どれも終了コード 2 で、spec/risks.yaml はできない。--level の場合は「Critical・High・Medium・Low・None」を含む文が出る"
+  - id: AC-0XAYH0KW-04-ACCEPT
+    requirement: REQ-0XAYH0KW-01-ACCEPT
+    given: "案件がある"
+    when: "人の端末で sdh accept --risk に n と答える。別に、標準入力が端末でない状態で実行する"
+    then: "前者は「やめました」を出して終了コード 1、後者は人の端末からしかできないことを出して終了コード 2。どちらも spec/risks.yaml はできない"
+  - id: AC-0XAYH0KW-05-LIST
+    requirement: REQ-0XAYH0KW-02-LIST
+    given: "期限の無い容認が 1 件と、期限が昨日の容認が 1 件ある"
+    when: "標準入力が端末でない状態で sdh accept --list を実行する"
+    then: "2 件の内容・位置・レベル・理由・容認した人・日時が出て、昨日が期限のものにだけ「期限切れ」が出る。終了コード 0 で、spec/risks.yaml はバイト列まで変わらない"
+  - id: AC-0XAYH0KW-06-LIST
+    requirement: REQ-0XAYH0KW-02-LIST
+    given: "spec/risks.yaml の無い案件"
+    when: "sdh accept --list を実行する"
+    then: "容認したリスクが無いことを出し、終了コード 0"
+  - id: AC-0XAYH0KW-07-REMOVE
+    requirement: REQ-0XAYH0KW-03-REMOVE
+    given: "位置が同じで内容の違う容認が 2 件ある"
+    when: "人の端末で、1 件目の内容と位置を指定して sdh accept --remove --risk <内容> --at <位置> -y を実行する"
+    then: "1 件目だけが削除され、2 件目は残る。終了コード 0"
+  - id: AC-0XAYH0KW-08-REMOVE
+    requirement: REQ-0XAYH0KW-03-REMOVE
+    given: "容認が 1 件ある"
+    when: "人の端末で、内容が 1 文字違う指定で --remove する・正しい指定で n と答える。別に、標準入力が端末でない状態で --remove -y を実行する"
+    then: "順に終了コード 1・1・2 で、spec/risks.yaml は変わらない"
+  - id: AC-0XAYH0KW-09-REMAINING
+    requirement: REQ-0XAYH0KW-04-REMAINING
+    given: "承諾待ちの作業がある。任せた後の model の AI レビューの記録に、declined の High の指摘、open の Medium の指摘、declined の Low の指摘、false_positive の High の指摘、レベルの無い declined の指摘がある。任せた後の feature の合議の記録の、反対票の concerns に「Medium: 休日を数えない」、賛成票の concerns に「Medium：返却日が空の場合が無い」とレベルの無い「表の順」がある。High の指摘には at が無い"
+    when: "人の端末で sdh complete を実行し、n と答える"
+    then: "承諾するかを聞く前に、High の指摘・Medium の指摘・「休日を数えない」・「返却日が空の場合が無い」（どちらも先頭のレベル名・コロン・空白を含まない内容）の 4 件が、レベル・位置・記録の日時と一緒に出る。High の指摘の位置は model、合議の気になったことの位置は feature である。Low と false_positive の指摘の文は出ず、レベルの無いものが 2 件あることが出る"
+  - id: AC-0XAYH0KW-10-REMAINING
+    requirement: REQ-0XAYH0KW-04-REMAINING
+    given: "承諾待ちの作業がある。同じストーリーを 2 回任せていて、1 回目と 2 回目の間に記録した model の AI レビューの記録に declined の High の指摘がある。1 回目より前に記録した strategy の AI レビューの記録にも declined の High の指摘がある"
+    when: "人の端末で sdh complete を実行し、n と答える"
+    then: "model の指摘は出て、strategy の指摘は出ない"
+  - id: AC-0XAYH0KW-11-REMAINING
+    requirement: REQ-0XAYH0KW-04-REMAINING
+    given: "承諾待ちの作業があり、残ったリスクが Medium の指摘の 1 件で、その内容と位置を Medium で容認している。ほかに、期限が昨日の容認が 1 件ある"
+    when: "人の端末で sdh complete -y を実行する"
+    then: "残ったリスクには出ず、容認リスクの一覧に 2 件が出て、片方に「期限切れ」が出る。承諾を記録して終了コード 0"
+  - id: AC-0XAYH0KW-12-REMAINING
+    requirement: REQ-0XAYH0KW-04-REMAINING
+    given: "承諾待ちの作業があり、容認していない Critical の指摘が残っている"
+    when: "人の端末で sdh complete -y を実行する"
+    then: "Critical の指摘を出したうえで承諾を記録し、終了コード 0"
+  - id: AC-0XAYH0KW-13-MATCH
+    requirement: REQ-0XAYH0KW-05-MATCH
+    given: "内容 c と位置 p を Medium で容認している"
+    when: "内容と位置が c と p のリスクを Low・Medium・High で、内容が違うリスクと位置が違うリスクを Medium で求める"
+    then: "Low と Medium だけが容認済みになり、High と、内容か位置の違うものは容認していないものになる"
+  - id: AC-0XAYH0KW-14-MATCH
+    requirement: REQ-0XAYH0KW-05-MATCH
+    given: "期限が 2026-12-20 の容認がある"
+    when: "端末の日付が 2026-12-20 と 2026-12-21 のそれぞれで求める"
+    then: "20 日は容認済み、21 日は容認していないリスクになる"
+  - id: AC-0XAYH0KW-15-GUARD
+    requirement: REQ-0XAYH0KW-06-GUARD
+    given: "sdh のプラグインを入れた案件を、AI が Claude Code で使う"
+    when: "Write で spec/risks.yaml を書く・Bash で echo を使って spec/risks.yaml に追記する・Bash で sdh accept --list と sdh accept --risk c --at p --level Low --reason r を実行する・sdh accept --help を実行する"
+    then: "最後の 1 つは許可し、ほかはすべて拒否する"
+  - id: AC-0XAYH0KW-16-ACCEPT
+    requirement: REQ-0XAYH0KW-01-ACCEPT
+    given: "案件を人の端末で使う"
+    when: "--until に端末の今日の日付を指定し、-y を付けて sdh accept --risk を実行する"
+    then: "容認を記録して終了コード 0"
+  - id: AC-0XAYH0KW-17-STATUS
+    requirement: REQ-0XAYH0KW-07-STATUS
+    given: "委任の無い作業と、任せた作業の 2 つの案件がある。どちらも、いちばん古い委任より前の日時の strategy の AI レビューの記録に declined の High の指摘があり、任せた後の日時の model の AI レビューの記録に declined の Medium の指摘がある"
+    when: "それぞれと、任せた方を sdh complete で承諾した後とで sdh status を実行する"
+    then: "委任の無いほうと承諾した後は High と Medium の 2 件、任せている間は Medium の 1 件が、レベル・内容・位置・記録の日時と一緒に出て、「sdh accept --risk」が出る。容認すると、その指摘は出なくなる"
+  - id: AC-0XAYH0KW-18-UNREADABLE
+    requirement: REQ-0XAYH0KW-08-UNREADABLE
+    given: "spec/risks.yaml に衝突マーカーがある。承諾待ちの作業があり、残ったリスクが 1 件ある"
+    when: "人の端末で sdh accept の --risk・--remove・--list を実行し、続けて sdh status と sdh complete（n と答える）を実行する"
+    then: "sdh accept の 3 つは spec/risks.yaml のパスを出して終了コード 2 で、ファイルは変わらない。status と complete は、容認リスクの記録を読めないことと、残ったリスクの 1 件を出す"

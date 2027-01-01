@@ -2,7 +2,7 @@ format: sdh/feature@1
 id: FEAT-0022-PROCEDURE
 title: "手順と文書の実在の検査"
 purpose: "sdh を開発・保守する人が、コマンドや skill の名前を変えたときに、手順と文書の修正漏れをテストで見つけられるようにする。書き直した手順が、実在しないコマンドやファイルのところで進めなくなるのを防ぐ"
-stories: [STORY-0001, STORY-0003-MIGRATE]
+stories: [STORY-0001, STORY-0003-MIGRATE, STORY-0XAXK691-PANEL-FINDINGS]
 requirements:
   - id: REQ-0022-01-SKILLS
     ears: "プラグインを配布するとき、システムは、0.9.19 と同じ名前の 18 件と、既存プロジェクトの移行の sdh-migrate の、合わせて 19 件の skill を skills/<名前>/SKILL.md にすべて置かなければならない"
@@ -67,7 +67,43 @@ requirements:
     touches:
       context: procedure
       elements: [ProcedureDocument, POL-0901-LIST-GIVEN]
+  - id: REQ-0022-11-TEST-SCOPE
+    ears: "プラグインを配布するとき、システムは、実装の工程の手順には書いた受入基準のテストと変えたコードに関係するテストだけを実行すること（範囲を決められないときはすべて）を、検証の工程の手順には、受領証が要らない変更でもすべてのテストを実行して失敗を直すこと（移行で始める前から失敗していたテストは直さず記録する）を示さなければならない"
+    rationale: "ストーリー STORY-0XAXK691-PANEL-FINDINGS から：毎回の全テストに時間とトークンがかかる"
+    touches:
+      context: procedure
+      elements: [ProcedureDocument, POL-0XAY09YN-TEST-SCOPE]
+      contracts: ["Claude Code のプラグイン"]
+  - id: REQ-0022-12-FINDINGS
+    ears: "プラグインを配布するとき、システムは、AI レビュアーと合議役への指示に、実際に起きることを確認したか論理的に起きると確信できるものだけをレベル付きで挙げる（AI レビューの指摘には根拠も付ける）ことと、AI はリスクを容認せず人に提案するだけにすることを示し、人の審査・承認のために停止する手順には、残ったリスクを容認するコマンドと一緒に示すことを書かなければならない"
+    rationale: "ストーリー STORY-0XAXK691-PANEL-FINDINGS から：実際には起きない軽微な指摘に、時間とトークンがかかる。人は「AI は容認しない。容認できるのは人だけ」と答えた"
+    touches:
+      context: procedure
+      elements: [ProcedureDocument, POL-0XAY09ZN-REAL-FINDINGS]
+      contracts: ["Claude Code のプラグイン"]
+  - id: REQ-0022-13-PANEL-SIZE
+    ears: "プラグインを配布するとき、システムは、AI の合議の手順（skills の sdh-panel・sdh-run・sdh-story と agents の合議役 3 件）に、賛成派・中立・反対派を 1 体ずつ起動して 2 票以上の賛成で通ることと、concerns の各項目をレベル名とコロンで始めること、反対票には Medium 以上の項目が要ることを書かなければならない"
+    rationale: "ストーリー STORY-0XAXK691-PANEL-FINDINGS から：合議を要る分に絞りたい。人は「3 体のうち 2 票以上の賛成で可決する」と答えた。手順が 5 体のままだと、票が拒否されて、任せた作業が先へ進めない"
+    touches:
+      context: procedure
+      elements: [ProcedureDocument]
+      contracts: ["Claude Code のプラグイン"]
 acceptance:
+  - id: AC-0022-27-TEST-SCOPE
+    requirement: REQ-0022-11-TEST-SCOPE
+    given: "配布する skills/sdh-implement/SKILL.md と skills/sdh-verify/SKILL.md"
+    when: "内容を確かめる"
+    then: "sdh-implement には「関係するテスト」と、範囲を決められないときはすべて実行することが、sdh-verify には「すべてのテスト」を実行すること、「受領証が要らない変更でも」、移行で始める前から失敗していたテストは直さず記録することがある"
+  - id: AC-0022-28-FINDINGS
+    requirement: REQ-0022-12-FINDINGS
+    given: "配布する agents の spec-reviewer・domain-reviewer・flow-reviewer・code-reviewer・ui-reviewer・panel-advocate・panel-neutral・panel-skeptic と、skills/sdh-run/SKILL.md"
+    when: "内容を確かめる"
+    then: "8 件の agents のどれにも「実際に起きる」と「論理的に」と、Critical・High・Medium・Low・None のレベルと、AI は容認しないことがあり、レビュアー 5 件には basis（confirmed か logical）もある。sdh-run の「人の確認が要るところ」の節には、sdh status が出す残ったリスクを、sdh accept --risk のコマンドと一緒に人に示すことがある"
+  - id: AC-0022-29-PANEL-SIZE
+    requirement: REQ-0022-13-PANEL-SIZE
+    given: "配布する skills/sdh-panel/SKILL.md・skills/sdh-run/SKILL.md・skills/sdh-story/SKILL.md と、agents の panel-advocate・panel-neutral・panel-skeptic"
+    when: "内容を確かめる"
+    then: "sdh-panel には「賛成派 1・中立 1・反対派 1」と「2 票以上」がある。3 件の skills と 3 件の agents のどれにも「5 体」「賛成派 2」「反対派 2」が無い。sdh-panel と 3 件の agents には、concerns を「レベル名とコロン」で始めることと、反対票には Medium 以上が要ることがある"
   - id: AC-0022-01-SKILL-SET
     requirement: REQ-0022-01-SKILLS
     given: "配布するリポジトリがある"

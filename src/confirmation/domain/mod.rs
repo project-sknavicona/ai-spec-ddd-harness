@@ -12,6 +12,7 @@
 //! | 見直しを提案する目安と、前回の確認からの変更の量 | [`restart_proposal::Limits`]・[`restart_proposal::Confirming`]・[`change_amount::ChangeAmount`] |
 //! | 行ごとの差分 | [`line_diff::LineDiff`] |
 //! | 警告の受容の記録（集約 Waiver） | [`waiver::Waiver`]・[`waiver::WaiverRecords`] |
+//! | 容認したリスクの記録（集約 AcceptedRisk）と、指摘のレベル | [`risk::AcceptedRisk`]・[`risk::RiskRecords`]・[`level::FindingLevel`] |
 //! | 要判断事項への対処の記録（集約 Resolution） | [`resolution::Resolution`]・[`resolution::ResolutionRecords`]（項目の鍵は verdict の `ResolutionKey`） |
 //! | AI レビューの記録（集約 Review）と、残した指摘 | [`review::Review`]・[`review::ReviewFinding`]・[`review::required_reviewers`] |
 //! | 委任の記録（集約 Delegation）と、委任の状態 | [`delegation::Delegation`]・[`delegation::DelegationRecords`]・[`delegation::DelegationState`] |
@@ -28,6 +29,7 @@ pub mod change_amount;
 pub mod ci_record;
 pub mod delegation;
 pub mod fold_earlier;
+pub mod level;
 pub mod line_diff;
 pub mod panel;
 pub mod principle;
@@ -36,6 +38,7 @@ pub mod resolution;
 pub mod restart;
 pub mod restart_proposal;
 pub mod review;
+pub mod risk;
 pub mod round;
 pub mod same_person;
 pub mod signoff;

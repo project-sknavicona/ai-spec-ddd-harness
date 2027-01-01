@@ -1,16 +1,16 @@
 format: sdh/panel@1
 bundle: verify
-story: STORY-0X9QK4PA-PRINCIPLES
-delegation: "2026-12-31T04:22:31Z"
+story: STORY-0XAXK691-PANEL-FINDINGS
+delegation: "2026-12-31T15:25:31Z"
 round: 1
 result: approved
-at: "2026-12-31T06:57:40Z"
-tool_version: 0.12.10
+at: "2026-12-31T16:43:27Z"
+tool_version: 0.12.9
 files:
     - path: spec/contexts/attestation/model.yaml
       blob: 40b489b2cfabd21291aee75e7c71a4a6f9db5b1c
     - path: spec/contexts/confirmation/model.yaml
-      blob: b51eb2421586499a4b054b2d8bf901b40239a081
+      blob: 91176000ec69b539ccb1bbec344f672377649a01
     - path: spec/contexts/foundation/model.yaml
       blob: a5ca763849108c32494ca363ec43b003f58ba920
     - path: spec/contexts/gate/model.yaml
@@ -18,7 +18,7 @@ files:
     - path: spec/contexts/observation/model.yaml
       blob: aac082fb98e747f635e33ffb53e862c2790ec8ad
     - path: spec/contexts/procedure/model.yaml
-      blob: 74c26b4d6db4fcbf73ed4d29d8c241d9bd2b7a55
+      blob: 7a26249dcab155eee4295a4ea28ae2baa539166a
     - path: spec/contexts/showcase/model.yaml
       blob: b1756d19440ca9fb7bca8f93f0e9e4dc34cef368
     - path: spec/contexts/specification/model.yaml
@@ -48,21 +48,21 @@ files:
     - path: spec/features/FEAT-0009-EXTERNAL.yaml
       blob: 1ae33ee6a5628e976a25cadcb981176851c72691
     - path: spec/features/FEAT-0010-RECEIPT.yaml
-      blob: 74986fc17dbba03d31cc244298b2ca6dc4470215
+      blob: b9df5e3e3bc964ced09a0651da3f83e91a4f2b1e
     - path: spec/features/FEAT-0011-RECHECK.yaml
       blob: ae9c2304b5c6314ab0a3528777069fb3a1877fe7
     - path: spec/features/FEAT-0012-SIGNOFF.yaml
-      blob: 9cd4574d39c28b3109f402f1a8e1eedd798ddb89
+      blob: a3939cf1d27f4d97b90e4c187e7913fcae381daf
     - path: spec/features/FEAT-0013-PANEL.yaml
-      blob: a454557b5743be2dd90eaae910d9387db72d2a3d
+      blob: 682abfc1a1e44c7875993e7e796402a5707bf940
     - path: spec/features/FEAT-0014-REWORK.yaml
       blob: bf9b7680bf82070e06920517f560b85fc7c9e985
     - path: spec/features/FEAT-0015-DECISION.yaml
-      blob: 526b62c52c408721b64444f33f5ea23bcb15b360
+      blob: 2be5d1fdd08671c79759be2bfc717d2a6848707e
     - path: spec/features/FEAT-0016-CIRECORD.yaml
       blob: f1fcb068361a89884e5ab6f5ca3f575e7f70cc2d
     - path: spec/features/FEAT-0017-GATE.yaml
-      blob: e1d459324f0e80c30cda62d605b46485150a7b17
+      blob: 55c3d1c32e6f6f3a6f69cd581ce0d74cd4ae8878
     - path: spec/features/FEAT-0018-CONTRACT.yaml
       blob: d0c9cdfbefff66abbea7c44e81275bffad34e5fd
     - path: spec/features/FEAT-0019-EXPLAIN.yaml
@@ -72,9 +72,9 @@ files:
     - path: spec/features/FEAT-0021-WORDING.yaml
       blob: c91d402f2c07dd8e313c8d773fcf7984505f153a
     - path: spec/features/FEAT-0022-PROCEDURE.yaml
-      blob: 7cf2b35ed02a1f7b1d99762827b1dd4d55c481d6
+      blob: a49e6869ba73594e18ebcf338fd7de3703cf4a8a
     - path: spec/features/FEAT-0023-DISTRIBUTE.yaml
-      blob: 8a63d34fe19b0c4a6ed1f30613b61e253f735718
+      blob: a13860bbf0b64b0b2e4168f94cd942256e5912da
     - path: spec/features/FEAT-0024-COMPAT.yaml
       blob: 3f5659a8d8c1f437f1dcce55eeb5ae8ac8c210f1
     - path: spec/features/FEAT-0025-ENVIRONMENT.yaml
@@ -82,11 +82,13 @@ files:
     - path: spec/features/FEAT-0026-MIGRATE.yaml
       blob: c424a8f408a46d3132c878648b3d1941db273b6e
     - path: spec/features/FEAT-0027-MERGE.yaml
-      blob: 5eedf6e52afcccf1992baec9ab11c00c2fb7ce77
+      blob: 7decad2f14f8b1a60b640205ba8f5b276c6b41dc
     - path: spec/features/FEAT-0028-COMPLETE.yaml
       blob: bb2cc969bb3428fa6a0b7f044904a3f22020f6de
     - path: spec/features/FEAT-0X9RWDCN-PRINCIPLE.yaml
-      blob: 312827010c8c95b54cbdb91f5f7c72dea4493476
+      blob: 561002041d8ae4688c490fcbc820b39e4ffd518f
+    - path: spec/features/FEAT-0XAYH0KW-RISK.yaml
+      blob: 54ebae2c35b8d575158272b161e93155a44b36af
     - path: spec/flows/FLOW-0001-CONTENT-DIGEST.yaml
       blob: 89fee727645ebb2b3976a226aee3b01de100d1ae
     - path: spec/flows/FLOW-0002-ACCEPTANCE-RESULT.yaml
@@ -119,46 +121,41 @@ votes:
     - panelist: advocate-1
       stance: advocate
       vote: approve
-      reason: ストーリーの「候補と迷った点を見せてもらって自分で確定し、以後の設計・実装・テストで守られているかを確かめたい」は、sdh examine principles の表示と記録、AI・合議の確定の拒否、PRINCIPLE-UNCHECKED と完了の停止、参照する原則の変更による失効、レビュアーと合議役の照合で実装されています。「まれな異常時と細かい確認で止まる」困りごとと人の答え（作業は進め完了は止める、未参照でも完了を止める、後半の質問削減）も skill の手順と受入テストに対応していて、背く欠けは見つかりませんでした。
+      reason: ストーリーの「何をしたい」に対して、合議は 3 体で 2 票以上の可決（記録済みの 5 票も有効）、指摘は実際に起きると言えるものだけにレベル付き、テストは実装工程では関係分だけ、残るリスクは sdh accept と sdh status・sdh complete の一覧で人が管理する形になっている。人の答え（AI は容認しない）も accept の実行拒否と spec/risks.yaml の書き込み保護で守られ、受入基準 1366 件はすべて pass、sdh check のエラーは 0 件である。
       concerns:
-          - (a) 差し戻しはしません。src/showcase/presentation/explain/completion.rs の案内は、審査の記録を確定に数えられない場合には理由を言い当てていません。ただし打つコマンド（sdh examine principles）は正しく、sdh complete は本当の理由（UNCOUNTED）を出すので、利用者は先へ進めます。後で文言を直すとよいです。
-          - (b) 差し戻しはしません。REQ-0X9RWDCN-05-BLOCK の条件のうち受入基準の文に無いものがあります。審査の記録を数えられない場合は ac_0x9rwdcn_15_block にテストがあり、実装（principle_block）も要求の文のとおりです。
-          - 見たのは差分・仕様・受入テストのコードと受領証の要約（依頼文の記載）です。テストの再実行と sdh コマンドの実行はしていません。spec/reviews/verify.yaml では指摘が残っていません。
+          - 'Low: AI レビューか合議の記録を読めないとき、残ったリスクの収集はその記録を黙って飛ばす（src/confirmation/application/risks.rs の ok().flatten()）。容認の記録と違い、読めないことが人に示されない'
+          - 'Low: context-map の公開契約に、sdh complete と sdh accept の -y、sdh status の残ったリスクの表示が書かれていない（AI レビューで直さずに残した 2 件。使い方と docs/04-tool.md には記述がある）'
     - panelist: advocate-2
       stance: advocate
       vote: approve
-      reason: ストーリーの「候補と迷った点を見て自分で確定し、守られているかを確かめたい」は、人の端末だけで確定する審査、確定と参照が揃うまでの完了の停止、原則を直したときの機能仕様と検証だけの失効で実現しており、人の答え（作業は進めて完了は止める、参照の無い原則は完了を止める）とも一致します。困りごとの「まれな異常時のお任せ」と「細かい確認で作業が止まる」も、skill の「原則の扱い」と書き込みを拒否しない扱いで解ける形です。
+      reason: ストーリーの「合議・指摘・テストを要る分に絞り、残るリスクは容認して一覧で管理したい」に対し、3 体で 2 票以上の可決と記録済み 5 票の有効扱い、指摘のレベルと根拠、実装工程は関係するテストだけという手順、人だけが容認できる sdh accept --risk・--list・--remove と status・complete の残リスク表示がそろっている。人の答え 3 件との食い違いは無く、受入基準 1366 件はすべて pass、sdh check のエラーは 0 件である。
       concerns:
-          - 指摘 (a) は差し戻すほどではありません。原則の審査の記録を確定に数えられない場合、explain の承諾の案内（completion.rs の PRINCIPLES）の理由は実態と合いません。ただし案内する操作（sdh examine principles）は正しく、status と complete は正しい理由を出します。後で理由の文を直し、受入基準を足すと良いです。
-          - 指摘 (b) も差し戻すほどではありません。記録を確定に数えられない場合は ac_0x9rwdcn_15_block、ファイルを読めない場合は AC-17、合議を止めないことは AC-18 で確かめています。
-          - sdh examine principles の表示には、原則のもとになったストーリーが出ません（sign.rs の sign_principles は文・理由・迷った点だけ）。要求と AC はそのとおりですが、人が「複数の要望に共通するか」を判断する材料として、足すと親切です。
-          - 確認は、テスト・差分・仕様・レビュー記録を読んだもので、テストや sdh のコマンドは実行していません。合否は受領証の値（呼び出し元の記載）に依っています。
+          - 'Low: spec/reviews/verify.yaml の残した指摘 2 件には level と basis が無い（tool_version 0.12.9 で記録したため）。新しい版の sdh status・complete では、レベル付きの残リスクに出ず、レベル無しの件数に入る'
+          - 'Low: src/confirmation/application/risks.rs の declined は、読めない AI レビュー・合議の記録を .ok().flatten() で黙って飛ばすので、その記録の指摘は残リスクに出ない（spec/risks.yaml が読めない場合と違い、表示が無い）'
+          - 'None: sdh check の ENV-DECLARED の警告 3 件は、プロセス起動の前提の挙動を書くかどうかの宣言の話で、今回の動作には影響しない'
     - panelist: neutral-1
       stance: neutral
       vote: approve
-      reason: ストーリーの「何をしたい」は、候補と迷った点を示して人だけが確定する（sdh examine principles）ことと、要求の参照・未参照の警告と完了の停止・直した原則の失効・レビュアーと合議役の照合で、設計・実装・テストまで実現しています。「なぜなら」（お任せになる・細かい確認で止まる）には、聞かずに決める基準と「作業は進め、完了は止める」で応えていて、問いの答え 6 件との食い違いは見つかりませんでした。
+      reason: 「合議・指摘・テストを要る分に絞り、残るリスクは容認して一覧で管理したい」に対して、3 体中 2 票の可決、指摘のレベルと根拠、実装では関係するテストだけで検証では全テストという手順、人だけが使える容認・一覧・取り下げがそろっている。人の 3 つの答え（2 票以上で可決、5 体の記録は有効、AI は容認しない）とも食い違わず、残る気になったことは利用者の使う動きに影響しない。
       concerns:
-          - 良い点：人以外の確定（approve・panel・手で置いた記録・ci・マージ）を塞いでいます。読めない・壊れたファイルは完了を止めます。失効は参照している機能仕様と検証だけで、書き込みは止めません。受入基準には対応するテストがあり、失効・停止・書き込みの主な分岐を確かめています。
-          - 前の反対（候補を探す時と、質問を減らす基準が手順からたどれない）は直っています。sdh-run と sdh-story に候補を探す手順があり、各 skill の「聞くこと」に「原則の扱い」への参照があります。
-          - 指摘 (a)：差し戻しません。記録を数えられないときも、src/showcase/presentation/explain/completion.rs の案内は「原則の候補か、削除して審査し直していない原則があります」と出し、理由が合っていません。ただし示す対処（sdh examine principles）は正しく、sdh complete と sdh status は正しい理由を出します。起きるのは記録が壊れたか手で置かれた場合だけです。この場合の案内は受入基準もテストも無いので、後で文を直すのがよいです。
-          - 指摘 (b)：差し戻しません。REQ-0X9RWDCN-05-BLOCK の「確定に数えられない記録」は、ac_0x9rwdcn_15_block（読めない記録と via の付いた記録）と AC-23 のテストで確かめています。受入基準の文に無いだけで、動きは確かめられています。
-          - 未確認：読み取りだけの確認なので、sdh check とテストは実行していません。受領証と sdh check の結果は依頼文の記載によります。テストの差分（branch-tests.patch）は全体を読まず、原則の受け入れテストの現物を一部読みました。未観測 33 件と仮定 1 件の中身は見ていません。
+          - 'Low: docs/04-tool.md の表が sdh accept --list を「人の端末だけ」としているが、仕様と実装では端末でなくても実行できる'
+          - 'Low: docs/04-tool.md の「指摘のレベルとリスクの容認」の節が AI レビューの箇条書きを分断し、AI レビューの記録についての項目が容認の節の下に入っている'
+          - 'None: spec/reviews/verify.yaml の残した指摘 2 件には level と basis が無い（tool_version 0.12.9 の記録）。新しい版の残るリスクの表示では、レベルの無い指摘として件数だけに数えられる'
     - panelist: skeptic-1
       stance: skeptic
-      vote: reject
-      reason: ストーリーの「人が確定し、守られているかを確かめたい」に照らすと、原則を直した後に人が機能仕様・検証を確認し直す画面（sdh approve / examine）で、原則の項目が「受容した警告」と誤って表示されます。人は、何を承認し直すのかを取り違えます。原則の確定・完了の停止・失効の範囲は、仕様と合っていました。
+      vote: approve
+      reason: ストーリーの「合議・指摘・テストを要る分に絞り、残るリスクは容認して一覧で管理したい」に対し、3 体で 2 票以上の可決、実際に起きるものだけをレベル付きで挙げる指示、実装の工程では関係するテストだけを実行する手順、人だけが使える sdh accept と一覧が揃っています。人の答え（5 体の記録は有効、AI は容認しない）とも食い違いません。
       concerns:
-          - 【直すこと】原則の項目が「受容した警告」と表示される。RecordedFile::is_derived() はパスに '#' があれば真になる（src/confirmation/domain/signoff.rs:71-73）。src/confirmation/presentation/content.rs:18-19 は、派生の項目をすべて「{path}（受容した警告）」と出す。snapshot() は機能仕様と検証に spec/principles.yaml#PRN-… の項目を足し（confirmation/application/project.rs:900-902）、sign.rs:57 はそれを content_text にそのまま渡す。そのため、原則を参照する案件の feature/verify の承認・審査では、毎回「spec/principles.yaml#PRN-0001（受容した警告）」が出る。原則の文が変わった場合も同じで、変わったことも表示されない。直し方は、原則の項目を分けて「参照する原則の文（PRN-…）：前回から変わった／変わっていない／削除した」と出し、できれば今の文も添えること。受入基準かテストで、この画面の表示を固定すること（今のテストには無い）。
-          - 関連（直せるなら一緒に）。原則の文だけが変わって失効した場合、sdh explain の「前回から変わったもの」は追加 0・変えた 0・削除 0 になり、「変わっていない要素は読み直す必要はありません」と出る可能性が高い（showcase/application/explain_base.rs の復元は '#' の項目を除き、今の principles.yaml を使うため。コードからの推定で未実行）。
-          - 原則の審査の画面は、直した原則は新しい文だけ、削除した原則は ID だけを出し、もとになったストーリーも出さない（confirmation/presentation/sign.rs の sign_principles）。REQ-03 のとおりだが、人は何を外すのかを ID のキーワードから推測することになる。差し戻す理由にはしない。
-          - AI レビュアーと合議役の道具は Read・Grep・Glob だけなので、「記録と文が一致する原則」をハッシュ値で判別できない。実際には全部の原則と照らすことになるだけなので、差し戻す理由にはしない。
-          - (a) 数えられない審査の記録の場合に承諾の案内の理由がずれる件は、異常時だけで、次の操作（sdh examine principles）は正しい。(b) REQ-05 の一部の条件が受入基準の文に無い件は、テストがある（ac_0x9rwdcn_15_block の via・壊れた記録の場合）。どちらも差し戻すほどではない。
+          - 'Low: skills には、Low と None の指摘を AI が直すか残すかの指示がありません。「軽微な指摘の時間を減らす」効果は、レビュアーが挙げる段階の絞り込みに主に頼っています。'
+          - 'Low: 容認は内容と位置の一致で判定します。位置に行番号がある指摘は、行がずれて記録されると未容認に戻り、人がもう一度容認することになります（REQ-0XAYH0KW-05 のとおりの動きで、残ったリスクが隠れる向きではありません）。'
+          - 'Low: spec/reviews/verify.yaml の残した指摘 2 件には level と basis がありません（tool_version 0.12.9 で記録）。新しいバージョンの sdh complete と status では、レベルの無いものとして扱われます。'
     - panelist: skeptic-2
       stance: skeptic
       vote: approve
-      reason: ストーリーの「候補と迷った点を見せてもらって自分で確定し、守られているかを確かめたい」と、人の答え（作業は進めて完了は止める・直したら関わる分だけやり直す・参照の無い確定した原則でも完了を止める）は、テストと実装と仕様で食い違いを見つけられませんでした。残る指摘は文言と表示の改善で、直さなくてもストーリーに応えられ、後の工程でも困りません。
+      reason: 3 体の合議と 2 票以上の可決、5 票の記録の有効扱い、人だけが容認できる sdh accept とフックの拒否、残ったリスクの一覧と sdh complete・status での表示、実装と検証の工程ごとのテスト範囲の指示が入っており、ストーリーの「要る分に絞り、残るリスクは容認して一覧で管理したい」と人の 3 つの答えに応えている。受入基準 1366 件はすべて pass で、sdh check のエラーは 0 件である。
       concerns:
-          - (a) src/showcase/presentation/explain/completion.rs の案内は、原則の審査の記録を確定に数えられない場合も「原則の候補か、削除して審査し直していない原則があります」と出し、理由が違います。案内する操作（sdh examine principles）は正しく、status と complete は正しい理由（UNCOUNTED）を出すので、差し戻しません。この場合の案内の受入基準も無いので、後で文言と一緒に足すとよいです。
-          - '(b) REQ-0X9RWDCN-05-BLOCK の「記録を確定に数えられない間」は AC の文にありません。ac_0x9rwdcn_15_block（読めない記録と via: delegation の記録）がテストしているので、差し戻しません。'
-          - 原則の審査の表示（src/confirmation/presentation/sign.rs の sign_principles）は、直した原則は新しい文だけ、削除した原則は ID だけを出します。人は何が弱まったか、何が消えるかを画面だけでは比べられません。仕様どおり（AC-0X9RWDCN-07）で git の差分で確かめられますが、前の文を示す改善を別の issue にするとよいです。記録はハッシュ値だけなので、前の文は git の履歴から取る必要があります。
-          - 確認した範囲：原則のテスト全体、main との差分のうち確認・仕様・判定・表示の実装、機能仕様、clippy.json の指摘のファイル。テストは実行しておらず、受領証の結果は依頼文の記載によります。AC-0X9RWDCN-22 は語の有無だけの検査なので、手順の意味が正しいかはテストでは保証されません。
+          - 'Low: skills の AI レビューの手順では、AI が直さずに残せるのは「意図どおり」か「指摘の誤り」（と 4 回で収束しないとき）で、Low や None の指摘を直さずに残してよいとは書かれていない。軽微な指摘の往復を減らす効果は、レビュアーが挙げる指摘を確かなものに絞る分に限られる。'
+          - 'Low: src/confirmation/application/risks.rs の declined() は、読めない AI レビューの記録と合議の記録を .ok().flatten() で黙って飛ばす。spec/risks.yaml が読めないときと違い、sdh complete と sdh status はその分の残ったリスクが欠けていることを示さない。'
+          - 'Low: skills/sdh-panel/SKILL.md には、合議役の concerns がレベル名で始まらず sdh panel が拒否したときの進め方（合議役に返し直してもらう）が無い。同じ手順は、票を AI が書き換えないと定めている。'
+          - 'Low: 今回の spec/reviews/verify.yaml の指摘 2 件には level と basis が無い（tool_version 0.12.9 で記録）。残ったリスクでは、レベルの無い件数に数えられるだけになる。'
+          - 'Low: demo/story-STORY-0009-ACCEPT.yaml などのデモの台本に「5 体の AI」が残っている。お披露目の工程で、今の説明として見せるものは直すとよい。'

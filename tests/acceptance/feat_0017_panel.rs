@@ -31,7 +31,7 @@ fn delegated(at: &str, revoked_at: &str) -> Confirming {
 /// 日時 at の委任を根拠に、field の合議が 11:00 に賛成 5 で通ったときの、合議と審査の記録。
 fn records(at: &str) -> [String; 2] {
     let c = delegated(at, "");
-    assert_eq!(c.panel("field", &c.votes("field", 5)).code, 0);
+    assert_eq!(c.panel("field", &c.votes("field", 3)).code, 0);
     [PANEL, RECORD].map(|file| {
         c.date(file, VOTED);
         c.0.read(file)
@@ -162,7 +162,7 @@ fn verify_by_panel(delegations: &[Delegation]) -> (Confirming, [String; 3]) {
     c.confirmed(&["field", "strategy", "model", "feature"]).receipt(&[("0001-01", "pass")], false);
     c.commit_as(AUTHOR);
     assert_eq!(c.reviewed("verify", "").code, 0);
-    assert_eq!(c.panel("verify", &c.votes("verify", 5)).code, 0);
+    assert_eq!(c.panel("verify", &c.votes("verify", 3)).code, 0);
     let written = [VERIFY_PANEL, VERIFY_RECORD, DELEGATIONS].map(|file| c.0.read(file));
     c.0.remove(VERIFY_PANEL);
     c.0.remove(VERIFY_RECORD);

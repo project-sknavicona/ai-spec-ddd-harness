@@ -57,14 +57,14 @@ pub fn actual_commands() -> CommandList {
         .command("approve", &["root", "today", "y", "yes"])
         // y と yes は使えるが、-h には出ない
         .command("delegate", &["root", "story", "change", "revoke", "y", "yes"])
-        .command("complete", &["root"])
+        .command("complete", &["root", "y", "yes"])
         .command("merge-records", &["root"])
         .command("panel", &["root", "from", "today"])
         .command("demo", &["root", "check", "no-initial", "no-voice", "url", "runtime", "wait"])
         .command("wording", &["root", "list", "code", "docs"])
         .command("review", &["root", "from"])
         .command("resolve", &["root", "note"])
-        .command("accept", &["root", "law", "at", "reason", "until"])
+        .command("accept", &["root", "law", "at", "reason", "until", "risk", "level", "list", "remove", "y", "yes"])
         .command("restart", &["root", "reason"])
         .command("undo", &["root", "y", "yes"])
         .command("attest", &["root", "junit", "coverage", "lint"])
@@ -480,7 +480,7 @@ fn ac_0022_26_list_source() {
         let out = w.sdh(&args);
         let found = set(out.stderr.lines().filter_map(|l| l.strip_prefix("  -")).filter_map(|l| l.split_whitespace().next()));
         let mut expected = e.options.clone();
-        if e.command == "delegate" {
+        if ["delegate", "complete", "accept"].contains(&e.command.as_str()) {
             expected.retain(|o| o != "y" && o != "yes");
         }
         println!("実際: sdh {} の終了コード={} オプション={found:?}", args.join(" "), out.code);
@@ -495,4 +495,50 @@ fn ac_0022_26_list_source() {
     let unlisted: Vec<String> = commands_in_help().into_iter().filter(|c| !list.has_command(c)).collect();
     println!("実際: 一覧に無い sdh help のコマンド={unlisted:?}");
     assert!(unlisted.is_empty());
+}
+
+const REVIEWERS: [&str; 5] = ["spec-reviewer", "domain-reviewer", "flow-reviewer", "code-reviewer", "ui-reviewer"];
+const PANELISTS: [&str; 3] = ["panel-advocate", "panel-neutral", "panel-skeptic"];
+
+/// 配布する文書に、無いと言える言い回し。
+fn assert_words(path: &str, wanted: &[&str], unwanted: &[&str]) {
+    let text = repo_file(path);
+    let missing: Vec<_> = wanted.iter().filter(|w| !text.contains(**w)).collect();
+    let found: Vec<_> = unwanted.iter().filter(|w| text.contains(**w)).collect();
+    println!("実際: {path} に無い={missing:?} あってはならないのにある={found:?}");
+    assert!(missing.is_empty() && found.is_empty(), "{path}");
+}
+
+#[test]
+fn ac_0022_27_test_scope() {
+    assert_words(&skill_path("sdh-implement"), &["関係するテスト", "範囲を決められないときは、すべて"], &[]);
+    assert_words(&skill_path("sdh-verify"), &["すべてのテスト", "受領証が要らない変更でも", "移行で始める前から失敗していたテストは直さず記録"], &[]);
+}
+
+#[test]
+fn ac_0022_28_findings() {
+    let common = ["実際に起きる", "論理的に", "Critical", "High", "Medium", "Low", "None", "AI は容認しない"];
+    for name in PANELISTS {
+        assert_words(&agent_path(name), &common, &[]);
+    }
+    for name in REVIEWERS {
+        assert_words(&agent_path(name), &[&common[..], &["basis", "confirmed", "logical"]].concat(), &[]);
+    }
+    let run = repo_file(&skill_path("sdh-run"));
+    let section = run.split("\n## ").find(|s| s.starts_with("人の確認が要るところ")).expect("節が無い");
+    println!("実際: 節={section}");
+    assert!(section.contains("sdh status") && section.contains("sdh accept --risk") && section.contains("残ったリスク"));
+}
+
+#[test]
+fn ac_0022_29_panel_size() {
+    assert_words(&skill_path("sdh-panel"), &["賛成派 1・中立 1・反対派 1", "2 票以上"], &[]);
+    let gone = ["5 体", "賛成派 2", "反対派 2", "賛成 4"];
+    for name in ["sdh-panel", "sdh-run", "sdh-story"] {
+        assert_words(&skill_path(name), &[], &gone);
+    }
+    for name in PANELISTS {
+        assert_words(&agent_path(name), &["レベル名とコロン", "Medium 以上"], &gone);
+    }
+    assert_words(&skill_path("sdh-panel"), &["レベル名とコロン", "Medium 以上"], &[]);
 }

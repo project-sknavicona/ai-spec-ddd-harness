@@ -1,7 +1,7 @@
 ---
 format: sdh/detail@1
 derives_from:
-  - { id: FEAT-0022-PROCEDURE, blob: 7cf2b35ed02a1f7b1d99762827b1dd4d55c481d6 }
+  - { id: FEAT-0022-PROCEDURE, blob: a49e6869ba73594e18ebcf338fd7de3703cf4a8a }
 ---
 # FEAT-0022-PROCEDURE の詳細
 

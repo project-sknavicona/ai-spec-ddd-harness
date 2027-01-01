@@ -299,7 +299,7 @@ acceptance:
     then: "標準出力は空になる"
   - id: AC-0017-32-PANEL-VALID
     requirement: REQ-0017-09-OWN-RECORDS
-    given: "ストーリー STORY-0001 の委任が 2026-12-21T10:00:00+09:00 に記録されている。その委任を根拠にした field の合議（11:00、賛成 5、結果は approved）と、by が ai-panel の審査の記録を、Bash の実行の間に書いた"
+    given: "ストーリー STORY-0001 の委任が 2026-12-21T10:00:00+09:00 に記録されている。その委任を根拠にした field の合議（11:00、賛成 3、結果は approved）と、by が ai-panel の審査の記録を、Bash の実行の間に書いた"
     when: "sdh hook post-tool-use を呼ぶ"
     then: "標準出力は空になる"
   - id: AC-0017-33-PANEL-FORGED
@@ -374,7 +374,7 @@ acceptance:
     then: "拒否し、理由に「strategy の審査が要ります（今はまだ）」が入る"
   - id: AC-0017-47-PANEL-SAME-TIME
     requirement: REQ-0017-09-OWN-RECORDS
-    given: "委任の at が合議の at と同じ 11:00 の場合と、委任の at が 10:00 で revoked_at が合議より 1 分遅い 11:01 の場合を用意する。合議は賛成 5 で approved である"
+    given: "委任の at が合議の at と同じ 11:00 の場合と、委任の at が 10:00 で revoked_at が合議より 1 分遅い 11:01 の場合を用意する。合議は賛成 3 で approved である"
     when: "それぞれで合議と、by が ai-panel の審査の記録を Bash の実行の間に書き、sdh hook post-tool-use を呼ぶ"
     then: "どちらも標準出力は空になる"
   - id: AC-0017-48-NO-CODE
